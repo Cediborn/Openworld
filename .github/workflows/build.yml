@@ -106,6 +106,13 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/expansion_test.gd -- --mobile
           ~/godot/godot --headless --path . -s res://tests/integration/world_water_test.gd
 
+      - name: Run weather and interiors tests (rain, snow, storms, indoors; sitting, beds, books, searching)
+        working-directory: game
+        timeout-minutes: 25
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/integration/weather_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/interiors_test.gd
+
       - name: Play every quest, shrine, treasure and event start to finish
         working-directory: game
         timeout-minutes: 35

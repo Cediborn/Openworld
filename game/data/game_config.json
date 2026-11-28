@@ -91,5 +91,102 @@
     "alert_radius": 40.0,
     "recoil": 0.09,
     "start_shells": 12
+  },
+  "weather": {
+    "_comment": "Weather changes every min_hours..max_hours of in-game time. chances: how likely each weather is next; zone_bias multiplies them per zone (0 meadow, 1 Frost Peaks, 2 Ember Wastes, 3 Glow Hollow, 4 village). In Frost Peaks rain falls as snow, in the Ember Wastes as ash. thunder_min/max: seconds between lightning strikes in a storm.",
+    "start": "clear",
+    "min_hours": 2.0,
+    "max_hours": 6.0,
+    "chances": {
+      "clear": 0.38,
+      "cloudy": 0.24,
+      "rain": 0.18,
+      "storm": 0.07,
+      "snow": 0.04,
+      "fog": 0.09
+    },
+    "zone_bias": {
+      "1": {
+        "snow": 6.0,
+        "rain": 0.5,
+        "fog": 1.5
+      },
+      "2": {
+        "rain": 0.6,
+        "fog": 0.4
+      },
+      "3": {
+        "fog": 3.0,
+        "clear": 0.6
+      }
+    },
+    "thunder_min": 6.0,
+    "thunder_max": 16.0
+  },
+  "interiors": {
+    "_comment": "Things to use inside houses. search: what a barrel, crate, jar or pot may hold, as [item id or 'coins', how many]; each one can be searched once and fills up again every morning. ale_heal / drink_heal: health a mug of ale from a tavern keg or a drink poured from the bottle shelf gives back. room lights: warm lamp energy by day and night, cool window daylight energy by day.",
+    "search": {
+      "barrel": [
+        [
+          "apple_juice",
+          1
+        ],
+        [
+          "coins",
+          4
+        ],
+        [
+          "",
+          0
+        ]
+      ],
+      "crate": [
+        [
+          "shotgun_shell",
+          2
+        ],
+        [
+          "coins",
+          6
+        ],
+        [
+          "",
+          0
+        ]
+      ],
+      "jars": [
+        [
+          "honey_cake",
+          1
+        ],
+        [
+          "herbal_tea",
+          1
+        ],
+        [
+          "",
+          0
+        ]
+      ],
+      "pots": [
+        [
+          "herbal_tea",
+          1
+        ],
+        [
+          "coins",
+          3
+        ],
+        [
+          "",
+          0
+        ]
+      ]
+    },
+    "ale_heal": 20,
+    "drink_heal": 12,
+    "room_day": 2.0,
+    "room_night": 2.6,
+    "window_day": 1.6
   }
 }

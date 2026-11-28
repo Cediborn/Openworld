@@ -201,17 +201,7 @@
       "res": "1k"
     },
     {
-      "id": "aerial_grass_rock",
-      "type": "textures",
-      "res": "1k"
-    },
-    {
       "id": "rocky_trail",
-      "type": "textures",
-      "res": "1k"
-    },
-    {
-      "id": "snow_field_aerial",
       "type": "textures",
       "res": "1k"
     }

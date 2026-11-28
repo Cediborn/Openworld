@@ -71,6 +71,12 @@ var resist := {"frost": 1.0, "fire": 1.0}
 var look_mult := 1.0
 ## Set by the Story node while a conversation is open: no attacking or moving.
 var in_conversation := false
+## The chair, bench or bed you're on (null when standing). Moving, jumping,
+## attacking or dodging gets you up again.
+var seat: Node3D
+var _stand_at := Vector3.ZERO
+## How far the sitting pose sinks so the hips rest on a 0.46 m seat.
+const SIT_DROP := -0.05
 
 # Sword combo state. Each swing comes from combat.combo in game_config.json:
 # the animation, when the blade is "live" (fractions of the clip) and how far
@@ -259,6 +265,14 @@ func _physics_process(delta: float) -> void:
 		_shot_queued = 0.0
 	if want_whistle:
 		whistle()
+	if seat:
+		if stick.length() > 0.3 or want_jump or want_attack or want_dodge or not is_instance_valid(seat):
+			stand_up()
+		else:
+			velocity = Vector3.ZERO
+			cam_pivot.global_position = cam_pivot.global_position.lerp(global_position + Vector3(0, 1.2, 0), 1.0 - exp(-10.0 * delta))
+			cam_pivot.rotation = Vector3(pitch, yaw, 0)
+			return
 	var wish: Vector3 = Basis(Vector3.UP, yaw) * Vector3(stick.x, 0, stick.y)
 	if gun:
 		if want_gun and horse == null and swing < 0:
@@ -615,6 +629,7 @@ func set_sword_upgrade(mult: float, glow: Color) -> void:
 
 ## Brings the explorer back to life at a safe spot.
 func respawn(at: Vector3) -> void:
+	stand_up()
 	if horse:
 		dismount()
 	dead = false
@@ -654,6 +669,44 @@ func _animate(speed: float, delta: float) -> void:
 		body.play("Jog_Fwd", 0.2, speed / ANIM_SPEED.Jog_Fwd)
 	else:
 		body.play("Sprint", 0.2, speed / ANIM_SPEED.Sprint)
+
+
+# ---------- Sitting and lying ----------
+
+## Sits on a chair or bench (lie = false) or lies down on a bed, at the
+## spot's position, facing the way it faces. Ignored while riding or dead.
+func sit_on(spot: Node3D, lie: bool) -> void:
+	if dead or horse != null or seat != null:
+		return
+	if gun and gun.drawn:
+		gun.set_drawn(false)
+	_end_swing()
+	blocking = false
+	dodge_t = -1.0
+	body.cancel_action()
+	body.set_sword_drawn(false)
+	seat = spot
+	_stand_at = global_position
+	velocity = Vector3.ZERO
+	global_position = spot.global_position
+	body.rotation = Vector3(-PI * 0.5 if lie else 0.0, spot.global_rotation.y, 0.0)
+	body.position.y = 0.0 if lie else SIT_DROP
+	body.play("Idle" if lie else "Sitting_Idle", 0.3)
+
+
+## Gets up and steps back to where you were standing.
+func stand_up() -> void:
+	if seat == null:
+		return
+	var seat_spot := seat.global_position if is_instance_valid(seat) else global_position
+	seat = null
+	body.rotation = Vector3(0.0, body.rotation.y, 0.0)
+	body.position.y = 0.0
+	# Unless something moved you meanwhile (a load, fast travel), step back off.
+	if global_position.distance_to(seat_spot) < 0.5:
+		global_position = _stand_at
+	velocity = Vector3.ZERO
+	body.play("Idle", 0.2)
 
 
 # ---------- Riding ----------

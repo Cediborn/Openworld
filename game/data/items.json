@@ -504,6 +504,109 @@
       "name": "White Long Coat",
       "kind": "outfit",
       "desc": "A long white open-front coat with silver-trimmed edges, worn over a dark shirt and relaxed dark trousers, with a wide sash and high boots. Equip it to wear it."
+    },
+    "book_frost": {
+      "name": "Notes on the Frost Peaks",
+      "kind": "collectible",
+      "value": 2,
+      "book": true,
+      "desc": "Kept by a surveyor of the old kingdom, the cover stiff with frost long since thawed.\n\nThe snow line sits near a hundred and twenty paces above the sea. Above it, nothing grows but the wind.\n\nRimeclaws den in the high hollows. They hunt by sound: walk soft, and keep your sword sheathed until you mean it.\n\nWhen the sky greys over the peaks, the snow comes fast. Shelter under any roof. It does not snow indoors, whatever the herders say.",
+      "pages": [
+        "Kept by a surveyor of the old kingdom, the cover stiff with frost long since thawed.",
+        "The snow line sits near a hundred and twenty paces above the sea. Above it, nothing grows but the wind.",
+        "Rimeclaws den in the high hollows. They hunt by sound: walk soft, and keep your sword sheathed until you mean it.",
+        "When the sky greys over the peaks, the snow comes fast. Shelter under any roof. It does not snow indoors, whatever the herders say."
+      ]
+    },
+    "book_ember": {
+      "name": "A Walk Through the Ember Wastes",
+      "kind": "collectible",
+      "value": 2,
+      "book": true,
+      "desc": "A thin book, its corners singed.\n\nAsh falls there instead of rain. It is warm to the touch and leaves grey prints on your sleeves.\n\nThe ground near the lava glows at the edges. Where it glows, do not stand. Horses know this; trust them.\n\nObsidian can be pried from the cooled flows. Bram pays well for it, though he grumbles while he does.",
+      "pages": [
+        "A thin book, its corners singed.",
+        "Ash falls there instead of rain. It is warm to the touch and leaves grey prints on your sleeves.",
+        "The ground near the lava glows at the edges. Where it glows, do not stand. Horses know this; trust them.",
+        "Obsidian can be pried from the cooled flows. Bram pays well for it, though he grumbles while he does."
+      ]
+    },
+    "book_glow": {
+      "name": "Lights of Glow Hollow",
+      "kind": "collectible",
+      "value": 2,
+      "book": true,
+      "desc": "Pressed between the pages: a blue spore that still faintly shines.\n\nBy day the Hollow is quiet and violet. At night the grass itself lights up, brightest where it is tallest.\n\nFog gathers there more than anywhere on the isle. Travellers follow the glowcaps home.\n\nThe moonbell flowers open only after dusk. Pick them then, or not at all.",
+      "pages": [
+        "Pressed between the pages: a blue spore that still faintly shines.",
+        "By day the Hollow is quiet and violet. At night the grass itself lights up, brightest where it is tallest.",
+        "Fog gathers there more than anywhere on the isle. Travellers follow the glowcaps home.",
+        "The moonbell flowers open only after dusk. Pick them then, or not at all."
+      ]
+    },
+    "book_brickton": {
+      "name": "The Founding of Brickton",
+      "kind": "collectible",
+      "value": 2,
+      "book": true,
+      "desc": "A town ledger rebound as a history.\n\nBrickton began as six houses and a well, built of the red clay from the river bend.\n\nThe first inn was the Brickton Arms, and it still is. Its kegs have never once run dry, by order of the council.\n\nThe hall's bell was cast from the old kingdom's coins, melted down in a lean winter. Some say you can hear the crowned tree in its ring.",
+      "pages": [
+        "A town ledger rebound as a history.",
+        "Brickton began as six houses and a well, built of the red clay from the river bend.",
+        "The first inn was the Brickton Arms, and it still is. Its kegs have never once run dry, by order of the council.",
+        "The hall's bell was cast from the old kingdom's coins, melted down in a lean winter. Some say you can hear the crowned tree in its ring."
+      ]
+    },
+    "book_church": {
+      "name": "Hymns of the Mended Isle",
+      "kind": "collectible",
+      "value": 2,
+      "book": true,
+      "desc": "A small, much-handled hymnal.\n\nWe sing of the isle broken and made whole: the peaks, the wastes, the hollow and the meadow, stitched back together.\n\nRest is holy here. The sick are given beds and the weary a seat. No one is turned out into the storm.",
+      "pages": [
+        "A small, much-handled hymnal.",
+        "We sing of the isle broken and made whole: the peaks, the wastes, the hollow and the meadow, stitched back together.",
+        "Rest is holy here. The sick are given beds and the weary a seat. No one is turned out into the storm."
+      ]
+    },
+    "book_horses": {
+      "name": "Care of Horses",
+      "kind": "collectible",
+      "value": 2,
+      "book": true,
+      "desc": "A stable-hand's manual, full of underlined advice.\n\nA horse will come to a sharp whistle if it knows you. Teach it young.\n\nNever ride into lava, however brave your horse seems. It will not thank you.\n\nAfter rain, check the hooves. Wet ground hides stones.",
+      "pages": [
+        "A stable-hand's manual, full of underlined advice.",
+        "A horse will come to a sharp whistle if it knows you. Teach it young.",
+        "Never ride into lava, however brave your horse seems. It will not thank you.",
+        "After rain, check the hooves. Wet ground hides stones."
+      ]
+    },
+    "book_kingdom": {
+      "name": "The Crowned Tree",
+      "kind": "collectible",
+      "value": 2,
+      "book": true,
+      "desc": "An old history with a tree stamped on the cover in faded gold.\n\nBefore the isle broke, a kingdom ruled from the meadow. Its sign was a crowned tree, struck on every coin.\n\nWhen the land split, the king's wardens scattered to the four corners. Their sigils are still found, now and then, in the ruins.\n\nBring any such coin or sigil to a scholar. They are worth more as stories than as silver.",
+      "pages": [
+        "An old history with a tree stamped on the cover in faded gold.",
+        "Before the isle broke, a kingdom ruled from the meadow. Its sign was a crowned tree, struck on every coin.",
+        "When the land split, the king's wardens scattered to the four corners. Their sigils are still found, now and then, in the ruins.",
+        "Bring any such coin or sigil to a scholar. They are worth more as stories than as silver."
+      ]
+    },
+    "book_weather": {
+      "name": "A Shepherd's Almanac",
+      "kind": "collectible",
+      "value": 2,
+      "book": true,
+      "desc": "A farmer's book of weather lore.\n\nGrey sky at noon, rain by evening. Wind in the grass like waves at sea: a storm is not far off.\n\nCount between the flash and the thunder. The longer the count, the farther the storm.\n\nFog lies thickest in the morning and in Glow Hollow. Snow comes to the peaks first, and leaves them last.",
+      "pages": [
+        "A farmer's book of weather lore.",
+        "Grey sky at noon, rain by evening. Wind in the grass like waves at sea: a storm is not far off.",
+        "Count between the flash and the thunder. The longer the count, the farther the storm.",
+        "Fog lies thickest in the morning and in Glow Hollow. Snow comes to the peaks first, and leaves them last."
+      ]
     }
   },
   "shop": {

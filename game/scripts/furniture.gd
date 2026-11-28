@@ -3,9 +3,28 @@ extends RefCounted
 ## Furniture and fittings for interiors, built from simple shapes with the
 ## project's materials. Positions are on the floor (y = 0) in the parent's
 ## space; yaw turns the piece (0 = its front faces +z). Solid pieces block.
+## Chairs, benches and pews can be sat on, beds lain on, and shelves of books,
+## jars and pots looked through: they carry an Interactable whose action calls
+## `handler` with a kind ("sit", "lie", "books", "jars", "pots", "bottles",
+## "keg", "barrel", "crate") and the Interactable, which sits at the spot and
+## faces the way you'd sit or lie. Interiors sets the handler.
+
+## Called as handler.call(kind, interactable). Unset: furniture is scenery only.
+static var handler: Callable = Callable()
 
 static func _iron() -> Material:
 	return Structures.plain(Color(0.16, 0.15, 0.14), 0.45, 0.8)
+
+
+## Something to use on a piece of furniture, at `pos` facing `yaw` (in the piece's space).
+static func usable(parent: Node3D, pos: Vector3, yaw: float, label: String, kind: String, reach := 1.3) -> Interactable:
+	var it := Interactable.new(label, reach, func(n: Interactable) -> void:
+		if Furniture.handler.is_valid():
+			Furniture.handler.call(kind, n))
+	it.position = pos
+	it.rotation.y = yaw
+	parent.add_child(it)
+	return it
 
 
 static func _xf(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
@@ -24,6 +43,8 @@ static func bed(parent: Node3D, pos: Vector3, yaw: float, quilt: Color, wood: Ma
 	Structures.box(n, Vector3(w - 0.05, 0.08, 1.45), Vector3(0, 0.62, 0.28), Structures.plain(quilt, 0.95))
 	Structures.box(n, Vector3(w * 0.7, 0.14, 0.4), Vector3(0, 0.65, -0.75), Structures.plain(Color(0.92, 0.9, 0.85), 0.95))
 	Structures.box(n, Vector3(w + 0.1, 1.0, 0.1), Vector3(0, 0.55, -1.05), wood)
+	# Lie on your back, feet at the foot end, head on the pillow.
+	usable(n, Vector3(0, 0.78, 0.85), 0.0, "Lie down", "lie", 1.7)
 	return n
 
 
@@ -34,6 +55,7 @@ static func chair(parent: Node3D, pos: Vector3, yaw: float, wood: Material, back
 		for sz in [-0.19, 0.19]:
 			Structures.box(n, Vector3(0.05, 0.46, 0.05), Vector3(sx, 0.23, sz), wood)
 	Structures.box(n, Vector3(0.45, back_h, 0.05), Vector3(0, 0.49 + back_h * 0.5, -0.2), wood)
+	usable(n, Vector3.ZERO, 0.0, "Sit down", "sit", 1.0)
 
 
 ## A table with `seats` chairs (or benches); scale lengthens it.
@@ -51,6 +73,7 @@ static func table(parent: Node3D, pos: Vector3, yaw: float, wood: Material, seat
 			Structures.box(n, Vector3(lx, 0.07, 0.3), Vector3(0, 0.45, sz * 0.7), wood)
 			for sx in [-1, 1]:
 				Structures.box(n, Vector3(0.08, 0.42, 0.25), Vector3(sx * (lx * 0.5 - 0.15), 0.21, sz * 0.7), wood)
+			usable(n, Vector3(0, 0, sz * 0.75), 0.0 if sz < 0 else PI, "Sit down", "sit", 1.2)
 		return
 	var per_side := ceili(seats / 2.0)
 	for k in seats:
@@ -116,6 +139,9 @@ static func shelf(parent: Node3D, pos: Vector3, yaw: float, wood: Material, rng:
 	Structures.box(n, Vector3(1.6, 2.0, 0.08), Vector3(0, 1.0, -0.18), wood, Vector3.ZERO, true)
 	for sx in [-0.78, 0.78]:
 		Structures.box(n, Vector3(0.06, 2.0, 0.4), Vector3(sx, 1.0, 0), wood)
+	var looks := {"books": "Browse the books", "jars": "Look in the jars", "pots": "Look in the pots", "bottles": "Pour a drink"}
+	if looks.has(stock):
+		usable(n, Vector3(0, 0, 0.6), 0.0, looks[stock], stock, 1.4)
 	for k in 4:
 		var y := 0.15 + k * 0.5
 		Structures.box(n, Vector3(1.56, 0.05, 0.38), Vector3(0, y, 0), wood)
@@ -162,6 +188,7 @@ static func bar(parent: Node3D, pos: Vector3, yaw: float, length: float, wood: M
 static func keg(parent: Node3D, pos: Vector3) -> void:
 	var k := Structures.cyl(parent, 0.32, 0.32, 0.75, pos + Vector3(0, 0.45, 0), Structures.wood(Color(0.5, 0.35, 0.22)), Vector3(PI * 0.5, 0, 0), true)
 	k.name = "Keg"
+	usable(parent, pos, 0.0, "Draw a mug of ale", "keg", 1.2)
 	Structures.box(parent, Vector3(0.7, 0.1, 0.5), pos + Vector3(0, 0.05, 0), Structures.wood(Color(0.35, 0.25, 0.18)))
 
 
@@ -233,6 +260,7 @@ static func pew(parent: Node3D, pos: Vector3, yaw: float, length: float, wood: M
 	Structures.box(n, Vector3(length, 0.6, 0.06), Vector3(0, 0.78, -0.2), wood)
 	for sx in [-1, 1]:
 		Structures.box(n, Vector3(0.07, 0.95, 0.5), Vector3(sx * length * 0.5, 0.47, 0), wood)
+	usable(n, Vector3.ZERO, 0.0, "Sit down", "sit", length * 0.5)
 
 
 ## A tall iron candle stand with lit candles (emissive; light comes from the room).

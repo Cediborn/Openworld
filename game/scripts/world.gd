@@ -13,6 +13,7 @@ var lite := false
 var player: Player
 var sky: SkyCycle
 var grass: GrassField
+var weather: Weather
 ## Lakes, streams and falls (data/water.json).
 var water: Water
 var village: Village
@@ -256,6 +257,12 @@ func _boot() -> void:
 		audio = GameAudio.new()
 		add_child(audio)
 		audio.setup(data, player, creatures)
+	if sky and await _step("weather"):
+		weather = Weather.new()
+		add_child(weather)
+		weather.setup(sky, data, lite, config)
+		weather.audio = audio
+		weather.village = village
 	if await _step("villagers"):
 		story = Story.new()
 		add_child(story)
@@ -483,6 +490,8 @@ func _load_slot(id: String) -> void:
 		stable.load_state(s.get("horses", {}))
 	if sky and s.has("hour"):
 		sky.time_of_day = s.hour
+	if weather:
+		weather.load_state(s.get("weather", {}))
 	if expansion and expansion.player:
 		expansion.on_loaded()
 	_resume()
@@ -535,6 +544,7 @@ func save_game() -> void:
 		"quests": quests.save_state() if quests else {},
 		"hour": sky.time_of_day if sky else 8.0,
 		"horses": stable.save_state() if stable else {},
+		"weather": weather.save_state() if weather else {},
 	}, {"name": slot_name, "region": region, "level": state.level if state else 1, "playtime": playtime})
 
 
@@ -602,7 +612,7 @@ func _parse_args() -> void:
 
 ## Debug camera for screenshots: x,y,z,yaw_deg,pitch_deg.
 var fly: PackedStringArray = []
-## Screenshot tour: "x,y,z,yaw,pitch,hour;..." saved as <shot>_<n>.png
+## Screenshot tour: "x,y,z,yaw,pitch,hour[,weather];..." saved as <shot>_<n>.png
 var tour: PackedStringArray = []
 ## Interface screenshot tour: "title,pause,settings,quests,people,inventory,map,dialogue,hud"
 ## saved as <shot>_ui_<name>.png (dev tool for checking the menus).
@@ -816,5 +826,8 @@ func _run_tour() -> void:
 		player.position.y = data.height(player.position.x, player.position.z) + 0.2
 		player.body.rotation.y = deg_to_rad(float(v[3])) + PI
 		sky.zone_w = data.zone(pos.x, pos.z)
+		# Optional 7th field: the weather for this shot, already in full swing.
+		if weather and v.size() > 6:
+			weather.load_state({"kind": v[6], "hours_left": 5.0, "wetness": 1.0 if v[6] in ["rain", "storm"] else 0.0, "snow": 1.0 if v[6] == "snow" else 0.0})
 	if f == 69:
 		get_viewport().get_texture().get_image().save_png(shot_path.get_basename() + "_%d.png" % idx)

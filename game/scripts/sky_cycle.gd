@@ -8,7 +8,9 @@ extends Node3D
 ## forests are dappled), a moonlit ambient instead of the dark night sky's,
 ## and per-zone night air: moonlight off the snow in Frost Peaks, a warm lava
 ## glow in Ember Wastes, a violet glow in Glow Hollow. Dawn and dusk pass
-## through a short blue hour.
+## through a short blue hour. A cloud layer drifts overhead; Weather sets how
+## overcast it is (`overcast`, `coverage`), adds fog (`weather_fog`) and
+## lightning (`flash`).
 
 signal night_changed(amount: float)
 
@@ -27,6 +29,16 @@ var zone_w := [1.0, 0.0, 0.0, 0.0, 0.0]
 const MOON_ENERGY := 0.95
 const NIGHT_AMBIENT := Color(0.42, 0.5, 0.72)
 const NIGHT_AMBIENT_ENERGY := 0.6
+## Daytime ambient: high enough that walls and faces in shade stay readable.
+const DAY_AMBIENT_ENERGY := 1.55
+
+## Set by Weather: 0 clear .. 1 dark storm sky; cloud amount; extra fog density; lightning 0..1.
+var overcast := 0.0
+var coverage := 0.3
+var weather_fog := 0.0
+var flash := 0.0
+var clouds: MeshInstance3D
+var cloud_mat: ShaderMaterial
 
 
 func setup(is_mobile: bool, config: Dictionary) -> void:
@@ -54,8 +66,9 @@ func setup(is_mobile: bool, config: Dictionary) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_color = NIGHT_AMBIENT
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_white = 6.0
+	# AgX keeps detail in both bright sky and deep shade (ACES crushed shade to black).
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.05
 	env.glow_enabled = true
 	env.glow_intensity = 0.4
 	env.glow_bloom = 0.06
@@ -100,7 +113,22 @@ func setup(is_mobile: bool, config: Dictionary) -> void:
 	moon.light_volumetric_fog_energy = 0.6
 	add_child(moon)
 	_build_aurora()
+	_build_clouds()
 	_apply()
+
+
+func _build_clouds() -> void:
+	clouds = MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(6000, 6000)
+	clouds.mesh = pm
+	cloud_mat = ShaderMaterial.new()
+	cloud_mat.shader = load("res://shaders/spatial_sky_clouds.gdshader")
+	cloud_mat.set_shader_parameter("noise_tex", Props.noise())
+	clouds.material_override = cloud_mat
+	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	clouds.extra_cull_margin = 4000.0
+	add_child(clouds)
 
 
 ## Procedural star field for the night sky (equirectangular).
@@ -161,6 +189,9 @@ func set_zone(weights: Array) -> void:
 
 func _process(delta: float) -> void:
 	time_of_day = fmod(time_of_day + delta * 24.0 / (day_minutes * 60.0), 24.0)
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		clouds.global_position = Vector3(cam.global_position.x, 650.0, cam.global_position.z)
 	_apply()
 
 
@@ -179,20 +210,25 @@ func _apply() -> void:
 	var golden := clampf(1.0 - absf(elev - 8.0) / 22.0, 0.0, 1.0) * day
 	night = 1.0 - smoothstep(-10.0, 2.0, elev)
 
-	sun.light_energy = 1.7 * day
-	sun.visible = day > 0.01
+	sun.light_energy = 1.7 * day * (1.0 - overcast * 0.6) + flash * 6.0
+	sun.visible = day > 0.01 or flash > 0.01
 	sun.light_color = Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.68, 0.38), golden)
 	# Moonlight, and an ambient that keeps people and paths readable at night.
 	moon.light_energy = MOON_ENERGY * night * (1.0 + zone_w[1] * 0.35)
 	moon.visible = night > 0.05
 	# Lava country glows at night; the hollow's plants and crystals too.
-	env.ambient_light_energy = lerpf(NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2, 1.15, day)
-	env.ambient_light_sky_contribution = lerpf(0.25, 1.0, day)
+	env.ambient_light_energy = lerpf(NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2, DAY_AMBIENT_ENERGY * (1.0 + overcast * 0.2), day) + flash * 2.0
+	# By day part of the ambient is a fixed warm-grey fill, so shade never goes black.
+	env.ambient_light_sky_contribution = lerpf(0.25, 0.7, day)
 	var amb := NIGHT_AMBIENT.lerp(Color(0.75, 0.85, 1.0), zone_w[1] * 0.6)
 	amb = amb.lerp(Color(0.95, 0.45, 0.22), zone_w[2] * 0.85).lerp(Color(0.5, 0.35, 0.8), zone_w[3] * 0.6)
-	env.ambient_light_color = amb
+	env.ambient_light_color = amb.lerp(Color(0.78, 0.76, 0.72).lerp(Color(0.62, 0.66, 0.72), overcast), day)
 	env.background_energy_multiplier = lerpf(1.0, 1.0, day)
-	sky_mat.energy_multiplier = lerpf(0.5, 1.0, day)
+	sky_mat.energy_multiplier = lerpf(0.5, 1.0, day) * (1.0 - overcast * 0.45)
+	# Overcast: a hazy, grey sky instead of deep blue.
+	sky_mat.mie_coefficient = lerpf(0.008, 0.06, overcast)
+	sky_mat.turbidity = lerpf(9.0, 30.0, overcast)
+	sky_mat.sun_disk_scale = lerpf(2.0, 0.0, overcast)
 
 	# Base fog for the time of day, then tinted by the zone the player is in.
 	var blue_hour := clampf(1.0 - absf(elev + 4.0) / 6.0, 0.0, 1.0)
@@ -208,13 +244,23 @@ func _apply() -> void:
 			zc = zc.lerp(Color(0.06, 0.08, 0.14), night)
 		fog = fog.lerp(zc, zone_w[i] * 0.85)
 		density += zone_density[i] * zone_w[i]
+	fog = fog.lerp(Color(0.55, 0.58, 0.62).lerp(Color(0.07, 0.08, 0.1), night), overcast * 0.7)
 	env.fog_light_color = fog
-	env.fog_density = density
+	env.fog_density = density + weather_fog
 	if not mobile:
 		env.volumetric_fog_density = 0.004 + zone_w[3] * 0.01 + zone_w[2] * 0.008
 		env.volumetric_fog_albedo = Color(0.95, 0.92, 0.85).lerp(Color(0.6, 0.4, 1.0), zone_w[3]).lerp(Color(1.0, 0.5, 0.25), zone_w[2])
 		env.volumetric_fog_emission = Color(0.05, 0.02, 0.08) * zone_w[3] + Color(0.12, 0.03, 0.0) * zone_w[2]
-	env.adjustment_saturation = 1.08 - night * 0.3
+	env.adjustment_saturation = 1.08 - night * 0.3 - overcast * 0.2
+	# Clouds: white tops and blue-grey bellies by day, sunset pink at golden hour, dark at night.
+	var lit := Color(1.0, 0.98, 0.95).lerp(Color(1.0, 0.72, 0.52), golden).lerp(Color(0.12, 0.13, 0.18), night)
+	var shade := Color(0.6, 0.64, 0.72).lerp(Color(0.62, 0.45, 0.5), golden).lerp(Color(0.05, 0.06, 0.09), night)
+	lit = lit.lerp(Color(0.6, 0.62, 0.66).lerp(Color(0.08, 0.09, 0.11), night), overcast * 0.8)
+	shade = shade.lerp(Color(0.44, 0.46, 0.5).lerp(Color(0.04, 0.04, 0.06), night), overcast)
+	cloud_mat.set_shader_parameter("lit_color", lit.lerp(Color(0.9, 0.92, 1.0), flash))
+	cloud_mat.set_shader_parameter("shade_color", shade.lerp(Color(0.7, 0.72, 0.8), flash))
+	cloud_mat.set_shader_parameter("coverage", coverage)
+	cloud_mat.set_shader_parameter("sun_dir", to_sun)
 
 	aurora_mat.set_shader_parameter("strength", night * (0.6 + zone_w[1] * 0.8))
 	aurora.visible = night > 0.02

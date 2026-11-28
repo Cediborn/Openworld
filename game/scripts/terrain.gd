@@ -11,7 +11,7 @@ const LAVA_WADE_DEPTH := 0.45
 ## Poly Haven texture per layer, and how many times it repeats per metre.
 const LAYERS := [
 	["sparse_grass", 0.22], ["snow_02", 0.15], ["dark_rock_02", 0.12], ["forest_floor", 0.2],
-	["leafy_grass", 0.22], ["dirt_floor", 0.3], ["cobblestone_floor_05", 0.33], ["rock_face_03", 0.08],
+	["leafy_grass", 0.22], ["rocky_trail", 0.3], ["cobblestone_floor_05", 0.33], ["rock_face_03", 0.08],
 ]
 ## Colour grade applied to each photo layer.
 const TINTS := [
@@ -65,6 +65,7 @@ func _make_material() -> ShaderMaterial:
 	var normal := _layer_array("normal") if not mobile else null
 	m.set_shader_parameter("use_textures", albedo != null)
 	m.set_shader_parameter("use_normal_maps", normal != null)
+	m.set_shader_parameter("anti_tile", not mobile)
 	if albedo:
 		m.set_shader_parameter("albedo_layers", albedo)
 	if normal:
@@ -236,6 +237,10 @@ func _build_far_ring() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/spatial_env_far_mountains.gdshader")
 	m.set_shader_parameter("macro_noise", Props.noise())
+	var rock := "res://assets/vendor/polyhaven/textures/rock_face_03/albedo.jpg"
+	if photo and ResourceLoader.exists(rock):
+		m.set_shader_parameter("rock_tex", load(rock))
+		m.set_shader_parameter("use_tex", true)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

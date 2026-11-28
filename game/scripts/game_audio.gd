@@ -7,6 +7,8 @@ extends Node
 ## tools/audio/synth_sounds.py; the mix lives in data/audio.json.
 
 const ZONE_KEYS := ["meadow", "frost", "ember", "glow", "village"]
+## Weather loops, faded in by set_weather_sound.
+const WEATHER_KEYS := ["rain", "wind"]
 
 var cfg: Dictionary = {}
 var data: WorldData
@@ -57,7 +59,7 @@ func setup(world_data: WorldData, p: Player, creatures: Array) -> void:
 	theme = _music_player(cfg.music.theme, cfg.music.volume_db)
 	battle = _music_player(cfg.music.battle, -80.0)
 	theme.play()
-	for key in ZONE_KEYS:
+	for key in ZONE_KEYS + WEATHER_KEYS:
 		var a: Dictionary = cfg.ambience[key]
 		var s := AudioStreamPlayer.new()
 		var stream: AudioStreamOggVorbis = load(a.file)
@@ -160,6 +162,13 @@ func _music(delta: float) -> void:
 		battle.stop()
 
 
+## Rain (0..1) and wind (0..1) loops; indoors they're quieter and duller.
+func set_weather_sound(rain: float, wind: float, indoors: bool) -> void:
+	var muffle := 0.3 if indoors else 1.0
+	amb_target["rain"] = rain * muffle
+	amb_target["wind"] = wind * muffle
+
+
 func _update_zone_weights() -> void:
 	var p := player.global_position
 	var w: Array = data.zone(p.x, p.z)
@@ -169,7 +178,7 @@ func _update_zone_weights() -> void:
 
 func _fade_ambience(delta: float) -> void:
 	var k := clampf(delta / float(cfg.ambience_fade), 0.0, 1.0)
-	for key in ZONE_KEYS:
+	for key in ZONE_KEYS + WEATHER_KEYS:
 		var s: AudioStreamPlayer = ambience[key]
 		var lin := db_to_linear(s.volume_db) if s.playing else 0.0
 		var goal: float = amb_target[key] * db_to_linear(s.get_meta("base_db"))

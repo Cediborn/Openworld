@@ -6,6 +6,10 @@
 // Budget: 2 zone layers + trail + road + snow cap = 5 albedo reads, plus 3
 // for triplanar cliff rock only on steep ground (+ the same normal
 // reads on PC). Zone selection uses the two strongest weights.
+// PC adds a second, rotated and larger sample of each zone texture, blended in
+// by noise, so the ground doesn't show a repeating tile pattern (+2 reads).
+// Weather: global wetness darkens the ground, makes it shine and fills dips
+// with puddles; global snow_cover lays snow on flat and gentle ground.
 shader_type spatial;
 
 group_uniforms world;
@@ -24,7 +28,14 @@ uniform vec3 fallback_colors[8];           // used when photo textures are missi
 uniform float layer_scale[8];              // texture repeats per metre, per layer
 uniform vec3 layer_tint[8];                // colour grade per layer to set each zone's mood
 uniform float snow_line = 120.0;           // peaks above this get snow everywhere
+uniform bool anti_tile = true;             // off on phones
 group_uniforms;
+
+global uniform float wetness;
+global uniform float snow_cover;
+
+const float TILE_ROT = 0.83;               // radians between the two samples
+const float TILE_SCALE = 0.41;             // the second sample is this much bigger
 
 varying vec3 world_pos;
 varying vec3 world_nrm;
@@ -54,6 +65,13 @@ void vertex() {
 vec3 layer_albedo(int i, vec2 xz) {
 	vec3 tex = texture(albedo_layers, vec3(xz * layer_scale[i], float(i))).rgb * layer_tint[i];
 	return use_textures ? tex : fallback_colors[i];
+}
+
+// The same layer, mixed with a rotated, enlarged copy where mix_amount says.
+vec3 zone_albedo(int i, vec2 xz, float mix_amount) {
+	vec2 r = mat2(vec2(cos(TILE_ROT), sin(TILE_ROT)), vec2(-sin(TILE_ROT), cos(TILE_ROT))) * xz * TILE_SCALE;
+	vec3 second = texture(albedo_layers, vec3(r * layer_scale[i], float(i))).rgb * layer_tint[i];
+	return mix(layer_albedo(i, xz), use_textures ? second : fallback_colors[i], mix_amount);
 }
 
 vec3 layer_normal(int i, vec2 xz) {
@@ -103,7 +121,8 @@ void fragment() {
 	// Break up the zone border with noise so it doesn't look like a gradient.
 	blend = smoothstep(0.25, 0.75, blend + (macro - 0.5) * 0.5);
 
-	vec3 col = mix(layer_albedo(a_i, xz), layer_albedo(b_i, xz), blend);
+	float tile_mix = anti_tile ? smoothstep(0.3, 0.7, texture(macro_noise, xz * 0.031 + 0.37).r) : 0.0;
+	vec3 col = mix(zone_albedo(a_i, xz, tile_mix), zone_albedo(b_i, xz, tile_mix), blend);
 	vec3 nrm = use_normal_maps ? mix(layer_normal(a_i, xz), layer_normal(b_i, xz), blend) : vec3(0.5, 0.5, 1.0);
 	col *= mix(0.82, 1.12, macro);   // large-scale colour variation
 
@@ -128,13 +147,25 @@ void fragment() {
 		if (cliff > 0.001) {
 			nrm = mix(nrm, cliff_normal(world_pos, bw), cliff);
 		}
-		NORMAL_MAP = nrm;
+	}
+	// Weather. Snow settles on gentle slopes (not on lava ground); rain darkens
+	// the ground and collects in puddles in the low spots of flat ground.
+	float flat_ground = 1.0 - smoothstep(0.12, 0.35, slope);
+	float settled = snow_cover * flat_ground * (1.0 - w[2]) * smoothstep(0.0, 0.35, snow_cover + (micro - 0.5) * 0.4);
+	col = mix(col, layer_albedo(1, xz), settled);
+	float dry = 1.0 - max(snow_cap, settled);
+	float puddle = wetness * flat_ground * smoothstep(0.62, 0.72, 1.0 - micro * 0.6 - macro * 0.4) * (1.0 - road * 0.5) * dry;
+	col *= 1.0 - wetness * 0.35 * dry;
+	col = mix(col, col * 0.55, puddle);
+	if (use_normal_maps) {
+		NORMAL_MAP = mix(nrm, vec3(0.5, 0.5, 1.0), puddle);
 	}
 	// Ground near lava glows faintly orange.
 	float heat = w[2] * (1.0 - smoothstep(1.0, 3.5, world_pos.y));
 	EMISSION = vec3(1.0, 0.35, 0.05) * heat * 2.0;
 
 	ALBEDO = col;
-	ROUGHNESS = mix(0.92, 0.75, cliff) - snow_cap * 0.25 - road * 0.1;
-	SPECULAR = 0.3 + snow_cap * 0.2;
+	ROUGHNESS = mix(mix(0.92, 0.75, cliff) - snow_cap * 0.25 - settled * 0.25 - road * 0.1, 0.32, wetness * dry * 0.8);
+	ROUGHNESS = mix(ROUGHNESS, 0.04, puddle);
+	SPECULAR = 0.3 + max(snow_cap, settled) * 0.2 + wetness * dry * 0.2;
 }

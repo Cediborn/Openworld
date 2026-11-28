@@ -7,6 +7,9 @@ sfx/ (game/assets/audio/sfx):
   shotgun_pump      fore-end racked back and forward: two metal clacks and a slide
   shotgun_shell     one shell thumbed into the magazine tube
   shotgun_click     dry trigger click on an empty chamber
+  thunder           a crack overhead rolling away into a long rumble
+  rain (ambience)   steady rain loop: hiss, patter on leaves and roofs, drips
+  wind (ambience)   gusting storm wind loop
   whistle           two-finger whistle, rising then falling
   horse_whinny      a horse answering from a distance
   door              heavy wooden door: latch, creak, thud
@@ -139,6 +142,34 @@ def shotgun_click():
     return x
 
 
+def thunder():
+    d = 6.0
+    x = np.zeros(int(d * SR))
+    crack = bp(noise(0.35), 300, 7000) * np.exp(-t(0.35) * 9) * 1.3
+    place(x, crack, 0.0)
+    # The rumble: low noise with slow swells that fades over seconds.
+    env = np.exp(-t(d) * 0.7) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.7 * t(d)) ** 2)
+    rumble = lp(noise(d), 140, 3) * env * 4.0 + lp(noise(d), 60, 2) * env * 3.0
+    return x + rumble
+
+
+def rain_loop():
+    d = 12.0
+    hiss = bp(noise(d), 1800, 9000) * 0.35 + bp(noise(d), 400, 1800) * 0.25
+    # Patter: thousands of tiny ticks, and a few big drips off the eaves.
+    pat = crackle(d, 900, 0.18) + crackle(d, 60, 0.5)
+    pat = bp(pat, 1500, 8000)
+    swell = 0.85 + 0.15 * np.sin(2 * np.pi * t(d) / d * 2)
+    return loopable((hiss + pat) * swell, 1.5)
+
+
+def wind_loop():
+    d = 14.0
+    gust = 0.45 + 0.55 * np.clip(np.sin(2 * np.pi * t(d) / d * 3) * 0.6 + np.sin(2 * np.pi * t(d) / d * 7 + 1.3) * 0.4, -1, 1) ** 2
+    howl = bp(noise(d), 200, 900) * gust + bp(noise(d), 900, 2500) * gust * 0.25
+    return loopable(howl, 2.0)
+
+
 def whistle():
     d = 1.1
     tt = t(d)
@@ -246,6 +277,9 @@ SOUNDS = {
     "shotgun_pump": ("sfx", shotgun_pump, {}),
     "shotgun_shell": ("sfx", shotgun_shell, {}),
     "shotgun_click": ("sfx", shotgun_click, {}),
+    "thunder": ("sfx", thunder, {"peak": 0.95}),
+    "rain": ("ambience", rain_loop, {}),
+    "wind": ("ambience", wind_loop, {}),
 }
 
 

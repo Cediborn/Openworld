@@ -62,6 +62,9 @@ func wire(w: Node) -> void:
 	interiors.play_sfx = sfx
 	interiors.on_rest = rest
 	interiors.state = w.state
+	interiors.cfg = w.config.get("interiors", {})
+	if w.story:
+		interiors.open_text = func(c: Dictionary) -> void: w.story.open(c)
 	# Townsfolk routines: home doors (not yours), the tavern front, the church steps.
 	Villager.doors.clear()
 	for i in village.buildings.size():

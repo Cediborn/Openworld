@@ -10,8 +10,15 @@ extends Node3D
 
 const TEX := "res://assets/vendor/polyhaven/textures/"
 const PLASTER_TINTS := [Color(0.95, 0.92, 0.85), Color(0.95, 0.82, 0.45), Color(0.85, 0.5, 0.4), Color(0.7, 0.8, 0.6)]
+## Painted shutters, one colour per house style.
+const SHUTTER_TINTS := [Color(0.25, 0.42, 0.3), Color(0.24, 0.33, 0.52), Color(0.55, 0.2, 0.16), Color(0.62, 0.48, 0.2)]
+## Daylight through the windows as seen from inside (cool sky light).
+const DAYLIGHT := Color(0.78, 0.88, 1.0)
 
 var window_mat: StandardMaterial3D
+## The inside face of each window: bright with daylight by day, dark at night.
+var inner_window_mat: StandardMaterial3D
+var _smoke_mesh: QuadMesh
 var data: WorldData
 var mats := {}
 ## One entry per house: {"root", "h" (village.json entry), "w", "d", "floors",
@@ -32,6 +39,12 @@ func setup(world_data: WorldData) -> void:
 	window_mat.emission_enabled = true
 	window_mat.emission = Color(1.0, 0.6, 0.27)   # warm candlelight, not white
 	window_mat.emission_energy_multiplier = 0.0
+	window_mat.metallic_specular = 0.9
+	inner_window_mat = StandardMaterial3D.new()
+	inner_window_mat.albedo_color = Color(0.05, 0.06, 0.09)
+	inner_window_mat.emission_enabled = true
+	inner_window_mat.emission = DAYLIGHT
+	inner_window_mat.emission_energy_multiplier = 1.4
 	for h in data.houses:
 		if not h.get("reserved", false):
 			_house(h)
@@ -44,6 +57,7 @@ func build_house(h: Dictionary) -> Node3D:
 
 func set_night(amount: float) -> void:
 	window_mat.emission_energy_multiplier = amount * 1.5
+	inner_window_mat.emission_energy_multiplier = (1.0 - amount) * 1.4
 	for l in night_lights:
 		l.visible = amount > 0.3
 		l.light_energy = 1.4 * amount
@@ -186,8 +200,16 @@ func _house(h: Dictionary) -> Node3D:
 	gm.mesh = gable.commit()
 	gm.material_override = plaster
 	root.add_child(gm)
-	# Chimney.
-	_box(root, Vector3(0.7, 2.2, 0.7), Vector3(w * 0.25, top + rise * 0.6 + 0.6, -d * 0.2), stone)
+	# Ridge beam and bargeboards along the gable edges.
+	_box(root, Vector3(0.3, 0.3, d + 1.25), Vector3(0, top + rise + 0.12, 0), timber)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_box(root, Vector3(slope_len, 0.32, 0.07), Vector3(sx * half_span * 0.5, top + rise * 0.5 + 0.06, sz * (d * 0.5 + 0.63)), timber, Vector3(0, 0, -sx * pitch))
+	# Chimney with a cap and a wisp of smoke.
+	var chimney := Vector3(w * 0.25, top + rise * 0.6 + 0.6, -d * 0.2)
+	_box(root, Vector3(0.7, 2.2, 0.7), chimney, stone)
+	_box(root, Vector3(0.95, 0.14, 0.95), chimney + Vector3(0, 1.15, 0), stone)
+	_smoke(root, chimney + Vector3(0, 1.4, 0))
 	# Door and windows on the street side (+z).
 	var door := _tex_mat("weathered_brown_planks", Color(0.4, 0.28, 0.2), 1.2)
 	var hinge := _door(root, door_x, d, door, timber)
@@ -196,8 +218,13 @@ func _house(h: Dictionary) -> Node3D:
 		for wx in [-0.35, 0.2, 0.38]:
 			if f == 0 and wx < -0.2:
 				continue
-			_box(root, Vector3(0.9, 1.1, 0.1), Vector3(w * wx, 0.5 + f * 3.0 + 1.7, d * 0.5 + 0.04), window_mat)
-			_box(root, Vector3(1.1, 0.12, 0.2), Vector3(w * wx, 0.5 + f * 3.0 + 1.1, d * 0.5 + 0.08), timber)
+			_window(root, Vector3(w * wx, 0.5 + f * 3.0 + 1.7, d * 0.5), timber, SHUTTER_TINTS[int(h.style) % 4], f == 0)
+		# One at the back too, so rooms get light from both sides.
+		_window(root, Vector3(w * 0.15, 0.5 + f * 3.0 + 1.7, -d * 0.5), timber, SHUTTER_TINTS[int(h.style) % 4], false, PI)
+	# A small lantern beside the door (glows at night with the windows).
+	_box(root, Vector3(0.06, 0.06, 0.35), Vector3(door_x + 0.95, 2.45, d * 0.5 + 0.18), Structures.plain(Color(0.12, 0.11, 0.1), 0.5, 0.8))
+	var lamp := _box(root, Vector3(0.18, 0.26, 0.18), Vector3(door_x + 0.95, 2.28, d * 0.5 + 0.34), window_mat)
+	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_extras(root, h, w, d, top, rise)
 	# Roof: one solid block above the walls so nothing walks or sees through it.
 	var body := StaticBody3D.new()
@@ -211,6 +238,84 @@ func _house(h: Dictionary) -> Node3D:
 	buildings.append({"root": root, "h": h, "w": w, "d": d, "floors": floors, "door": hinge,
 		"door_local": Vector3(door_x, FLOOR_Y, d * 0.5)})
 	return root
+
+
+## A glazed window in the wall at `at` (centre of the wall's outer face):
+## glass with a timber frame and cross mullions, open shutters, a sill, a
+## flower box on the ground floor, and a daylight pane on the inside face.
+## yaw PI puts it in the back wall.
+func _window(root: Node3D, at: Vector3, timber: Material, shutter_c: Color, flowers: bool, yaw := 0.0) -> void:
+	var n := Node3D.new()
+	n.position = at
+	n.rotation.y = yaw
+	root.add_child(n)
+	_box(n, Vector3(0.9, 1.1, 0.06), Vector3(0, 0, 0.03), window_mat)
+	_box(n, Vector3(0.9, 1.1, 0.02), Vector3(0, 0, -WALL - 0.005), inner_window_mat)
+	for sy in [-1, 1]:
+		_box(n, Vector3(1.04, 0.09, 0.12), Vector3(0, sy * 0.57, 0.06), timber)
+	for sx in [-1, 1]:
+		_box(n, Vector3(0.09, 1.2, 0.12), Vector3(sx * 0.48, 0, 0.06), timber)
+	_box(n, Vector3(0.05, 1.1, 0.08), Vector3(0, 0, 0.07), timber)
+	_box(n, Vector3(0.9, 0.05, 0.08), Vector3(0, 0.12, 0.07), timber)
+	_box(n, Vector3(1.15, 0.1, 0.24), Vector3(0, -0.62, 0.1), timber)
+	var paint := Structures.plain(shutter_c, 0.75)
+	for sx in [-1, 1]:
+		_box(n, Vector3(0.46, 1.12, 0.05), Vector3(sx * 0.82, 0, 0.12), paint, Vector3(0, sx * 0.35, 0))
+		for k in 3:
+			_box(n, Vector3(0.4, 0.04, 0.02), Vector3(sx * 0.82, -0.35 + k * 0.35, 0.15), Structures.plain(shutter_c.darkened(0.3), 0.75), Vector3(0, sx * 0.35, 0))
+	if flowers:
+		_box(n, Vector3(0.95, 0.2, 0.22), Vector3(0, -0.78, 0.2), timber)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(at)
+		for k in 6:
+			var c: Color = [Color(0.85, 0.2, 0.25), Color(0.95, 0.75, 0.2), Color(0.9, 0.9, 0.95), Color(0.6, 0.35, 0.8)][rng.randi() % 4]
+			Structures.sphere(n, rng.randf_range(0.07, 0.1), Vector3(-0.38 + k * 0.15, -0.62, 0.2), Structures.plain(c if k % 2 == 0 else Color(0.2, 0.4, 0.15), 0.9))
+
+
+## Thin smoke curling up from a chimney.
+func _smoke(root: Node3D, at: Vector3) -> void:
+	if _smoke_mesh == null:
+		_smoke_mesh = QuadMesh.new()
+		_smoke_mesh.size = Vector2(0.9, 0.9)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		var grad := Gradient.new()
+		grad.set_color(0, Color(1, 1, 1, 0.55))
+		grad.set_color(1, Color(1, 1, 1, 0))
+		g.gradient = grad
+		m.albedo_texture = g
+		_smoke_mesh.material = m
+	var p := CPUParticles3D.new()
+	p.mesh = _smoke_mesh
+	p.amount = 10
+	p.lifetime = 5.0
+	p.preprocess = 5.0
+	p.position = at
+	p.direction = Vector3.UP
+	p.spread = 8.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 0.8
+	p.gravity = Vector3(0.25, 0.05, 0.1)
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.4
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.4))
+	curve.add_point(Vector2(1, 2.2))
+	p.scale_amount_curve = curve
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.75, 0.74, 0.72, 0.0))
+	ramp.add_point(0.15, Color(0.7, 0.7, 0.7, 0.5))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.8, 0.8, 0.8, 0.0))
+	p.color_ramp = ramp
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(p)
 
 
 ## Plaster walls with a doorway in the front (+z) wall, a boarded floor on

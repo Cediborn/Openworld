@@ -8,11 +8,15 @@ extends Node3D
 ## per house (seeded). Furniture and the room light are built only while you
 ## are near (and freed when you leave) so phones keep their memory and only a
 ## few lights are ever on. Doors: walk up and use the prompt to open or close.
+## Rooms are lit by warm lamps spread over the floor plan plus cool daylight
+## from the windows by day, so faces read clearly. Things to use: sit on
+## chairs, benches and pews, lie on beds, browse bookshelves (read a book,
+## take it), search barrels, crates, jars and pots (once each, refilled every
+## morning), draw ale from tavern kegs. Tuning: game_config.json "interiors".
 
 const NEAR := 28.0
-const ROOM_DAY := 1.8
-const ROOM_NIGHT := 2.4
 const FAR := 45.0
+const WARM := Color(1.0, 0.78, 0.55)
 
 var data: WorldData
 var village: Village
@@ -23,6 +27,9 @@ var play_sfx: Callable = Callable()
 var on_rest: Callable = Callable()
 ## Inventory, for the storage chests in your house (set by Expansion).
 var state: GameState
+## Opens a dialogue box ({"speaker", "lines", "choices", "on_choice"}); set by Expansion.
+var open_text: Callable = Callable()
+var cfg := {}
 ## kind per building index ("house", "inn", "shop", "hall", "workshop", "smithy").
 var kinds: Array[String] = []
 var _built := {}          # building index -> interior root
@@ -50,14 +57,16 @@ func setup(world_data: WorldData, v: Village, p: Node3D) -> void:
 		village.buildings[smithy].h["name"] = "Bram's Smithy"
 	for i in village.buildings.size():
 		_add_door_prompt(i)
+	Furniture.handler = use
 
 
 func set_night(amount: float) -> void:
+	# Dawn: barrels, crates and jars fill up again.
+	if _night > 0.5 and amount <= 0.5 and state:
+		state.flags.erase("searched")
 	_night = amount
 	for i in _built:
-		for k in ["light", "light2"]:
-			if _built[i].has_meta(k):
-				(_built[i].get_meta(k) as OmniLight3D).light_energy = lerpf(ROOM_DAY, ROOM_NIGHT, amount)
+		_light_levels(_built[i])
 
 
 func _process(delta: float) -> void:
@@ -143,11 +152,7 @@ func furnish(i: int) -> Node3D:
 			_player_house(root, w, d, door_x, rng)
 		_:
 			_home(root, w, d, door_x, rng)
-	# Room light (window daylight by day, lamps and candles at night); big rooms get a second.
-	var light := _room_light(root, Vector3(0, 2.3, -d * 0.15), maxf(w, d) * 1.2)
-	root.set_meta("light", light)
-	if w * d > 70.0:
-		root.set_meta("light2", _room_light(root, Vector3(0, 2.3, d * 0.3), maxf(w, d)))
+	_light_room(root, w, d)
 	return root
 
 
@@ -158,6 +163,17 @@ func _wood(tint := Color(0.55, 0.4, 0.28)) -> Material:
 
 func _cloth(c: Color) -> Material:
 	return Structures.plain(c, 0.95)
+
+
+## Barrels and crates you can search.
+func _barrel(root: Node3D, pos: Vector3) -> void:
+	Structures.barrel(root, pos)
+	Furniture.usable(root, pos, 0.0, "Search the barrel", "barrel", 1.2)
+
+
+func _crate(root: Node3D, pos: Vector3, yaw: float) -> void:
+	Structures.crate(root, pos, yaw, 0.7)
+	Furniture.usable(root, pos, 0.0, "Search the crate", "crate", 1.2)
 
 
 func _home(root: Node3D, w: float, d: float, door_x: float, rng: RandomNumberGenerator) -> void:
@@ -172,7 +188,7 @@ func _home(root: Node3D, w: float, d: float, door_x: float, rng: RandomNumberGen
 	Furniture.shelf(root, Vector3(-w * 0.5 + 0.3, 0, -d * 0.1), PI * 0.5, _wood(), rng, ["jars", "pots"][rng.randi() % 2])
 	Furniture.rug(root, Vector3(0, 0, d * 0.05), Vector2(2.4, 1.6), quilt.lightened(0.15))
 	if rng.randf() < 0.5:
-		Structures.barrel(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.8))
+		_barrel(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.8))
 
 
 func _tavern(root: Node3D, w: float, d: float, door_x: float, rng: RandomNumberGenerator) -> void:
@@ -207,9 +223,9 @@ func _shop(root: Node3D, w: float, d: float, door_x: float, rng: RandomNumberGen
 	Furniture.shelf(root, Vector3(-w * 0.5 + 0.25, 0, d * 0.1), PI * 0.5, _wood(), rng, "goods")
 	Furniture.shelf(root, Vector3(w * 0.5 - 0.25, 0, d * 0.1), -PI * 0.5, _wood(), rng, "cloth")
 	for c in 3:
-		Structures.crate(root, Vector3(w * 0.5 - 0.7, 0, d * 0.5 - 0.9 - c * 0.9), rng.randf(), 0.7)
-	Structures.barrel(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.8))
-	Structures.barrel(root, Vector3(-w * 0.5 + 1.3, 0, d * 0.5 - 0.7))
+		_crate(root, Vector3(w * 0.5 - 0.7, 0, d * 0.5 - 0.9 - c * 0.9), rng.randf())
+	_barrel(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.8))
+	_barrel(root, Vector3(-w * 0.5 + 1.3, 0, d * 0.5 - 0.7))
 
 
 func _smithy(root: Node3D, w: float, d: float, door_x: float, rng: RandomNumberGenerator) -> void:
@@ -218,10 +234,10 @@ func _smithy(root: Node3D, w: float, d: float, door_x: float, rng: RandomNumberG
 	Furniture.anvil(root, Vector3(-w * 0.15, 0, back + 2.6))
 	Furniture.workbench(root, Vector3(w * 0.5 - 0.6, 0, -d * 0.05), -PI * 0.5, _wood())
 	Furniture.tool_rack(root, Vector3(w * 0.25, 1.5, back + 0.08))
-	Structures.barrel(root, Vector3(-w * 0.5 + 0.6, 0, back + 2.8))   # quench barrel
+	_barrel(root, Vector3(-w * 0.5 + 0.6, 0, back + 2.8))   # quench barrel
 	Furniture.chest(root, Vector3(w * 0.5 - 0.6, 0, d * 0.5 - 1.0), -PI * 0.5, _wood(Color(0.35, 0.25, 0.18)))
 	for c in 2:
-		Structures.crate(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.8 - c * 0.85), rng.randf(), 0.7)
+		_crate(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.8 - c * 0.85), rng.randf())
 
 
 func _workshop(root: Node3D, w: float, d: float, door_x: float, rng: RandomNumberGenerator, name: String) -> void:
@@ -236,7 +252,7 @@ func _workshop(root: Node3D, w: float, d: float, door_x: float, rng: RandomNumbe
 		for k in 4:
 			Structures.box(root, Vector3(2.6, 0.08, 0.3), Vector3(-w * 0.5 + 1.6, 0.06 + k * 0.09, d * 0.3 - k * 0.05), _wood(Color(0.7, 0.55, 0.38)))
 		Furniture.workbench(root, Vector3(w * 0.5 - 0.6, 0, 0), -PI * 0.5, _wood())
-	Structures.barrel(root, Vector3(w * 0.5 - 0.6, 0, back + 0.6))
+	_barrel(root, Vector3(w * 0.5 - 0.6, 0, back + 0.6))
 
 
 func _hall(root: Node3D, w: float, d: float, door_x: float, rng: RandomNumberGenerator) -> void:
@@ -321,13 +337,123 @@ func _stash(store: bool) -> void:
 			play_sfx.call("chest", -6.0)
 
 
-func _room_light(root: Node3D, at: Vector3, reach: float) -> OmniLight3D:
+# ---------- Light ----------
+
+## Warm lamps spread over the room (one per ~40 m², up to 3) plus cool
+## daylight in from the front windows. Soft falloff, no shadows, so faces are
+## lit from more than one side and nobody stands in a black corner.
+func _light_room(root: Node3D, w: float, d: float) -> void:
+	var n := clampi(ceili(w * d / 40.0), 1, 3)
+	var warm: Array[OmniLight3D] = []
+	for k in n:
+		var z := lerpf(-d * 0.25, d * 0.25, (k + 0.5) / n) if n > 1 else -d * 0.1
+		warm.append(_omni(root, Vector3((k % 2 - 0.5) * w * 0.3 if n > 1 else 0.0, 2.5, z), maxf(w, d) * 0.95, WARM))
+	root.set_meta("warm", warm)
+	root.set_meta("day", _omni(root, Vector3(0, 2.0, d * 0.5 - 0.8), maxf(w, d) * 1.1, Village.DAYLIGHT))
+	_light_levels(root)
+
+
+func _light_levels(root: Node3D) -> void:
+	for l in root.get_meta("warm", []):
+		(l as OmniLight3D).light_energy = lerpf(float(cfg.get("room_day", 2.0)), float(cfg.get("room_night", 2.6)), _night)
+	if root.has_meta("day"):
+		var day: OmniLight3D = root.get_meta("day")
+		day.light_energy = float(cfg.get("window_day", 1.6)) * (1.0 - _night)
+		day.visible = _night < 0.95
+
+
+func _omni(root: Node3D, at: Vector3, reach: float, c: Color) -> OmniLight3D:
 	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.8, 0.55)
+	l.light_color = c
 	l.omni_range = reach
-	l.omni_attenuation = 0.8
-	l.light_energy = lerpf(ROOM_DAY, ROOM_NIGHT, _night)
+	l.omni_attenuation = 0.55
+	l.light_specular = 0.25
 	l.shadow_enabled = false
 	l.position = at
 	root.add_child(l)
 	return l
+
+
+# ---------- Using things ----------
+
+## Furniture.handler: what happens when you use a chair, bed, shelf, keg, barrel...
+func use(kind: String, spot: Interactable) -> void:
+	var p := player as Player
+	match kind:
+		"sit", "lie":
+			if p == null:
+				return
+			if p.seat:
+				p.stand_up()
+			else:
+				p.sit_on(spot, kind == "lie")
+		"books":
+			_browse()
+		"keg":
+			_drink("You draw a mug of ale from the keg. Warm, malty, a little flat. You feel better.", float(cfg.get("ale_heal", 20)))
+		"bottles":
+			_drink("You pour a small glass from one of the bottles. Something herby and strong.", float(cfg.get("drink_heal", 12)))
+		_:
+			_search(kind, spot)
+
+
+## Picks a book (one you haven't taken, if any are left) and opens it.
+func browse_pick() -> String:
+	var all: Array[String] = []
+	for id in state.items_cfg:
+		if state.items_cfg[id].get("book", false):
+			all.append(id)
+	var left := all.filter(func(id: String) -> bool: return state.count(id) == 0)
+	var pool := left if not left.is_empty() else all
+	return pool[randi() % pool.size()] if not pool.is_empty() else ""
+
+
+func _browse() -> void:
+	if state == null or not open_text.is_valid():
+		return
+	var id := browse_pick()
+	if id == "":
+		return
+	var book := state.item(id)
+	var have := state.count(id) > 0
+	var c := {"speaker": book.name, "lines": book.get("pages", [book.desc]), "lore": book.name}
+	if not have:
+		c["choices"] = ["Take the book", "Put it back"]
+		c["on_choice"] = func(i: int) -> void:
+			if i == 0:
+				state.add_item(id)
+	open_text.call(c)
+	if play_sfx.is_valid():
+		play_sfx.call("page_turn", -8.0)
+
+
+func _drink(text: String, heal: float) -> void:
+	var p := player as Player
+	if p:
+		p.health = minf(p.max_health, p.health + heal)
+		p.health_changed.emit(p.health, p.max_health)
+	if state:
+		state.notify.emit(text, "info")
+
+
+## Each barrel, crate, jar shelf or pot shelf can be searched once; they fill up again each morning.
+func _search(kind: String, spot: Interactable) -> void:
+	if state == null:
+		return
+	var key := str(Vector3i(spot.global_position.round()))
+	var done: Dictionary = state.flags.get("searched", {})
+	if done.has(key):
+		state.notify.emit("Already searched. Come back tomorrow.", "info")
+		return
+	done[key] = true
+	state.flags["searched"] = done
+	var table: Array = cfg.get("search", {}).get(kind, [["", 0]])
+	var pick: Array = table[randi() % table.size()]
+	if play_sfx.is_valid():
+		play_sfx.call("chest", -10.0)
+	if str(pick[0]) == "":
+		state.notify.emit("Nothing useful in there.", "info")
+	elif pick[0] == "coins":
+		state.add_coins(int(pick[1]))
+	else:
+		state.add_item(str(pick[0]), int(pick[1]))

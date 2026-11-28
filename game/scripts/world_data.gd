@@ -167,9 +167,14 @@ func height(x: float, z: float) -> float:
 ## Building floors (walk-in houses, the church): height() returns the floor
 ## inside their footprint, so people and things placed there stand on it.
 ## centre (x, z), yaw (radians), size (m), floor height.
+## Every floor added with add_floor, as [centre, yaw, half size, y].
+var floor_list: Array = []
+
+
 func add_floor(centre: Vector2, yaw: float, size: Vector2, y: float) -> void:
 	var r := size.length() * 0.5
 	var f := [centre, yaw, size * 0.5, y]
+	floor_list.append(f)
 	for j in range(floori((centre.y - r) / FLOOR_CELL), floori((centre.y + r) / FLOOR_CELL) + 1):
 		for i in range(floori((centre.x - r) / FLOOR_CELL), floori((centre.x + r) / FLOOR_CELL) + 1):
 			var key := Vector2i(i, j)
