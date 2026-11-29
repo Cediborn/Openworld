@@ -23,6 +23,8 @@ var m := {}         # material name -> Material
 ## Walk-in rooms: [{"root", "light", "doors": [hinge, hinge], "prompt", "open"}].
 var rooms: Array[Dictionary] = []
 var player: Node3D
+## The Pit, in the guard hall on the middle terrace.
+var fight_club: FightClub
 var state: GameState
 ## Plays a sound effect (name, dB); set by Expansion.
 var play_sfx: Callable = Callable()
@@ -53,6 +55,8 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 
 func set_night(amount: float) -> void:
 	_night = amount
+	if fight_club:
+		fight_club.set_night(amount)
 	lantern_mat.emission_energy_multiplier = lerpf(0.35, 3.2, amount)
 	for l in lights:
 		l.visible = amount > 0.3
@@ -274,8 +278,8 @@ func _roof(c: Vector3, w: float, d: float, rise: float, yaw := 0.0) -> void:
 func _hall(c: Vector3, w: float, d: float, h: float, rise: float, yaw := 0.0, upper := 0.0, ground := true, room := "") -> void:
 	var b := Basis(Vector3.UP, yaw)
 	var at := func(x: float, y: float, z: float) -> Vector3: return c + b * Vector3(x, y, z)
-	# Platform with a moulded edge.
-	_box(Vector3(w + 2.4, 0.8, d + 2.4), at.call(0, -0.4, 0), m.stone, Vector3(0, yaw, 0))
+	# Platform with a moulded edge (solid: it is the floor you walk on).
+	_box(Vector3(w + 2.4, 0.8, d + 2.4), at.call(0, -0.4, 0), m.stone, Vector3(0, yaw, 0), true)
 	_box(Vector3(w + 2.6, 0.18, d + 2.6), at.call(0, -0.05, 0), m.marble, Vector3(0, yaw, 0))
 	# Columns around a 1.6 m veranda.
 	var nx := maxi(int(w / 3.4), 2)
@@ -411,6 +415,9 @@ func _room(c: Vector3, yaw: float, iw: float, id: float, h: float, kind: String)
 	root.position = c + Vector3(0, 0.06, 0)
 	root.rotation.y = yaw
 	add_child(root)
+	# The room floor counts as a floor, so people stand on it (not on the terrace below).
+	var gc := to_global(c)
+	data.add_floor(Vector2(gc.x, gc.z), rotation.y + yaw, Vector2(iw, id), gc.y + 0.06)
 	var entry := {"root": root, "open": false, "doors": []}
 	for s in [-1.0, 1.0]:
 		var hinge := Node3D.new()
@@ -448,8 +455,10 @@ func _room(c: Vector3, yaw: float, iw: float, id: float, h: float, kind: String)
 			_library(root, bw, bd)
 		"kitchen":
 			_kitchen(root, bw, bd)
-		"barracks":
-			_barracks(root, bw, bd)
+		"fightclub":
+			fight_club = FightClub.new()
+			root.add_child(fight_club)
+			fight_club.setup(bw, bd)
 
 
 ## Opens or closes a room's double doors (they swing inwards).
@@ -546,19 +555,6 @@ func _kitchen(root: Node3D, w: float, d: float) -> void:
 	Structures.crate(root, Vector3(-w * 0.5 + 1.6, 0, -d * 0.5 + 0.6), 0.2, 0.7)
 	Furniture.usable(root, Vector3(-w * 0.5 + 1.6, 0, -d * 0.5 + 0.6), 0.0, "Search the crate", "crate", 1.2)
 	Furniture.shelf(root, Vector3(1.2, 0, -d * 0.5 + 0.3), 0.0, wood, _rng("kitchen"), "jars")
-
-
-## Guard hall: bunks to lie on, sea chests, stores, a table for dice.
-func _barracks(root: Node3D, w: float, d: float) -> void:
-	var wood := Structures.wood(Color(0.42, 0.26, 0.16))
-	for k in 5:
-		var x := -w * 0.5 + 1.0 + k * 1.7 if k < 3 else w * 0.5 - 1.0 - (k - 3) * 1.7
-		Furniture.bed(root, Vector3(x, 0, -d * 0.5 + 1.1), 0.0, Color(0.62, 0.1, 0.07), wood)
-		Furniture.chest(root, Vector3(x, 0, -d * 0.5 + 2.55), PI, wood)
-	Furniture.table(root, Vector3(0, 0, -0.3), PI * 0.5, wood, 4)
-	Structures.barrel(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.7))
-	Furniture.usable(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.7), 0.0, "Search the barrel", "barrel", 1.2)
-	Furniture.banner(root, Vector3(0, 2.6, -d * 0.5 + 0.05), Color(0.62, 0.1, 0.07))
 
 
 # ---------- Terraces, stairs, walls ----------
@@ -720,9 +716,12 @@ func _halls() -> void:
 	_cyl(0.9, 0.6, 1.0, Vector3(0, L2 + 0.9, -27.5), Structures.plain(Color(0.3, 0.26, 0.18), 0.4, 0.8), 10)
 	for k in 3:
 		_cyl(0.08, 0.08, 0.6, Vector3(cos(k * TAU / 3) * 0.55, L2 + 0.25, -27.5 + sin(k * TAU / 3) * 0.55), m.gold, 6)
-	# Hall of the guard (barracks) on the middle terrace, west side.
-	_hall(Vector3(-24, L1 + 0.8, -6), 20.0, 9.0, 4.4, 3.2, 0.0, 0.0, true, "barracks")
-	_light(Vector3(-24, L1 + 3.6, 0.0))
+	# The guard hall (the Pit) on the middle terrace, west side.
+	# The guard hall, which after dark is the Pit (fight club).
+	_hall(Vector3(-20, L1 + 0.8, -7), 26.0, 16.0, 5.6, 3.8, 0.0, 0.0, true, "fightclub")
+	_light(Vector3(-20, L1 + 3.6, 2.6))
+	# The quartermaster's stall at the west end of the court.
+	Structures.market_stall(self, Vector3(-39, L1, 3.0), 0.0, Color(0.62, 0.1, 0.07), [Color(0.85, 0.2, 0.15), Color(0.95, 0.85, 0.6), Color(0.5, 0.7, 0.4)])
 	# Ceremonial gate (paifang) at the top of the grand stair.
 	for x in [-5.0, -1.8, 1.8, 5.0]:
 		_column(Vector3(x, L1, 4.0), 5.0 if absf(x) < 3.0 else 4.0)
@@ -786,7 +785,7 @@ func _garden() -> void:
 		_maple(Vector3(t[0], _g(t[0], t[1]), t[1]), t[2])
 	for t in [[-24, 34, 1.0], [36, 18, 1.1], [-40, 22, 0.9]]:
 		_pine(Vector3(t[0], _g(t[0], t[1]), t[1]), t[2])
-	for t in [[-34, -16, 1.0], [34, -30, 0.9], [-33, -52, 1.0], [12, -54, 0.8]]:
+	for t in [[-41, -10, 1.0], [34, -30, 0.9], [-33, -52, 1.0], [12, -54, 0.8]]:
 		_maple(Vector3(t[0], _top(t[0], t[1]), t[1]), t[2])
 	_pine(Vector3(-14, L2, -56), 1.0)
 	# Stone lanterns along the way.

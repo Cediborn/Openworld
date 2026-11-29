@@ -607,6 +607,23 @@
         "Count between the flash and the thunder. The longer the count, the farther the storm.",
         "Fog lies thickest in the morning and in Glow Hollow. Snow comes to the peaks first, and leaves them last."
       ]
+    },
+    "pit_fighter_garb": {
+      "name": "Pit Fighter's Garb",
+      "kind": "outfit",
+      "desc": "Crimson wrap-jacket with a black sash and close-fitting trousers, won in the Pit at the Vermilion Keep. Equip it to wear it."
+    },
+    "iron_knuckles": {
+      "name": "Iron Knuckles",
+      "kind": "collectible",
+      "value": 40,
+      "desc": "Old Brannoc's knuckle-irons. In the Pit, your punches and kicks hit 20% harder."
+    },
+    "champion_belt": {
+      "name": "Champion's Belt of the Pit",
+      "kind": "trophy",
+      "value": 200,
+      "desc": "Gold and red lacquer. You beat Iron Lotus. Nobody in the Vermilion Keep will forget it."
     }
   },
   "shop": {
@@ -633,6 +650,12 @@
       "honey_cake",
       "herbal_tea",
       "apple_juice"
+    ],
+    "quartermaster": [
+      "potion",
+      "elixir",
+      "hearty_stew",
+      "herbal_tea"
     ]
   }
 }

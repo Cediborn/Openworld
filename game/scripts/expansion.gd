@@ -86,6 +86,8 @@ func wire(w: Node) -> void:
 		fortress.player = player
 		fortress.state = w.state
 		fortress.play_sfx = sfx
+		if fortress.fight_club:
+			fortress.fight_club.wire(player, w.state, hud, sfx)
 	if church:
 		church.player = player
 		church.sky = w.sky

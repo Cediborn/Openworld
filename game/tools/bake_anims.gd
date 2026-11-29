@@ -226,6 +226,7 @@ func _specs() -> Array:
 	# Kneeling at the altar rail, hands together.
 	var kneel := _merge(pray, {"hips": [0, -0.48, -0.08], "hips_rot": [-4, 0, 0], "spine": [6, 0, 0], "foot_l": [0.0, 0, -0.42], "foot_r": [0.0, 0, -0.42]})
 	specs.append({"name": "Kneel_Pray", "loop": true, "keys": [_k(0.0, "smooth", kneel), _k(2.5, "smooth", kneel, {"head": [20, 0, 0]}), _k(5.0, "smooth", kneel)]})
+	specs.append_array(_fight_specs())
 	return specs
 
 
@@ -449,3 +450,129 @@ func _bake(spec: Dictionary) -> Animation:
 			(pb[hips] as Transform3D).origin, (pp[hips] as Transform3D).origin, (pn[hips] as Transform3D).origin, u)
 		a.position_track_insert_key(pos_track, t, o)
 	return a
+
+
+# ---------- Unarmed fighting (the Vermilion Keep's fight club) ----------
+# Orthodox stance: left foot and left hand lead, right hand guards the chin.
+# Foot offsets are from the Idle stance, where the right foot stands ~0.35 m
+# back: a kick reaching 0.7 m in front of the body needs ~1.1 forward.
+# Torso yaw: negative turns him to his right (left shoulder forward),
+# positive to his left (right shoulder forward). Hips pitch < 0 leans back.
+
+func _fight_guard() -> Dictionary:
+	return _merge(_stand(), {
+		"hips": [0, -0.08, 0], "hips_rot": [0, -16, 0], "spine": [6, 6, 0], "chest": [4, 4, 0], "head": [8, 8, 0],
+		"l_upper": [0.22, -0.68, 0.7], "l_fore": [-0.12, 0.8, 0.58],
+		"r_upper": [-0.2, -0.75, 0.62], "r_fore": [0.18, 0.88, 0.42],
+		"blade": [0.0, 0.6, 0.8], "foot_l": [0.04, 0, 0.2], "foot_r": [-0.05, 0, -0.18]})
+
+
+func _fight_specs() -> Array:
+	var g := _fight_guard()
+	var specs := []
+	# Ready stance: a light bounce on the balls of the feet (loops).
+	specs.append({"name": "Fight_Idle", "loop": true, "keys": [
+		_k(0.0, "smooth", g), _k(0.35, "smooth", g, {"hips": [0, -0.12, 0], "chest": [6, 4, 0]}), _k(0.7, "smooth", g)]})
+	# Jab: the lead (left) hand snaps straight out and back.
+	specs.append({"name": "Punch_Jab", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.09, "out", g, {"hips_rot": [0, -30, 0], "head": [8, 22, 0], "spine": [8, -4, 0], "hips": [0, -0.09, 0.06],
+			"l_upper": [0.04, 0.08, 1.0], "l_fore": [0.0, 0.06, 1.0], "foot_l": [0.04, 0, 0.3]}),
+		_k(0.16, "smooth", g, {"hips_rot": [0, -28, 0], "head": [8, 20, 0], "l_upper": [0.06, 0.06, 1.0], "l_fore": [0.0, 0.05, 1.0], "foot_l": [0.04, 0, 0.3]}),
+		_k(0.34, "smooth", g)]})
+	# Cross: the rear (right) hand straight down the middle, hips turning through.
+	specs.append({"name": "Punch_Cross", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.08, "smooth", g, {"hips_rot": [0, -24, 0], "hips": [0, -0.1, -0.02]}),
+		_k(0.19, "out", g, {"hips_rot": [0, 28, 0], "spine": [10, 10, 0], "chest": [6, 8, 0], "head": [8, -22, 0], "hips": [0, -0.1, 0.1],
+			"r_upper": [0.16, 0.08, 1.0], "r_fore": [0.12, 0.05, 1.0], "l_upper": [0.3, -0.7, 0.6], "l_fore": [-0.3, 0.85, 0.4],
+			"foot_r": [-0.05, 0.04, -0.14]}),
+		_k(0.27, "smooth", g, {"hips_rot": [0, 22, 0], "head": [8, -18, 0], "r_upper": [0.15, 0.06, 1.0], "r_fore": [0.1, 0.04, 1.0]}),
+		_k(0.48, "smooth", g)]})
+	# Lead hook: elbow up, the fist sweeps across at jaw height.
+	specs.append({"name": "Punch_Hook", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.12, "smooth", g, {"hips_rot": [0, 4, 0], "head": [8, 0, 0], "l_upper": [0.9, -0.05, 0.4], "l_fore": [0.1, 0.1, 1.0], "hips": [0, -0.12, 0]}),
+		_k(0.22, "out", g, {"hips_rot": [0, -46, 0], "spine": [8, -12, 0], "chest": [4, -10, 0], "head": [8, 34, 0], "hips": [0, -0.12, 0.05],
+			"l_upper": [0.75, 0.08, 0.66], "l_fore": [-0.95, 0.05, 0.3]}),
+		_k(0.3, "smooth", g, {"hips_rot": [0, -42, 0], "head": [8, 30, 0], "l_upper": [0.7, 0.05, 0.7], "l_fore": [-0.9, 0.05, 0.4]}),
+		_k(0.55, "smooth", g)]})
+	# Uppercut (heavy): dip, then drive up through the rear hand.
+	specs.append({"name": "Punch_Uppercut", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.18, "smooth", g, {"hips": [0, -0.22, 0], "hips_rot": [8, -26, 0], "spine": [12, -6, 0], "head": [10, 18, 0],
+			"r_upper": [-0.25, -0.9, 0.3], "r_fore": [0.2, -0.2, 0.95]}),
+		_k(0.3, "out", g, {"hips": [0, -0.02, 0.06], "hips_rot": [-6, 30, 0], "spine": [-8, 12, 0], "chest": [-6, 8, 0], "head": [2, -22, 0],
+			"r_upper": [0.1, -0.25, 0.97], "r_fore": [0.0, 0.97, 0.25], "foot_r": [-0.05, 0.05, -0.12]}),
+		_k(0.4, "smooth", g, {"hips": [0, -0.02, 0.05], "hips_rot": [-4, 26, 0], "head": [4, -18, 0], "r_upper": [0.1, -0.2, 0.97], "r_fore": [0.0, 0.95, 0.3]}),
+		_k(0.72, "smooth", g)]})
+	# Front kick (teep): knee up, push the rear foot straight out, pull it back.
+	specs.append({"name": "Kick_Front", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.14, "out", g, {"hips_rot": [-6, -6, 0], "hips": [0, -0.03, -0.04], "foot_r": [0.07, 0.52, 0.62]}),
+		_k(0.26, "out", g, {"hips_rot": [-16, -4, 0], "spine": [-4, 0, 0], "head": [16, 4, 0], "hips": [0, -0.02, -0.06], "foot_r": [0.08, 0.72, 1.14],
+			"r_upper": [-0.35, -0.85, 0.3], "r_fore": [0.1, 0.7, 0.7]}),
+		_k(0.36, "smooth", g, {"hips_rot": [-14, -4, 0], "head": [14, 4, 0], "hips": [0, -0.02, -0.06], "foot_r": [0.08, 0.7, 1.08]}),
+		_k(0.5, "smooth", g, {"hips_rot": [-6, -6, 0], "foot_r": [0.07, 0.42, 0.55]}),
+		_k(0.7, "smooth", g)]})
+	# Roundhouse: pivot on the lead foot, the rear shin whips across at rib height.
+	specs.append({"name": "Kick_Round", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.16, "out", g, {"hips_rot": [-6, 24, 0], "spine": [-2, -10, 0], "head": [8, -18, 0], "hips": [0, -0.04, 0], "foot_r": [0.0, 0.55, 0.5]}),
+		_k(0.3, "out", g, {"hips_rot": [-18, 62, 0], "spine": [-8, -24, 0], "chest": [-4, -14, 0], "head": [12, -34, 0], "hips": [0.04, -0.02, -0.04],
+			"foot_r": [0.16, 0.86, 1.04], "r_upper": [-0.45, -0.55, -0.7], "r_fore": [-0.2, -0.8, -0.55], "l_upper": [0.3, -0.6, 0.75], "l_fore": [-0.2, 0.85, 0.5]}),
+		_k(0.42, "smooth", g, {"hips_rot": [-14, 54, 0], "spine": [-6, -20, 0], "head": [10, -30, 0], "hips": [0.03, -0.03, -0.03], "foot_r": [0.46, 0.72, 0.78],
+			"r_upper": [-0.4, -0.6, -0.6], "r_fore": [-0.2, -0.8, -0.5]}),
+		_k(0.6, "smooth", g, {"hips_rot": [-4, 14, 0], "foot_r": [0.0, 0.3, 0.3]}),
+		_k(0.82, "smooth", g)]})
+	# High guard (loops): forearms up in front of the face, chin down.
+	var cover := _merge(g, {"hips": [0, -0.12, -0.02], "spine": [12, 2, 0], "head": [16, 4, 0],
+		"l_upper": [0.12, -0.55, 0.82], "l_fore": [-0.15, 0.95, 0.25], "r_upper": [-0.12, -0.55, 0.82], "r_fore": [0.15, 0.95, 0.25]})
+	specs.append({"name": "Fight_Block", "loop": true, "keys": [_k(0.0, "smooth", cover), _k(0.6, "smooth", cover, {"hips": [0, -0.14, -0.02]}), _k(1.2, "smooth", cover)]})
+	# Slip: dip and lean off the line, then come back to guard.
+	specs.append({"name": "Fight_Slip", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.14, "out", g, {"hips": [-0.16, -0.2, -0.1], "spine": [10, -6, -18], "chest": [6, 0, -10], "head": [10, 8, -8], "foot_r": [-0.12, 0, -0.26]}),
+		_k(0.3, "smooth", g, {"hips": [-0.14, -0.18, -0.12], "spine": [8, -4, -14], "chest": [4, 0, -8], "head": [10, 8, -6], "foot_r": [-0.12, 0, -0.26]}),
+		_k(0.5, "smooth", g)]})
+	# Rocked by a shot to the head.
+	specs.append({"name": "Hit_Head", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.08, "out", g, {"hips": [0, -0.08, -0.1], "hips_rot": [-6, 0, 0], "spine": [-10, -8, 0], "neck": [-12, 0, 0], "head": [-22, -18, 8],
+			"l_upper": [0.4, -0.6, 0.4], "l_fore": [0.2, 0.3, 0.9], "foot_l": [0.04, 0, 0.1]}),
+		_k(0.45, "smooth", g)]})
+	# Knocked down: legs go, flat on the back (holds the last frame).
+	var down := {"hips": [0, -0.82, -0.55], "hips_rot": [-86, 8, 0], "spine": [-4, 0, 0], "chest": [-2, 0, 0], "head": [-6, 22, 0],
+		"r_upper": [-0.95, 0.1, -0.2], "r_fore": [-0.8, 0.1, 0.5], "l_upper": [0.95, 0.05, -0.3], "l_fore": [0.7, 0.0, 0.6], "blade": [-0.6, 0.0, 0.8],
+		"foot_l": [0.12, 0, 0.35], "foot_r": [-0.1, 0, 0.55]}
+	specs.append({"name": "Knockdown", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.25, "out", g, {"hips": [0, -0.3, -0.12], "hips_rot": [-18, 6, 0], "head": [-24, 10, 0], "r_upper": [-0.7, -0.3, 0.6], "l_upper": [0.7, -0.3, 0.6]}),
+		_k(0.75, "in", _stand(), down),
+		_k(1.6, "smooth", _stand(), down)]})
+	# Back up off the canvas: roll to a knee, then stand into the guard.
+	var knee := _merge(_stand(), {"hips": [0, -0.5, -0.1], "hips_rot": [14, 0, 0], "spine": [18, 0, 0], "head": [-6, 0, 0],
+		"r_upper": [-0.3, -0.8, 0.5], "r_fore": [0.0, -0.9, 0.4], "l_upper": [0.3, -0.7, 0.6], "l_fore": [0.0, -0.5, 0.85],
+		"foot_l": [0.04, 0, 0.35], "foot_r": [-0.05, 0, -0.42]})
+	specs.append({"name": "Get_Up", "keys": [
+		_k(0.0, "smooth", _stand(), down),
+		_k(0.7, "smooth", knee),
+		_k(1.3, "smooth", g)]})
+	# The crowd: both fists up and a shout (once).
+	var up := _merge(_stand(), {"head": [-12, 0, 0], "chest": [-6, 0, 0],
+		"r_upper": [-0.3, 0.9, 0.2], "r_fore": [-0.1, 0.98, 0.1], "l_upper": [0.3, 0.9, 0.2], "l_fore": [0.1, 0.98, 0.1]})
+	specs.append({"name": "Cheer", "keys": [
+		_k(0.0, "smooth", _stand()),
+		_k(0.25, "out", up),
+		_k(0.45, "smooth", up, {"r_fore": [-0.3, 0.7, 0.6], "l_fore": [0.3, 0.7, 0.6]}),
+		_k(0.65, "out", up),
+		_k(1.2, "smooth", _stand())]})
+	# Entrance: arms wide to the crowd, then fists together and a bow.
+	var wide := _merge(_stand(), {"chest": [-8, 0, 0], "head": [-10, 0, 0],
+		"r_upper": [-0.95, 0.3, 0.1], "r_fore": [-0.8, 0.6, 0.0], "l_upper": [0.95, 0.3, 0.1], "l_fore": [0.8, 0.6, 0.0]})
+	var bow := _merge(_stand(), {"hips_rot": [10, 0, 0], "spine": [14, 0, 0], "chest": [8, 0, 0], "head": [14, 0, 0],
+		"r_upper": [-0.2, -0.5, 0.85], "r_fore": [0.75, 0.35, 0.55], "l_upper": [0.2, -0.5, 0.85], "l_fore": [-0.75, 0.35, 0.55]})
+	specs.append({"name": "Taunt", "keys": [
+		_k(0.0, "smooth", _stand()), _k(0.5, "out", wide), _k(1.2, "smooth", wide, {"head": [-14, 0, 0]}),
+		_k(1.6, "smooth", bow), _k(2.2, "smooth", bow), _k(2.7, "smooth", g)]})
+	return specs

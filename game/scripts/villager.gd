@@ -267,6 +267,16 @@ func _idle(_delta: float) -> void:
 			# Workers step away from the bench now and then and come back.
 			if mode == "work" and timer <= 0.0 and float(cfg.get("wander", 0.0)) > 0.2:
 				_pick_wander()
+		"train", "cheer":
+			# Recruits drilling and Pit fighters shadowboxing: one move after another.
+			# The fight club's crowd: cheers now and then while a match is on.
+			rotation.y = lerp_angle(rotation.y, deg_to_rad(float(cfg.get("face", 0.0))), 0.1)
+			body.play(cfg.get("idle_anim", "Idle"), 0.3)
+			if timer <= 0.0:
+				var moves: Array = cfg.get("moves", ["Cheer"])
+				if mode == "train" or FightClub.match_on:
+					body.play_once(moves[rng.randi() % moves.size()], 0.1, rng.randf_range(0.9, 1.15))
+				timer = rng.randf_range(0.6, 1.6) if mode == "train" else rng.randf_range(1.5, 4.0)
 		"visit":
 			# Outside the tavern: chatting; at the church: a quiet prayer.
 			body.play("Pray" if routine == "church" else "Idle_Talking", 0.4)

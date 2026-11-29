@@ -35,7 +35,7 @@ func _init() -> void:
 	var f := Fortress.new()
 	root.add_child(f)
 	f.setup(data, entry)
-	check(f.rooms.size() == 4, "four walk-in halls (shrine, library, kitchen, barracks)")
+	check(f.rooms.size() == 4, "four walk-in halls (shrine, library, kitchen, the Pit)")
 	for r in f.rooms:
 		var kids := (r.root as Node3D).find_children("*", "Interactable", true, false)
 		check(kids.size() >= 3, "%s has a door and things to use (%d)" % [(r.root as Node3D).name, kids.size()])

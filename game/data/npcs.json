@@ -1,5 +1,5 @@
 {
- "_comment": "Villagers. home = [x, z]; mode: wander (around home), stroll (anywhere in town along the streets), patrol (route of [x, z] waypoints), work (stays at a workplace facing `face` degrees, 0 = +z), chat (stands talking), sit. role: quest_giver, merchant (shop), smith, innkeeper (rest), captain / hunter (monster contracts), guard (fights raiders), villager, traveller. Lines are picked by context: original quest stage (intro, hunt, return, forge, done), else default (ambient, one picked at random). Quest dialogue comes from data/quests.json. keep: true = always spawned, even on phones (needed by quests or to fill the church and tavern).",
+ "_comment": "Villagers. home = [x, z]; mode: wander (around home), stroll (anywhere in town along the streets), patrol (route of [x, z] waypoints), work (stays at a workplace facing `face` degrees, 0 = +z), chat (stands talking), sit. role: quest_giver, merchant (shop), smith, innkeeper (rest), captain / hunter (monster contracts), guard (fights raiders), villager, traveller. Lines are picked by context: original quest stage (intro, hunt, return, forge, done), else default (ambient, one picked at random). Quest dialogue comes from data/quests.json. train (practises: plays `moves` one after another, facing `face`), cheer (a fight-club spectator; cheers during matches). district: the Vermilion Keep's people; mobile: false = skipped on phones. keep: true = always spawned, even on phones (needed by quests or to fill the church and tavern).",
  "talk_distance": 3.2,
  "active_distance": 95.0,
  "villagers": [
@@ -2879,6 +2879,1993 @@
     ]
    },
    "keep": true
+  },
+  {
+   "id": "keep_guard_pit_a",
+   "name": "Guard Tolan",
+   "role": "guard",
+   "home": [
+    -127.6,
+    168.5
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.06,
+     0.048,
+     0.036
+    ],
+    "accessories": [
+     "helmet",
+     "armor",
+     "spear"
+    ]
+   },
+   "lines": {
+    "default": [
+     "The Pit's in there. Officially it's the guard hall.",
+     "Move along, citizen. Or go in and lose some coin, your choice."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": 90.0,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_guard_pit_b",
+   "name": "Guard Ivo",
+   "role": "guard",
+   "home": [
+    -127.6,
+    161.5
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.3,
+     0.24,
+     0.18
+    ],
+    "accessories": [
+     "helmet",
+     "armor",
+     "spear"
+    ]
+   },
+   "lines": {
+    "default": [
+     "The Pit's in there. Officially it's the guard hall.",
+     "Move along, citizen. Or go in and lose some coin, your choice."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 90.0,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_guard_gate_a",
+   "name": "Guard Senna",
+   "role": "guard",
+   "home": [
+    -123.6,
+    151.8
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.04,
+     0.032,
+     0.024
+    ],
+    "accessories": [
+     "helmet",
+     "armor",
+     "spear",
+     "bun"
+    ]
+   },
+   "lines": {
+    "default": [
+     "The second court is the garrison's. Keep your blade sheathed here."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": 90.0,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_guard_gate_b",
+   "name": "Guard Dorrin",
+   "role": "guard",
+   "home": [
+    -123.6,
+    138.2
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.5,
+     0.4,
+     0.3
+    ],
+    "accessories": [
+     "helmet",
+     "armor",
+     "spear"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Lord Castellan Yeun commands here. You'll mind your manners."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 90.0,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_guard_hall_a",
+   "name": "Hall Guard Kesh",
+   "role": "guard",
+   "home": [
+    -143.2,
+    149.6
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.05,
+     0.04000000000000001,
+     0.03
+    ],
+    "accessories": [
+     "helmet",
+     "armor",
+     "sword"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Above is the shrine and the castellan's halls. Quiet up there."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 90.0,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_guard_hall_b",
+   "name": "Hall Guard Lune",
+   "role": "guard",
+   "home": [
+    -143.2,
+    140.4
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.1,
+     0.08000000000000002,
+     0.06
+    ],
+    "accessories": [
+     "helmet",
+     "armor",
+     "sword"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Pilgrims are welcome at the shrine. Soldiers off duty, too."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 90.0,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_patrol_a",
+   "name": "Soldier Barr",
+   "role": "soldier",
+   "home": [
+    -126,
+    187
+   ],
+   "mode": "patrol",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.2,
+     0.16000000000000003,
+     0.12
+    ],
+    "accessories": [
+     "helmet",
+     "armor",
+     "spear"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Round and round the court. Somebody has to."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "route": [
+    [
+     -126,
+     187
+    ],
+    [
+     -126,
+     149
+    ],
+    [
+     -149,
+     149
+    ],
+    [
+     -149,
+     187
+    ]
+   ],
+   "streets": false,
+   "walk_speed": 1.1,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_patrol_b",
+   "name": "Soldier Hesk",
+   "role": "soldier",
+   "home": [
+    -128,
+    135
+   ],
+   "mode": "patrol",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.08,
+     0.064,
+     0.048
+    ],
+    "accessories": [
+     "helmet",
+     "armor",
+     "spear"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Eyes on the yard. The recruits get ideas."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "route": [
+    [
+     -128,
+     135
+    ],
+    [
+     -128,
+     105
+    ],
+    [
+     -150,
+     105
+    ],
+    [
+     -150,
+     135
+    ]
+   ],
+   "streets": false,
+   "walk_speed": 1.0,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_recruit_0",
+   "name": "Recruit Pell",
+   "role": "soldier",
+   "home": [
+    -130.7,
+    129
+   ],
+   "mode": "train",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.1,
+     0.08000000000000002,
+     0.06
+    ],
+    "accessories": [
+     "sword"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Again. Again. The sergeant says a thousand cuts before supper.",
+     "Don't distract me, I'm on my eight hundredth."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": -90.0,
+   "idle_anim": "Sword_Idle",
+   "moves": [
+    "Sword_Slash1",
+    "Sword_Slash2",
+    "Sword_Slash3"
+   ]
+  },
+  {
+   "id": "keep_recruit_1",
+   "name": "Recruit Anwe",
+   "role": "soldier",
+   "home": [
+    -130.7,
+    125
+   ],
+   "mode": "train",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.25,
+     0.2,
+     0.15
+    ],
+    "accessories": [
+     "sword"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Again. Again. The sergeant says a thousand cuts before supper.",
+     "Don't distract me, I'm on my eight hundredth."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": -90.0,
+   "idle_anim": "Sword_Idle",
+   "moves": [
+    "Sword_Slash1",
+    "Sword_Slash2",
+    "Sword_Slash3"
+   ]
+  },
+  {
+   "id": "keep_recruit_2",
+   "name": "Recruit Joss",
+   "role": "soldier",
+   "home": [
+    -130.7,
+    121
+   ],
+   "mode": "train",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.4,
+     0.32000000000000006,
+     0.24
+    ],
+    "accessories": [
+     "sword"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Again. Again. The sergeant says a thousand cuts before supper.",
+     "Don't distract me, I'm on my eight hundredth."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": -90.0,
+   "idle_anim": "Sword_Idle",
+   "moves": [
+    "Sword_Slash1",
+    "Sword_Slash2",
+    "Sword_Slash3"
+   ]
+  },
+  {
+   "id": "keep_spar_a",
+   "name": "Corporal Wenn",
+   "role": "soldier",
+   "home": [
+    -141,
+    115
+   ],
+   "mode": "train",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.04,
+     0.032,
+     0.024
+    ],
+    "accessories": [
+     "armor",
+     "sword"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Sparring. Wooden swords would be wiser. Nobody listens."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": -90.0,
+   "idle_anim": "Sword_Idle",
+   "moves": [
+    "Sword_Slash1",
+    "Sword_Slash2"
+   ]
+  },
+  {
+   "id": "keep_spar_b",
+   "name": "Soldier Ottah",
+   "role": "soldier",
+   "home": [
+    -143,
+    115
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.2,
+     0.16000000000000003,
+     0.12
+    ],
+    "accessories": [
+     "armor",
+     "sword"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Block, block, block. My arms are lead."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 90.0,
+   "idle_anim": "Sword_Block"
+  },
+  {
+   "id": "keep_sergeant",
+   "name": "Drill Sergeant Mak",
+   "role": "soldier",
+   "home": [
+    -127.4,
+    125
+   ],
+   "mode": "chat",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.35,
+     0.06,
+     0.05
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.6,
+     0.48,
+     0.36
+    ],
+    "accessories": [
+     "helmet",
+     "armor"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Elbows in! Feet apart! Pell, that was a dance, not a cut!",
+     "Fancy yourself a fighter? Gao runs the Pit in the guard hall. Don't tell the castellan I told you."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": -90.0,
+   "idle_anim": "Idle_Talking"
+  },
+  {
+   "id": "keep_captain",
+   "name": "Captain Ilsa Rhen",
+   "role": "captain",
+   "home": [
+    -128.5,
+    125
+   ],
+   "mode": "patrol",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "coat",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "shirt": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.06,
+     0.05,
+     0.05
+    ],
+    "sash": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "trim": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "hair": [
+     0.08,
+     0.05,
+     0.04
+    ],
+    "accessories": [
+     "sword",
+     "bun"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Captain of the keep's garrison. If you've the stomach for monster work, I post contracts like the rest of them.",
+     "Stand straight when an officer inspects the line. That goes for you too, traveller."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "route": [
+    [
+     -128.5,
+     125
+    ],
+    [
+     -128,
+     143
+    ],
+    [
+     -126.8,
+     165
+    ],
+    [
+     -142,
+     145
+    ]
+   ],
+   "streets": false,
+   "walk_speed": 0.9,
+   "idle_anim": "Idle_Talking"
+  },
+  {
+   "id": "keep_castellan",
+   "name": "Lord Castellan Yeun",
+   "role": "villager",
+   "home": [
+    -137.8,
+    139.6
+   ],
+   "mode": "chat",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "coat",
+    "jacket": [
+     0.12,
+     0.12,
+     0.14
+    ],
+    "shirt": [
+     0.5,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "sash": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "trim": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "hair": [
+     0.65,
+     0.63,
+     0.6
+    ],
+    "accessories": [
+     "sword",
+     "beard"
+    ]
+   },
+   "lines": {
+    "default": [
+     "The Vermilion Keep has stood over Lantern Bay since before Brickton had a wall.",
+     "What goes on in the guard hall after dark is... tolerated. Soldiers need somewhere to spend their pay."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": -90.0,
+   "idle_anim": "Idle_Talking"
+  },
+  {
+   "id": "keep_lady",
+   "name": "Lady Amarra",
+   "role": "villager",
+   "home": [
+    -139.6,
+    139.6
+   ],
+   "mode": "chat",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "coat",
+    "jacket": [
+     0.42,
+     0.1,
+     0.32
+    ],
+    "shirt": [
+     0.9,
+     0.85,
+     0.7
+    ],
+    "pants": [
+     0.2,
+     0.08,
+     0.16
+    ],
+    "boots": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "sash": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "trim": [
+     0.9,
+     0.85,
+     0.7
+    ],
+    "hair": [
+     0.3,
+     0.15,
+     0.08
+    ],
+    "accessories": [
+     "hat"
+    ]
+   },
+   "lines": {
+    "default": [
+     "My husband pretends not to know about the Pit. I won forty coins on the Swift last week.",
+     "Silk from across the bay. Do you like it? Of course you do."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 90.0,
+   "idle_anim": "Idle_Talking"
+  },
+  {
+   "id": "keep_noble",
+   "name": "Master Corvel",
+   "role": "villager",
+   "home": [
+    -126,
+    141
+   ],
+   "mode": "patrol",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "coat",
+    "jacket": [
+     0.15,
+     0.3,
+     0.22
+    ],
+    "shirt": [
+     0.85,
+     0.8,
+     0.7
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "sash": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "trim": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "hair": [
+     0.2,
+     0.12,
+     0.08
+    ],
+    "accessories": [
+     "hat",
+     "cane"
+    ]
+   },
+   "lines": {
+    "default": [
+     "A merchant prince, if you must know. I'm here to watch my investment.",
+     "Rook was a disappointment. I'm putting my money on someone else tonight."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "route": [
+    [
+     -126,
+     141
+    ],
+    [
+     -142,
+     141
+    ],
+    [
+     -149.5,
+     148
+    ],
+    [
+     -149.5,
+     185
+    ],
+    [
+     -125.5,
+     185
+    ],
+    [
+     -125.5,
+     149
+    ]
+   ],
+   "streets": false,
+   "walk_speed": 0.7,
+   "walk_anim": "Walk_Formal",
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_servant",
+   "name": "Pip the Steward's Boy",
+   "role": "villager",
+   "home": [
+    -134,
+    143
+   ],
+   "mode": "patrol",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "peasant",
+    "jacket": [
+     0.6,
+     0.55,
+     0.45
+    ],
+    "pants": [
+     0.3,
+     0.25,
+     0.2
+    ],
+    "boots": [
+     0.2,
+     0.14,
+     0.1
+    ],
+    "hair": [
+     0.25,
+     0.15,
+     0.08
+    ],
+    "accessories": [
+     "apron",
+     "basket"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Bread for the kitchen, wine for the castellan, bandages for the Pit. Every night!"
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "route": [
+    [
+     -134,
+     143
+    ],
+    [
+     -155,
+     143
+    ],
+    [
+     -157,
+     127
+    ],
+    [
+     -165,
+     124
+    ],
+    [
+     -157,
+     127
+    ],
+    [
+     -155,
+     143
+    ]
+   ],
+   "streets": false,
+   "walk_speed": 1.3,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "keep_quartermaster",
+   "name": "Quartermaster Odile",
+   "role": "merchant",
+   "home": [
+    -128.4,
+    184
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "peasant",
+    "jacket": [
+     0.45,
+     0.36,
+     0.22
+    ],
+    "pants": [
+     0.25,
+     0.2,
+     0.15
+    ],
+    "boots": [
+     0.2,
+     0.14,
+     0.1
+    ],
+    "hair": [
+     0.15,
+     0.1,
+     0.06
+    ],
+    "accessories": [
+     "satchel",
+     "headscarf"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Potions, bandages, a hot stew. The garrison's coin is as good as yours."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": 90.0,
+   "shop": "quartermaster",
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_gao",
+   "name": "Master Gao",
+   "role": "fight_master",
+   "home": [
+    -133.6,
+    172.8
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "coat",
+    "jacket": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "shirt": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "sash": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "trim": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "hair": [
+     0.75,
+     0.73,
+     0.7
+    ],
+    "accessories": [
+     "beard"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Welcome to the Pit."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": 90.0,
+   "idle_anim": "Idle_Talking"
+  },
+  {
+   "id": "pit_bookie",
+   "name": "Ferro the Bookie",
+   "role": "villager",
+   "home": [
+    -133.0,
+    170.3
+   ],
+   "mode": "chat",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "peasant",
+    "jacket": [
+     0.5,
+     0.42,
+     0.12
+    ],
+    "pants": [
+     0.2,
+     0.18,
+     0.15
+    ],
+    "boots": [
+     0.15,
+     0.1,
+     0.08
+    ],
+    "hair": [
+     0.1,
+     0.08,
+     0.06
+    ],
+    "accessories": [
+     "cap",
+     "satchel"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Odds on the Swift are three to one tonight. Old Brannoc, even money. The champion? Nobody bets against the champion.",
+     "Bet on yourself through Gao. I take the rest of the room's money."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 180.0,
+   "idle_anim": "Idle_Talking"
+  },
+  {
+   "id": "pit_fighter_a",
+   "name": "Tam the Wiry",
+   "role": "villager",
+   "home": [
+    -141.2,
+    174.6
+   ],
+   "mode": "train",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "peasant",
+    "jacket": [
+     0.2,
+     0.24,
+     0.3
+    ],
+    "pants": [
+     0.12,
+     0.12,
+     0.14
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.05,
+     0.04,
+     0.03
+    ],
+    "accessories": []
+   },
+   "lines": {
+    "default": [
+     "Waiting my turn. Gao says I'm not ready for the ladder yet."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": 90.0,
+   "idle_anim": "Fight_Idle",
+   "moves": [
+    "Punch_Jab",
+    "Punch_Cross",
+    "Punch_Hook",
+    "Kick_Front"
+   ]
+  },
+  {
+   "id": "pit_fighter_b",
+   "name": "Big Oskar",
+   "role": "villager",
+   "home": [
+    -141.2,
+    171.6
+   ],
+   "mode": "train",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "peasant",
+    "jacket": [
+     0.5,
+     0.18,
+     0.1
+    ],
+    "pants": [
+     0.15,
+     0.12,
+     0.1
+    ],
+    "boots": [
+     0.12,
+     0.09,
+     0.07
+    ],
+    "hair": [
+     0.6,
+     0.35,
+     0.15
+    ],
+    "accessories": [
+     "beard"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Two more wins and Gao puts me on the board. Then you'll see."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 90.0,
+   "idle_anim": "Fight_Idle",
+   "moves": [
+    "Punch_Jab",
+    "Punch_Cross",
+    "Punch_Hook",
+    "Kick_Front"
+   ],
+   "scale": 1.08
+  },
+  {
+   "id": "pit_crowd_0",
+   "name": "Off-duty Soldier Rask",
+   "role": "villager",
+   "home": [
+    -133.3,
+    165.5
+   ],
+   "mode": "cheer",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.1,
+     0.08000000000000002,
+     0.06
+    ],
+    "accessories": []
+   },
+   "lines": {
+    "default": [
+     "Hit him!",
+     "Down! Get him down!"
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": -90.0,
+   "cheer": true,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_crowd_1",
+   "name": "Netta the Weaver",
+   "role": "villager",
+   "home": [
+    -133.2,
+    163.4
+   ],
+   "mode": "cheer",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "peasant",
+    "jacket": [
+     0.6,
+     0.2,
+     0.25
+    ],
+    "pants": [
+     0.2,
+     0.15,
+     0.18
+    ],
+    "boots": [
+     0.15,
+     0.1,
+     0.08
+    ],
+    "hair": [
+     0.3,
+     0.18,
+     0.1
+    ],
+    "accessories": [
+     "headscarf"
+    ]
+   },
+   "lines": {
+    "default": [
+     "My money's on the house fighter.",
+     "Did you see that kick?"
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": -90.0,
+   "cheer": true,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_crowd_2",
+   "name": "Sir Haldane",
+   "role": "villager",
+   "home": [
+    -133.3,
+    161.3
+   ],
+   "mode": "cheer",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "coat",
+    "jacket": [
+     0.2,
+     0.12,
+     0.3
+    ],
+    "shirt": [
+     0.85,
+     0.8,
+     0.7
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "sash": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "trim": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "hair": [
+     0.1,
+     0.08,
+     0.06
+    ],
+    "accessories": [
+     "hat"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Ooh, that one'll leave a mark."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": -90.0,
+   "cheer": true,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_crowd_3",
+   "name": "Dockhand Murro",
+   "role": "villager",
+   "home": [
+    -139.6,
+    168.4
+   ],
+   "mode": "cheer",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "peasant",
+    "jacket": [
+     0.4,
+     0.32,
+     0.2
+    ],
+    "pants": [
+     0.2,
+     0.17,
+     0.14
+    ],
+    "boots": [
+     0.15,
+     0.1,
+     0.08
+    ],
+    "hair": [
+     0.5,
+     0.3,
+     0.12
+    ],
+    "accessories": [
+     "beard"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Louder! I can't hear the punches!"
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": 180.0,
+   "cheer": true,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_crowd_4",
+   "name": "Soldier Kiri",
+   "role": "villager",
+   "home": [
+    -136.4,
+    168.4
+   ],
+   "mode": "cheer",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.3,
+     0.24,
+     0.18
+    ],
+    "accessories": [
+     "armor"
+    ]
+   },
+   "lines": {
+    "default": [
+     "I come every night. Best show on the island."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 180.0,
+   "cheer": true,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_crowd_5",
+   "name": "Brewer Fenn",
+   "role": "villager",
+   "home": [
+    -142.4,
+    164.8
+   ],
+   "mode": "cheer",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "ranger",
+    "jacket": [
+     0.58,
+     0.08,
+     0.06
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.1,
+     0.08,
+     0.07
+    ],
+    "hair": [
+     0.1,
+     0.08000000000000002,
+     0.06
+    ],
+    "accessories": []
+   },
+   "lines": {
+    "default": [
+     "Hit him!",
+     "Down! Get him down!"
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 90.0,
+   "cheer": true,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_crowd_6",
+   "name": "Lady Sorrel",
+   "role": "villager",
+   "home": [
+    -142.4,
+    161.8
+   ],
+   "mode": "cheer",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "peasant",
+    "jacket": [
+     0.6,
+     0.2,
+     0.25
+    ],
+    "pants": [
+     0.2,
+     0.15,
+     0.18
+    ],
+    "boots": [
+     0.15,
+     0.1,
+     0.08
+    ],
+    "hair": [
+     0.3,
+     0.18,
+     0.1
+    ],
+    "accessories": [
+     "headscarf"
+    ]
+   },
+   "lines": {
+    "default": [
+     "My money's on the house fighter.",
+     "Did you see that kick?"
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 90.0,
+   "cheer": true,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_crowd_7",
+   "name": "Off-duty Soldier Gath",
+   "role": "villager",
+   "home": [
+    -138.6,
+    158.1
+   ],
+   "mode": "cheer",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "coat",
+    "jacket": [
+     0.2,
+     0.12,
+     0.3
+    ],
+    "shirt": [
+     0.85,
+     0.8,
+     0.7
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "sash": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "trim": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "hair": [
+     0.1,
+     0.08,
+     0.06
+    ],
+    "accessories": [
+     "hat"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Ooh, that one'll leave a mark."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": 0.0,
+   "cheer": true,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_crowd_8",
+   "name": "Clerk Aubin",
+   "role": "villager",
+   "home": [
+    -135.6,
+    158.1
+   ],
+   "mode": "cheer",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "peasant",
+    "jacket": [
+     0.4,
+     0.32,
+     0.2
+    ],
+    "pants": [
+     0.2,
+     0.17,
+     0.14
+    ],
+    "boots": [
+     0.15,
+     0.1,
+     0.08
+    ],
+    "hair": [
+     0.5,
+     0.3,
+     0.12
+    ],
+    "accessories": [
+     "beard"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Louder! I can't hear the punches!"
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 0.0,
+   "cheer": true,
+   "idle_anim": "Idle"
+  },
+  {
+   "id": "pit_seat_0",
+   "name": "Old Widow Brask",
+   "role": "villager",
+   "home": [
+    -140.0,
+    155.0
+   ],
+   "mode": "sit",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "peasant",
+    "jacket": [
+     0.6,
+     0.2,
+     0.25
+    ],
+    "pants": [
+     0.2,
+     0.15,
+     0.18
+    ],
+    "boots": [
+     0.15,
+     0.1,
+     0.08
+    ],
+    "hair": [
+     0.3,
+     0.18,
+     0.1
+    ],
+    "accessories": [
+     "headscarf"
+    ]
+   },
+   "lines": {
+    "default": [
+     "I've had this seat for twenty years."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 0.0
+  },
+  {
+   "id": "pit_seat_1",
+   "name": "Merchant Tallo",
+   "role": "villager",
+   "home": [
+    -134.0,
+    155.0
+   ],
+   "mode": "sit",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "coat",
+    "jacket": [
+     0.2,
+     0.12,
+     0.3
+    ],
+    "shirt": [
+     0.85,
+     0.8,
+     0.7
+    ],
+    "pants": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "boots": [
+     0.08,
+     0.08,
+     0.09
+    ],
+    "sash": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "trim": [
+     0.82,
+     0.62,
+     0.22
+    ],
+    "hair": [
+     0.1,
+     0.08,
+     0.06
+    ],
+    "accessories": [
+     "hat"
+    ]
+   },
+   "lines": {
+    "default": [
+     "I've had this seat for twenty years."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": false,
+   "face": 0.0
   }
  ]
 }

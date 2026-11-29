@@ -106,13 +106,14 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/expansion_test.gd -- --mobile
           ~/godot/godot --headless --path . -s res://tests/integration/world_water_test.gd
 
-      - name: Run weather and interiors tests (rain, snow, storms, indoors; sitting, beds, books, searching)
+      - name: Run weather, interiors and Vermilion Keep tests (rain, snow, storms, indoors; sitting, beds, books, searching; the Pit's fights)
         working-directory: game
         timeout-minutes: 25
         run: |
           ~/godot/godot --headless --path . -s res://tests/integration/weather_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/interiors_test.gd
           ~/godot/godot --headless --path . -s res://tests/unit/fortress_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/fight_club_test.gd
 
       - name: Play every quest, shrine, treasure and event start to finish
         working-directory: game

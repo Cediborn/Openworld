@@ -134,6 +134,8 @@ func for_villager(v: Villager) -> Dictionary:
 					state.smith_level += 1
 					state.apply_stats()
 					return {"lines": ["*clang* *clang* *hiss* ... There. Sharper than ever. (+12% damage)"]}}
+		"fight_master":
+			return FightClub.instance.menu(v) if FightClub.instance else {}
 		"traveller":
 			if v.id == "lost_traveller":
 				return {"lines": lines, "choices": ["Give a healing potion", "Leave"], "on_choice": func(i: int) -> Dictionary:

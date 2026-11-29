@@ -13,10 +13,13 @@ const ANIM_DIR := "res://assets/character/anims/"
 const ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump_Start", "Jump", "Jump_Land", "Swim_Idle", "Swim_Fwd",
 	"Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Sword_Idle", "Sword_Block", "Hit_Chest", "Death01", "Idle_Talking",
 	"PickUp_Table", "Interact", "Roll", "Sitting_Idle", "Crouch_Idle", "Dance", "Ride",
-	"Whistle", "Pistol_Aim", "Pistol_Shoot", "Pistol_Reload", "Pistol_Idle", "Pray", "Kneel_Pray"]
+	"Whistle", "Pistol_Aim", "Pistol_Shoot", "Pistol_Reload", "Pistol_Idle", "Pray", "Kneel_Pray",
+	"Fight_Idle", "Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut", "Kick_Front", "Kick_Round", "Fight_Block", "Fight_Slip",
+	"Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt"]
 ## Animations that play once and then hand control back to locomotion.
 const ONE_SHOTS := ["Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
-	"Whistle", "Pistol_Shoot", "Pistol_Reload"]
+	"Whistle", "Pistol_Shoot", "Pistol_Reload",
+	"Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut", "Kick_Front", "Kick_Round", "Fight_Slip", "Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt"]
 ## The explorer's look; villagers pass their own outfit before being added.
 ## kit: "ranger" or "peasant" (Quaternius modular outfits); hair: a style from
 ## HAIR_FILES; skin: index into SKIN_TONES. Colours tint the clothes (see
@@ -36,8 +39,16 @@ const WHITE_COAT := {
 	"hair": Color(0.2, 0.15, 0.1), "accessories": ["explorer", "sword"],
 }
 
-## The explorer's outfits by item id (see GameState.OUTFITS).
-const HERO_OUTFITS := {"field_clothes": EXPLORER, "white_coat": WHITE_COAT}
+## Won in the Pit: a crimson wrap-jacket, black sash and trousers, gold trim.
+const PIT_FIGHTER := {
+	"model": "male", "kit": "coat", "hair_style": "parted", "skin": 1, "face": 2,
+	"jacket": Color(0.6, 0.08, 0.06), "shirt": Color(0.07, 0.07, 0.08), "pants": Color(0.06, 0.06, 0.07),
+	"boots": Color(0.07, 0.06, 0.06), "sash": Color(0.05, 0.05, 0.06), "trim": Color(0.85, 0.65, 0.25),
+	"hair": Color(0.07, 0.05, 0.035), "accessories": ["explorer", "sword"],
+}
+
+## The explorer's outfits by item id (see GameState.OUTFITS; others must be owned).
+const HERO_OUTFITS := {"field_clothes": EXPLORER, "white_coat": WHITE_COAT, "pit_fighter_garb": PIT_FIGHTER}
 
 ## Clothes: Quaternius Modular Character Outfits - Fantasy (CC0), skinned to
 ## the same skeleton as the animations. Heads, eyes, hair and brows: Quaternius

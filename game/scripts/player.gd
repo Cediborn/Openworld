@@ -125,6 +125,33 @@ const AIM_CAMERA_DISTANCE := 2.1
 ## Emitted when getting on (true) or off (false) a horse.
 signal ridden(on: bool)
 
+# ---------- Unarmed fighting (the Pit, see FightClub) ----------
+## Fight rules while in the ring (data/fight_club.json); empty outside a match.
+var brawl: Dictionary = {}
+## The opponent (a Brawler) while brawling.
+var brawl_target: Node3D
+## Damage multiplier for fists and feet (iron knuckles).
+var brawl_mult := 1.0
+var kick_pressed := false        # C / K, touch "kick" in the ring
+var heavy_pressed := false       # X, touch "heavy" in the ring
+var strike := ""                 # move being thrown ("" = none)
+var strike_t := 0.0
+var strike_len := 0.0
+var strike_landed := false
+var strike_queued := ""
+var _punch_i := 0
+var _kick_i := 0
+var _strike_chain := 0.0
+var strike_step := Vector3.ZERO   # stepping in behind a strike
+var _last_kind := ""             # "punch" or "kick": combos alternate within a kind
+var guarding := false
+var slip_t := -1.0
+var floored := false             # knocked down in the ring: no control
+## Knocked out in the ring (FightClub ends the match).
+signal knocked_out
+## A fist or foot landed: (target, move id, damage).
+signal landed(target: Node3D, move: String, damage: float)
+
 
 func setup(config: Dictionary) -> void:
 	walk_speed = config.get("walk_speed", walk_speed)
@@ -213,6 +240,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			reload_pressed = true
 		elif event.keycode == KEY_T:
 			whistle_pressed = true
+		elif event.keycode == KEY_C or event.keycode == KEY_K:
+			kick_pressed = true
+		elif event.keycode == KEY_X:
+			heavy_pressed = true
 
 
 func _physics_process(delta: float) -> void:
@@ -249,6 +280,32 @@ func _physics_process(delta: float) -> void:
 	whistle_pressed = false
 	since_damage += delta
 	since_attack += delta
+	if not brawl.is_empty():
+		# In the ring: fists and feet only. S / gun button kick, X / reload button throw the heavy.
+		var want_kick := kick_pressed or want_shoot_key or want_gun
+		var want_heavy := heavy_pressed or want_reload
+		kick_pressed = false
+		heavy_pressed = false
+		if in_conversation or dead:
+			want_kick = false
+			want_heavy = false
+			want_attack = false
+		_brawl_update(delta, want_attack, want_kick, want_heavy, want_block, want_dodge)
+		want_attack = false
+		want_dodge = false
+		want_block = false
+		want_potion = false
+		want_gun = false
+		want_reload = false
+		want_whistle = false
+		want_sword_key = false
+		want_shoot_key = false
+		key_block = false
+		if floored:
+			stick = Vector2.ZERO
+			want_jump = false
+	kick_pressed = false
+	heavy_pressed = false
 	if dead or in_conversation:
 		stick = Vector2.ZERO
 		want_jump = false
@@ -322,6 +379,9 @@ func _physics_process(delta: float) -> void:
 			speed = jog_speed
 	if swing >= 0:
 		speed *= combat.get("attack_move_factor", 0.3)
+	if not brawl.is_empty():
+		speed = minf(speed, float(brawl.player.get("move_speed", 2.4))) * (0.25 if strike != "" or guarding else 1.0)
+		want_jump = false
 	if blocking or (gun and gun.drawn and (gun.aiming or gun.reloading())):
 		speed = minf(speed, walk_speed)
 	var in_lava := _in_lava()
@@ -335,6 +395,8 @@ func _physics_process(delta: float) -> void:
 	var target := wish.normalized() * speed if amount > 0.05 else Vector3.ZERO
 	if swing >= 0:
 		target += swing_step
+	if strike != "" and strike_t < strike_len * 0.35:
+		target += strike_step
 	if dodge_t >= 0.0:
 		target = dodge_dir * combat.get("dodge_speed", 7.5) * (1.0 - smoothstep(0.35, 0.6, dodge_t))
 	var accel: float = 14.0 if is_on_floor() else 3.0
@@ -361,7 +423,10 @@ func _physics_process(delta: float) -> void:
 			velocity.y = maxf(velocity.y, SCRAMBLE_SPEED)
 
 	var flat := Vector2(velocity.x, velocity.z)
-	if swing >= 0:
+	if not brawl.is_empty() and is_instance_valid(brawl_target) and not floored:
+		var to := brawl_target.global_position - global_position
+		body.rotation.y = lerp_angle(body.rotation.y, atan2(to.x, to.z), 1.0 - exp(-16.0 * delta))
+	elif swing >= 0:
 		body.rotation.y = lerp_angle(body.rotation.y, swing_yaw, 1.0 - exp(-22.0 * delta))
 	elif blocking or (gun and gun.drawn and (gun.aiming or gun.cooldown > 0.0)):
 		body.rotation.y = lerp_angle(body.rotation.y, yaw + PI, 1.0 - exp(-14.0 * delta))
@@ -408,7 +473,7 @@ func invulnerable() -> bool:
 
 func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_block: bool, want_potion: bool, wish: Vector3) -> void:
 	# Health comes back slowly once you've been out of harm for a while.
-	if not dead and since_damage > combat.get("regen_delay", 6.0) and health < max_health:
+	if not dead and brawl.is_empty() and since_damage > combat.get("regen_delay", 6.0) and health < max_health:
 		health = minf(max_health, health + combat.get("regen_per_second", 5.0) * delta)
 		health_changed.emit(health, max_health)
 	if heal_left > 0.0 and not dead:
@@ -465,7 +530,7 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 			_start_swing(_next_index(), wish)
 		elif swing_t >= swing_len:
 			_end_swing()
-	if since_attack > combat.get("sheathe_after", 6.0):
+	if since_attack > combat.get("sheathe_after", 6.0) and brawl.is_empty():
 		body.set_sword_drawn(false)
 
 
@@ -580,6 +645,9 @@ func _strike() -> void:
 func take_damage(amount: float, from_pos: Vector3, burn := false, element := "") -> void:
 	if dead:
 		return
+	if not brawl.is_empty() and not burn:
+		brawl_hit(amount, from_pos, "")
+		return
 	if not burn and invulnerable():
 		return
 	if burn:
@@ -654,6 +722,16 @@ func _animate(speed: float, delta: float) -> void:
 	var pistol := gun != null and gun.drawn
 	if pistol and air_time <= 0.2 and land_timer <= 0.0 and (speed < 0.25 or gun.aiming):
 		body.play("Pistol_Aim" if gun.aiming else "Pistol_Idle", 0.15)
+		return
+	if not brawl.is_empty():
+		if floored:
+			return
+		if guarding:
+			body.play("Fight_Block", 0.1)
+		elif speed < 0.25:
+			body.play("Fight_Idle", 0.2)
+		else:
+			body.play("Walk", 0.2, speed / ANIM_SPEED.Walk)
 		return
 	if blocking:
 		body.play("Sword_Block", 0.12)
@@ -825,3 +903,159 @@ func _ride(delta: float, stick: Vector2, wish: Vector3, running: bool, walking: 
 	var follow := global_position + Vector3(0, float(ride.get("camera_height", 2.5)), 0)
 	cam_pivot.global_position = cam_pivot.global_position.lerp(follow, 1.0 - exp(-14.0 * delta))
 	cam_pivot.rotation = Vector3(pitch, yaw, 0)
+
+
+# ---------- Unarmed fighting ----------
+
+## Starts or ends brawl mode (FightClub). rules: data/fight_club.json; {} ends it.
+func set_brawl(rules: Dictionary, opponent: Node3D) -> void:
+	brawl = rules
+	brawl_target = opponent
+	strike = ""
+	strike_queued = ""
+	guarding = false
+	slip_t = -1.0
+	floored = false
+	_end_swing()
+	blocking = false
+	dodge_t = -1.0
+	if gun and gun.drawn:
+		gun.set_drawn(false)
+	body.set_sword_drawn(false)
+	if body.sword_hip:
+		body.sword_hip.visible = rules.is_empty()   # fists only: the sword stays outside
+	body.cancel_action()
+	body.play("Fight_Idle" if not rules.is_empty() else "Idle", 0.2)
+
+
+## True while slipping a punch (it misses).
+func slipping() -> bool:
+	var iv: Array = brawl.get("slip_iframes", [0.04, 0.32])
+	return slip_t >= iv[0] and slip_t <= iv[1]
+
+
+func _brawl_update(delta: float, want_punch: bool, want_kick: bool, want_heavy: bool, want_guard: bool, want_slip: bool) -> void:
+	if floored:
+		guarding = false
+		return
+	var p: Dictionary = brawl.player
+	_strike_chain -= delta
+	if slip_t >= 0.0:
+		slip_t += delta
+		if slip_t > 0.5:
+			slip_t = -1.0
+	guarding = want_guard and strike == "" and slip_t < 0.0
+	var next := ""
+	if want_heavy:
+		next = str(p.heavy)
+	elif want_kick:
+		var kicks: Array = p.kicks
+		_kick_i = (_kick_i + 1) % kicks.size() if _strike_chain > 0.0 and _last_kind == "kick" else 0
+		_last_kind = "kick"
+		next = kicks[_kick_i]
+	elif want_punch:
+		var punches: Array = p.punches
+		_punch_i = (_punch_i + 1) % punches.size() if _strike_chain > 0.0 and _last_kind == "punch" else 0
+		_last_kind = "punch"
+		next = punches[_punch_i]
+	if want_slip and strike == "" and slip_t < 0.0:
+		slip_t = 0.0
+		body.cancel_action()
+		body.play_once("Fight_Slip", 0.05, 1.2)
+		var side := Basis(Vector3.UP, body.rotation.y) * Vector3(-1.0 if randf() < 0.5 else 1.0, 0, -0.6)
+		velocity += side.normalized() * 3.0
+		dodged.emit()
+	elif next != "":
+		if strike == "":
+			_throw(next)
+		elif strike_t > strike_len * float(p.get("chain_at", 0.55)) * 0.5:
+			strike_queued = next
+	if strike != "":
+		strike_t += delta
+		var m: Dictionary = brawl.moves[strike]
+		var f := strike_t / strike_len
+		if not strike_landed and f >= m.live[0] and f <= m.live[1]:
+			_strike_check(m)
+		if strike_queued != "" and f >= float(p.get("chain_at", 0.55)):
+			var q := strike_queued
+			_throw(q)
+		elif strike_t >= strike_len:
+			strike = ""
+			strike_queued = ""
+
+
+func _throw(move: String) -> void:
+	var m: Dictionary = brawl.moves[move]
+	strike = move
+	strike_t = 0.0
+	strike_landed = false
+	strike_queued = ""
+	body.cancel_action()
+	strike_len = maxf(body.play_once(m.anim, 0.05, 1.0), 0.1)
+	_strike_chain = strike_len + float(brawl.player.get("combo_window", 0.5))
+	var fwd := Vector3(sin(body.rotation.y), 0, cos(body.rotation.y))
+	if is_instance_valid(brawl_target):
+		fwd = (brawl_target.global_position - global_position) * Vector3(1, 0, 1)
+		# Only step as far as needed: stop short of the opponent.
+		var room := fwd.length() - 1.05
+		fwd = fwd.normalized() * clampf(room / maxf(float(m.get("step", 0.0)), 0.01), 0.0, 1.0)
+	strike_step = fwd * float(m.get("step", 0.0)) / (strike_len * 0.35)
+	swung.emit(0)
+
+
+## Where a fist or foot is (world), from its bone.
+func limb_position(bone: String) -> Vector3:
+	var sk := body.skeleton
+	var i := sk.find_bone(bone)
+	return sk.global_transform * sk.get_bone_global_pose(i).origin if i >= 0 else global_position + Vector3(0, 1.2, 0)
+
+
+func _strike_check(m: Dictionary) -> void:
+	if not is_instance_valid(brawl_target) or not brawl_target.has_method("take_strike"):
+		return
+	var at := limb_position(m.limb)
+	var axis: Array = brawl_target.body_axis()
+	var near := Geometry3D.get_closest_point_to_segment(at, axis[0], axis[1])
+	if at.distance_to(near) <= brawl_target.hit_radius() + 0.14:
+		strike_landed = true
+		var dmg := float(m.damage) * brawl_mult
+		var head := at.y > (axis[1] as Vector3).y - 0.3
+		var landed_dmg: float = brawl_target.take_strike(dmg * (1.2 if head else 1.0), global_position, m, head)
+		landed.emit(brawl_target, strike, landed_dmg)
+
+
+## Damage in the ring: blocks and slips count; at zero health you go down (not die).
+func brawl_hit(amount: float, from_pos: Vector3, move: String, head := false) -> float:
+	if floored or dead:
+		return 0.0
+	if slipping():
+		return 0.0
+	var to := from_pos - global_position
+	to.y = 0
+	var fwd := Vector3(sin(body.rotation.y), 0, cos(body.rotation.y))
+	var blocked := guarding and to.length() > 0.01 and fwd.dot(to.normalized()) > 0.2
+	if blocked:
+		amount *= float(brawl.get("block_factor", 0.2))
+		blocked_hit.emit()
+	health -= amount
+	since_damage = 0.0
+	if not blocked:
+		strike = ""
+		strike_queued = ""
+		body.cancel_action()
+		body.play_once("Hit_Head" if head else "Hit_Chest", 0.05)
+		hurt.emit(false)
+	var away := global_position - from_pos
+	away.y = 0
+	if away.length() > 0.01:
+		velocity += away.normalized() * (0.8 if blocked else 2.2)
+	health_changed.emit(maxf(health, 0.0), max_health)
+	if health <= 0.0:
+		health = 0.0
+		floored = true
+		guarding = false
+		strike = ""
+		body.cancel_action()
+		body.play_once("Knockdown", 0.08)
+		knocked_out.emit()
+	return amount
