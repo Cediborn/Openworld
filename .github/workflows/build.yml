@@ -112,6 +112,7 @@ jobs:
         run: |
           ~/godot/godot --headless --path . -s res://tests/integration/weather_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/interiors_test.gd
+          ~/godot/godot --headless --path . -s res://tests/unit/fortress_test.gd
 
       - name: Play every quest, shrine, treasure and event start to finish
         working-directory: game

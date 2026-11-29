@@ -410,6 +410,19 @@
    ]
   },
   {
+   "id": "d_vermilion_keep",
+   "name": "The Vermilion Keep",
+   "pos": [
+    -100,
+    145
+   ],
+   "radius": 30,
+   "xp": 40,
+   "lines": [
+    "Red halls climb in terraces above Lantern Bay. The gate stands open; the drum in the training yard is silent."
+   ]
+  },
+  {
    "id": "d_mill",
    "name": "The Old Mill",
    "pos": [

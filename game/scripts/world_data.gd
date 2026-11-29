@@ -85,6 +85,10 @@ func carve_water() -> void:
 	if not FileAccess.file_exists("res://data/water.json"):
 		return
 	water = JSON.parse_string(FileAccess.get_file_as_string("res://data/water.json"))
+	# Lakes that belong to a landmark (Lantern Bay below the Vermilion Keep) live with it.
+	for h in houses:
+		if h.has("bay"):
+			water.lakes.append(h.bay)
 	for r in water.get("rivers", []):
 		var pts: Array = r.points
 		var half: float = r.width * 0.5

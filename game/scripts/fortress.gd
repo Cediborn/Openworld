@@ -1,0 +1,846 @@
+class_name Fortress
+extends Node3D
+## The Vermilion Keep: a walled temple fortress on the slope east of Brickton,
+## climbing in three terraces from Lantern Bay (data/landmarks.json, lake in
+## data/water.json). Built after real East Asian temple practice: halls on
+## stone platforms, vermilion columns, green-and-gold bracket friezes under
+## swept hip-and-gable roofs, a double-eaved main hall at the top, a gatehouse
+## on the water with a dog-leg pier, a training yard and a hexagonal pavilion.
+##
+## Local space: +z faces the bay (the gate), -z climbs to the main hall.
+## Everything static is merged into one mesh per material (few draw calls on phones).
+
+const L1 := 1.0     ## middle terrace top (local y = world y; the root sits at y 0)
+const L2 := 4.6     ## upper terrace top
+const HALL_Y := 6.0 ## main hall floor (its own platform on L2)
+
+var data: WorldData
+var info: Dictionary = {}
+var lights: Array[Light3D] = []
+var lantern_mat: StandardMaterial3D
+var _batch := {}    # Material -> SurfaceTool
+var m := {}         # material name -> Material
+## Walk-in rooms: [{"root", "light", "doors": [hinge, hinge], "prompt", "open"}].
+var rooms: Array[Dictionary] = []
+var player: Node3D
+var state: GameState
+## Plays a sound effect (name, dB); set by Expansion.
+var play_sfx: Callable = Callable()
+var _night := 0.0
+var _check := 0.0
+
+
+func setup(world_data: WorldData, entry: Dictionary) -> void:
+	data = world_data
+	info = entry
+	position = Vector3(entry.x, 0.0, entry.z)
+	rotation.y = float(entry.rot)
+	_materials()
+	# Terrace tops count as floors, so data.height() (people, cameras, drops) stands on them.
+	for t in [[Vector3(0, 0, -28), Vector2(88, 68), L1], [Vector3(0, 0, -42), Vector2(76, 40), L2]]:
+		var c := to_global(t[0])
+		data.add_floor(Vector2(c.x, c.z), rotation.y, t[1], t[2])
+	_terraces()
+	_stairs()
+	_walls()
+	_gatehouse()
+	_halls()
+	_training_yard()
+	_garden()
+	_pier()
+	_commit()
+
+
+func set_night(amount: float) -> void:
+	_night = amount
+	lantern_mat.emission_energy_multiplier = lerpf(0.35, 3.2, amount)
+	for l in lights:
+		l.visible = amount > 0.3
+		l.light_energy = 1.4 * amount
+
+
+## Ground height at a local point (world terrain under it).
+func _g(x: float, z: float) -> float:
+	var p := to_global(Vector3(x, 0, z)) if is_inside_tree() else position + Vector3(x, 0, z).rotated(Vector3.UP, rotation.y)
+	return data.terrain_height(p.x, p.z)
+
+
+## Top of whatever stands at a local point: a terrace, else the ground.
+func _top(x: float, z: float) -> float:
+	var y := _g(x, z)
+	if absf(x) <= 44.0 and z <= 6.0 and z >= -62.0:
+		y = maxf(y, L1)
+	if absf(x) <= 38.0 and z <= -22.0 and z >= -62.0:
+		y = maxf(y, L2)
+	return y
+
+
+# ---------- Materials and batching ----------
+
+func _materials() -> void:
+	m.stone = Structures.tex_mat("castle_brick_07", Color(0.82, 0.8, 0.76), 0.45)
+	m.pave = Structures.tex_mat("cobblestone_floor_05", Color(0.88, 0.85, 0.8), 0.4)
+	m.plaster = Structures.tex_mat("plastered_stone_wall", Color(1.0, 0.36, 0.26), 0.35)
+	m.tiles = Structures.tex_mat("clay_roof_tiles_02", Color(1.25, 0.4, 0.34), 0.7, 0.6)
+	m.earth = Structures.tex_mat("dirt_floor", Color(0.95, 0.85, 0.7), 0.3)
+	m.planks = Structures.tex_mat("weathered_brown_planks", Color(0.62, 0.46, 0.32), 0.6)
+	m.vermilion = Structures.plain(Color(0.62, 0.09, 0.06), 0.55)
+	m.ridge = Structures.plain(Color(0.42, 0.07, 0.06), 0.6)
+	m.teal = Structures.plain(Color(0.1, 0.36, 0.34), 0.7)
+	m.blue = Structures.plain(Color(0.12, 0.2, 0.42), 0.7)
+	m.gold = Structures.plain(Color(0.86, 0.64, 0.24), 0.35, 0.7)
+	m.marble = Structures.tex_mat("plastered_stone_wall", Color(1.0, 0.98, 0.93), 0.5)
+	m.soffit = Structures.plain(Color(0.28, 0.12, 0.08), 0.9)
+	m.wood = Structures.plain(Color(0.4, 0.27, 0.17), 0.85)
+	m.straw = Structures.plain(Color(0.86, 0.76, 0.5), 0.95)
+	m.maple = Structures.plain(Color(0.86, 0.38, 0.12), 0.9)
+	m.maple2 = Structures.plain(Color(0.72, 0.16, 0.08), 0.9)
+	m.pine = Structures.plain(Color(0.16, 0.3, 0.17), 0.95)
+	m.bark = Structures.tex_mat("bark_brown_02", Color(0.7, 0.6, 0.5), 0.8)
+	m.lattice = _lattice_mat()
+	lantern_mat = StandardMaterial3D.new()
+	lantern_mat.albedo_color = Color(0.9, 0.2, 0.1)
+	lantern_mat.emission_enabled = true
+	lantern_mat.emission = Color(1.0, 0.35, 0.15)
+	lantern_mat.emission_energy_multiplier = 0.35
+	m.lantern = lantern_mat
+
+
+## Door and window lattice: gold strips on dark red, drawn once.
+func _lattice_mat() -> StandardMaterial3D:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.32, 0.07, 0.05))
+	for k in range(0, 64, 8):
+		for t in 64:
+			img.set_pixel(k, t, Color(0.78, 0.58, 0.25))
+			img.set_pixel(t, k, Color(0.78, 0.58, 0.25))
+	img.generate_mipmaps()   # no moire on the fine strips at a distance
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.roughness = 0.6
+	mat.uv1_scale = Vector3(2, 3, 1)
+	return mat
+
+
+func _add(mesh: Mesh, xf: Transform3D, mat: Material) -> void:
+	if not _batch.has(mat):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_batch[mat] = st
+	(_batch[mat] as SurfaceTool).append_from(mesh, 0, xf)
+
+
+func _commit() -> void:
+	for mat in _batch:
+		var st: SurfaceTool = _batch[mat]
+		st.index()   # merge shared vertices (several times fewer on phones)
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = mat
+		add_child(mi)
+	_batch.clear()
+
+
+func _box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, solid := false) -> void:
+	var b := BoxMesh.new()
+	b.size = size
+	_add(b, Transform3D(Basis.from_euler(rot), pos), mat)
+	if solid:
+		Structures.collider(self, size, pos, rot)
+
+
+func _cyl(r_top: float, r_bot: float, h: float, pos: Vector3, mat: Material, sides := 12, rot := Vector3.ZERO) -> void:
+	var c := CylinderMesh.new()
+	c.top_radius = r_top
+	c.bottom_radius = r_bot
+	c.height = h
+	c.radial_segments = sides
+	c.rings = 1
+	_add(c, Transform3D(Basis.from_euler(rot), pos), mat)
+
+
+func _ball(r: float, pos: Vector3, mat: Material, scl := Vector3.ONE) -> void:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	s.radial_segments = 10
+	s.rings = 6
+	_add(s, Transform3D(Basis.from_scale(scl), pos), mat)
+
+
+func _light(pos: Vector3, rng := 14.0) -> void:
+	var l := Structures.flame_light(self, pos, Color(1.0, 0.55, 0.3), 0.0, rng)
+	l.visible = false
+	lights.append(l)
+
+
+# ---------- Roofs ----------
+
+## Height of a swept hip-and-gable roof at local roof coords: concave slopes
+## (shallow at the eaves, steep at the top), steeper hip ends and corners
+## that curl up. w along x is the long side.
+static func roof_y(x: float, z: float, w: float, d: float, rise: float) -> float:
+	var hw := w * 0.5
+	var hd := d * 0.5
+	var t := clampf(minf((hw - absf(x)) * 1.7, hd - absf(z)) / hd, 0.0, 1.0)
+	var corner := pow(absf(x) / hw * absf(z) / hd, 3.0) * pow(1.0 - t, 2.0)
+	return rise * pow(t, 1.7) + rise * 0.28 * corner
+
+
+## Tiled roof with a dark rafter soffit, fascia, ridge, hip ridges and ridge beasts.
+func _roof(c: Vector3, w: float, d: float, rise: float, yaw := 0.0) -> void:
+	var n := 22
+	var top := SurfaceTool.new()
+	var under := SurfaceTool.new()
+	top.begin(Mesh.PRIMITIVE_TRIANGLES)
+	under.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p := func(i: int, j: int, drop: float) -> Vector3:
+		var x := (-0.5 + float(i) / n) * w
+		var z := (-0.5 + float(j) / n) * d
+		return Vector3(x, roof_y(x, z, w, d, rise) - drop, z)
+	for j in n:
+		for i in n:
+			var a: Vector3 = p.call(i, j, 0.0)
+			var b: Vector3 = p.call(i + 1, j, 0.0)
+			var cc: Vector3 = p.call(i + 1, j + 1, 0.0)
+			var dd: Vector3 = p.call(i, j + 1, 0.0)
+			for v in [a, cc, b, a, dd, cc]:
+				top.add_vertex(v)
+			var a2: Vector3 = p.call(i, j, 0.3)
+			var b2: Vector3 = p.call(i + 1, j, 0.3)
+			var c2: Vector3 = p.call(i + 1, j + 1, 0.3)
+			var d2: Vector3 = p.call(i, j + 1, 0.3)
+			for v in [a2, b2, c2, a2, c2, d2]:
+				under.add_vertex(v)
+	# Fascia: close the gap between tiles and soffit all round the eaves.
+	var rim := []
+	for i in n:
+		rim.append([i, 0])
+	for j in n:
+		rim.append([n, j])
+	for i in range(n, 0, -1):
+		rim.append([i, n])
+	for j in range(n, 0, -1):
+		rim.append([0, j])
+	for k in rim.size():
+		var e0: Array = rim[k]
+		var e1: Array = rim[(k + 1) % rim.size()]
+		var a: Vector3 = p.call(e0[0], e0[1], 0.0)
+		var b: Vector3 = p.call(e1[0], e1[1], 0.0)
+		var a2: Vector3 = p.call(e0[0], e0[1], 0.3)
+		var b2: Vector3 = p.call(e1[0], e1[1], 0.3)
+		for v in [a, b2, a2, a, b, b2]:
+			under.add_vertex(v)
+	# Godot's front faces wind clockwise, opposite to generate_normals' default.
+	top.generate_normals(true)
+	under.generate_normals(true)
+	# Index them: merged with indexed primitives, unindexed triangles would be dropped.
+	top.index()
+	under.index()
+	var xf := Transform3D(Basis(Vector3.UP, yaw), c)
+	_add(top.commit(), xf, m.tiles)
+	_add(under.commit(), xf, m.soffit)
+	# Main ridge and its beasts.
+	var hw := w * 0.5
+	var hd := d * 0.5
+	var rx := maxf(hw - hd / 1.7, 0.3)
+	_box(Vector3(rx * 2.0 + 0.4, 0.55, 0.5), xf * Vector3(0, rise + 0.2, 0), m.ridge, Vector3(0, yaw, 0))
+	for s in [-1.0, 1.0]:
+		_cyl(0.12, 0.28, 1.3, xf * Vector3(s * (rx + 0.2), rise + 0.75, 0), m.ridge, 8, Vector3(0, yaw, s * -0.35))
+		_ball(0.16, xf * Vector3(s * (rx + 0.45), rise + 1.35, 0), m.gold)
+	# Hip ridges follow the curve from the ridge ends out to the swept corners.
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var prev := Vector3(sx * rx, rise + 0.15, 0)
+			for k in range(1, 7):
+				var t := float(k) / 6.0
+				var q := Vector3(lerpf(sx * rx, sx * hw, t), 0, lerpf(0.0, sz * hd, t))
+				q.y = roof_y(q.x * 0.995, q.z * 0.995, w, d, rise) + 0.15
+				var mid := xf * ((prev + q) * 0.5)
+				var dir := Basis(Vector3.UP, yaw) * (q - prev)
+				var seg := Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), mid)
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.32, 0.32, dir.length() + 0.1)
+				_add(bm, seg, m.ridge)
+				prev = q
+			_ball(0.18, xf * (prev + Vector3(0, 0.15, 0)), m.gold)
+
+
+# ---------- Buildings ----------
+
+## A hall: columns, lattice doors on the front, red plaster walls, a green and
+## gold bracket frieze and a swept roof (double-eaved if `upper` > 0).
+## c is the centre of the floor; the front faces +z rotated by yaw.
+func _hall(c: Vector3, w: float, d: float, h: float, rise: float, yaw := 0.0, upper := 0.0, ground := true, room := "") -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var at := func(x: float, y: float, z: float) -> Vector3: return c + b * Vector3(x, y, z)
+	# Platform with a moulded edge.
+	_box(Vector3(w + 2.4, 0.8, d + 2.4), at.call(0, -0.4, 0), m.stone, Vector3(0, yaw, 0))
+	_box(Vector3(w + 2.6, 0.18, d + 2.6), at.call(0, -0.05, 0), m.marble, Vector3(0, yaw, 0))
+	# Columns around a 1.6 m veranda.
+	var nx := maxi(int(w / 3.4), 2)
+	var nz := maxi(int(d / 3.4), 2)
+	for i in nx + 1:
+		var x := -w * 0.5 + w * i / nx
+		for z in [-d * 0.5, d * 0.5]:
+			_column(at.call(x, 0, z), h)
+	for k in range(1, nz):
+		var z := -d * 0.5 + d * k / nz
+		for x in [-w * 0.5, w * 0.5]:
+			_column(at.call(x, 0, z), h)
+	# Walls behind the veranda: lattice doors in front, plaster elsewhere.
+	# Halls with a `room` are hollow, with a working door in the middle bay.
+	var iw := w - 3.2
+	var id := d - 3.2
+	var bays := maxi(int(iw / 2.2), 1) | 1   # odd, so the door is the middle bay
+	if room == "":
+		_box(Vector3(iw, h, id), at.call(0, h * 0.5, 0), m.plaster, Vector3(0, yaw, 0))
+		Structures.collider(self, Vector3(iw, h, id), at.call(0, h * 0.5, 0), Vector3(0, yaw, 0))
+	else:
+		_room(c, yaw, iw, id, h, room)
+	for i in bays:
+		var x := -iw * 0.5 + iw * (i + 0.5) / bays
+		if room == "" or i != bays / 2:
+			var q := QuadMesh.new()
+			q.size = Vector2(iw / bays - 0.25, h - 0.9)
+			_add(q, Transform3D(b, at.call(x, (h - 0.9) * 0.5 + 0.2, id * 0.5 + 0.03)), m.lattice)
+		_box(Vector3(0.18, h, 0.12), at.call(-iw * 0.5 + iw * i / bays, h * 0.5, id * 0.5 + 0.06), m.vermilion, Vector3(0, yaw, 0))
+	# Architrave, bracket frieze (teal with blue bands and gold caps).
+	_ring(at, w, d, h - 0.25, 0.5, 0.42, m.vermilion, yaw)
+	_ring(at, w + 0.2, d + 0.2, h + 0.2, 0.42, 0.5, m.teal, yaw)
+	_ring(at, w + 0.25, d + 0.25, h + 0.48, 0.14, 0.52, m.blue, yaw)
+	_ring(at, w + 0.25, d + 0.25, h + 0.02, 0.06, 0.52, m.gold, yaw)
+	for side in 4:
+		var long := w if side < 2 else d
+		var n := int(long / 0.9)
+		for k in n + 1:
+			var s := -long * 0.5 + long * k / n
+			var pos: Vector3 = at.call(s, h + 0.62, (d * 0.5 + 0.3) * (1 if side == 0 else -1)) if side < 2 else at.call((w * 0.5 + 0.3) * (1 if side == 2 else -1), h + 0.62, s)
+			_box(Vector3(0.34, 0.26, 0.34), pos, m.gold, Vector3(0, yaw, 0))
+	var eave := h + 0.75
+	if upper > 0.0:
+		# Double eave: a short skirt roof, a clerestory storey, then the main roof.
+		_roof(at.call(0, eave, 0), w + 3.6, d + 3.6, rise * 0.55, yaw)
+		var uw := w - 5.0
+		var ud := d - 5.0
+		var uy := eave + rise * 0.4
+		_box(Vector3(uw, upper, ud), at.call(0, uy + upper * 0.5, 0), m.plaster, Vector3(0, yaw, 0))
+		for i in 7:
+			var q := QuadMesh.new()
+			q.size = Vector2(uw / 7 - 0.4, upper - 0.8)
+			_add(q, Transform3D(b, at.call(-uw * 0.5 + uw * (i + 0.5) / 7, uy + upper * 0.5, ud * 0.5 + 0.03)), m.lattice)
+		_ring(at, uw + 0.3, ud + 0.3, uy + upper + 0.2, 0.42, 0.5, m.teal, yaw)
+		_ring(at, uw + 0.35, ud + 0.35, uy + upper + 0.02, 0.06, 0.52, m.gold, yaw)
+		_roof(at.call(0, uy + upper + 0.45, 0), uw + 4.2, ud + 4.0, rise, yaw)
+		Structures.collider(self, Vector3(w + 2.0, rise + upper, d + 2.0), at.call(0, eave + (rise + upper) * 0.5, 0), Vector3(0, yaw, 0))
+		# A gilt name board under the upper eave.
+		_box(Vector3(4.0, 1.1, 0.15), at.call(0, uy + upper * 0.5, ud * 0.5 + 0.2), m.blue, Vector3(0, yaw, 0))
+		_box(Vector3(4.3, 1.4, 0.1), at.call(0, uy + upper * 0.5, ud * 0.5 + 0.12), m.gold, Vector3(0, yaw, 0))
+	else:
+		_roof(at.call(0, eave, 0), w + 3.4, d + 3.2, rise, yaw)
+		Structures.collider(self, Vector3(w + 2.0, rise, d + 2.0), at.call(0, eave + rise * 0.5, 0), Vector3(0, yaw, 0))
+	if not ground:
+		return   # pavilions on towers and the gate: no steps, no lanterns
+	# Front steps down the platform.
+	for k in 3:
+		_box(Vector3(5.0, 0.27, 0.9), at.call(0, -0.27 * k - 0.13, d * 0.5 + 1.6 + 0.9 * k), m.marble, Vector3(0, yaw, 0))
+	var ramp := Structures.collider(self, Vector3(5.0, 0.1, 3.2), at.call(0, -0.45, d * 0.5 + 2.6), Vector3(atan2(0.8, 2.7), yaw, 0))
+	ramp.set_meta("walkable", true)
+	for s in [-1.0, 1.0]:
+		_lantern(at.call(s * (w * 0.5 - 1.6), h - 0.9, d * 0.5 + 0.2))
+
+
+func _column(base: Vector3, h: float) -> void:
+	_cyl(0.32, 0.36, h, base + Vector3(0, h * 0.5, 0), m.vermilion, 12)
+	_cyl(0.5, 0.5, 0.3, base + Vector3(0, 0.15, 0), m.marble, 10)
+
+
+## A rectangular band around a building (four boxes).
+func _ring(at: Callable, w: float, d: float, y: float, hgt: float, thick: float, mat: Material, yaw: float) -> void:
+	for s in [-1.0, 1.0]:
+		_box(Vector3(w + thick, hgt, thick), at.call(0, y, s * d * 0.5), mat, Vector3(0, yaw, 0))
+		_box(Vector3(thick, hgt, d), at.call(s * w * 0.5, y, 0), mat, Vector3(0, yaw, 0))
+
+
+## Red paper lantern hanging on a short cord.
+func _lantern(pos: Vector3) -> void:
+	_cyl(0.02, 0.02, 0.6, pos + Vector3(0, 0.55, 0), m.wood, 4)
+	_ball(0.32, pos, m.lantern, Vector3(1, 1.25, 1))
+	_cyl(0.16, 0.16, 0.08, pos + Vector3(0, 0.42, 0), m.gold, 8)
+	_cyl(0.16, 0.16, 0.08, pos - Vector3(0, 0.42, 0), m.gold, 8)
+
+
+## Stone lantern (on the ground).
+func _stone_lantern(pos: Vector3) -> void:
+	_box(Vector3(0.7, 0.2, 0.7), pos + Vector3(0, 0.1, 0), m.stone)
+	_cyl(0.14, 0.18, 1.0, pos + Vector3(0, 0.7, 0), m.stone, 8)
+	_box(Vector3(0.6, 0.5, 0.6), pos + Vector3(0, 1.45, 0), m.marble)
+	_box(Vector3(0.42, 0.34, 0.62), pos + Vector3(0, 1.45, 0), m.lantern)
+	_cyl(0.05, 0.55, 0.4, pos + Vector3(0, 1.9, 0), m.stone, 4, Vector3(0, PI / 4, 0))
+	_ball(0.1, pos + Vector3(0, 2.15, 0), m.stone)
+
+
+# ---------- Walk-in rooms ----------
+
+const DOOR_W := 2.4
+const DOOR_H := 3.2
+const WALL_T := 0.4
+
+## Hollow walls with a doorway, a plank floor, a beamed ceiling, double doors
+## that open from the prompt, a warm light and furniture you can use.
+func _room(c: Vector3, yaw: float, iw: float, id: float, h: float, kind: String) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var r := Vector3(0, yaw, 0)
+	var at := func(x: float, y: float, z: float) -> Vector3: return c + b * Vector3(x, y, z)
+	var fz := id * 0.5 - WALL_T * 0.5
+	_box(Vector3(iw, h, WALL_T), at.call(0, h * 0.5, -fz), m.plaster, r, true)
+	for s in [-1.0, 1.0]:
+		_box(Vector3(WALL_T, h, id), at.call(s * (iw * 0.5 - WALL_T * 0.5), h * 0.5, 0), m.plaster, r, true)
+		var side := (iw - DOOR_W) * 0.5
+		_box(Vector3(side, h, WALL_T), at.call(s * (DOOR_W * 0.5 + side * 0.5), h * 0.5, fz), m.plaster, r, true)
+	_box(Vector3(DOOR_W, h - DOOR_H, WALL_T), at.call(0, DOOR_H + (h - DOOR_H) * 0.5, fz), m.plaster, r, true)
+	_box(Vector3(iw - 0.1, 0.06, id - 0.1), at.call(0, 0.03, 0), m.planks)
+	_box(Vector3(iw, 0.2, id), at.call(0, h - 0.1, 0), m.teal)
+	var nb := maxi(int(iw / 2.5), 2)
+	for k in range(1, nb):
+		_box(Vector3(0.25, 0.32, id), at.call(-iw * 0.5 + iw * k / nb, h - 0.35, 0), m.vermilion, r)
+		_box(Vector3(0.27, 0.06, id), at.call(-iw * 0.5 + iw * k / nb, h - 0.52, 0), m.gold, r)
+	# Furniture lives in a node of its own (floor at y 0, front +z).
+	var root := Node3D.new()
+	root.name = "Room_" + kind
+	root.position = c + Vector3(0, 0.06, 0)
+	root.rotation.y = yaw
+	add_child(root)
+	var entry := {"root": root, "open": false, "doors": []}
+	for s in [-1.0, 1.0]:
+		var hinge := Node3D.new()
+		hinge.position = Vector3(s * DOOR_W * 0.5, 0, fz)
+		root.add_child(hinge)
+		Structures.box(hinge, Vector3(DOOR_W * 0.5, DOOR_H - 0.06, 0.12), Vector3(-s * DOOR_W * 0.25, DOOR_H * 0.5, 0), m.vermilion, Vector3.ZERO, true)
+		var q := MeshInstance3D.new()
+		q.mesh = QuadMesh.new()
+		(q.mesh as QuadMesh).size = Vector2(DOOR_W * 0.5 - 0.2, DOOR_H - 0.5)
+		q.material_override = m.lattice
+		q.position = Vector3(-s * DOOR_W * 0.25, DOOR_H * 0.5 + 0.1, 0.065)
+		hinge.add_child(q)
+		Structures.sphere(hinge, 0.06, Vector3(-s * (DOOR_W * 0.5 - 0.15), 1.1, 0.1), m.gold)
+		entry.doors.append(hinge)
+	var it := Interactable.new("Open the doors", 2.4)
+	it.position = Vector3(0, 0, fz)
+	root.add_child(it)
+	it.action = func(_n: Interactable) -> void: _toggle(entry)
+	entry["prompt"] = it
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.75, 0.5)
+	l.omni_range = maxf(iw, id) * 0.9
+	l.omni_attenuation = 0.6
+	l.position = Vector3(0, h - 1.2, 0)
+	l.visible = false
+	root.add_child(l)
+	entry["light"] = l
+	rooms.append(entry)
+	var bw := iw - WALL_T * 2.0
+	var bd := id - WALL_T * 2.0
+	match kind:
+		"shrine":
+			_shrine(root, bw, bd)
+		"library":
+			_library(root, bw, bd)
+		"kitchen":
+			_kitchen(root, bw, bd)
+		"barracks":
+			_barracks(root, bw, bd)
+
+
+## Opens or closes a room's double doors (they swing inwards).
+func _toggle(entry: Dictionary) -> void:
+	var open := not bool(entry.open)
+	entry.open = open
+	var tw := create_tween().set_parallel(true)
+	for k in 2:
+		var s := -1.0 if k == 0 else 1.0
+		tw.tween_property(entry.doors[k], "rotation:y", deg_to_rad(100.0) * -s if open else 0.0, 0.7).set_trans(Tween.TRANS_SINE)
+	(entry.prompt as Interactable).label = "Close the doors" if open else "Open the doors"
+	if play_sfx.is_valid():
+		play_sfx.call("door", -8.0)
+
+
+## Room lights only while you are close (phones keep few lights on).
+func _process(delta: float) -> void:
+	_check -= delta
+	if _check > 0.0 or player == null:
+		return
+	_check = 0.5
+	for e in rooms:
+		var l: OmniLight3D = e.light
+		l.visible = (e.root as Node3D).global_position.distance_to(player.global_position) < 30.0
+		l.light_energy = lerpf(2.6, 3.0, _night)
+
+
+func _rng(kind: String) -> RandomNumberGenerator:
+	var g := RandomNumberGenerator.new()
+	g.seed = hash(kind)
+	return g
+
+
+## Main hall: a gilded seated figure on an altar, an offering table where you
+## can burn incense (restores health), cushioned pews, scripture shelves.
+func _shrine(root: Node3D, w: float, d: float) -> void:
+	var back := -d * 0.5
+	var gold := m.gold as Material
+	Structures.box(root, Vector3(8.0, 0.7, 2.6), Vector3(0, 0.35, back + 1.4), m.marble, Vector3.ZERO, true)
+	Structures.cyl(root, 1.3, 1.0, 0.5, Vector3(0, 0.95, back + 1.4), m.vermilion, Vector3.ZERO, false, 16)
+	Structures.cyl(root, 1.0, 1.25, 0.9, Vector3(0, 1.65, back + 1.4), gold, Vector3.ZERO, false, 16)
+	Structures.cyl(root, 0.55, 0.85, 1.6, Vector3(0, 2.8, back + 1.4), gold, Vector3.ZERO, false, 16)
+	Structures.sphere(root, 0.48, Vector3(0, 3.95, back + 1.4), gold)
+	Structures.sphere(root, 0.22, Vector3(0, 4.45, back + 1.4), gold)
+	Structures.cyl(root, 1.1, 1.1, 0.06, Vector3(0, 3.7, back + 0.55), m.teal, Vector3(PI * 0.5, 0, 0), false, 24)
+	Structures.cyl(root, 1.2, 1.2, 0.04, Vector3(0, 3.7, back + 0.52), gold, Vector3(PI * 0.5, 0, 0), false, 24)
+	for s in [-1.0, 1.0]:
+		Furniture.candles(root, Vector3(s * 3.0, 0.7, back + 1.4), 3)
+		Furniture.banner(root, Vector3(s * 5.5, 3.2, back + 0.05), Color(0.62, 0.1, 0.07))
+		Furniture.banner(root, Vector3(s * 8.5, 3.2, back + 0.05), Color(0.85, 0.62, 0.22))
+		for z in [-1.5, 2.0]:
+			Structures.cyl(root, 0.3, 0.32, 6.0, Vector3(s * 6.5, 3.0, z), m.vermilion, Vector3.ZERO, true, 12)
+		Furniture.shelf(root, Vector3(s * (w * 0.5 - 0.3), 0, -0.5), -s * PI * 0.5, Structures.wood(Color(0.4, 0.2, 0.12)), _rng("shrine"), "books")
+		for row in 3:
+			Furniture.pew(root, Vector3(s * 2.6, 0, back + 4.2 + row * 1.4), 0.0, 3.2, Structures.wood(Color(0.4, 0.18, 0.1)))
+	Structures.box(root, Vector3(2.2, 0.8, 0.8), Vector3(0, 0.4, back + 3.1), m.vermilion, Vector3.ZERO, true)
+	Structures.cyl(root, 0.3, 0.22, 0.3, Vector3(0, 0.95, back + 3.1), Structures.plain(Color(0.3, 0.26, 0.18), 0.4, 0.8))
+	for k in 3:
+		Structures.cyl(root, 0.012, 0.012, 0.45, Vector3(-0.1 + k * 0.1, 1.3, back + 3.1), Structures.glow_mat(Color(1.0, 0.5, 0.2), 1.5))
+	var it := Interactable.new("Offer incense", 1.8)
+	it.position = Vector3(0, 0, back + 3.6)
+	it.action = func(_n: Interactable) -> void: _incense()
+	root.add_child(it)
+
+
+func _incense() -> void:
+	var p := player as Player
+	if p:
+		p.health = p.max_health
+		p.health_changed.emit(p.health, p.max_health)
+	if state:
+		state.notify.emit("You light a stick of incense. The smoke curls up past the golden face, and a calm settles on you. Health restored.", "info")
+
+
+## West hall: scriptures to read and take, a reading table.
+func _library(root: Node3D, w: float, d: float) -> void:
+	var wood := Structures.wood(Color(0.4, 0.22, 0.13))
+	var g := _rng("library")
+	for k in 4:
+		Furniture.shelf(root, Vector3(-w * 0.5 + 1.2 + k * (w - 2.4) / 3.0, 0, -d * 0.5 + 0.3), 0.0, wood, g, "books")
+	Furniture.table(root, Vector3(0, 0, 0.3), 0.0, wood, 2)
+	Furniture.candles(root, Vector3(w * 0.5 - 0.5, 0, 0.6), 3)
+	Furniture.rug(root, Vector3(0, 0, 0.3), Vector2(3.0, 2.0), Color(0.55, 0.12, 0.08))
+
+
+## East hall: the kitchen and refectory. Ale kegs, stores to search, a long table.
+func _kitchen(root: Node3D, w: float, d: float) -> void:
+	var wood := Structures.wood(Color(0.45, 0.3, 0.2))
+	Furniture.table(root, Vector3(-0.8, 0, 0.2), 0.0, wood, 0, true, 2.0)
+	for k in 2:
+		Furniture.keg(root, Vector3(w * 0.5 - 0.6, 0, -d * 0.5 + 0.6 + k * 0.9))
+	Structures.barrel(root, Vector3(-w * 0.5 + 0.6, 0, -d * 0.5 + 0.6))
+	Furniture.usable(root, Vector3(-w * 0.5 + 0.6, 0, -d * 0.5 + 0.6), 0.0, "Search the barrel", "barrel", 1.2)
+	Structures.crate(root, Vector3(-w * 0.5 + 1.6, 0, -d * 0.5 + 0.6), 0.2, 0.7)
+	Furniture.usable(root, Vector3(-w * 0.5 + 1.6, 0, -d * 0.5 + 0.6), 0.0, "Search the crate", "crate", 1.2)
+	Furniture.shelf(root, Vector3(1.2, 0, -d * 0.5 + 0.3), 0.0, wood, _rng("kitchen"), "jars")
+
+
+## Guard hall: bunks to lie on, sea chests, stores, a table for dice.
+func _barracks(root: Node3D, w: float, d: float) -> void:
+	var wood := Structures.wood(Color(0.42, 0.26, 0.16))
+	for k in 5:
+		var x := -w * 0.5 + 1.0 + k * 1.7 if k < 3 else w * 0.5 - 1.0 - (k - 3) * 1.7
+		Furniture.bed(root, Vector3(x, 0, -d * 0.5 + 1.1), 0.0, Color(0.62, 0.1, 0.07), wood)
+		Furniture.chest(root, Vector3(x, 0, -d * 0.5 + 2.55), PI, wood)
+	Furniture.table(root, Vector3(0, 0, -0.3), PI * 0.5, wood, 4)
+	Structures.barrel(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.7))
+	Furniture.usable(root, Vector3(-w * 0.5 + 0.6, 0, d * 0.5 - 0.7), 0.0, "Search the barrel", "barrel", 1.2)
+	Furniture.banner(root, Vector3(0, 2.6, -d * 0.5 + 0.05), Color(0.62, 0.1, 0.07))
+
+
+# ---------- Terraces, stairs, walls ----------
+
+func _terraces() -> void:
+	# Middle and upper terraces: dressed stone faces, a coping course, flagged tops.
+	for t in [[Vector2(0, -28), Vector2(88, 68), L1], [Vector2(0, -42), Vector2(76, 40), L2]]:
+		var ctr: Vector2 = t[0]
+		var size: Vector2 = t[1]
+		var y: float = t[2]
+		_box(Vector3(size.x, y + 8.0, size.y), Vector3(ctr.x, (y - 8.0) * 0.5, ctr.y), m.stone, Vector3.ZERO, true)
+		_box(Vector3(size.x + 0.5, 0.25, size.y + 0.5), Vector3(ctr.x, y - 0.1, ctr.y), m.marble)
+		_box(Vector3(size.x - 1.0, 0.06, size.y - 1.0), Vector3(ctr.x, y + 0.03, ctr.y), m.pave)
+	# Balustrades along the terrace fronts (gaps for the stairs).
+	_balustrade(Vector3(-44, L1, 6), Vector3(-4.5, L1, 6))
+	_balustrade(Vector3(4.5, L1, 6), Vector3(44, L1, 6))
+	_balustrade(Vector3(-38, L2, -22), Vector3(-4.0, L2, -22))
+	_balustrade(Vector3(4.0, L2, -22), Vector3(38, L2, -22))
+	# Paved way from the gate to the grand stair, and the forecourt.
+	var z := 39.0
+	while z > 13.0:
+		var y := maxf(_g(0, z), _g(0, z - 3.0))
+		_box(Vector3(5.6, 0.5, 3.1), Vector3(0, y + 0.1, z - 1.5), m.pave, Vector3.ZERO, true)
+		z -= 3.0
+
+
+func _balustrade(a: Vector3, b: Vector3) -> void:
+	var len := a.distance_to(b)
+	var mid := (a + b) * 0.5
+	var yaw := atan2(b.x - a.x, b.z - a.z) - PI * 0.5
+	_box(Vector3(len, 0.14, 0.24), mid + Vector3(0, 0.95, 0), m.marble, Vector3(0, yaw, 0))
+	_box(Vector3(len, 0.12, 0.3), mid + Vector3(0, 0.06, 0), m.marble, Vector3(0, yaw, 0))
+	Structures.collider(self, Vector3(len, 1.0, 0.3), mid + Vector3(0, 0.5, 0), Vector3(0, yaw, 0))
+	var n := int(len / 1.6)
+	for k in n + 1:
+		var p := a.lerp(b, float(k) / maxf(n, 1))
+		_box(Vector3(0.22, 1.15, 0.22), p + Vector3(0, 0.57, 0), m.marble)
+		_ball(0.13, p + Vector3(0, 1.22, 0), m.marble)
+		if k < n:
+			_box(Vector3(0.1, 0.75, 0.1), a.lerp(b, (k + 0.5) / maxf(n, 1)) + Vector3(0, 0.5, 0), m.marble)
+
+
+## A straight stair climbing towards -z, with stone cheeks and a hidden ramp.
+func _stair(x: float, z0: float, z1: float, y0: float, y1: float, wide: float) -> void:
+	var run := z0 - z1
+	var n := maxi(int((y1 - y0) / 0.25), 1)
+	for k in n:
+		var t := (k + 0.5) / n
+		_box(Vector3(wide, (y1 - y0) / n * (k + 1) + 0.5, run / n), Vector3(x, y0 - 0.5 + ((y1 - y0) / n * (k + 1) + 0.5) * 0.5, lerpf(z0, z1, t)), m.marble)
+	var ang := atan2(y1 - y0, run)
+	var ramp := Structures.collider(self, Vector3(wide, 0.1, sqrt(run * run + (y1 - y0) * (y1 - y0))), Vector3(x, (y0 + y1) * 0.5 - 0.05, (z0 + z1) * 0.5), Vector3(ang, 0, 0))
+	ramp.set_meta("walkable", true)
+	for s in [-1.0, 1.0]:
+		var cheek := Vector3(x + s * (wide * 0.5 + 0.35), (y0 + y1) * 0.5, (z0 + z1) * 0.5)
+		_box(Vector3(0.7, 0.5, sqrt(run * run + (y1 - y0) * (y1 - y0))), cheek + Vector3(0, 0.45, 0), m.stone, Vector3(ang, 0, 0), true)
+		_box(Vector3(0.9, y1 - y0 + 1.0, 0.9), Vector3(cheek.x, y0 + 0.2, z0 - 0.2), m.stone)
+		_ball(0.3, Vector3(cheek.x, y0 + 0.9, z0 - 0.2), m.marble)
+
+
+func _stairs() -> void:
+	_stair(0, 14.0, 6.0, _g(0, 14.0) + 0.3, L1, 7.0)
+	_stair(0, -14.0, -22.0, L1, L2, 6.0)
+
+
+## Wall with a stone footing, red plaster and a little tiled coping roof.
+## Long runs are cut into short pieces so the footing follows the ground.
+func _wall(a: Vector2, b: Vector2, h := 4.2) -> void:
+	var len := a.distance_to(b)
+	var n := maxi(int(ceil(len / 6.0)), 1)
+	var yaw := atan2(b.x - a.x, b.y - a.y) - PI * 0.5
+	for k in n:
+		var p := a.lerp(b, (k + 0.5) / n)
+		var seg := len / n + 0.05
+		var y := minf(_top(a.lerp(b, float(k) / n).x, a.lerp(b, float(k) / n).y), _top(a.lerp(b, float(k + 1) / n).x, a.lerp(b, float(k + 1) / n).y))
+		y = minf(y, _top(p.x, p.y))
+		var c := Vector3(p.x, y, p.y)
+		_box(Vector3(seg, 2.4, 1.3), c + Vector3(0, -0.4, 0), m.stone, Vector3(0, yaw, 0))
+		_box(Vector3(seg, h - 0.8, 0.9), c + Vector3(0, 0.8 + (h - 0.8) * 0.5, 0), m.plaster, Vector3(0, yaw, 0))
+		Structures.collider(self, Vector3(seg, h + 2.0, 1.3), c + Vector3(0, h * 0.5, 0), Vector3(0, yaw, 0))
+		for s in [-1.0, 1.0]:
+			var off := Basis(Vector3.UP, yaw) * Vector3(0, 0, s * 0.42)
+			_box(Vector3(seg + 0.02, 0.12, 1.0), c + off + Vector3(0, h + 0.28, 0), m.tiles, Vector3(s * -0.5, yaw, 0))
+		_box(Vector3(seg + 0.02, 0.26, 0.28), c + Vector3(0, h + 0.55, 0), m.ridge, Vector3(0, yaw, 0))
+		_box(Vector3(seg, 0.3, 1.06), c + Vector3(0, h + 0.08, 0), m.teal, Vector3(0, yaw, 0))
+
+
+func _tower(p: Vector2) -> void:
+	var y := _top(p.x, p.y)
+	_box(Vector3(6.0, 8.0, 6.0), Vector3(p.x, y + 2.0, p.y), m.stone, Vector3.ZERO, true)
+	_box(Vector3(6.4, 0.25, 6.4), Vector3(p.x, y + 6.1, p.y), m.stone)
+	_hall(Vector3(p.x, y + 6.25, p.y), 3.6, 3.6, 2.6, 2.0, 0.0, 0.0, false)
+	_lantern(Vector3(p.x, y + 5.3, p.y + 3.2))
+
+
+func _walls() -> void:
+	# Outer ring, leaving the front gate and the side gate open.
+	var ring := [Vector2(-44, 40), Vector2(44, 40), Vector2(48, 6), Vector2(44, -22), Vector2(38, -62), Vector2(-38, -62), Vector2(-44, -22), Vector2(-48, 6)]
+	for i in ring.size():
+		var a: Vector2 = ring[i]
+		var b: Vector2 = ring[(i + 1) % ring.size()]
+		if i == 0:
+			_wall(a, Vector2(-7.5, 40))
+			_wall(Vector2(7.5, 40), b)
+		elif i == 1:
+			_wall(a, a.lerp(b, 0.42))
+			_wall(a.lerp(b, 0.58), b)
+			var g := a.lerp(b, 0.5)
+			_side_gate(g, atan2(b.x - a.x, b.y - a.y) - PI * 0.5)
+		else:
+			_wall(a, b)
+		_tower(a)
+	# Inner wall between the yard and the training ground, and a cross wall on L1.
+	_wall(Vector2(8, 4), Vector2(8, -20), 3.0)
+	_wall(Vector2(-38, -60), Vector2(38, -60), 3.0)
+
+
+func _side_gate(p: Vector2, yaw: float) -> void:
+	var y := _g(p.x, p.y)
+	var b := Basis(Vector3.UP, yaw)
+	for s in [-1.0, 1.0]:
+		_box(Vector3(1.4, 5.0, 1.6), Vector3(p.x, y + 2.0, p.y) + b * Vector3(s * 2.6, 0, 0), m.stone, Vector3(0, yaw, 0), true)
+	_box(Vector3(6.6, 0.6, 1.8), Vector3(p.x, y + 4.8, p.y), m.vermilion, Vector3(0, yaw, 0))
+	_box(Vector3(6.6, 0.3, 1.9), Vector3(p.x, y + 5.25, p.y), m.teal, Vector3(0, yaw, 0))
+	_roof(Vector3(p.x, y + 5.4, p.y), 8.0, 3.4, 1.4, yaw)
+
+
+func _gatehouse() -> void:
+	var y := _g(0, 40) - 0.2
+	# Stone gate block with a central passage.
+	for s in [-1.0, 1.0]:
+		_box(Vector3(6.0, 7.0, 7.0), Vector3(s * 5.0, y + 2.5, 40), m.stone, Vector3.ZERO, true)
+		# Door leaves standing open against the passage walls, gold studs.
+		_box(Vector3(0.18, 3.8, 2.0), Vector3(s * 1.9, y + 1.9, 42.2), m.vermilion)
+		for r in 4:
+			for k in 3:
+				_ball(0.06, Vector3(s * 1.78, y + 0.8 + r * 0.8, 41.6 + k * 0.6), m.gold)
+	_box(Vector3(4.2, 2.2, 7.0), Vector3(0, y + 5.0, 40), m.stone, Vector3.ZERO, true)
+	_box(Vector3(16.4, 0.3, 7.4), Vector3(0, y + 6.1, 40), m.marble)
+	_hall(Vector3(0, y + 6.25, 40), 12.0, 4.4, 3.2, 2.6, 0.0, 0.0, false)
+	# A gilt name board over the passage and lanterns either side.
+	_box(Vector3(3.2, 1.0, 0.12), Vector3(0, y + 4.8, 43.56), m.blue)
+	_box(Vector3(3.5, 1.25, 0.08), Vector3(0, y + 4.8, 43.52), m.gold)
+	for s in [-1.0, 1.0]:
+		_lantern(Vector3(s * 2.8, y + 3.4, 43.9))
+		_stone_lantern(Vector3(s * 4.5, _g(s * 4.5, 46.0), 46.0))
+	_light(Vector3(0, y + 3.0, 45.0))
+
+
+func _halls() -> void:
+	# Main hall on its own platform, double-eaved, with a broad stair up.
+	_box(Vector3(34.0, HALL_Y - L2 + 0.4, 22.0), Vector3(0, (HALL_Y + L2) * 0.5 - 0.2, -44), m.stone, Vector3.ZERO, true)
+	_hall(Vector3(0, HALL_Y, -44), 26.0, 14.0, 6.0, 4.6, 0.0, 2.6, true, "shrine")
+	_stair(0, -31.0, -33.0, L2, HALL_Y - 0.4, 10.0)
+	_light(Vector3(0, HALL_Y + 4.0, -34.0), 20.0)
+	# Side halls facing the main court.
+	_hall(Vector3(-28, L2 + 0.8, -38), 13.0, 8.0, 4.4, 3.2, PI * 0.5, 0.0, true, "library")
+	_hall(Vector3(28, L2 + 0.8, -38), 13.0, 8.0, 4.4, 3.2, -PI * 0.5, 0.0, true, "kitchen")
+	# Bronze incense burner in the court.
+	_cyl(0.9, 0.6, 1.0, Vector3(0, L2 + 0.9, -27.5), Structures.plain(Color(0.3, 0.26, 0.18), 0.4, 0.8), 10)
+	for k in 3:
+		_cyl(0.08, 0.08, 0.6, Vector3(cos(k * TAU / 3) * 0.55, L2 + 0.25, -27.5 + sin(k * TAU / 3) * 0.55), m.gold, 6)
+	# Hall of the guard (barracks) on the middle terrace, west side.
+	_hall(Vector3(-24, L1 + 0.8, -6), 20.0, 9.0, 4.4, 3.2, 0.0, 0.0, true, "barracks")
+	_light(Vector3(-24, L1 + 3.6, 0.0))
+	# Ceremonial gate (paifang) at the top of the grand stair.
+	for x in [-5.0, -1.8, 1.8, 5.0]:
+		_column(Vector3(x, L1, 4.0), 5.0 if absf(x) < 3.0 else 4.0)
+	_box(Vector3(11.5, 0.6, 0.7), Vector3(0, L1 + 4.3, 4.0), m.vermilion)
+	_box(Vector3(11.8, 0.4, 0.9), Vector3(0, L1 + 4.75, 4.0), m.teal)
+	_roof(Vector3(0, L1 + 5.1, 4.0), 7.0, 2.6, 1.2)
+	for s in [-1.0, 1.0]:
+		_roof(Vector3(s * 4.6, L1 + 4.95, 4.0), 3.4, 2.2, 0.9)
+	_lantern(Vector3(-1.8, L1 + 3.5, 4.6))
+	_lantern(Vector3(1.8, L1 + 3.5, 4.6))
+	_light(Vector3(0, L1 + 3.0, 8.0))
+
+
+func _training_yard() -> void:
+	_box(Vector3(34.0, 0.08, 24.0), Vector3(26, L1 + 0.06, -8), m.earth)
+	# Straw dummies.
+	for p in [Vector2(16, -2), Vector2(20, -2), Vector2(24, -2), Vector2(16, -8), Vector2(20, -8)]:
+		_cyl(0.1, 0.1, 2.0, Vector3(p.x, L1 + 1.0, p.y), m.wood, 6)
+		_cyl(0.3, 0.32, 1.0, Vector3(p.x, L1 + 1.5, p.y), m.straw, 8)
+		_box(Vector3(1.4, 0.12, 0.12), Vector3(p.x, L1 + 1.7, p.y), m.wood)
+		_ball(0.22, Vector3(p.x, L1 + 2.2, p.y), m.straw)
+	# Archery targets against the east wall.
+	for z in [-4.0, -12.0]:
+		_cyl(0.9, 0.9, 0.2, Vector3(38, L1 + 1.6, z), m.straw, 16, Vector3(0, 0, PI * 0.5))
+		_cyl(0.6, 0.6, 0.22, Vector3(38, L1 + 1.6, z), m.vermilion, 16, Vector3(0, 0, PI * 0.5))
+		_cyl(0.25, 0.25, 0.24, Vector3(38, L1 + 1.6, z), m.gold, 12, Vector3(0, 0, PI * 0.5))
+		for s in [-1.0, 1.0]:
+			_box(Vector3(0.12, 2.4, 0.12), Vector3(38.3, L1 + 1.0, z + s * 0.7), m.wood, Vector3(0, 0, 0.15))
+	# Weapon racks with staves.
+	for x in [14.0, 22.0, 30.0]:
+		_box(Vector3(3.0, 0.12, 0.12), Vector3(x, L1 + 1.6, -18.5), m.wood)
+		_box(Vector3(3.0, 0.12, 0.12), Vector3(x, L1 + 0.5, -18.5), m.wood)
+		for s in [-1.4, 1.4]:
+			_box(Vector3(0.12, 1.8, 0.12), Vector3(x + s, L1 + 0.9, -18.5), m.wood)
+		for k in 5:
+			_cyl(0.03, 0.03, 2.4, Vector3(x - 1.0 + k * 0.5, L1 + 1.2, -18.3), m.wood, 4, Vector3(0.12, 0, 0))
+	# A great drum on its stand.
+	_cyl(0.9, 0.9, 1.0, Vector3(34, L1 + 1.6, 2), m.vermilion, 16, Vector3(PI * 0.5, 0, 0))
+	_cyl(0.92, 0.92, 1.04, Vector3(34, L1 + 1.6, 2), m.straw, 16, Vector3(PI * 0.5, 0, 0))
+	for s in [-1.0, 1.0]:
+		_box(Vector3(0.15, 1.8, 0.15), Vector3(34 + s * 1.0, L1 + 0.9, 2), m.wood)
+	_box(Vector3(2.6, 0.3, 0.9), Vector3(34, L1 + 0.15, 2), m.wood)
+
+
+func _maple(p: Vector3, s := 1.0) -> void:
+	_cyl(0.18 * s, 0.3 * s, 3.2 * s, p + Vector3(0, 1.6 * s, 0), m.bark, 7)
+	var crowns := [Vector3(0, 3.6, 0), Vector3(1.2, 3.1, 0.4), Vector3(-1.0, 3.3, -0.6), Vector3(0.2, 4.4, -0.3), Vector3(-0.4, 3.0, 1.0)]
+	for k in crowns.size():
+		_ball(1.35 * s, p + crowns[k] * s, m.maple if k % 2 == 0 else m.maple2, Vector3(1, 0.8, 1))
+
+
+func _pine(p: Vector3, s := 1.0) -> void:
+	_cyl(0.2 * s, 0.35 * s, 4.0 * s, p + Vector3(0, 2.0 * s, 0), m.bark, 7)
+	for k in 3:
+		_cyl(0.2 * s, (2.6 - k * 0.6) * s, 1.1 * s, p + Vector3(0.3 * k, (3.2 + k * 1.0) * s, -0.2 * k), m.pine, 9)
+
+
+func _garden() -> void:
+	# Autumn maples and pines in the lower yard and on the terraces.
+	for t in [[-30, 28, 1.1], [-18, 20, 0.9], [30, 30, 1.0], [-34, 12, 1.0], [20, 16, 0.8]]:
+		_maple(Vector3(t[0], _g(t[0], t[1]), t[1]), t[2])
+	for t in [[-24, 34, 1.0], [36, 18, 1.1], [-40, 22, 0.9]]:
+		_pine(Vector3(t[0], _g(t[0], t[1]), t[1]), t[2])
+	for t in [[-34, -16, 1.0], [34, -30, 0.9], [-33, -52, 1.0], [12, -54, 0.8]]:
+		_maple(Vector3(t[0], _top(t[0], t[1]), t[1]), t[2])
+	_pine(Vector3(-14, L2, -56), 1.0)
+	# Stone lanterns along the way.
+	for z in [32.0, 24.0, 17.0]:
+		for s in [-1.0, 1.0]:
+			_stone_lantern(Vector3(s * 4.2, _g(s * 4.2, z), z))
+	for s in [-1.0, 1.0]:
+		_stone_lantern(Vector3(s * 7.0, L2, -26.0))
+	# Hexagonal pavilion in the north-east corner of the upper court.
+	var c := Vector3(28, L2, -52)
+	_cyl(3.2, 3.4, 0.5, c + Vector3(0, 0.25, 0), m.marble, 6)
+	for k in 6:
+		var a := k * TAU / 6.0
+		_column(c + Vector3(cos(a) * 2.6, 0.5, sin(a) * 2.6), 3.0)
+	_cyl(3.0, 3.0, 0.4, c + Vector3(0, 3.6, 0), m.teal, 6)
+	_cyl(0.25, 4.4, 2.6, c + Vector3(0, 5.1, 0), m.tiles, 6)
+	_cyl(4.3, 4.5, 0.3, c + Vector3(0, 3.85, 0), m.soffit, 6)
+	_ball(0.35, c + Vector3(0, 6.6, 0), m.gold)
+	_cyl(0.05, 0.12, 0.8, c + Vector3(0, 7.2, 0), m.gold, 6)
+	_lantern(c + Vector3(0, 2.8, 0))
+	Structures.collider(self, Vector3(4.6, 3.0, 4.6), c + Vector3(0, 5.0, 0))
+	# Rocks where the ground meets the terrace walls.
+	for t in [[-40, 8, 1.4], [-20, 8, 1.0], [26, 8, 1.2], [42, 9, 1.6]]:
+		_ball(t[2], Vector3(t[0], _g(t[0], t[1]), t[1]), Structures.tex_mat("rock_face_03", Color(0.8, 0.78, 0.74), 0.4), Vector3(1.4, 0.7, 1.0))
+
+
+func _pier() -> void:
+	var lvl := float(info.get("bay_level", -3.6))
+	var deck := lvl + 0.9
+	# Dog-leg pier: out from the gate, a jog to the east, then on to the landing.
+	var legs := [[Vector2(0, 44), Vector2(0, 62)], [Vector2(-1.6, 62), Vector2(11.6, 62)], [Vector2(10, 62), Vector2(10, 70)]]
+	for l in legs:
+		var a: Vector2 = l[0]
+		var b: Vector2 = l[1]
+		var len := a.distance_to(b)
+		var mid := (a + b) * 0.5
+		var yaw := atan2(b.x - a.x, b.y - a.y)
+		_box(Vector3(3.2, 0.25, len), Vector3(mid.x, deck, mid.y), m.planks, Vector3(0, yaw, 0), true)
+		var n := int(len / 3.0)
+		for k in n + 1:
+			var p := a.lerp(b, float(k) / maxf(n, 1))
+			for s in [-1.0, 1.0]:
+				var off := Basis(Vector3.UP, yaw) * Vector3(s * 1.5, 0, 0)
+				_cyl(0.14, 0.14, 4.0, Vector3(p.x, deck - 1.8, p.y) + off, m.wood, 6)
+	# Ramp from the shore up on to the deck.
+	var g := _g(0, 41)
+	var ramp := Structures.collider(self, Vector3(3.2, 0.1, 4.2), Vector3(0, (g + deck) * 0.5, 42.0), Vector3(atan2(deck - g, 4.0), 0, 0))
+	ramp.set_meta("walkable", true)
+	# Stone landing with lanterns and a mooring post.
+	var c := Vector3(10, deck, 73.5)
+	_box(Vector3(9.0, 6.0, 7.0), c + Vector3(0, -3.1, 0), m.stone, Vector3.ZERO, true)
+	_box(Vector3(8.6, 0.12, 6.6), c + Vector3(0, -0.04, 0), m.planks)
+	for s in [-1.0, 1.0]:
+		_stone_lantern(c + Vector3(s * 3.6, 0.0, 2.6))
+	_balustrade(c + Vector3(-4.5, 0.0, 3.5), c + Vector3(4.5, 0.0, 3.5))
+	_cyl(0.25, 0.25, 1.0, c + Vector3(-3.6, 0.5, -2.6), m.wood, 8)
+	_light(c + Vector3(0, 2.5, 3.0))

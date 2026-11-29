@@ -60,6 +60,7 @@ PADS = [
 # Named places. Hidden ones never show on the map until found (or with Edric's Compass).
 DISCOVERIES = [
     {"id": "d_sanctuary", "name": "The Sealed Sanctuary", "pos": [-40, -40], "radius": 26, "xp": 40, "lines": ["A ring of ancient stone, its great door sealed. Five hollows are cut into the door."]},
+    {"id": "d_vermilion_keep", "name": "The Vermilion Keep", "pos": [-100, 145], "radius": 30, "xp": 40, "lines": ["Red halls climb in terraces above Lantern Bay. The gate stands open; the drum in the training yard is silent."]},
     {"id": "d_mill", "name": "The Old Mill", "pos": [60, 62], "radius": 14, "xp": 30, "coins": 10},
     {"id": "d_stones", "name": "The Standing Stones", "pos": [-110, 92], "radius": 14, "xp": 30},
     {"id": "d_oak", "name": "Lone Oak Hill", "pos": [115, -62], "radius": 14, "xp": 30},
