@@ -35,10 +35,12 @@ func _init() -> void:
 	var f := Fortress.new()
 	root.add_child(f)
 	f.setup(data, entry)
-	check(f.rooms.size() == 4, "four walk-in halls (shrine, library, kitchen, the Pit)")
+	check(f.rooms.size() == 5, "five walk-in halls (shrine, library, kitchen, the Pit, the hero's room)")
 	for r in f.rooms:
 		var kids := (r.root as Node3D).find_children("*", "Interactable", true, false)
-		check(kids.size() >= 3, "%s has a door and things to use (%d)" % [(r.root as Node3D).name, kids.size()])
+		# The hero's room is furnished by KeepRoom once the world is wired (siege_test).
+		var need := 1 if (r.root as Node3D).name.contains("hero_room") else 3
+		check(kids.size() >= need, "%s has a door and things to use (%d)" % [(r.root as Node3D).name, kids.size()])
 	var e0: Dictionary = f.rooms[0]
 	f._toggle(e0)
 	check(bool(e0.open) and (e0.prompt as Interactable).label == "Close the doors", "doors open from the prompt")
