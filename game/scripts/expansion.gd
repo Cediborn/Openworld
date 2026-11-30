@@ -65,7 +65,7 @@ func wire(w: Node) -> void:
 	add_child(interiors)
 	interiors.setup(data, village, player)
 	interiors.play_sfx = sfx
-	interiors.on_rest = rest
+	interiors.on_rest = sleep
 	interiors.state = w.state
 	interiors.cfg = w.config.get("interiors", {})
 	if w.story:
@@ -187,17 +187,24 @@ func _give_kit(quiet: bool) -> void:
 		world.hud.show_notice("Brann the hunter %s.\nS to shoot (it draws itself), right mouse to aim, R to reload, A to go back to the sword." % what)
 
 
-## Sleeping in your own bed: until morning, fully rested, game saved.
-func rest() -> void:
-	var sky: SkyCycle = world.sky
-	if sky:
-		sky.time_of_day = 7.0
-	player.health = player.max_health
-	player.health_changed.emit(player.health, player.max_health)
+## Sleeping in your own bed until `hour` (7 = morning, 18 = evening): the
+## screen fades, the clock and the day move on (routines, weather and quests
+## follow the clock), you wake fully rested and the game is saved.
+func sleep(hour := 7.0) -> void:
+	var hud: Hud = world.hud
 	if world.audio:
 		world.audio.sfx("bed", -6.0)
-	world.hud.show_banner("You sleep in your own bed", "Morning. You feel fully rested.")
+	await hud.fade(true, 0.8)
+	var sky: SkyCycle = world.sky
+	if sky:
+		sky.skip_to(hour)
+		Villager.hour = sky.time_of_day
+	player.health = player.max_health
+	player.health_changed.emit(player.health, player.max_health)
 	world.save_game()
+	await get_tree().create_timer(0.4).timeout
+	hud.show_banner("You sleep in your own bed", ("Morning." if hour < 12.0 else "Evening.") + " You feel fully rested.")
+	await hud.fade(false, 0.8)
 
 
 func _on_kill(c: Creature) -> void:

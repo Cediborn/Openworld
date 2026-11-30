@@ -245,15 +245,17 @@ func _house(p: Player) -> void:
 	await physics(40)
 	var sleep: Interactable = null
 	for it in get_nodes_in_group("interactables"):
-		if it.label == "Sleep until morning" and it.is_inside_tree():
+		if it.label == "Use your bed" and it.is_inside_tree():
 			sleep = it
-	check(sleep != null, "your bed offers 'Sleep until morning'")
+	check(sleep != null, "your own bed can be slept in")
 	world.sky.time_of_day = 22.5
+	var day0: int = world.sky.day
 	p.health = p.max_health * 0.3
 	SaveGame.delete_slot(world.current_slot)
-	sleep.action.call(sleep)
-	check(absf(world.sky.time_of_day - 7.0) < 0.1, "sleeping moves the clock to 7:00")
+	await world.expansion.interiors.sleep_in(sleep, 7.0)
+	check(absf(world.sky.time_of_day - 7.0) < 0.1 and world.sky.day == day0 + 1, "sleeping moves the clock to 7:00 the next day")
 	check(p.health >= p.max_health, "you wake fully healed")
+	check(p.seat == null and not p.lying, "and get out of bed")
 	check(not SaveGame.load_save(world.current_slot).is_empty(), "sleeping saves the game")
 	# Storage chests: materials go in, stay in the save, come back out.
 	var st: GameState = world.state

@@ -399,7 +399,10 @@ func _side_rooms() -> void:
 		rng.seed = 90 + int(sx > 0)
 		if sx < 0:
 			# Priest's chamber: bed, desk, chest, a prayer stool.
-			Furniture.bed(self, Vector3(cx - 0.4, FLOOR, z0 + 1.2), 0.0, Color(0.35, 0.3, 0.28), oak, 0.85)
+			var pb := Furniture.bed(self, Vector3(cx - 0.4, FLOOR, z0 + 1.2), 0.0, Color(0.35, 0.3, 0.28), oak, 0.85, "private")
+			for it in pb.get_children():
+				if it is Interactable:
+					it.set_meta("private_line", "Father Aldric's own bed. You're welcome in the church, not in his blankets.")
 			Furniture.table(self, Vector3(cx + 0.3, FLOOR, z0 + 4.4), 0.0, oak, 1)
 			Furniture.chest(self, Vector3(cx + 0.9, FLOOR, z0 + 0.6), 0.0, oak)
 			Furniture.candles(self, Vector3(cx - 1.0, FLOOR, z0 + 4.8), 1)

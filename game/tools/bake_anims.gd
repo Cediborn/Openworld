@@ -227,6 +227,42 @@ func _specs() -> Array:
 	var kneel := _merge(pray, {"hips": [0, -0.48, -0.08], "hips_rot": [-4, 0, 0], "spine": [6, 0, 0], "foot_l": [0.0, 0, -0.42], "foot_r": [0.0, 0, -0.42]})
 	specs.append({"name": "Kneel_Pray", "loop": true, "keys": [_k(0.0, "smooth", kneel), _k(2.5, "smooth", kneel, {"head": [20, 0, 0]}), _k(5.0, "smooth", kneel)]})
 	specs.append_array(_fight_specs())
+	specs.append_array(_rest_specs())
+	return specs
+
+
+# ---------- Sitting and lying (furniture; see Player.sit_on / lie_on) ----------
+# The hip joint stands 0.97 m up in the Idle pose, the thigh is 0.43 m and the
+# shin 0.46 m. Seated, the hip joint sits SIT_HIP_Y above the floor so the
+# backs of the thighs rest on a seat of that height minus ~0.08 m; the feet
+# move forward to stay under the knees. Player measures the baked hip height,
+# so a seat of any height lines up.
+
+# The Idle stance is staggered (left foot 0.08 m ahead, right 0.34 m back), so
+# foot offsets differ per side to bring the feet level: feet_z is where both
+# end up, ahead of the body's origin.
+func _seated(hip_drop: float, feet_z: float) -> Dictionary:
+	return _merge(_stand(), {"hips": [0, -hip_drop, -0.05], "hips_rot": [-4, 0, 0], "spine": [4, 0, 0], "chest": [2, 0, 0], "head": [4, 0, 0],
+		"r_upper": [-0.12, -0.8, 0.58], "r_fore": [0.1, -0.3, 0.95], "l_upper": [0.12, -0.8, 0.58], "l_fore": [-0.1, -0.3, 0.95],
+		"foot_l": [-0.06, 0, feet_z - 0.08], "foot_r": [0.0, 0, feet_z + 0.34]})
+
+
+func _rest_specs() -> Array:
+	var specs := []
+	# On a chair, bench or pew (seat ~0.48 m): thighs level, hands on the knees.
+	var chair := _seated(0.41, 0.45)
+	specs.append({"name": "Sit_Rest", "loop": true, "keys": [
+		_k(0.0, "smooth", chair), _k(2.2, "smooth", chair, {"chest": [0, 0, 0], "head": [6, 4, 0]}), _k(4.4, "smooth", chair)]})
+	# On the edge of a bed (mattress ~0.62 m): higher, feet closer in.
+	var edge := _seated(0.235, 0.33)
+	specs.append({"name": "Sit_Bed", "loop": true, "keys": [_k(0.0, "smooth", edge), _k(2.0, "smooth", edge, {"chest": [0, 0, 0]}), _k(4.0, "smooth", edge)]})
+	# Lying on the back (Player turns the body flat): legs straight, hands
+	# folded on the stomach, head rolled a little to one side; slow breathing.
+	var lie := _merge(_stand(), {"head": [-6, 14, 0], "neck": [-4, 0, 0],
+		"r_upper": [-0.3, -0.9, 0.3], "r_fore": [0.8, 0.15, 0.58], "l_upper": [0.3, -0.9, 0.3], "l_fore": [-0.8, 0.2, 0.56],
+		"foot_l": [-0.05, 0, 0.0], "foot_r": [0.0, 0, 0.38]})
+	specs.append({"name": "Lie_Rest", "loop": true, "keys": [
+		_k(0.0, "smooth", lie), _k(2.6, "smooth", lie, {"chest": [-3, 0, 0], "spine": [-1, 0, 0]}), _k(5.2, "smooth", lie)]})
 	return specs
 
 

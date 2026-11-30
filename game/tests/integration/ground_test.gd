@@ -74,6 +74,17 @@ func _init() -> void:
 		var foot := _lowest_foot(p)
 		var fg := foot - data.height(p.global_position.x, p.global_position.z)
 		check(fg > -0.1 and fg < 0.14, "%s: boots touch the ground (%.3f m)" % [name, fg])
+		# Each boot on the ground under it (foot planting), even across a slope.
+		var worst_boot := 0.0
+		for k in 2:
+			var at: Vector3 = p.body._plant.planted[k]
+			var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.6, 0), at - Vector3(0, 0.6, 0))
+			q.exclude = [p.get_rid()]
+			var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
+			var ground_y: float = (hit.position as Vector3).y if not hit.is_empty() else data.height(at.x, at.z)
+			var sole := at.y - ExplorerBody.FootPlant.ANKLE - ground_y
+			worst_boot = maxf(worst_boot, absf(sole))
+		check(worst_boot < 0.06, "%s: both boots planted on the ground under them (worst %.3f m)" % [name, worst_boot])
 
 	# Jump and land on the meadow.
 	p.global_position = Vector3(0, data.height(0, 40) + 0.3, 40)

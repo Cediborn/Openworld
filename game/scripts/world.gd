@@ -447,6 +447,7 @@ func _new_game(slot_name := "") -> void:
 		stable.reset()
 	if sky:
 		sky.time_of_day = config.get("start_hour", 7.6)
+		sky.day = 0
 	if expansion and expansion.player:
 		expansion.on_new_game()
 	_resume()
@@ -490,6 +491,8 @@ func _load_slot(id: String) -> void:
 		stable.load_state(s.get("horses", {}))
 	if sky and s.has("hour"):
 		sky.time_of_day = s.hour
+	if sky:
+		sky.day = int(s.get("day", 0))
 	if weather:
 		weather.load_state(s.get("weather", {}))
 	if expansion and expansion.player:
@@ -543,6 +546,7 @@ func save_game() -> void:
 		"progress": state.save_state() if state else {},
 		"quests": quests.save_state() if quests else {},
 		"hour": sky.time_of_day if sky else 8.0,
+		"day": sky.day if sky else 0,
 		"horses": stable.save_state() if stable else {},
 		"weather": weather.save_state() if weather else {},
 	}, {"name": slot_name, "region": region, "level": state.level if state else 1, "playtime": playtime})

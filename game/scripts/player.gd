@@ -359,6 +359,7 @@ func _physics_process(delta: float) -> void:
 			want_attack = false
 			want_block = false
 	if horse:
+		body.foot_plant = false
 		_update_combat(delta, false, false, false, want_potion, wish)
 		if horse:   # (a fall into lava can end the ride)
 			_ride(delta, stick, wish, running, walking, want_jump)
@@ -436,6 +437,9 @@ func _physics_process(delta: float) -> void:
 		var face: float = atan2(flat.x, flat.y)
 		body.rotation.y = lerp_angle(body.rotation.y, face, 1.0 - exp(-10.0 * delta))
 	_animate(flat.length(), delta)
+	body.foot_plant = is_on_floor() and air_time <= 0.05 and dodge_t < 0.0 and not floored
+	if body.plant_exclude.is_empty():
+		body.plant_exclude = [get_rid()]
 
 	var follow := global_position + Vector3(0, 1.6, 0)
 	var aim_k := 1.0 if gun and gun.drawn and gun.aiming else 0.0
@@ -449,6 +453,11 @@ func _physics_process(delta: float) -> void:
 
 
 # ---------- Combat ----------
+
+func _hips_world() -> Vector3:
+	var i := body.skeleton.find_bone("Hips") if body.skeleton else -1
+	return body.skeleton.global_transform * body.skeleton.get_bone_global_pose(i).origin if i >= 0 else global_position + Vector3(0, 0.9, 0)
+
 
 func _in_lava() -> bool:
 	if data == null:
@@ -697,7 +706,7 @@ func set_sword_upgrade(mult: float, glow: Color) -> void:
 
 ## Brings the explorer back to life at a safe spot.
 func respawn(at: Vector3) -> void:
-	stand_up()
+	stand_up(true)
 	if horse:
 		dismount()
 	dead = false
@@ -750,12 +759,116 @@ func _animate(speed: float, delta: float) -> void:
 
 
 # ---------- Sitting and lying ----------
+# Seats carry their real size (Furniture.usable meta): "seat_h" (top of the
+# seat above the floor), "back" (distance from the spot to the front of the
+# backrest, 0 = none) and "span" (half the length of a bench, so you sit where
+# you stand along it). Beds carry "bed_w" and "bed_l". The baked poses
+# (tools/bake_anims.gd) were measured: SIT_POSE gives, for each, the height of
+# the hip joints and how far behind the feet's origin they are. The body is
+# placed so the backs of the thighs rest on the seat and the pelvis meets the
+# backrest; lying, the back rests on the mattress and the head on the pillow.
 
-## Sits on a chair or bench (lie = false) or lies down on a bed, at the
-## spot's position, facing the way it faces. Ignored while riding or dead.
-func sit_on(spot: Node3D, lie: bool) -> void:
-	if dead or horse != null or seat != null:
+const SIT_POSE := Furniture.SIT_POSE
+const THIGH_R := Furniture.THIGH_R
+const SEAT_BACK := Furniture.SEAT_BACK
+const LIE_BACK := 0.17      ## the back behind the body's origin plane (lying: below)
+const LIE_HEAD := 1.57      ## the head bone above the feet
+const SIT_TIME := 0.55
+const LIE_TIME := 0.95
+const EDGE_Z := -0.7         ## where you sit on a bed's edge, from its spot (foot end)
+
+## True while lying on a bed (seat is the bed's spot).
+var lying := false
+## Seconds left in a sit / lie / get-up transition (no control meanwhile).
+var pose_busy := 0.0
+var _bed_side := Vector3.ZERO     ## world point beside the bed you got in from
+var _seat_xf := Transform3D()     ## body's world transform while seated / lying
+
+
+## Where the body goes to sit on `spot` (world), using its real size.
+func seat_transform(spot: Node3D, pose := "Sit_Rest", from := Vector3.INF) -> Transform3D:
+	return Furniture.seat_transform(spot, pose, from)
+
+
+## Sits on a chair, bench or pew (lie = true: lies down on a bed instead).
+## Ignored while riding, dead or already seated.
+func sit_on(spot: Node3D, lie := false) -> void:
+	if lie:
+		lie_on(spot)
 		return
+	if not _can_rest():
+		return
+	_rest_prep()
+	seat = spot
+	_stand_at = global_position
+	var from := body.global_transform
+	_seat_xf = seat_transform(spot, "Sit_Rest", global_position)
+	global_position = Vector3(_seat_xf.origin.x, spot.global_position.y, _seat_xf.origin.z)
+	body.anim.play("Sit_Rest", SIT_TIME)
+	body.current = "Sit_Rest"
+	await _move_body(from, _seat_xf, SIT_TIME)
+
+
+## Lies down on a bed: sits on the edge on the side you came from (or the
+## free side), swings the legs up and lies back, head on the pillow.
+func lie_on(spot: Node3D) -> void:
+	if not _can_rest():
+		return
+	_rest_prep()
+	seat = spot
+	lying = true
+	_stand_at = global_position
+	var bed := spot.global_transform.orthonormalized()
+	var w := float(spot.get_meta("bed_w", 1.3))
+	var side := 1.0 if (bed.affine_inverse() * global_position).x >= 0.0 else -1.0
+	# (spot space: the bed's middle is EDGE_Z behind the spot, which is at the foot end)
+	if _blocked(bed * Vector3(0, -0.3, EDGE_Z), bed * Vector3(side * (w * 0.5 + 0.55), -0.3, EDGE_Z)):
+		side = -side
+	var floor_y := spot.global_position.y - float(spot.get_meta("spot_y", 0.78))
+	_bed_side = bed * Vector3(side * (w * 0.5 + 0.42), 0, EDGE_Z)
+	_bed_side.y = floor_y
+	global_position = _bed_side
+	var edge := _edge_transform(spot, side)
+	_seat_xf = lie_transform(spot)
+	var from := body.global_transform
+	body.anim.play("Sit_Bed", SIT_TIME)
+	body.current = "Sit_Bed"
+	await _move_body(from, edge, SIT_TIME)
+	if seat != spot:
+		return
+	body.anim.play("Lie_Rest", LIE_TIME * 0.8)
+	body.current = "Lie_Rest"
+	await _move_body(edge, _seat_xf, LIE_TIME)
+
+
+## The body sitting on the bed's edge, facing out on `side` (+1 = bed's +x).
+func _edge_transform(spot: Node3D, side: float) -> Transform3D:
+	var bed := spot.global_transform.orthonormalized()
+	var w := float(spot.get_meta("bed_w", 1.3))
+	var sp: Dictionary = SIT_POSE["Sit_Bed"]
+	var basis := bed.basis * Basis(Vector3.UP, side * PI * 0.5)
+	# Hip joints 0.12 m in from the edge; body origin is in front of them.
+	var hip := bed * Vector3(side * (w * 0.5 - 0.12), 0, EDGE_Z)
+	var origin: Vector3 = hip + basis.z * -float(sp.hip_z)
+	origin.y = bed.origin.y - float(spot.get_meta("spot_y", 0.78)) + float(spot.get_meta("seat_h", 0.66)) + THIGH_R - float(sp.hip_y)
+	return Transform3D(basis, origin)
+
+
+## The body lying on its back on the bed, head on the pillow (world).
+func lie_transform(spot: Node3D) -> Transform3D:
+	var bed := spot.global_transform.orthonormalized()
+	var floor_y := bed.origin.y - float(spot.get_meta("spot_y", 0.78))
+	var basis := bed.basis * Basis(Vector3.RIGHT, -PI * 0.5)
+	var origin: Vector3 = bed * Vector3(0, 0, float(spot.get_meta("pillow_z", -1.6)) + LIE_HEAD)
+	origin.y = floor_y + float(spot.get_meta("seat_h", 0.66)) - 0.02 + LIE_BACK
+	return Transform3D(basis, origin)
+
+
+func _can_rest() -> bool:
+	return not dead and horse == null and seat == null and brawl.is_empty() and pose_busy <= 0.0
+
+
+func _rest_prep() -> void:
 	if gun and gun.drawn:
 		gun.set_drawn(false)
 	_end_swing()
@@ -763,27 +876,71 @@ func sit_on(spot: Node3D, lie: bool) -> void:
 	dodge_t = -1.0
 	body.cancel_action()
 	body.set_sword_drawn(false)
-	seat = spot
-	_stand_at = global_position
 	velocity = Vector3.ZERO
-	global_position = spot.global_position
-	body.rotation = Vector3(-PI * 0.5 if lie else 0.0, spot.global_rotation.y, 0.0)
-	body.position.y = 0.0 if lie else SIT_DROP
-	body.play("Idle" if lie else "Sitting_Idle", 0.3)
 
 
-## Gets up and steps back to where you were standing.
-func stand_up() -> void:
+func _blocked(a: Vector3, b: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(a, b)
+	ray.exclude = [get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Moves the body (world transform) from a to b over secs, eased.
+func _move_body(a: Transform3D, b: Transform3D, secs: float) -> void:
+	pose_busy = secs
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void: body.global_transform = a.interpolate_with(b, t), 0.0, 1.0, secs) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	pose_busy = 0.0
+
+
+## Gets up: off the chair back to where you stood, or out of bed (sit up,
+## feet down, stand) beside it. instant: no animation (a fight, a load).
+func stand_up(instant := false) -> void:
 	if seat == null:
 		return
-	var seat_spot := seat.global_position if is_instance_valid(seat) else global_position
+	var was_lying := lying
+	var spot := seat
 	seat = null
-	body.rotation = Vector3(0.0, body.rotation.y, 0.0)
-	body.position.y = 0.0
-	# Unless something moved you meanwhile (a load, fast travel), step back off.
-	if global_position.distance_to(seat_spot) < 0.5:
+	lying = false
+	if instant or not is_instance_valid(spot) or not is_inside_tree():
+		pose_busy = 0.0
+		var yaw := body.global_rotation.y
+		if was_lying:
+			yaw = spot.global_rotation.y if is_instance_valid(spot) else 0.0
+			if global_position.distance_to(_bed_side) < 0.5:
+				global_position = _bed_side
+		elif global_position.distance_to(_stand_at) < 1.5:
+			global_position = _stand_at
+		_reset_body(yaw)
+		return
+	var from := body.global_transform
+	if was_lying:
+		var bed := spot.global_transform.orthonormalized()
+		var side := 1.0 if (bed.affine_inverse() * _bed_side).x >= 0.0 else -1.0
+		var edge := _edge_transform(spot, side)
+		body.anim.play("Sit_Bed", LIE_TIME * 0.8)
+		body.current = "Sit_Bed"
+		await _move_body(from, edge, LIE_TIME)
+		from = edge
+	else:
 		global_position = _stand_at
-	velocity = Vector3.ZERO
+	var yaw2 := from.basis.get_euler().y
+	var up := Transform3D(Basis(Vector3.UP, yaw2), global_position)
+	body.anim.play("Idle", SIT_TIME)
+	body.current = "Idle"
+	await _move_body(from, up, SIT_TIME)
+	if seat == null:
+		_reset_body(yaw2)
+
+
+func _reset_body(yaw: float) -> void:
+	body.position = Vector3.ZERO
+	body.rotation = Vector3(0.0, yaw - global_rotation.y, 0.0)
+	body.cancel_action()
 	body.play("Idle", 0.2)
 
 

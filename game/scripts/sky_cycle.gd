@@ -16,6 +16,10 @@ signal night_changed(amount: float)
 
 var cfg := {}
 var time_of_day := 8.0          ## hours, 0..24
+## Days since the adventure began (0 on the first day; saved). The Lantern Festival keys off it.
+var day := 0
+## Emitted after skip_to() (sleeping): the hours that passed.
+signal time_skipped(hours: float)
 var day_minutes := 16.0         ## real minutes for a full day
 var env: Environment
 var sky_mat: PhysicalSkyMaterial
@@ -188,11 +192,28 @@ func set_zone(weights: Array) -> void:
 
 
 func _process(delta: float) -> void:
-	time_of_day = fmod(time_of_day + delta * 24.0 / (day_minutes * 60.0), 24.0)
+	var t := time_of_day + delta * 24.0 / (day_minutes * 60.0)
+	if t >= 24.0:
+		day += 1
+	time_of_day = fmod(t, 24.0)
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		clouds.global_position = Vector3(cam.global_position.x, 650.0, cam.global_position.z)
 	_apply()
+
+
+## Moves the clock on to the next `hour` o'clock (tomorrow if it has passed),
+## counting the day. Returns the hours skipped.
+func skip_to(hour: float) -> float:
+	var hours := fposmod(hour - time_of_day, 24.0)
+	if hours < 0.05:
+		hours = 24.0
+	if time_of_day + hours >= 24.0:
+		day += 1
+	time_of_day = fmod(time_of_day + hours, 24.0)
+	_apply()
+	time_skipped.emit(hours)
+	return hours
 
 
 func _apply() -> void:

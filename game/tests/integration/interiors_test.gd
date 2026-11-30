@@ -45,25 +45,29 @@ func _init() -> void:
 	var bench := _find(room, "Sit down")
 	check(bench != null, "the inn has somewhere to sit")
 	bench.action.call(bench)
-	check(p.seat == bench and p.global_position.distance_to(bench.global_position) < 0.01, "using it sits you down on it")
-	check(is_zero_approx(p.body.rotation.x) and absf(angle_difference(p.body.rotation.y, bench.global_rotation.y)) < 0.01, "upright, facing the way the seat faces")
+	await create_timer(0.8).timeout
+	check(p.seat == bench and p.global_position.distance_to(bench.global_position) < 1.2, "using it sits you down on it")
+	check(absf(angle_difference(p.body.global_rotation.y, bench.global_rotation.y)) < 0.05, "upright, facing the way the seat faces")
 	await _frames(10)
 	check(p.seat == bench, "you stay seated while you don't move")
 	p.move_input = Vector2(0, -1)
 	await _frames(3)
 	p.move_input = Vector2.ZERO
 	check(p.seat == null, "pushing the stick gets you up")
+	await create_timer(0.8).timeout
 	check(p.global_position.distance_to(stood) < 1.0, "back where you stood (%.2f m off)" % p.global_position.distance_to(stood))
-	check(is_zero_approx(p.body.rotation.x), "standing upright again")
+	check(is_zero_approx(p.body.rotation.x) and p.body.position.length() < 0.01, "standing upright again")
 
 	var bed := _find(room, "Lie down")
 	check(bed != null, "the guest rooms have beds")
 	bed.action.call(bed)
-	check(p.seat == bed and is_equal_approx(p.body.rotation.x, -PI * 0.5), "using a bed lays you on your back")
+	await create_timer(1.9).timeout
+	check(p.seat == bed and p.lying and (p.body.global_transform.basis.z).y > 0.95, "using a bed lays you on your back")
 	var floor_y: float = room.global_position.y
-	check(p.global_position.y - floor_y > 0.6, "on top of the mattress, not under it (%.2f m up)" % (p.global_position.y - floor_y))
+	check(p.body.global_position.y - floor_y > 0.6, "on top of the mattress, not under it (%.2f m up)" % (p.body.global_position.y - floor_y))
 	bed.action.call(bed)
-	check(p.seat == null, "using it again gets you up")
+	await create_timer(1.9).timeout
+	check(p.seat == null and not p.lying, "using it again gets you up")
 
 	p.health = 10.0
 	var keg := _find(room, "Draw a mug of ale")

@@ -346,6 +346,23 @@ func _process(delta: float) -> void:
 	letterbox[1].offset_top = -bar_h
 
 
+var _veil: ColorRect
+
+## Fades the screen to black (on) or back (off) over `secs`; await the return.
+func fade(on: bool, secs := 0.7) -> void:
+	if _veil == null:
+		_veil = ColorRect.new()
+		_veil.color = Color(0, 0, 0, 0)
+		_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+		get_child(0).add_child(_veil)
+	_veil.visible = true
+	var tw := create_tween()
+	tw.tween_property(_veil, "color:a", 1.0 if on else 0.0, secs)
+	await tw.finished
+	_veil.visible = on
+
+
 ## A small "Saving..." mark in the corner each time progress is written.
 func show_saving() -> void:
 	if saving == null:

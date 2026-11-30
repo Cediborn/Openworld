@@ -9,6 +9,40 @@ extends RefCounted
 ## "keg", "barrel", "crate") and the Interactable, which sits at the spot and
 ## faces the way you'd sit or lie. Interiors sets the handler.
 
+## Measured from the baked poses: hip joint height and depth (body space).
+const SIT_POSE := {"Sit_Rest": {"hip_y": 0.54, "hip_z": -0.13}, "Sit_Bed": {"hip_y": 0.71, "hip_z": -0.13}}
+const THIGH_R := 0.07       ## back of the thigh below the hip joint
+const SEAT_BACK := 0.13     ## back of the pelvis behind the hip joint
+
+## Where the body goes to sit on `spot` (world), using its real size.
+static func seat_transform(spot: Node3D, pose := "Sit_Rest", from := Vector3.INF) -> Transform3D:
+	var sp: Dictionary = SIT_POSE[pose]
+	var xf := spot.global_transform.orthonormalized()
+	var local := Vector3.ZERO
+	var span := float(spot.get_meta("span", 0.0))
+	if span > 0.0 and from != Vector3.INF:
+		local.x = clampf((xf.affine_inverse() * from).x, -span + 0.35, span - 0.35)
+	var back := float(spot.get_meta("back", 0.0))
+	# Pelvis against the backrest, or the thighs centred on a backless seat.
+	local.z = float(-back + 0.01 + SEAT_BACK - sp.hip_z) if back > 0.0 else (float(spot.get_meta("seat_c", 0.0)) - 0.04 - sp.hip_z)
+	local.y = float(spot.get_meta("seat_h", 0.48)) + THIGH_R - float(sp.hip_y)
+	return Transform3D(xf.basis, xf * local)
+
+
+
+## The nearest free "Sit down" spot within `radius` of `pos` (or null).
+static func seat_near(tree: SceneTree, pos: Vector3, radius := 1.5) -> Interactable:
+	var best: Interactable = null
+	var bd := radius
+	for it in tree.get_nodes_in_group("interactables"):
+		if it is Interactable and it.has_meta("seat_h") and it.is_inside_tree() and not it.has_meta("taken"):
+			var d: float = (it as Node3D).global_position.distance_to(pos)
+			if d < bd:
+				bd = d
+				best = it
+	return best
+
+
 ## Called as handler.call(kind, interactable). Unset: furniture is scenery only.
 static var handler: Callable = Callable()
 
@@ -35,7 +69,10 @@ static func _xf(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	return n
 
 
-static func bed(parent: Node3D, pos: Vector3, yaw: float, quilt: Color, wood: Material, scale := 1.0) -> Node3D:
+## A bed. access: "own" (yours: lie down or sleep to morning / evening),
+## "rest" (someone else's or a guest bed: lie down, no sleeping the day away),
+## "private" (not yours to use).
+static func bed(parent: Node3D, pos: Vector3, yaw: float, quilt: Color, wood: Material, scale := 1.0, access := "rest") -> Node3D:
 	var n := _xf(parent, pos, yaw)
 	var w := 1.3 * scale
 	Structures.box(n, Vector3(w, 0.35, 2.1), Vector3(0, 0.25, 0), wood, Vector3.ZERO, true)
@@ -43,8 +80,14 @@ static func bed(parent: Node3D, pos: Vector3, yaw: float, quilt: Color, wood: Ma
 	Structures.box(n, Vector3(w - 0.05, 0.08, 1.45), Vector3(0, 0.62, 0.28), Structures.plain(quilt, 0.95))
 	Structures.box(n, Vector3(w * 0.7, 0.14, 0.4), Vector3(0, 0.65, -0.75), Structures.plain(Color(0.92, 0.9, 0.85), 0.95))
 	Structures.box(n, Vector3(w + 0.1, 1.0, 0.1), Vector3(0, 0.55, -1.05), wood)
-	# Lie on your back, feet at the foot end, head on the pillow.
-	usable(n, Vector3(0, 0.78, 0.85), 0.0, "Lie down", "lie", 1.7)
+	# Lie on your back, feet at the foot end, head on the pillow (Player.lie_on).
+	var label: String = {"own": "Use your bed", "rest": "Lie down", "private": "Lie down"}[access]
+	var it := usable(n, Vector3(0, 0.78, 0.85), 0.0, label, "lie", 1.7)
+	it.set_meta("bed_w", w)
+	it.set_meta("spot_y", 0.78)
+	it.set_meta("seat_h", 0.66)     # quilt top
+	it.set_meta("pillow_z", -0.75 - 0.85)
+	it.set_meta("access", access)
 	return n
 
 
@@ -55,7 +98,17 @@ static func chair(parent: Node3D, pos: Vector3, yaw: float, wood: Material, back
 		for sz in [-0.19, 0.19]:
 			Structures.box(n, Vector3(0.05, 0.46, 0.05), Vector3(sx, 0.23, sz), wood)
 	Structures.box(n, Vector3(0.45, back_h, 0.05), Vector3(0, 0.49 + back_h * 0.5, -0.2), wood)
-	usable(n, Vector3.ZERO, 0.0, "Sit down", "sit", 1.0)
+	_seat(usable(n, Vector3.ZERO, 0.0, "Sit down", "sit", 1.0), 0.49, 0.175)
+
+
+## Records a seat's real size for Player.seat_transform: seat top height,
+## distance to the front of the backrest (0 = none), half length (benches),
+## and where the seat's middle is (along the facing) from the spot.
+static func _seat(it: Interactable, seat_h: float, back: float, span := 0.0, centre := 0.0) -> void:
+	it.set_meta("seat_h", seat_h)
+	it.set_meta("back", back)
+	it.set_meta("span", span)
+	it.set_meta("seat_c", centre)
 
 
 ## A table with `seats` chairs (or benches); scale lengthens it.
@@ -73,7 +126,7 @@ static func table(parent: Node3D, pos: Vector3, yaw: float, wood: Material, seat
 			Structures.box(n, Vector3(lx, 0.07, 0.3), Vector3(0, 0.45, sz * 0.7), wood)
 			for sx in [-1, 1]:
 				Structures.box(n, Vector3(0.08, 0.42, 0.25), Vector3(sx * (lx * 0.5 - 0.15), 0.21, sz * 0.7), wood)
-			usable(n, Vector3(0, 0, sz * 0.75), 0.0 if sz < 0 else PI, "Sit down", "sit", 1.2)
+			_seat(usable(n, Vector3(0, 0, sz * 0.75), 0.0 if sz < 0 else PI, "Sit down", "sit", 1.2), 0.485, 0.0, lx * 0.5, 0.05)
 		return
 	var per_side := ceili(seats / 2.0)
 	for k in seats:
@@ -260,7 +313,7 @@ static func pew(parent: Node3D, pos: Vector3, yaw: float, length: float, wood: M
 	Structures.box(n, Vector3(length, 0.6, 0.06), Vector3(0, 0.78, -0.2), wood)
 	for sx in [-1, 1]:
 		Structures.box(n, Vector3(0.07, 0.95, 0.5), Vector3(sx * length * 0.5, 0.47, 0), wood)
-	usable(n, Vector3.ZERO, 0.0, "Sit down", "sit", length * 0.5)
+	_seat(usable(n, Vector3.ZERO, 0.0, "Sit down", "sit", length * 0.5), 0.485, 0.17, length * 0.5)
 
 
 ## A tall iron candle stand with lit candles (emissive; light comes from the room).

@@ -420,7 +420,7 @@ func rest_menu(speaker: String) -> Dictionary:
 			if i == 2:
 				return {}
 			if sky:
-				sky.time_of_day = 21.0 if i == 0 else 7.0
+				sky.skip_to(21.0 if i == 0 else 7.0)
 			player.health = player.max_health
 			player.health_changed.emit(player.health, player.max_health)
 			hud.show_banner("You rest...", "It is now " + ("night." if i == 0 else "morning."))

@@ -244,7 +244,7 @@ func start_match(f: Dictionary, bet := 0, mult := 1.0, rematch := false) -> void
 	for g in _gates:
 		g.set_deferred("disabled", false)
 	# Into the red corner, patched up and gloves (well, fists) up.
-	player.stand_up()
+	player.stand_up(true)
 	player.global_position = to_global(ring_c + Vector3(-RING_HALF + 1.0, 0.1, 0))
 	player.velocity = Vector3.ZERO
 	player.health = player.max_health

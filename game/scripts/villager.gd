@@ -60,6 +60,10 @@ var _shift := 0.0          ## this person's habits run up to ~40 min early or la
 var _likes := {}           ## "tavern" / "church": goes there at all
 var _habit_rng := RandomNumberGenerator.new()
 var _col: CollisionShape3D
+## The chair, bench or pew this person sits on (mode "sit"), once it exists.
+var seat: Interactable
+var _seated := false
+var _seat_look := 0.0
 
 
 ## Builds the villager. Colours in cfg.outfit are [r, g, b] arrays.
@@ -230,6 +234,14 @@ func _process(delta: float) -> void:
 		if _lod_skip != 0:
 			return
 		delta *= 3.0
+	if _seated:
+		if is_instance_valid(seat) and mode == "sit":
+			_sit_update()
+			return
+		_seated = false   # the room was cleared: back to the plain pose
+		seat = null
+		body.position = Vector3(0, -0.05, 0)
+		body.rotation = Vector3.ZERO
 	if talking and player:
 		var to := player.global_position - global_position
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 6.0, 0, 1))
@@ -239,6 +251,11 @@ func _process(delta: float) -> void:
 	if _routine_check <= 0.0:
 		_routine_check = 1.0
 		_follow_routine()
+		_find_seat()
+		_unstick()
+		body.foot_plant = lod == 0 and visible and not _seated and mode != "sit"
+		if body.plant_exclude.is_empty() and _col:
+			body.plant_exclude = [(_col.get_parent() as StaticBody3D).get_rid()]
 	if hiding:
 		_hide_update(delta)
 		return
@@ -253,6 +270,132 @@ func _process(delta: float) -> void:
 	_stick_to_ground()
 
 
+var _yaw_cache := INF
+var _yaw_at := Vector3.INF
+
+## Which way to stand while idle at this spot: the authored "face", turned to
+## the most open direction if that would look into a wall or a corner; with no
+## "face", towards the nearest person within talking distance (chatters), or
+## on as before. Re-checked when the person has moved.
+func idle_yaw() -> float:
+	if _yaw_at != Vector3.INF and _yaw_at.distance_to(global_position) < 0.5:
+		if not cfg.has("face") and mode == "chat":
+			return _chat_yaw(_yaw_cache)
+		return _yaw_cache
+	_yaw_at = global_position
+	var want: float = deg_to_rad(float(cfg.get("face"))) if cfg.has("face") else rotation.y
+	_yaw_cache = open_yaw(want)
+	return _yaw_cache
+
+
+func _chat_yaw(fallback: float) -> float:
+	var best := 3.0
+	var yaw := fallback
+	for v in get_tree().get_nodes_in_group("villagers"):
+		if v != self and v.visible:
+			var to: Vector3 = v.global_position - global_position
+			to.y = 0.0
+			if to.length() < best and to.length() > 0.3:
+				best = to.length()
+				yaw = atan2(to.x, to.z)
+	return yaw
+
+
+## `want`, or the clearest direction near it when a wall is under 1 m away
+## at chest height in that direction.
+func open_yaw(want: float) -> float:
+	if not is_inside_tree():
+		return want
+	var space := get_world_3d().direct_space_state
+	var eye := global_position + Vector3(0, 1.35 * body.scale.x, 0)
+	var free := func(yaw: float) -> float:
+		var dir := Vector3(sin(yaw), 0, cos(yaw))
+		var q := PhysicsRayQueryParameters3D.create(eye + dir * 0.32, eye + dir * 1.6)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or (hit.collider as Node).get_parent() is Villager:
+			return 1.6   # open, or just another person (chatting partners face each other)
+		return eye.distance_to(hit.position)
+	if free.call(want) >= 1.0:
+		return want
+	var best := want
+	var best_score := -INF
+	for k in 16:
+		var yaw := want + k * TAU / 16.0
+		var room: float = free.call(yaw)
+		var score := room - absf(angle_difference(yaw, want)) * 0.15
+		if score > best_score:
+			best_score = score
+			best = yaw
+	return best
+
+
+## Seated on real furniture: the body is placed by Furniture.seat_transform,
+## so the pelvis is on the seat and against the backrest.
+func _sit_update() -> void:
+	body.global_transform = Furniture.seat_transform(seat, "Sit_Rest", global_position)
+	body.scale = Vector3.ONE * float(cfg.get("scale", 1.0))
+	body.play("Sit_Rest", 0.4)
+
+
+var _placed := false
+var _unstick_t := 0.0
+
+## True when the spot is clear of walls, furniture and other solid things.
+func spot_clear(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.26 * body.scale.x
+	cap.height = 1.5 * body.scale.x
+	q.shape = cap
+	q.transform = Transform3D(Basis(), at + Vector3(0, 0.12 + cap.height * 0.5, 0))
+	if _col:
+		q.exclude = [(_col.get_parent() as StaticBody3D).get_rid()]
+	for h in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		var n := h.collider as Node
+		if n and not n.get_parent() is Villager and not n is CharacterBody3D:
+			return false
+	return true
+
+
+## Never left standing inside a wall, a table or a bed: step to the nearest
+## clear spot (within 3 m) once placed. Sitters and hidden people are exempt.
+func _unstick() -> void:
+	# Checked on placement, then every few seconds while nearby (rooms are
+	# furnished when you walk in, so a table can appear where someone stands).
+	_unstick_t -= 1.0
+	if _placed and (_unstick_t > 0.0 or lod > 0 or walking or talking):
+		return
+	if not is_inside_tree() or not visible or mode == "sit":
+		return
+	_placed = true
+	_unstick_t = 4.0
+	if spot_clear(global_position):
+		return
+	for ring in range(1, 8):
+		var r := ring * 0.4
+		for k in 12:
+			var a := k * TAU / 12.0 + ring * 0.3
+			var p := global_position + Vector3(cos(a) * r, 0, sin(a) * r)
+			p.y = height_at.call(p.x, p.z)
+			if absf(p.y - global_position.y) < 0.6 and spot_clear(p):
+				global_position = p
+				if mode in ["work", "chat", "cheer", "train"] or walking == false:
+					home = Vector3(p.x, home.y, p.z)
+				return
+
+
+## Sitters take the nearest real seat by their spot when the room is furnished.
+func _find_seat() -> void:
+	if mode != "sit" or _seated or not is_inside_tree():
+		return
+	var s := Furniture.seat_near(get_tree(), global_position, 1.4)
+	if s:
+		seat = s
+		_seated = true
+		s.set_meta("taken", id)
+		global_position = Vector3(s.global_position.x, s.global_position.y, s.global_position.z)
+
+
 func _stick_to_ground() -> void:
 	global_position.y = height_at.call(global_position.x, global_position.z)
 
@@ -260,8 +403,7 @@ func _stick_to_ground() -> void:
 func _idle(_delta: float) -> void:
 	match mode:
 		"work", "chat", "sit":
-			var face: float = deg_to_rad(float(cfg.get("face", 0.0)))
-			rotation.y = lerp_angle(rotation.y, face, 0.1)
+			rotation.y = lerp_angle(rotation.y, idle_yaw(), 0.1)
 			var anim: String = cfg.get("idle_anim", {"work": "Interact", "chat": "Idle_Talking", "sit": "Sitting_Idle"}[mode])
 			body.play(anim, 0.4)
 			# Workers step away from the bench now and then and come back.
@@ -270,7 +412,7 @@ func _idle(_delta: float) -> void:
 		"train", "cheer":
 			# Recruits drilling and Pit fighters shadowboxing: one move after another.
 			# The fight club's crowd: cheers now and then while a match is on.
-			rotation.y = lerp_angle(rotation.y, deg_to_rad(float(cfg.get("face", 0.0))), 0.1)
+			rotation.y = lerp_angle(rotation.y, idle_yaw(), 0.1)
 			body.play(cfg.get("idle_anim", "Idle"), 0.3)
 			if timer <= 0.0:
 				var moves: Array = cfg.get("moves", ["Cheer"])
@@ -325,12 +467,52 @@ func _walk(delta: float) -> void:
 		path.pop_front()
 		return
 	var speed: float = cfg.get("walk_speed", 1.0)
-	global_position += to.normalized() * minf(speed * delta, to.length())
-	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 5.0, 0, 1))
+	var dir := _steer(to.normalized(), delta)
+	global_position += dir * minf(speed * delta, to.length())
+	rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clampf(delta * 5.0, 0, 1))
 	var anim: String = cfg.get("walk_anim", "Walk")
 	if anim == "Walk_Formal":
 		anim = "Walk"
 	body.play(anim, 0.3, speed / _anim_speed(anim))
+
+
+var _blocked_t := 0.0
+
+## Walking past furniture, walls and people instead of through them (only
+## while close enough to be seen): slide along whatever is ahead at knee and
+## chest height, step aside for someone coming the other way, and give up on
+## a waypoint that stays blocked for a few seconds.
+func _steer(dir: Vector3, delta: float) -> Vector3:
+	if lod > 0 or not is_inside_tree():
+		return dir
+	var space := get_world_3d().direct_space_state
+	var ex: Array[RID] = []
+	if _col:
+		ex.append((_col.get_parent() as StaticBody3D).get_rid())
+	for h in [0.45, 1.2]:
+		var from := global_position + Vector3(0, h, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + dir * 0.75)
+		q.exclude = ex
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or hit.collider is CharacterBody3D:
+			continue
+		if (hit.normal as Vector3).y > 0.6:
+			continue   # rising ground, a step or a ramp: walk on
+		var n: Vector3 = hit.normal * Vector3(1, 0, 1)
+		if n.length() < 0.1:
+			continue
+		n = n.normalized()
+		var person: bool = (hit.collider as Node).get_parent() is Villager
+		var slide := dir - n * dir.dot(n)
+		if slide.length() < 0.25 or person:
+			slide = Vector3(-dir.z, 0, dir.x) if not person else (Vector3(-dir.z, 0, dir.x) + dir * 0.4)   # keep to the right
+		_blocked_t += delta
+		if _blocked_t > 3.0 and not path.is_empty():
+			_blocked_t = 0.0
+			path.pop_front()
+		return slide.normalized()
+	_blocked_t = maxf(0.0, _blocked_t - delta)
+	return dir
 
 
 ## Walks (briskly) to the shelter spot, then disappears indoors.
@@ -428,6 +610,7 @@ func _follow_routine() -> void:
 		var door := _home_door()
 		set_hiding(false)
 		global_position = Vector3(door.x, height_at.call(door.x, door.z), door.z)
+		_placed = false
 	match want:
 		"home":
 			_walk_to(_home_door())

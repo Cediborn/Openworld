@@ -15,7 +15,7 @@ const ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump_Start", "Jump", "Jump
 	"PickUp_Table", "Interact", "Roll", "Sitting_Idle", "Crouch_Idle", "Dance", "Ride",
 	"Whistle", "Pistol_Aim", "Pistol_Shoot", "Pistol_Reload", "Pistol_Idle", "Pray", "Kneel_Pray",
 	"Fight_Idle", "Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut", "Kick_Front", "Kick_Round", "Fight_Block", "Fight_Slip",
-	"Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt"]
+	"Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt", "Sit_Rest", "Sit_Bed", "Lie_Rest"]
 ## Animations that play once and then hand control back to locomotion.
 const ONE_SHOTS := ["Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
 	"Whistle", "Pistol_Shoot", "Pistol_Reload",
@@ -88,6 +88,11 @@ var gun_hip: Node3D
 var aim_pitch := 0.0
 var _aim_mod: AimLean
 var _grip_ik: ForeGripIK
+## Foot planting on uneven ground (FootPlant): the owner switches it on while
+## standing or walking on the ground, and says what to ignore in the raycasts.
+var foot_plant := false
+var plant_exclude: Array[RID] = []
+var _plant: FootPlant
 var blade_mat: StandardMaterial3D
 var _busy_left := 0.0   # seconds of game time until a one-shot animation ends
 ## Everything the current outfit added (swapped out by set_outfit).
@@ -122,6 +127,9 @@ func _ready() -> void:
 			lib.add_animation(n, a)
 	anim.add_animation_library("", lib)
 	play("Idle")
+	_plant = FootPlant.new()
+	skeleton.add_child(_plant)
+	_plant.body = self
 
 
 ## Loops or continues a locomotion animation. Ignored while a one-shot plays.
@@ -1153,6 +1161,64 @@ class ForeGripIK:
 		var pg := sk.get_bone_global_pose(parent) if parent >= 0 else Transform3D()
 		var new_basis := Basis(q) * g.basis
 		sk.set_bone_pose_rotation(i, (pg.basis.inverse() * new_basis).get_rotation_quaternion())
+
+
+## Puts the feet on the real ground: each ankle is raycast down to the
+## surface under it (slopes, steps, stairs, bridges, floors). The pelvis
+## drops for the foot that has further to go and the other leg bends (two-bone
+## IK), so neither foot sinks in or hangs in the air. Off when foot_plant is
+## false (seated, riding, in the air) and faded in and out.
+class FootPlant:
+	extends ForeGripIK
+	const ANKLE := 0.085        ## ankle bone above the sole (Idle)
+	const MAX_DROP := 0.28
+	var drop := 0.0
+	## World ankle positions after planting (the pose is only modified while
+	## the skeleton draws, so this is where to read where the feet ended up).
+	var planted: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+
+	func _process_modification() -> void:
+		if body == null:
+			return
+		weight = move_toward(weight, 1.0 if body.foot_plant else 0.0, 0.1)
+		if weight <= 0.0 or not body.is_inside_tree():
+			drop = 0.0
+			return
+		var sk := get_skeleton()
+		var legs := [[sk.find_bone("LeftUpperLeg"), sk.find_bone("LeftLowerLeg"), sk.find_bone("LeftFoot")],
+			[sk.find_bone("RightUpperLeg"), sk.find_bone("RightLowerLeg"), sk.find_bone("RightFoot")]]
+		var hips := sk.find_bone("Hips")
+		if hips < 0 or -1 in legs[0] or -1 in legs[1]:
+			return
+		var xf := sk.global_transform
+		var scale := xf.basis.get_scale().y
+		var space := body.get_world_3d().direct_space_state
+		var deltas := []
+		var root_y := body.global_position.y
+		for leg in legs:
+			var f: Vector3 = xf * sk.get_bone_global_pose(leg[2]).origin
+			var q := PhysicsRayQueryParameters3D.create(Vector3(f.x, root_y + 0.55, f.z), Vector3(f.x, root_y - 0.45, f.z))
+			q.exclude = body.plant_exclude
+			var hit := space.intersect_ray(q)
+			if hit.is_empty() or (hit.normal as Vector3).y < 0.5:
+				deltas.append(0.0)
+				continue
+			# How far the ankle must move (world, metres): up into a rise, down into a dip.
+			var lift: float = (hit.position as Vector3).y + ANKLE * scale - f.y
+			deltas.append(clampf(lift, -MAX_DROP, 0.35) if f.y - root_y < 0.25 * scale else 0.0)   # a raised foot (stepping) is left alone
+		var want := minf(minf(deltas[0], deltas[1]), 0.0)
+		drop = lerpf(drop, want, 0.35)
+		var d := drop * weight / scale
+		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) + Vector3(0, d, 0))
+		for k in 2:
+			var leg: Array = legs[k]
+			var f: Vector3 = sk.get_bone_global_pose(leg[2]).origin
+			var target := f + Vector3(0, (float(deltas[k]) * weight) / scale - d, 0)
+			if absf(target.y - f.y) > 0.004:
+				var foot_basis := sk.get_bone_global_pose(leg[2]).basis
+				_reach(sk, leg, target)
+				_set_global_basis(sk, leg[2], foot_basis)
+			planted[k] = xf * sk.get_bone_global_pose(leg[2]).origin
 
 
 ## Leans the upper body to aim up or down (SkeletonModifier3D, after the animation).

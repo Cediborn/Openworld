@@ -23,7 +23,8 @@ var village: Village
 var player: Node3D
 ## Plays a sound effect (name, dB), wired by the world.
 var play_sfx: Callable = Callable()
-## Called when the player sleeps in their own bed (see Expansion.rest).
+## Called as on_rest.call(hour) when the player sleeps in their own bed until
+## that hour (see Expansion.sleep); awaited.
 var on_rest: Callable = Callable()
 ## Inventory, for the storage chests in your house (set by Expansion).
 var state: GameState
@@ -279,17 +280,11 @@ func _player_house(root: Node3D, w: float, d: float, door_x: float, rng: RandomN
 	Structures.box(root, Vector3(w * 0.5 - 0.6, 2.9, 0.15), Vector3(w * 0.25 + 0.3, 1.45, part_z), white, Vector3.ZERO, true)
 	Structures.box(root, Vector3(1.2, 0.6, 0.15), Vector3(0, 2.6, part_z), white)
 	# Bedroom.
-	var bed := Furniture.bed(root, Vector3(-w * 0.25, 0, back + 1.25), 0.0, Color(0.2, 0.3, 0.55), oak, 1.25)
+	Furniture.bed(root, Vector3(-w * 0.25, 0, back + 1.25), 0.0, Color(0.2, 0.3, 0.55), oak, 1.25, "own")
 	Furniture.chest(root, Vector3(-w * 0.25, 0, back + 2.65), 0.0, oak)
 	Furniture.shelf(root, Vector3(w * 0.5 - 0.25, 0, back + 1.4), -PI * 0.5, oak, rng, "cloth")
 	Furniture.candles(root, Vector3(-w * 0.25 + 1.3, 0, back + 0.4), 1)
 	Furniture.rug(root, Vector3(-w * 0.25, 0, back + 2.0), Vector2(2.6, 1.4), Color(0.55, 0.25, 0.2))
-	var sleep := Interactable.new("Sleep until morning", 2.2)
-	root.add_child(sleep)
-	sleep.position = bed.position + Vector3(0.9, 0, 0.3)
-	sleep.action = func(_n: Interactable) -> void:
-		if on_rest.is_valid():
-			on_rest.call()
 	# Living room.
 	Furniture.fireplace(root, Vector3(-w * 0.5 + 0.45, 0, part_z + 2.2), PI * 0.5, village)
 	Furniture.table(root, Vector3(w * 0.1, 0, part_z + 2.6), 0.0, oak, 4)
@@ -374,6 +369,36 @@ func _omni(root: Node3D, at: Vector3, reach: float, c: Color) -> OmniLight3D:
 	return l
 
 
+# ---------- Your bed ----------
+
+## The choices at your own bed. Sleeping moves the clock on (on_rest is
+## Expansion.sleep(hour)); just lying down doesn't.
+func bed_menu(spot: Interactable) -> Dictionary:
+	return {"lines": ["Your own bed, made up and waiting."],
+		"choices": ["Just lie down", "Sleep until morning", "Sleep until evening", "Not now"],
+		"on_choice": func(i: int) -> Dictionary:
+			match i:
+				0:
+					player.lie_on(spot)
+				1:
+					sleep_in(spot, 7.0)
+				2:
+					sleep_in(spot, 18.0)
+			return {}}
+
+
+## Lie down, sleep until `hour` o'clock, wake up and get out of bed.
+func sleep_in(spot: Interactable, hour: float) -> void:
+	var p := player as Player
+	await p.lie_on(spot)
+	if p.seat != spot:
+		return
+	if on_rest.is_valid():
+		await on_rest.call(hour)
+	if p.seat == spot:
+		await p.stand_up()
+
+
 # ---------- Using things ----------
 
 ## Furniture.handler: what happens when you use a chair, bed, shelf, keg, barrel...
@@ -381,12 +406,28 @@ func use(kind: String, spot: Interactable) -> void:
 	var p := player as Player
 	match kind:
 		"sit", "lie":
-			if p == null:
+			if p == null or p.pose_busy > 0.0:
 				return
 			if p.seat:
 				p.stand_up()
+			elif kind == "sit":
+				var who = spot.get_meta("taken", "")
+				if who != "" and open_text.is_valid():
+					open_text.call({"lines": ["Someone's already sitting there."]})
+				else:
+					p.sit_on(spot)
 			else:
-				p.sit_on(spot, kind == "lie")
+				match str(spot.get_meta("access", "rest")):
+					"own":
+						if open_text.is_valid():
+							open_text.call(bed_menu(spot))
+						else:
+							p.lie_on(spot)
+					"private":
+						if open_text.is_valid():
+							open_text.call({"lines": [str(spot.get_meta("private_line", "Somebody else's bed, in somebody else's room. Better not."))]})
+					_:
+						p.lie_on(spot)
 		"books":
 			_browse()
 		"keg":
