@@ -424,6 +424,7 @@
   },
   {
    "id": "d_lantern_pier",
+   "on_water": true,
    "name": "Lantern Bay Pier",
    "pos": [
     -62,
@@ -437,6 +438,7 @@
   },
   {
    "id": "d_heron_rock",
+   "on_water": true,
    "name": "Heron Rock",
    "pos": [
     -40,
@@ -450,6 +452,7 @@
   },
   {
    "id": "d_smugglers_islet",
+   "on_water": true,
    "name": "Smugglers' Islet",
    "pos": [
     -35,
@@ -463,6 +466,7 @@
   },
   {
    "id": "d_lantern_grotto",
+   "on_water": true,
    "name": "The Lantern Grotto",
    "pos": [
     -58,

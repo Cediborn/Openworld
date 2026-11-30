@@ -46,6 +46,8 @@ func _init() -> void:
 	var spots := []
 	for key in ["discoveries", "treasures", "shrines", "rare_bosses", "structures"]:
 		for f in world.features.cfg.get(key, []):
+			if f.get("on_water", false):
+				continue   # out on the bay on purpose (islands, the pier)
 			if f.has("pos"):
 				spots.append(Vector2(f.pos[0], f.pos[1]))
 	for qid in world.quests.defs:
