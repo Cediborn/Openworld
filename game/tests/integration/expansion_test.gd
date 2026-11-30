@@ -290,7 +290,7 @@ func _tavern(p: Player) -> void:
 	await physics(5)
 	check(absf(rowan.global_position.y - floor_y) < 0.05, "on the tavern floor (%.2f m)" % (rowan.global_position.y - floor_y))
 	var c: Dictionary = world.services.for_villager(rowan)
-	check(c.get("choices", []).size() == 4, "he offers food and drink, rumours and work")
+	check(c.get("choices", []).size() == 5 and str(c.choices).contains("drinking contest"), "he offers food and drink, rumours, work and the drinking contest")
 	var st: GameState = world.state
 	st.add_coins(100, true)
 	var rumour: Dictionary = c.on_choice.call(1)

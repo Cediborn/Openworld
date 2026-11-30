@@ -203,6 +203,9 @@ func control(p: Player, stick: Vector2, delta: float) -> void:
 	if phase in ["wait", "cast", "done"] and (stick.length() > 0.5 or p.dodge_pressed):
 		stop("You reel in your line.")
 	p.dodge_pressed = false
+	# The player clears its buttons after this hook: keep a strike for _update.
+	if p.attack_pressed and phase == "bite":
+		_struck = true
 
 
 func _update(delta: float) -> void:
@@ -241,9 +244,12 @@ func _update(delta: float) -> void:
 	_draw_line()
 
 
+var _struck := false
+
 func _strike_pressed() -> bool:
-	var pressed: bool = player.attack_pressed or reel_override == true
+	var pressed: bool = player.attack_pressed or _struck or reel_override == true
 	player.attack_pressed = false
+	_struck = false
 	return pressed
 
 
@@ -729,6 +735,8 @@ class Boat:
 		if p.attack_pressed and fishing.phase == "" and fishing.can_fish():
 			p.attack_pressed = false
 			fishing.start()
+		elif p.attack_pressed and fishing.phase == "bite":
+			fishing._struck = true
 		var want := 0.0
 		if not anchored and fishing.phase == "":
 			want = -stick.y * (FAST if p.sprint_held or Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_SHIFT) else MAX)
