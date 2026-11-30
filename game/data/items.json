@@ -630,6 +630,12 @@
    "kind": "trophy",
    "value": 120,
    "desc": "A wreath of red-lacquered iron leaves. Three fights in one night, and you were the last one standing."
+  },
+  "keep_room_key": {
+   "name": "Key to your Keep quarters",
+   "kind": "key",
+   "value": 0,
+   "desc": "Brass, warm from Captain Rhen's pocket. It opens the guest quarters in the west wing of the Vermilion Keep."
   }
  },
  "shop": {

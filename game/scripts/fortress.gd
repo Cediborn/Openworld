@@ -25,6 +25,11 @@ var rooms: Array[Dictionary] = []
 var player: Node3D
 ## The Pit, in the guard hall on the middle terrace.
 var fight_club: FightClub
+## Your quarters in the west wing (furnished by KeepRoom; locked until the
+## castellan grants them: flag "keep_room").
+var hero_room: Node3D
+## Shows a short message (Expansion sets it to the HUD's toast).
+var notify: Callable = Callable()
 var state: GameState
 ## Plays a sound effect (name, dB); set by Expansion.
 var play_sfx: Callable = Callable()
@@ -459,10 +464,19 @@ func _room(c: Vector3, yaw: float, iw: float, id: float, h: float, kind: String)
 			fight_club = FightClub.new()
 			root.add_child(fight_club)
 			fight_club.setup(bw, bd)
+		"hero_room":
+			hero_room = root
+			root.set_meta("size", Vector2(bw, bd))
+			entry["lock_flag"] = "keep_room"
+			entry["locked_text"] = "Locked. The castellan's guest quarters."
 
 
 ## Opens or closes a room's double doors (they swing inwards).
 func _toggle(entry: Dictionary) -> void:
+	if entry.has("lock_flag") and (state == null or not state.has_flag(entry.lock_flag)):
+		if notify.is_valid():
+			notify.call(entry.locked_text)
+		return
 	var open := not bool(entry.open)
 	entry.open = open
 	var tw := create_tween().set_parallel(true)
@@ -709,6 +723,8 @@ func _halls() -> void:
 	_hall(Vector3(0, HALL_Y, -44), 26.0, 14.0, 6.0, 4.6, 0.0, 2.6, true, "shrine")
 	_stair(0, -31.0, -33.0, L2, HALL_Y - 0.4, 10.0)
 	_light(Vector3(0, HALL_Y + 4.0, -34.0), 20.0)
+	# Guest quarters behind the library (yours after the siege), door facing the main hall.
+	_hall(Vector3(-26.0, L2 + 0.8, -52.5), 11.0, 9.0, 4.2, 3.0, PI * 0.5, 0.0, true, "hero_room")
 	# Side halls facing the main court.
 	_hall(Vector3(-28, L2 + 0.8, -38), 13.0, 8.0, 4.4, 3.2, PI * 0.5, 0.0, true, "library")
 	_hall(Vector3(28, L2 + 0.8, -38), 13.0, 8.0, 4.4, 3.2, -PI * 0.5, 0.0, true, "kitchen")

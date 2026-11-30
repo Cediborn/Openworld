@@ -688,6 +688,58 @@ Q["shadows_church"] = {
                    "Father wants you to have these. Things the church has kept for a hard day. This was one."]}],
     "rewards": {"coins": 160, "xp": 230, "items": {"rare_crystal": 2, "starsteel": 1}, "text": "rare materials"}}
 
+
+# ------------------------------------------------------------------ VERMILION KEEP, CHAPTER TWO
+
+def keep(x, z):
+    """Vermilion Keep local [x, z] (data/landmarks.json: at (-130, 145), turned 90 deg) -> world [x, z]."""
+    return [round(-130.0 + z, 1), round(145.0 - x, 1)]
+
+Q["siege_keep"] = {
+    "title": "The Siege of Vermilion Keep", "type": "main", "chapter": 2, "region": "Vermilion Keep", "giver": "keep_captain",
+    "arc": "Vermilion Keep",
+    "description": "Captain Rhen has seen monsters gathering around the Vermilion Keep in numbers no one remembers. If they come, they will come at night.",
+    "offer": ["Traveller. You've a fighter's hands; I watched you come up the road.",
+              "My patrols keep finding tracks round the keep. Wolves, boar, and things that shouldn't share a hillside with either.",
+              "I need someone who isn't wearing a red coat to go and look. Quietly. Will you?"],
+    "accept": ["Good. Walk the shore north and south of the gate and the ground past the side gate. Tell me what you find."],
+    "progress_lines": ["Search the shore and the east side of the keep, then come back to me."],
+    "steps": [
+        {"text": "Investigate the signs of monsters around the Keep", "goals": [
+            {"type": "inspect", "text": "Search the north shore", "pos": keep(-30, 50), "model": "marker", "label": "Examine the tracks",
+             "lines": ["Tracks. Dozens of them, pressed deep into the wet sand: wolves, boar, and something with three claws that walked on two legs.",
+                       "All of them heading the same way. Towards the keep."]},
+            {"type": "inspect", "text": "Search the south shore", "pos": keep(30, 50), "model": "marker", "label": "Examine the carcass",
+             "lines": ["A deer, half eaten and left. Whatever killed it wasn't hungry. It was gathering.", "Beetle shells, frost on the grass in the sun. Things from all over the island, together."]},
+            {"type": "inspect", "text": "Search past the side gate", "pos": keep(58, 20), "model": "marker", "label": "Examine the trampled ground",
+             "lines": ["The ground here is churned flat, as if a great many animals stood waiting in one place.", "Waiting for dark."]}]},
+        {"type": "talk", "text": "Report to Captain Rhen", "npc": "keep_captain",
+         "lines": ["Gathering. Not roaming, gathering. Then they mean to come at us, and soon.",
+                   "We've three things to do before dark: brace the main gate, get arrows up to the archers, and light every brazier on the wall.",
+                   "Help my people with them. Then we wait."]},
+        {"text": "Prepare the Keep's defences", "goals": [
+            {"type": "inspect", "text": "Brace the main gate with timber", "pos": keep(0, 35), "model": "chest", "label": "Brace the gate", "set_flag": "siege_barricade",
+             "lines": ["You and two guards drag beams across the gate passage and wedge them tight. It won't hold forever. It doesn't have to."]},
+            {"type": "inspect", "text": "Carry arrows up to the archers", "pos": keep(-22, 37), "model": "chest", "label": "Carry the arrow bundles", "set_flag": "siege_arrows",
+             "lines": ["Bundle after bundle up the wall stairs. The archers count them twice and nod."]},
+            {"type": "inspect", "text": "Light the braziers on the wall", "pos": keep(22, 37), "model": "altar", "color": [1.0, 0.55, 0.2], "label": "Light the braziers", "set_flag": "siege_braziers",
+             "lines": ["One by one the wall braziers catch. In their light the shore looks very empty, and very dark."]}]},
+        {"type": "night", "text": "Wait for nightfall with the garrison (sleep or rest until evening)"},
+        {"type": "defend", "text": "Hold the main gate with the guards", "pos": keep(0, 46), "radius": 34, "raid": True, "from": [0, -1], "spawn_dist": 26,
+         "wave_text": "They're coming up the shore!",
+         "waves": [[["wolf", 4]], [["boar", 2], ["wolf", 3]], [["mushroom_beetle", 3], ["frost_spirit", 1]]]},
+        {"type": "defend", "text": "The east wall is breached: defend the courtyard", "pos": keep(16, 20), "radius": 32, "raid": True, "from": [0.3, -1], "spawn_dist": 22,
+         "wave_text": "They're through the side gate! Into the courtyard!",
+         "waves": [[["wolf", 3], ["boar", 1]], [["ice_troll", 1], ["wolf", 2]]]},
+        {"type": "kill", "text": "Bring down the Gatebreaker", "spawn": {"species": "ice_troll", "count": 1, "pos": keep(10, 18), "radius": 2,
+                                                                    "elite": {"tint": [0.75, 0.25, 0.15], "health": 2.4, "scale": 1.3, "name": "The Gatebreaker"}}},
+        {"type": "talk", "text": "Report to Lord Castellan Yeun", "npc": "keep_castellan",
+         "lines": ["I watched from the hall. I have seen sieges, traveller. I have not seen one held like that.",
+                   "The Vermilion Keep does not forget its friends. There are rooms in the west wing, quiet ones, with a good bed and a window on the court.",
+                   "They are yours, for as long as you want them. Rhen has the key."]},
+    ],
+    "rewards": {"coins": 350, "xp": 450, "items": {"keep_room_key": 1}, "flags": ["keep_room"], "text": "your own room in the Keep"}}
+
 data = {
     "_comment": "Generated by tools/content/build_quests.py. Quests: type main/side/special; giver (npc id) or trigger (start by examining/reaching something) or auto (starts when its prerequisites are done); requires = quest ids; steps = goals (see scripts/quests.gd); rewards given exactly once.",
     "quests": Q, "contracts": CONTRACTS}

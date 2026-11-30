@@ -24,6 +24,7 @@ var night := 0.0
 ## A soft light near the camera at night so you can always see your explorer
 ## (no outline or glow; just enough fill to read the figure against the dark).
 var fill: OmniLight3D
+var siege: Siege
 
 
 ## Your house and the church (they reserve their ground in data/landmarks.json).
@@ -86,8 +87,15 @@ func wire(w: Node) -> void:
 		fortress.player = player
 		fortress.state = w.state
 		fortress.play_sfx = sfx
+		fortress.notify = func(t: String) -> void: hud.toast(t, "warn")
 		if fortress.fight_club:
 			fortress.fight_club.wire(player, w.state, hud, sfx)
+		if fortress.hero_room:
+			KeepRoom.furnish(fortress.hero_room, interiors, w)
+		siege = Siege.new()
+		add_child(siege)
+		siege.sfx = sfx
+		siege.setup(fortress, w)
 	if church:
 		church.player = player
 		church.sky = w.sky

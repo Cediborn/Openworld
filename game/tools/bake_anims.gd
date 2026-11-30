@@ -263,6 +263,54 @@ func _rest_specs() -> Array:
 		"foot_l": [-0.05, 0, 0.0], "foot_r": [0.0, 0, 0.38]})
 	specs.append({"name": "Lie_Rest", "loop": true, "keys": [
 		_k(0.0, "smooth", lie), _k(2.6, "smooth", lie, {"chest": [-3, 0, 0], "spine": [-1, 0, 0]}), _k(5.2, "smooth", lie)]})
+	specs.append_array(_activity_specs(chair))
+	return specs
+
+
+# ---------- Bow, fishing rod, oars, arm-wrestling, a drink ----------
+# The rod (and a bow's grip) hang off the sword hand, so "blade" aims the rod.
+
+func _activity_specs(chair: Dictionary) -> Array:
+	var specs := []
+	var st := _stand()
+	# Bow drawn: left arm straight out, string hand at the jaw, side-on stance.
+	var bow := _merge(st, {"hips_rot": [0, -48, 0], "spine": [0, -6, 0], "chest": [-2, -4, 0], "head": [2, 52, 0],
+		"l_upper": [0.04, 0.12, 1.0], "l_fore": [0.02, 0.1, 1.0],
+		"r_upper": [-0.75, 0.18, -0.62], "r_fore": [0.78, 0.12, 0.6], "blade": [0.0, -0.3, 0.95],
+		"foot_l": [0.1, 0, 0.18], "foot_r": [-0.12, 0, -0.1]})
+	specs.append({"name": "Bow_Aim", "loop": true, "keys": [_k(0.0, "smooth", bow), _k(1.4, "smooth", bow, {"chest": [-3, -4, 0]}), _k(2.8, "smooth", bow)]})
+	specs.append({"name": "Bow_Shoot", "keys": [
+		_k(0.0, "linear", bow),
+		_k(0.06, "out", bow, {"r_upper": [-0.85, 0.22, -0.45], "r_fore": [-0.25, 0.1, -0.96], "l_fore": [0.02, 0.16, 1.0]}),
+		_k(0.55, "smooth", bow)]})
+	# Fishing: rod held up and out over the water, left hand on the butt.
+	var wait := _merge(st, {"hips": [0, -0.03, 0], "spine": [4, 0, 0], "head": [10, 0, 0],
+		"r_upper": [-0.15, -0.75, 0.62], "r_fore": [0.05, 0.22, 0.97], "blade": [0.04, 0.55, 0.83],
+		"l_upper": [0.12, -0.82, 0.55], "l_fore": [-0.5, 0.08, 0.86]})
+	specs.append({"name": "Fish_Wait", "loop": true, "keys": [_k(0.0, "smooth", wait), _k(2.0, "smooth", wait, {"blade": [0.04, 0.5, 0.86], "chest": [2, 0, 0]}), _k(4.0, "smooth", wait)]})
+	specs.append({"name": "Fish_Cast", "keys": [
+		_k(0.0, "smooth", wait),
+		_k(0.35, "out", wait, {"r_upper": [-0.28, 0.25, 0.4], "r_fore": [0.0, 0.92, 0.3], "blade": [0.05, 0.92, -0.38], "chest": [-6, 0, 0], "hips": [0, -0.03, -0.06]}),
+		_k(0.55, "in", wait, {"r_upper": [-0.12, -0.2, 0.97], "r_fore": [0.04, 0.08, 1.0], "blade": [0.04, 0.15, 0.99], "chest": [8, 0, 0], "hips": [0, -0.05, 0.05], "foot_l": [0.02, 0, 0.12]}),
+		_k(0.95, "smooth", wait)]})
+	var fight := _merge(wait, {"blade": [0.04, 0.78, 0.62], "r_fore": [0.05, 0.45, 0.89], "hips": [0, -0.06, -0.06], "spine": [-4, 0, 0]})
+	specs.append({"name": "Fish_Reel", "loop": true, "keys": [
+		_k(0.0, "smooth", fight, {"l_fore": [-0.6, 0.3, 0.74]}),
+		_k(0.2, "smooth", fight, {"l_fore": [-0.62, -0.05, 0.78], "blade": [0.06, 0.74, 0.66]}),
+		_k(0.4, "smooth", fight, {"l_fore": [-0.6, 0.3, 0.74]})]})
+	# Rowing, seated in the boat: reach forward, pull back.
+	var reach := _merge(chair, {"spine": [18, 0, 0], "chest": [8, 0, 0], "r_upper": [-0.15, -0.3, 0.94], "r_fore": [0.0, -0.12, 1.0],
+		"l_upper": [0.15, -0.3, 0.94], "l_fore": [0.0, -0.12, 1.0]})
+	var pull := _merge(chair, {"spine": [-12, 0, 0], "chest": [-6, 0, 0], "r_upper": [-0.3, -0.88, -0.35], "r_fore": [0.0, 0.08, 1.0],
+		"l_upper": [0.3, -0.88, -0.35], "l_fore": [0.0, 0.08, 1.0]})
+	specs.append({"name": "Row", "loop": true, "keys": [_k(0.0, "smooth", reach), _k(0.7, "smooth", pull), _k(1.4, "smooth", reach)]})
+	# Arm-wrestling across a table: right forearm up, elbow down, straining.
+	var grip := _merge(chair, {"spine": [16, 0, 0], "chest": [6, -6, 0], "head": [4, 0, 0],
+		"r_upper": [-0.05, -0.55, 0.83], "r_fore": [0.1, 0.95, 0.28], "l_upper": [0.25, -0.7, 0.66], "l_fore": [-0.6, -0.2, 0.77]})
+	specs.append({"name": "Arm_Wrestle", "loop": true, "keys": [_k(0.0, "smooth", grip), _k(0.35, "smooth", grip, {"chest": [8, -10, 0], "r_fore": [0.25, 0.9, 0.3]}), _k(0.7, "smooth", grip)]})
+	# A long pull from a mug.
+	var sip := _merge(st, {"head": [-18, 0, 0], "neck": [-6, 0, 0], "r_upper": [-0.25, -0.45, 0.85], "r_fore": [0.4, 0.88, 0.25]})
+	specs.append({"name": "Drink", "keys": [_k(0.0, "smooth", st), _k(0.5, "smooth", sip), _k(1.3, "smooth", sip, {"head": [-24, 0, 0]}), _k(1.8, "smooth", st)]})
 	return specs
 
 

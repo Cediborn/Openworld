@@ -113,3 +113,90 @@ func _shot_pit() -> void:
 	await frames(30)
 	await _save("keep_district")
 	cam.queue_free()
+
+
+## Sitting on a chair and lying in your own bed (your house in Brickton).
+func _shot_rest() -> void:
+	var p: Player = world.player
+	var ins: Interiors = world.expansion.interiors
+	var i: int = world.expansion.house_index
+	world.sky.time_of_day = 12.0
+	ins.toggle_door(i)
+	p.global_position = ins.inside_point(i) + Vector3(0, 0.2, 0)
+	await create_timer(1.5).timeout
+	var chair: Interactable = null
+	var bed: Interactable = null
+	for it in get_nodes_in_group("interactables"):
+		if it.is_inside_tree() and it.global_position.distance_to(p.global_position) < 12.0:
+			if it.label == "Sit down" and chair == null:
+				chair = it
+			elif it.label == "Use your bed":
+				bed = it
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	if chair:
+		p.global_position = chair.global_transform * Vector3(0.0, 0.1, 0.8)
+		await create_timer(0.3).timeout
+		chair.action.call(chair)
+		await create_timer(1.2).timeout
+		cam.global_position = chair.global_transform * Vector3(1.6, 1.2, 1.4)
+		cam.look_at(chair.global_position + Vector3(0, 0.7, 0))
+		cam.current = true
+		await _save("rest_chair")
+		p.stand_up(true)
+	if bed:
+		p.global_position = bed.global_transform * Vector3(1.3, 0.1, -0.7)
+		await create_timer(0.3).timeout
+		p.lie_on(bed)
+		await create_timer(2.0).timeout
+		cam.global_position = bed.global_transform * Vector3(2.0, 1.4, -0.4)
+		cam.look_at(bed.global_transform * Vector3(0, 0.6, -0.9))
+		cam.current = true
+		await _save("rest_bed")
+	cam.queue_free()
+
+
+## The siege at night: guards and raiders at the gate, archers on the wall.
+func _shot_siege() -> void:
+	var p: Player = world.player
+	var qs: Quests = world.quests
+	var siege: Siege = world.expansion.siege
+	p.max_health = 1.0e6
+	p.health = 1.0e6
+	qs.start("siege_keep")
+	for f in ["siege_barricade", "siege_arrows", "siege_braziers", "siege_rhen_met"]:
+		world.state.set_flag(f)
+	qs.q.siege_keep.step = 4
+	qs._enter_step("siege_keep")
+	world.sky.time_of_day = 22.0
+	p.global_position = siege.at(0, 46) + Vector3(0, 0.5, 0)
+	await create_timer(5.0).timeout
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	cam.global_position = siege.fortress.to_global(Vector3(-14, 9, 62))
+	cam.look_at(siege.at(0, 42, 1.5))
+	cam.current = true
+	await create_timer(0.5).timeout
+	await _save("siege_gate")
+	cam.queue_free()
+
+
+## Your room in the keep after the siege.
+func _shot_keep_room() -> void:
+	var p: Player = world.player
+	var fort: Fortress = world.expansion.fortress
+	world.state.set_flag("keep_room")
+	world.sky.time_of_day = 11.0
+	var room := fort.hero_room
+	p.global_position = room.to_global(Vector3(0, 0.2, 1.0))
+	world.hud.hide_boss()
+	await create_timer(1.5).timeout
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	cam.global_position = room.to_global(Vector3(2.9, 2.7, 2.1))
+	cam.look_at(room.to_global(Vector3(-1.2, 0.7, -0.8)))
+	cam.fov = 75.0
+	cam.current = true
+	await create_timer(0.4).timeout
+	await _save("keep_room")
+	cam.queue_free()

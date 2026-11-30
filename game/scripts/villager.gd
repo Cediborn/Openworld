@@ -537,13 +537,73 @@ func _hide_update(delta: float) -> void:
 
 ## Guards close in on monsters inside the town and strike at them. Returns
 ## true while busy fighting.
+## Guards can be hurt by raiders (Creature attacks them as a threat):
+## below a third of their health they fall back to `fallback` to catch
+## their breath, then return; at zero they are wounded and out of the fight
+## (sitting against a wall) until the next morning. Never killed.
+var max_hp := 120.0
+var hp := 120.0
+var wounded := false
+var fallback := Vector3.INF
+var _retreat := 0.0
+## Creatures stop attacking a wounded guard (they check `dead`).
+var dead: bool:
+	get:
+		return wounded
+
+
+func take_damage(amount: float, from_pos: Vector3, _burn := false, _element := "") -> void:
+	if wounded or role != "guard":
+		return
+	hp -= amount * float(cfg.get("armor", 0.7))
+	if not body.busy():
+		body.play_once("Hit_Chest", 0.05)
+	var away := global_position - from_pos
+	away.y = 0
+	if away.length() > 0.01:
+		global_position += away.normalized() * 0.4
+	if hp <= 0.0:
+		hp = 0.0
+		wounded = true
+		foe = null
+		body.cancel_action()
+		body.play("Sitting_Idle", 0.4)
+	elif hp < max_hp * 0.33 and _retreat <= 0.0:
+		_retreat = 6.0   # overwhelmed: fall back and regroup
+
+
+## Morning (or the fight is over): patched up and back on duty.
+func recover() -> void:
+	wounded = false
+	hp = max_hp
+	_retreat = 0.0
+
+
 func _guard_fight(delta: float) -> bool:
 	attack_cd -= delta
+	if wounded:
+		body.play("Sitting_Idle", 0.4)
+		return true
+	if _retreat > 0.0:
+		_retreat -= delta
+		var spot := fallback if fallback != Vector3.INF else home
+		var back := spot - global_position
+		back.y = 0
+		if back.length() > 1.0:
+			global_position += back.normalized() * minf(3.4 * delta, back.length())
+			rotation.y = lerp_angle(rotation.y, atan2(back.x, back.z), clampf(delta * 8.0, 0, 1))
+			body.play("Jog_Fwd", 0.2, 3.4 / 3.6)
+		else:
+			body.play("Sword_Idle", 0.2)
+			hp = minf(max_hp, hp + max_hp * 0.08 * delta)   # catching their breath
+		if _retreat <= 0.0:
+			hp = maxf(hp, max_hp * 0.6)
+		return true
 	if foe == null or not is_instance_valid(foe) or not foe.alive() or not foe.visible:
 		foe = null
 		var best := 18.0
 		for c in get_tree().get_nodes_in_group("creatures"):
-			if c.alive() and c.visible and c.is_hostile_to_player() and c.quest_tag.begins_with("raid"):
+			if c.alive() and c.visible and c.is_hostile_to_player() and (c.quest_tag.begins_with("raid") or c.quest_tag.contains("siege_keep")):
 				var d: float = c.global_position.distance_to(global_position)
 				if d < best:
 					best = d

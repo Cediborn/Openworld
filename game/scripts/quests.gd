@@ -635,6 +635,8 @@ func _use_inspect(id: String, gi: int, g: Dictionary, node: Interactable) -> voi
 		player.body.play_once("PickUp_Table", 0.1, 1.3)
 	var lines: Array = g.get("lines", [])
 	var finish := func() -> void:
+		if g.has("set_flag"):
+			state.set_flag(g.set_flag)
 		if g.has("give"):
 			for it in g.give:
 				state.add_item(it, int(g.give[it]))

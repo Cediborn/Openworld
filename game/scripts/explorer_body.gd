@@ -15,11 +15,13 @@ const ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump_Start", "Jump", "Jump
 	"PickUp_Table", "Interact", "Roll", "Sitting_Idle", "Crouch_Idle", "Dance", "Ride",
 	"Whistle", "Pistol_Aim", "Pistol_Shoot", "Pistol_Reload", "Pistol_Idle", "Pray", "Kneel_Pray",
 	"Fight_Idle", "Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut", "Kick_Front", "Kick_Round", "Fight_Block", "Fight_Slip",
-	"Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt", "Sit_Rest", "Sit_Bed", "Lie_Rest"]
+	"Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt", "Sit_Rest", "Sit_Bed", "Lie_Rest",
+	"Bow_Aim", "Bow_Shoot", "Fish_Wait", "Fish_Cast", "Fish_Reel", "Row", "Arm_Wrestle", "Drink"]
 ## Animations that play once and then hand control back to locomotion.
 const ONE_SHOTS := ["Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
 	"Whistle", "Pistol_Shoot", "Pistol_Reload",
-	"Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut", "Kick_Front", "Kick_Round", "Fight_Slip", "Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt"]
+	"Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut", "Kick_Front", "Kick_Round", "Fight_Slip", "Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt",
+	"Bow_Shoot", "Fish_Cast", "Drink"]
 ## The explorer's look; villagers pass their own outfit before being added.
 ## kit: "ranger" or "peasant" (Quaternius modular outfits); hair: a style from
 ## HAIR_FILES; skin: index into SKIN_TONES. Colours tint the clothes (see
@@ -164,6 +166,7 @@ func busy() -> bool:
 func _process(delta: float) -> void:
 	if _busy_left > 0.0:
 		_busy_left -= delta
+	_process_held()
 
 
 ## Ends a one-shot early (used when respawning).
@@ -194,6 +197,79 @@ func clear_blade_glow() -> void:
 
 
 ## Shows the sword in the hand (fighting) or in its scabbard (exploring).
+## The prop in hand: "" (none), "rod" (fishing rod, right hand; its "Tip"
+## node is where the line leaves), "bow" (left hand, held upright), "mug"
+## (right hand). Holding something puts a drawn sword away.
+var held: Node3D
+var held_kind := ""
+
+func hold(kind: String) -> void:
+	if kind == held_kind:
+		return
+	if held:
+		held.get_parent().queue_free()
+		held = null
+	held_kind = kind
+	if kind == "":
+		return
+	set_sword_drawn(false)
+	var wood := _fabric(Color(0.42, 0.28, 0.15), 0.6)
+	var dark := _fabric(Color(0.12, 0.1, 0.08), 0.5)
+	held = Node3D.new()
+	match kind:
+		"rod":
+			_attach("RightHand").add_child(held)
+			held.position = Vector3(-0.01, 0.08, 0.02)
+			held.rotation = Vector3(0, 0, PI * 0.5)
+			var rod := CylinderMesh.new()
+			rod.top_radius = 0.006
+			rod.bottom_radius = 0.016
+			rod.height = 2.3
+			rod.radial_segments = 6
+			_piece(held, rod, wood, Vector3(0, 0.95, 0))
+			var reel := CylinderMesh.new()
+			reel.top_radius = 0.035
+			reel.bottom_radius = 0.035
+			reel.height = 0.04
+			_piece(held, reel, dark, Vector3(0.04, 0.02, 0), Vector3(0, 0, PI * 0.5))
+			var tip := Node3D.new()
+			tip.name = "Tip"
+			tip.position = Vector3(0, 2.1, 0)
+			held.add_child(tip)
+		"bow":
+			_attach("LeftHand").add_child(held)
+			held.position = Vector3(0, 0.06, 0)
+			for k in 2:
+				var limb := CylinderMesh.new()
+				limb.top_radius = 0.008
+				limb.bottom_radius = 0.016
+				limb.height = 0.72
+				limb.radial_segments = 6
+				var sgn := 1.0 if k == 0 else -1.0
+				_piece(held, limb, wood, Vector3(0, sgn * 0.36, -0.06), Vector3(sgn * 0.3, 0, 0))
+			var string := CylinderMesh.new()
+			string.top_radius = 0.002
+			string.bottom_radius = 0.002
+			string.height = 1.34
+			_piece(held, string, _fabric(Color(0.9, 0.88, 0.8), 0.8), Vector3(0, 0, -0.165))
+		"mug":
+			_attach("RightHand").add_child(held)
+			held.position = Vector3(0.0, 0.06, 0.05)
+			var mug := CylinderMesh.new()
+			mug.top_radius = 0.045
+			mug.bottom_radius = 0.04
+			mug.height = 0.12
+			_piece(held, mug, _fabric(Color(0.55, 0.38, 0.2), 0.7), Vector3.ZERO, Vector3(PI * 0.5, 0, 0))
+
+
+## The bow stands upright whatever the wrist does (bows are held that way).
+func _process_held() -> void:
+	if held and held_kind == "bow":
+		var fwd := global_transform.basis.z * Vector3(1, 0, 1)
+		if fwd.length() > 0.01:
+			held.global_basis = Basis.looking_at(-fwd.normalized(), Vector3.UP)
+
+
 func set_sword_drawn(drawn: bool) -> void:
 	if sword_hand:
 		sword_hand.visible = drawn
