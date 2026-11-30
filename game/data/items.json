@@ -1,661 +1,667 @@
 {
-  "_comment": "Everything the explorer can carry. kind: potion (heal = hit points), material, quest (cannot be sold), key, collectible, trophy, weapon (damage = sword multiplier, glow = blade colour), armor (armor = damage taken multiplier, frost/fire = extra multiplier against that element and for fire also lava). value = coins a merchant pays; price = coins to buy. firearm = the pump-action shotgun (see game_config.json firearm); ammo = shotgun shells; food heals like a small potion and can be eaten from the inventory. food heals like a weaker potion (eaten with H once potions are gone). outfit = clothes for the explorer, always carried; equip one to wear it.",
-  "items": {
-    "potion": {
-      "name": "Healing Draught",
-      "kind": "potion",
-      "heal": 45,
-      "price": 25,
-      "value": 8,
-      "desc": "Bitter, warm, and very effective. Press H (or the flask button) to drink."
-    },
-    "elixir": {
-      "name": "Glowcap Elixir",
-      "kind": "potion",
-      "heal": 90,
-      "price": 70,
-      "value": 25,
-      "desc": "Wren's improved remedy, brewed from Glow Hollow mushrooms. Heals twice as much."
-    },
-    "iron_ore": {
-      "name": "Iron Ore",
-      "kind": "material",
-      "value": 6,
-      "price": 18,
-      "desc": "Rough ore from the Frost Peaks."
-    },
-    "frost_shard": {
-      "name": "Frost Shard",
-      "kind": "material",
-      "value": 12,
-      "desc": "A sliver of never-melting ice."
-    },
-    "ember_shard": {
-      "name": "Ember Shard",
-      "kind": "material",
-      "value": 12,
-      "desc": "Still warm. Glows when you breathe on it."
-    },
-    "glow_spore": {
-      "name": "Glow Spore",
-      "kind": "material",
-      "value": 10,
-      "desc": "A luminous spore pod from Glow Hollow."
-    },
-    "obsidian": {
-      "name": "Obsidian",
-      "kind": "material",
-      "value": 14,
-      "desc": "Volcanic glass, sharp enough to shave with."
-    },
-    "beetle_chitin": {
-      "name": "Beetle Chitin",
-      "kind": "material",
-      "value": 9,
-      "desc": "Light, hard shell plates."
-    },
-    "troll_hide": {
-      "name": "Troll Hide",
-      "kind": "material",
-      "value": 15,
-      "desc": "Thick, frost-white hide."
-    },
-    "golem_core": {
-      "name": "Golem Core",
-      "kind": "material",
-      "value": 30,
-      "desc": "A fist-sized stone that still hums with heat."
-    },
-    "starsteel": {
-      "name": "Starsteel Ingot",
-      "kind": "material",
-      "value": 60,
-      "desc": "Ancient metal that rings like a bell. Rare and precious."
-    },
-    "rare_crystal": {
-      "name": "Resonant Crystal",
-      "kind": "material",
-      "value": 50,
-      "desc": "A crystal that hums on its own. Nobody knows why."
-    },
-    "magic_crystal": {
-      "name": "Heartlight Crystal",
-      "kind": "collectible",
-      "value": 0,
-      "desc": "A crystal taken from the corruption's source, cleansed. It warms your hand and steadies your breath (+15 max health)."
-    },
-    "moonbell": {
-      "name": "Moonbell Flower",
-      "kind": "material",
-      "value": 5,
-      "desc": "A pale blue flower that only blooms in Glow Hollow."
-    },
-    "glowcap": {
-      "name": "Glowcap Mushroom",
-      "kind": "material",
-      "value": 5,
-      "desc": "A cap that glows teal in the dark."
-    },
-    "map_fragment": {
-      "name": "Ancient Map Fragment",
-      "kind": "quest",
-      "desc": "A torn piece of a very old map. The marks point to all five corners of the island."
-    },
-    "ancient_relic": {
-      "name": "Ember Relic",
-      "kind": "quest",
-      "desc": "A carved disc of black stone from the temple beneath the ashes. One of five matching slots is empty."
-    },
-    "crystal_sample": {
-      "name": "Corrupted Crystal Sample",
-      "kind": "quest",
-      "desc": "A shard of violet crystal. It flickers like something is looking out of it."
-    },
-    "fragment_meadow": {
-      "name": "Fragment of Growth",
-      "kind": "quest",
-      "desc": "A green ancient fragment from Hub Meadow."
-    },
-    "fragment_frost": {
-      "name": "Fragment of Stillness",
-      "kind": "quest",
-      "desc": "A white ancient fragment from Frost Peaks."
-    },
-    "fragment_ember": {
-      "name": "Fragment of Fire",
-      "kind": "quest",
-      "desc": "A red ancient fragment from the Ember Wastes."
-    },
-    "fragment_glow": {
-      "name": "Fragment of Light",
-      "kind": "quest",
-      "desc": "A teal ancient fragment from Glow Hollow."
-    },
-    "fragment_town": {
-      "name": "Fragment of Memory",
-      "kind": "quest",
-      "desc": "A golden ancient fragment hidden in Brickton."
-    },
-    "supply_bag": {
-      "name": "Hale's Supply Bag",
-      "kind": "quest",
-      "desc": "Heavy with spices, needles and a lot of paperwork."
-    },
-    "caravan_cargo": {
-      "name": "Caravan Strongbox",
-      "kind": "quest",
-      "desc": "The Ostrander caravan's strongbox. Still locked."
-    },
-    "explorer_journal": {
-      "name": "Edric's Journal",
-      "kind": "quest",
-      "desc": "Edric Vane's expedition journal. Several pages are missing."
-    },
-    "journal_page": {
-      "name": "Journal Page",
-      "kind": "quest",
-      "desc": "A torn page from Edric Vane's journal."
-    },
-    "last_page": {
-      "name": "Edric's Last Pages",
-      "kind": "quest",
-      "desc": "Water-stained pages from the end of Edric's journal."
-    },
-    "old_map": {
-      "name": "Old Treasure Map",
-      "kind": "quest",
-      "desc": "A crude map of Hub Meadow with three marks and a rhyme."
-    },
-    "chest_key": {
-      "name": "Brass Chest Key",
-      "kind": "key",
-      "desc": "Fits an old brass lock."
-    },
-    "rusty_key": {
-      "name": "Rusty Iron Key",
-      "kind": "key",
-      "desc": "Heavy and old. There's a crown stamped on the bow."
-    },
-    "sun_key": {
-      "name": "Sun Key",
-      "kind": "key",
-      "desc": "A golden key shaped like a sunburst."
-    },
-    "moon_key": {
-      "name": "Moon Key",
-      "kind": "key",
-      "desc": "A silver key shaped like a crescent."
-    },
-    "star_key": {
-      "name": "Star Key",
-      "kind": "key",
-      "desc": "A pale key shaped like a star."
-    },
-    "shrine_shard": {
-      "name": "Shrine Shard",
-      "kind": "quest",
-      "desc": "A carved piece of a shrine's mechanism."
-    },
-    "treasure_map_frost": {
-      "name": "Frozen Map",
-      "kind": "quest",
-      "desc": "A map drawn on hide. An X marks a spot in the Frost Peaks."
-    },
-    "treasure_map_glow": {
-      "name": "Spore-Stained Map",
-      "kind": "quest",
-      "desc": "A map of Glow Hollow, smelling of mushrooms. An X near the eastern pools."
-    },
-    "ancient_coin": {
-      "name": "Ancient Coin",
-      "kind": "collectible",
-      "value": 0,
-      "desc": "A coin from the old kingdom. A crowned tree on one side."
-    },
-    "warden_sigil": {
-      "name": "Warden's Sigil",
-      "kind": "collectible",
-      "value": 0,
-      "desc": "The mark of the island's Wardens."
-    },
-    "trophy_cinderhulk": {
-      "name": "Cinderhulk's Core",
-      "kind": "trophy",
-      "value": 0,
-      "desc": "Trophy: the molten heart of the ancient golem Cinderhulk."
-    },
-    "trophy_gloomhorn": {
-      "name": "Gloomhorn's Horn",
-      "kind": "trophy",
-      "value": 0,
-      "desc": "Trophy: the great horn of Gloomhorn."
-    },
-    "trophy_rimeclaw": {
-      "name": "Rimeclaw's Claw",
-      "kind": "trophy",
-      "value": 0,
-      "desc": "Trophy: a claw of ice that never melts."
-    },
-    "trophy_sentinel": {
-      "name": "Sentinel's Eye",
-      "kind": "trophy",
-      "value": 0,
-      "desc": "Trophy: the cracked crystal eye of the Hollow Sentinel."
-    },
-    "trophy_queen": {
-      "name": "Queen's Mandible",
-      "kind": "trophy",
-      "value": 0,
-      "desc": "Trophy: a mandible of the Beetle Queen."
-    },
-    "trophy_greymane": {
-      "name": "Greymane's Pelt",
-      "kind": "trophy",
-      "value": 0,
-      "desc": "Trophy: the silver pelt of the great wolf Greymane."
-    },
-    "trophy_guardian": {
-      "name": "Guardian's Crown",
-      "kind": "trophy",
-      "value": 0,
-      "desc": "Trophy: the crystal crown of the Ancient Guardian."
-    },
-    "iron_sword": {
-      "name": "Explorer's Sword",
-      "kind": "weapon",
-      "damage": 1.0,
-      "desc": "A plain, dependable short sword."
-    },
-    "heart_blade": {
-      "name": "Heartforged Sword",
-      "kind": "weapon",
-      "damage": 1.6,
-      "glow": [
-        0.5,
-        0.95,
-        1.0
-      ],
-      "desc": "Bram forged a sliver of the three heart-stones into your blade."
-    },
-    "hunter_blade": {
-      "name": "Hunter's Falchion",
-      "kind": "weapon",
-      "damage": 1.45,
-      "glow": [
-        0.9,
-        0.9,
-        0.8
-      ],
-      "desc": "Brann's spare blade. Light and quick."
-    },
-    "cinder_edge": {
-      "name": "Cinder Edge",
-      "kind": "weapon",
-      "damage": 1.95,
-      "glow": [
-        1.0,
-        0.45,
-        0.1
-      ],
-      "desc": "Forged from Cinderhulk's core. The edge never cools."
-    },
-    "frostbite": {
-      "name": "Frostbite",
-      "kind": "weapon",
-      "damage": 1.9,
-      "glow": [
-        0.6,
-        0.9,
-        1.0
-      ],
-      "desc": "Carved from Rimeclaw's claw. Leaves frost on whatever it cuts."
-    },
-    "gloomfang": {
-      "name": "Gloomfang",
-      "kind": "weapon",
-      "damage": 1.9,
-      "glow": [
-        0.3,
-        1.0,
-        0.8
-      ],
-      "desc": "Gloomhorn's horn, honed into a blade."
-    },
-    "kingsblade": {
-      "name": "Kingsblade of Caldor",
-      "kind": "weapon",
-      "damage": 2.15,
-      "glow": [
-        1.0,
-        0.85,
-        0.4
-      ],
-      "desc": "The last king of Caldor's sword, found in the royal chamber."
-    },
-    "dawnbreaker": {
-      "name": "Dawnbreaker",
-      "kind": "weapon",
-      "damage": 2.6,
-      "glow": [
-        1.0,
-        0.95,
-        0.75
-      ],
-      "desc": "Legendary. The Wardens' blade, freed from the Ancient Guardian's crown."
-    },
-    "frost_coat": {
-      "name": "Expedition Furs",
-      "kind": "armor",
-      "armor": 0.95,
-      "frost": 0.6,
-      "desc": "Cold-resistant furs. Frost creatures hit 40% softer."
-    },
-    "ember_mantle": {
-      "name": "Ashwalker Mantle",
-      "kind": "armor",
-      "armor": 0.95,
-      "fire": 0.55,
-      "desc": "Fire-resistant cloak. Fire creatures and lava burn 45% less."
-    },
-    "hunter_leathers": {
-      "name": "Hunter's Leathers",
-      "kind": "armor",
-      "armor": 0.85,
-      "desc": "Supple, reinforced leather. 15% less damage."
-    },
-    "royal_plate": {
-      "name": "Caldor Royal Plate",
-      "kind": "armor",
-      "armor": 0.75,
-      "frost": 0.9,
-      "fire": 0.9,
-      "desc": "Ancient plate from the royal chamber. 25% less damage."
-    },
-    "warden_mantle": {
-      "name": "Warden's Mantle",
-      "kind": "armor",
-      "armor": 0.8,
-      "frost": 0.7,
-      "fire": 0.7,
-      "desc": "The last Warden's mantle. Resists cold and fire."
-    },
-    "explorer_compass": {
-      "name": "Edric's Compass",
-      "kind": "collectible",
-      "value": 0,
-      "desc": "Its needle twitches toward places you haven't found yet. Undiscovered places show on your map."
-    },
-    "shotgun": {
-      "name": "Pump-Action Shotgun",
-      "kind": "firearm",
-      "value": 0,
-      "desc": "A six-shot pump-action shotgun: blued steel, walnut fore-end and stock. Each shell throws a spread of pellets, hardest-hitting up close. G to draw or put it on your back, right mouse to aim, left click to fire (the pump racks the next shell), R to load shells one at a time."
-    },
-    "shotgun_shell": {
-      "name": "Shotgun Shells",
-      "kind": "ammo",
-      "price": 3,
-      "value": 1,
-      "desc": "Red paper-hulled buckshot shells with brass bases. One per shot; the tube holds six."
-    },
-    "venison": {
-      "name": "Venison",
-      "kind": "material",
-      "value": 9,
-      "desc": "Lean deer meat. Mara and Gerta pay well for it."
-    },
-    "deer_hide": {
-      "name": "Deer Hide",
-      "kind": "material",
-      "value": 12,
-      "desc": "A soft, supple hide. Sela the tanner would make good use of it."
-    },
-    "boar_meat": {
-      "name": "Boar Meat",
-      "kind": "material",
-      "value": 10,
-      "desc": "Dark, rich meat. Makes a fine stew."
-    },
-    "boar_tusk": {
-      "name": "Boar Tusk",
-      "kind": "material",
-      "value": 14,
-      "desc": "A curved ivory tusk."
-    },
-    "wolf_pelt": {
-      "name": "Wolf Pelt",
-      "kind": "material",
-      "value": 18,
-      "desc": "Thick grey fur."
-    },
-    "hearty_stew": {
-      "name": "Hearty Stew",
-      "kind": "food",
-      "heal": 35,
-      "price": 12,
-      "value": 3,
-      "desc": "Gerta's mutton and barley stew. Eat it with H (or the flask button) when your potions are gone."
-    },
-    "honey_cake": {
-      "name": "Honey Cake",
-      "kind": "food",
-      "heal": 20,
-      "price": 7,
-      "value": 2,
-      "desc": "Sticky, sweet and still warm."
-    },
-    "herbal_tea": {
-      "name": "Herbal Tea",
-      "kind": "food",
-      "heal": 15,
-      "price": 4,
-      "value": 1,
-      "desc": "Mint and meadowsweet. Calms the nerves."
-    },
-    "apple_juice": {
-      "name": "Pressed Apple Juice",
-      "kind": "food",
-      "heal": 12,
-      "price": 4,
-      "value": 1,
-      "desc": "Fresh from the orchard behind the inn."
-    },
-    "relic_reliquary": {
-      "name": "Reliquary of the Mender",
-      "kind": "quest",
-      "desc": "A small silver box holding a smooth grey stone. It is warm to the touch."
-    },
-    "saint_medallion": {
-      "name": "Medallion of the Mender",
-      "kind": "collectible",
-      "value": 0,
-      "desc": "Given by Father Aldric for returning the relic. A hand pressed to the earth."
-    },
-    "pilgrim_cloak": {
-      "name": "Pilgrim's Cloak",
-      "kind": "armor",
-      "armor": 0.88,
-      "value": 0,
-      "desc": "Blessed grey wool. Takes the edge off any blow (12% less damage)."
-    },
-    "scripture_page": {
-      "name": "Torn Scripture Page",
-      "kind": "quest",
-      "desc": "A page torn from the church chronicle."
-    },
-    "warden_codex": {
-      "name": "The Warden Codex",
-      "kind": "collectible",
-      "value": 0,
-      "desc": "The chronicle, restored. It tells how the Wardens' light broke and the island shattered, and where the light still sleeps."
-    },
-    "shade_essence": {
-      "name": "Shade Essence",
-      "kind": "material",
-      "value": 40,
-      "desc": "A wisp of violet darkness in a sealed vial."
-    },
-    "field_clothes": {
-      "name": "Explorer's Field Clothes",
-      "kind": "outfit",
-      "desc": "Olive ranger's jerkin with leather straps and buckles, dark trousers and high boots. Equip it to wear it."
-    },
-    "white_coat": {
-      "name": "White Long Coat",
-      "kind": "outfit",
-      "desc": "A long white open-front coat with silver-trimmed edges, worn over a dark shirt and relaxed dark trousers, with a wide sash and high boots. Equip it to wear it."
-    },
-    "book_frost": {
-      "name": "Notes on the Frost Peaks",
-      "kind": "collectible",
-      "value": 2,
-      "book": true,
-      "desc": "Kept by a surveyor of the old kingdom, the cover stiff with frost long since thawed.\n\nThe snow line sits near a hundred and twenty paces above the sea. Above it, nothing grows but the wind.\n\nRimeclaws den in the high hollows. They hunt by sound: walk soft, and keep your sword sheathed until you mean it.\n\nWhen the sky greys over the peaks, the snow comes fast. Shelter under any roof. It does not snow indoors, whatever the herders say.",
-      "pages": [
-        "Kept by a surveyor of the old kingdom, the cover stiff with frost long since thawed.",
-        "The snow line sits near a hundred and twenty paces above the sea. Above it, nothing grows but the wind.",
-        "Rimeclaws den in the high hollows. They hunt by sound: walk soft, and keep your sword sheathed until you mean it.",
-        "When the sky greys over the peaks, the snow comes fast. Shelter under any roof. It does not snow indoors, whatever the herders say."
-      ]
-    },
-    "book_ember": {
-      "name": "A Walk Through the Ember Wastes",
-      "kind": "collectible",
-      "value": 2,
-      "book": true,
-      "desc": "A thin book, its corners singed.\n\nAsh falls there instead of rain. It is warm to the touch and leaves grey prints on your sleeves.\n\nThe ground near the lava glows at the edges. Where it glows, do not stand. Horses know this; trust them.\n\nObsidian can be pried from the cooled flows. Bram pays well for it, though he grumbles while he does.",
-      "pages": [
-        "A thin book, its corners singed.",
-        "Ash falls there instead of rain. It is warm to the touch and leaves grey prints on your sleeves.",
-        "The ground near the lava glows at the edges. Where it glows, do not stand. Horses know this; trust them.",
-        "Obsidian can be pried from the cooled flows. Bram pays well for it, though he grumbles while he does."
-      ]
-    },
-    "book_glow": {
-      "name": "Lights of Glow Hollow",
-      "kind": "collectible",
-      "value": 2,
-      "book": true,
-      "desc": "Pressed between the pages: a blue spore that still faintly shines.\n\nBy day the Hollow is quiet and violet. At night the grass itself lights up, brightest where it is tallest.\n\nFog gathers there more than anywhere on the isle. Travellers follow the glowcaps home.\n\nThe moonbell flowers open only after dusk. Pick them then, or not at all.",
-      "pages": [
-        "Pressed between the pages: a blue spore that still faintly shines.",
-        "By day the Hollow is quiet and violet. At night the grass itself lights up, brightest where it is tallest.",
-        "Fog gathers there more than anywhere on the isle. Travellers follow the glowcaps home.",
-        "The moonbell flowers open only after dusk. Pick them then, or not at all."
-      ]
-    },
-    "book_brickton": {
-      "name": "The Founding of Brickton",
-      "kind": "collectible",
-      "value": 2,
-      "book": true,
-      "desc": "A town ledger rebound as a history.\n\nBrickton began as six houses and a well, built of the red clay from the river bend.\n\nThe first inn was the Brickton Arms, and it still is. Its kegs have never once run dry, by order of the council.\n\nThe hall's bell was cast from the old kingdom's coins, melted down in a lean winter. Some say you can hear the crowned tree in its ring.",
-      "pages": [
-        "A town ledger rebound as a history.",
-        "Brickton began as six houses and a well, built of the red clay from the river bend.",
-        "The first inn was the Brickton Arms, and it still is. Its kegs have never once run dry, by order of the council.",
-        "The hall's bell was cast from the old kingdom's coins, melted down in a lean winter. Some say you can hear the crowned tree in its ring."
-      ]
-    },
-    "book_church": {
-      "name": "Hymns of the Mended Isle",
-      "kind": "collectible",
-      "value": 2,
-      "book": true,
-      "desc": "A small, much-handled hymnal.\n\nWe sing of the isle broken and made whole: the peaks, the wastes, the hollow and the meadow, stitched back together.\n\nRest is holy here. The sick are given beds and the weary a seat. No one is turned out into the storm.",
-      "pages": [
-        "A small, much-handled hymnal.",
-        "We sing of the isle broken and made whole: the peaks, the wastes, the hollow and the meadow, stitched back together.",
-        "Rest is holy here. The sick are given beds and the weary a seat. No one is turned out into the storm."
-      ]
-    },
-    "book_horses": {
-      "name": "Care of Horses",
-      "kind": "collectible",
-      "value": 2,
-      "book": true,
-      "desc": "A stable-hand's manual, full of underlined advice.\n\nA horse will come to a sharp whistle if it knows you. Teach it young.\n\nNever ride into lava, however brave your horse seems. It will not thank you.\n\nAfter rain, check the hooves. Wet ground hides stones.",
-      "pages": [
-        "A stable-hand's manual, full of underlined advice.",
-        "A horse will come to a sharp whistle if it knows you. Teach it young.",
-        "Never ride into lava, however brave your horse seems. It will not thank you.",
-        "After rain, check the hooves. Wet ground hides stones."
-      ]
-    },
-    "book_kingdom": {
-      "name": "The Crowned Tree",
-      "kind": "collectible",
-      "value": 2,
-      "book": true,
-      "desc": "An old history with a tree stamped on the cover in faded gold.\n\nBefore the isle broke, a kingdom ruled from the meadow. Its sign was a crowned tree, struck on every coin.\n\nWhen the land split, the king's wardens scattered to the four corners. Their sigils are still found, now and then, in the ruins.\n\nBring any such coin or sigil to a scholar. They are worth more as stories than as silver.",
-      "pages": [
-        "An old history with a tree stamped on the cover in faded gold.",
-        "Before the isle broke, a kingdom ruled from the meadow. Its sign was a crowned tree, struck on every coin.",
-        "When the land split, the king's wardens scattered to the four corners. Their sigils are still found, now and then, in the ruins.",
-        "Bring any such coin or sigil to a scholar. They are worth more as stories than as silver."
-      ]
-    },
-    "book_weather": {
-      "name": "A Shepherd's Almanac",
-      "kind": "collectible",
-      "value": 2,
-      "book": true,
-      "desc": "A farmer's book of weather lore.\n\nGrey sky at noon, rain by evening. Wind in the grass like waves at sea: a storm is not far off.\n\nCount between the flash and the thunder. The longer the count, the farther the storm.\n\nFog lies thickest in the morning and in Glow Hollow. Snow comes to the peaks first, and leaves them last.",
-      "pages": [
-        "A farmer's book of weather lore.",
-        "Grey sky at noon, rain by evening. Wind in the grass like waves at sea: a storm is not far off.",
-        "Count between the flash and the thunder. The longer the count, the farther the storm.",
-        "Fog lies thickest in the morning and in Glow Hollow. Snow comes to the peaks first, and leaves them last."
-      ]
-    },
-    "pit_fighter_garb": {
-      "name": "Pit Fighter's Garb",
-      "kind": "outfit",
-      "desc": "Crimson wrap-jacket with a black sash and close-fitting trousers, won in the Pit at the Vermilion Keep. Equip it to wear it."
-    },
-    "iron_knuckles": {
-      "name": "Iron Knuckles",
-      "kind": "collectible",
-      "value": 40,
-      "desc": "Old Brannoc's knuckle-irons. In the Pit, your punches and kicks hit 20% harder."
-    },
-    "champion_belt": {
-      "name": "Champion's Belt of the Pit",
-      "kind": "trophy",
-      "value": 200,
-      "desc": "Gold and red lacquer. You beat Iron Lotus. Nobody in the Vermilion Keep will forget it."
-    }
+ "_comment": "Everything the explorer can carry. kind: potion (heal = hit points), material, quest (cannot be sold), key, collectible, trophy, weapon (damage = sword multiplier, glow = blade colour), armor (armor = damage taken multiplier, frost/fire = extra multiplier against that element and for fire also lava). value = coins a merchant pays; price = coins to buy. firearm = the pump-action shotgun (see game_config.json firearm); ammo = shotgun shells; food heals like a small potion and can be eaten from the inventory. food heals like a weaker potion (eaten with H once potions are gone). outfit = clothes for the explorer, always carried; equip one to wear it.",
+ "items": {
+  "potion": {
+   "name": "Healing Draught",
+   "kind": "potion",
+   "heal": 45,
+   "price": 25,
+   "value": 8,
+   "desc": "Bitter, warm, and very effective. Press H (or the flask button) to drink."
   },
-  "shop": {
-    "merchant": [
-      "potion",
-      "elixir",
-      "iron_ore",
-      "shotgun_shell"
-    ],
-    "travelling": [
-      "elixir",
-      "starsteel",
-      "rare_crystal",
-      "obsidian",
-      "potion",
-      "shotgun_shell"
-    ],
-    "hunter": [
-      "shotgun_shell",
-      "potion"
-    ],
-    "tavern": [
-      "hearty_stew",
-      "honey_cake",
-      "herbal_tea",
-      "apple_juice"
-    ],
-    "quartermaster": [
-      "potion",
-      "elixir",
-      "hearty_stew",
-      "herbal_tea"
-    ]
+  "elixir": {
+   "name": "Glowcap Elixir",
+   "kind": "potion",
+   "heal": 90,
+   "price": 70,
+   "value": 25,
+   "desc": "Wren's improved remedy, brewed from Glow Hollow mushrooms. Heals twice as much."
+  },
+  "iron_ore": {
+   "name": "Iron Ore",
+   "kind": "material",
+   "value": 6,
+   "price": 18,
+   "desc": "Rough ore from the Frost Peaks."
+  },
+  "frost_shard": {
+   "name": "Frost Shard",
+   "kind": "material",
+   "value": 12,
+   "desc": "A sliver of never-melting ice."
+  },
+  "ember_shard": {
+   "name": "Ember Shard",
+   "kind": "material",
+   "value": 12,
+   "desc": "Still warm. Glows when you breathe on it."
+  },
+  "glow_spore": {
+   "name": "Glow Spore",
+   "kind": "material",
+   "value": 10,
+   "desc": "A luminous spore pod from Glow Hollow."
+  },
+  "obsidian": {
+   "name": "Obsidian",
+   "kind": "material",
+   "value": 14,
+   "desc": "Volcanic glass, sharp enough to shave with."
+  },
+  "beetle_chitin": {
+   "name": "Beetle Chitin",
+   "kind": "material",
+   "value": 9,
+   "desc": "Light, hard shell plates."
+  },
+  "troll_hide": {
+   "name": "Troll Hide",
+   "kind": "material",
+   "value": 15,
+   "desc": "Thick, frost-white hide."
+  },
+  "golem_core": {
+   "name": "Golem Core",
+   "kind": "material",
+   "value": 30,
+   "desc": "A fist-sized stone that still hums with heat."
+  },
+  "starsteel": {
+   "name": "Starsteel Ingot",
+   "kind": "material",
+   "value": 60,
+   "desc": "Ancient metal that rings like a bell. Rare and precious."
+  },
+  "rare_crystal": {
+   "name": "Resonant Crystal",
+   "kind": "material",
+   "value": 50,
+   "desc": "A crystal that hums on its own. Nobody knows why."
+  },
+  "magic_crystal": {
+   "name": "Heartlight Crystal",
+   "kind": "collectible",
+   "value": 0,
+   "desc": "A crystal taken from the corruption's source, cleansed. It warms your hand and steadies your breath (+15 max health)."
+  },
+  "moonbell": {
+   "name": "Moonbell Flower",
+   "kind": "material",
+   "value": 5,
+   "desc": "A pale blue flower that only blooms in Glow Hollow."
+  },
+  "glowcap": {
+   "name": "Glowcap Mushroom",
+   "kind": "material",
+   "value": 5,
+   "desc": "A cap that glows teal in the dark."
+  },
+  "map_fragment": {
+   "name": "Ancient Map Fragment",
+   "kind": "quest",
+   "desc": "A torn piece of a very old map. The marks point to all five corners of the island."
+  },
+  "ancient_relic": {
+   "name": "Ember Relic",
+   "kind": "quest",
+   "desc": "A carved disc of black stone from the temple beneath the ashes. One of five matching slots is empty."
+  },
+  "crystal_sample": {
+   "name": "Corrupted Crystal Sample",
+   "kind": "quest",
+   "desc": "A shard of violet crystal. It flickers like something is looking out of it."
+  },
+  "fragment_meadow": {
+   "name": "Fragment of Growth",
+   "kind": "quest",
+   "desc": "A green ancient fragment from Hub Meadow."
+  },
+  "fragment_frost": {
+   "name": "Fragment of Stillness",
+   "kind": "quest",
+   "desc": "A white ancient fragment from Frost Peaks."
+  },
+  "fragment_ember": {
+   "name": "Fragment of Fire",
+   "kind": "quest",
+   "desc": "A red ancient fragment from the Ember Wastes."
+  },
+  "fragment_glow": {
+   "name": "Fragment of Light",
+   "kind": "quest",
+   "desc": "A teal ancient fragment from Glow Hollow."
+  },
+  "fragment_town": {
+   "name": "Fragment of Memory",
+   "kind": "quest",
+   "desc": "A golden ancient fragment hidden in Brickton."
+  },
+  "supply_bag": {
+   "name": "Hale's Supply Bag",
+   "kind": "quest",
+   "desc": "Heavy with spices, needles and a lot of paperwork."
+  },
+  "caravan_cargo": {
+   "name": "Caravan Strongbox",
+   "kind": "quest",
+   "desc": "The Ostrander caravan's strongbox. Still locked."
+  },
+  "explorer_journal": {
+   "name": "Edric's Journal",
+   "kind": "quest",
+   "desc": "Edric Vane's expedition journal. Several pages are missing."
+  },
+  "journal_page": {
+   "name": "Journal Page",
+   "kind": "quest",
+   "desc": "A torn page from Edric Vane's journal."
+  },
+  "last_page": {
+   "name": "Edric's Last Pages",
+   "kind": "quest",
+   "desc": "Water-stained pages from the end of Edric's journal."
+  },
+  "old_map": {
+   "name": "Old Treasure Map",
+   "kind": "quest",
+   "desc": "A crude map of Hub Meadow with three marks and a rhyme."
+  },
+  "chest_key": {
+   "name": "Brass Chest Key",
+   "kind": "key",
+   "desc": "Fits an old brass lock."
+  },
+  "rusty_key": {
+   "name": "Rusty Iron Key",
+   "kind": "key",
+   "desc": "Heavy and old. There's a crown stamped on the bow."
+  },
+  "sun_key": {
+   "name": "Sun Key",
+   "kind": "key",
+   "desc": "A golden key shaped like a sunburst."
+  },
+  "moon_key": {
+   "name": "Moon Key",
+   "kind": "key",
+   "desc": "A silver key shaped like a crescent."
+  },
+  "star_key": {
+   "name": "Star Key",
+   "kind": "key",
+   "desc": "A pale key shaped like a star."
+  },
+  "shrine_shard": {
+   "name": "Shrine Shard",
+   "kind": "quest",
+   "desc": "A carved piece of a shrine's mechanism."
+  },
+  "treasure_map_frost": {
+   "name": "Frozen Map",
+   "kind": "quest",
+   "desc": "A map drawn on hide. An X marks a spot in the Frost Peaks."
+  },
+  "treasure_map_glow": {
+   "name": "Spore-Stained Map",
+   "kind": "quest",
+   "desc": "A map of Glow Hollow, smelling of mushrooms. An X near the eastern pools."
+  },
+  "ancient_coin": {
+   "name": "Ancient Coin",
+   "kind": "collectible",
+   "value": 0,
+   "desc": "A coin from the old kingdom. A crowned tree on one side."
+  },
+  "warden_sigil": {
+   "name": "Warden's Sigil",
+   "kind": "collectible",
+   "value": 0,
+   "desc": "The mark of the island's Wardens."
+  },
+  "trophy_cinderhulk": {
+   "name": "Cinderhulk's Core",
+   "kind": "trophy",
+   "value": 0,
+   "desc": "Trophy: the molten heart of the ancient golem Cinderhulk."
+  },
+  "trophy_gloomhorn": {
+   "name": "Gloomhorn's Horn",
+   "kind": "trophy",
+   "value": 0,
+   "desc": "Trophy: the great horn of Gloomhorn."
+  },
+  "trophy_rimeclaw": {
+   "name": "Rimeclaw's Claw",
+   "kind": "trophy",
+   "value": 0,
+   "desc": "Trophy: a claw of ice that never melts."
+  },
+  "trophy_sentinel": {
+   "name": "Sentinel's Eye",
+   "kind": "trophy",
+   "value": 0,
+   "desc": "Trophy: the cracked crystal eye of the Hollow Sentinel."
+  },
+  "trophy_queen": {
+   "name": "Queen's Mandible",
+   "kind": "trophy",
+   "value": 0,
+   "desc": "Trophy: a mandible of the Beetle Queen."
+  },
+  "trophy_greymane": {
+   "name": "Greymane's Pelt",
+   "kind": "trophy",
+   "value": 0,
+   "desc": "Trophy: the silver pelt of the great wolf Greymane."
+  },
+  "trophy_guardian": {
+   "name": "Guardian's Crown",
+   "kind": "trophy",
+   "value": 0,
+   "desc": "Trophy: the crystal crown of the Ancient Guardian."
+  },
+  "iron_sword": {
+   "name": "Explorer's Sword",
+   "kind": "weapon",
+   "damage": 1.0,
+   "desc": "A plain, dependable short sword."
+  },
+  "heart_blade": {
+   "name": "Heartforged Sword",
+   "kind": "weapon",
+   "damage": 1.6,
+   "glow": [
+    0.5,
+    0.95,
+    1.0
+   ],
+   "desc": "Bram forged a sliver of the three heart-stones into your blade."
+  },
+  "hunter_blade": {
+   "name": "Hunter's Falchion",
+   "kind": "weapon",
+   "damage": 1.45,
+   "glow": [
+    0.9,
+    0.9,
+    0.8
+   ],
+   "desc": "Brann's spare blade. Light and quick."
+  },
+  "cinder_edge": {
+   "name": "Cinder Edge",
+   "kind": "weapon",
+   "damage": 1.95,
+   "glow": [
+    1.0,
+    0.45,
+    0.1
+   ],
+   "desc": "Forged from Cinderhulk's core. The edge never cools."
+  },
+  "frostbite": {
+   "name": "Frostbite",
+   "kind": "weapon",
+   "damage": 1.9,
+   "glow": [
+    0.6,
+    0.9,
+    1.0
+   ],
+   "desc": "Carved from Rimeclaw's claw. Leaves frost on whatever it cuts."
+  },
+  "gloomfang": {
+   "name": "Gloomfang",
+   "kind": "weapon",
+   "damage": 1.9,
+   "glow": [
+    0.3,
+    1.0,
+    0.8
+   ],
+   "desc": "Gloomhorn's horn, honed into a blade."
+  },
+  "kingsblade": {
+   "name": "Kingsblade of Caldor",
+   "kind": "weapon",
+   "damage": 2.15,
+   "glow": [
+    1.0,
+    0.85,
+    0.4
+   ],
+   "desc": "The last king of Caldor's sword, found in the royal chamber."
+  },
+  "dawnbreaker": {
+   "name": "Dawnbreaker",
+   "kind": "weapon",
+   "damage": 2.6,
+   "glow": [
+    1.0,
+    0.95,
+    0.75
+   ],
+   "desc": "Legendary. The Wardens' blade, freed from the Ancient Guardian's crown."
+  },
+  "frost_coat": {
+   "name": "Expedition Furs",
+   "kind": "armor",
+   "armor": 0.95,
+   "frost": 0.6,
+   "desc": "Cold-resistant furs. Frost creatures hit 40% softer."
+  },
+  "ember_mantle": {
+   "name": "Ashwalker Mantle",
+   "kind": "armor",
+   "armor": 0.95,
+   "fire": 0.55,
+   "desc": "Fire-resistant cloak. Fire creatures and lava burn 45% less."
+  },
+  "hunter_leathers": {
+   "name": "Hunter's Leathers",
+   "kind": "armor",
+   "armor": 0.85,
+   "desc": "Supple, reinforced leather. 15% less damage."
+  },
+  "royal_plate": {
+   "name": "Caldor Royal Plate",
+   "kind": "armor",
+   "armor": 0.75,
+   "frost": 0.9,
+   "fire": 0.9,
+   "desc": "Ancient plate from the royal chamber. 25% less damage."
+  },
+  "warden_mantle": {
+   "name": "Warden's Mantle",
+   "kind": "armor",
+   "armor": 0.8,
+   "frost": 0.7,
+   "fire": 0.7,
+   "desc": "The last Warden's mantle. Resists cold and fire."
+  },
+  "explorer_compass": {
+   "name": "Edric's Compass",
+   "kind": "collectible",
+   "value": 0,
+   "desc": "Its needle twitches toward places you haven't found yet. Undiscovered places show on your map."
+  },
+  "shotgun": {
+   "name": "Pump-Action Shotgun",
+   "kind": "firearm",
+   "value": 0,
+   "desc": "A six-shot pump-action shotgun: blued steel, walnut fore-end and stock. Each shell throws a spread of pellets, hardest-hitting up close. G to draw or put it on your back, right mouse to aim, left click to fire (the pump racks the next shell), R to load shells one at a time."
+  },
+  "shotgun_shell": {
+   "name": "Shotgun Shells",
+   "kind": "ammo",
+   "price": 3,
+   "value": 1,
+   "desc": "Red paper-hulled buckshot shells with brass bases. One per shot; the tube holds six."
+  },
+  "venison": {
+   "name": "Venison",
+   "kind": "material",
+   "value": 9,
+   "desc": "Lean deer meat. Mara and Gerta pay well for it."
+  },
+  "deer_hide": {
+   "name": "Deer Hide",
+   "kind": "material",
+   "value": 12,
+   "desc": "A soft, supple hide. Sela the tanner would make good use of it."
+  },
+  "boar_meat": {
+   "name": "Boar Meat",
+   "kind": "material",
+   "value": 10,
+   "desc": "Dark, rich meat. Makes a fine stew."
+  },
+  "boar_tusk": {
+   "name": "Boar Tusk",
+   "kind": "material",
+   "value": 14,
+   "desc": "A curved ivory tusk."
+  },
+  "wolf_pelt": {
+   "name": "Wolf Pelt",
+   "kind": "material",
+   "value": 18,
+   "desc": "Thick grey fur."
+  },
+  "hearty_stew": {
+   "name": "Hearty Stew",
+   "kind": "food",
+   "heal": 35,
+   "price": 12,
+   "value": 3,
+   "desc": "Gerta's mutton and barley stew. Eat it with H (or the flask button) when your potions are gone."
+  },
+  "honey_cake": {
+   "name": "Honey Cake",
+   "kind": "food",
+   "heal": 20,
+   "price": 7,
+   "value": 2,
+   "desc": "Sticky, sweet and still warm."
+  },
+  "herbal_tea": {
+   "name": "Herbal Tea",
+   "kind": "food",
+   "heal": 15,
+   "price": 4,
+   "value": 1,
+   "desc": "Mint and meadowsweet. Calms the nerves."
+  },
+  "apple_juice": {
+   "name": "Pressed Apple Juice",
+   "kind": "food",
+   "heal": 12,
+   "price": 4,
+   "value": 1,
+   "desc": "Fresh from the orchard behind the inn."
+  },
+  "relic_reliquary": {
+   "name": "Reliquary of the Mender",
+   "kind": "quest",
+   "desc": "A small silver box holding a smooth grey stone. It is warm to the touch."
+  },
+  "saint_medallion": {
+   "name": "Medallion of the Mender",
+   "kind": "collectible",
+   "value": 0,
+   "desc": "Given by Father Aldric for returning the relic. A hand pressed to the earth."
+  },
+  "pilgrim_cloak": {
+   "name": "Pilgrim's Cloak",
+   "kind": "armor",
+   "armor": 0.88,
+   "value": 0,
+   "desc": "Blessed grey wool. Takes the edge off any blow (12% less damage)."
+  },
+  "scripture_page": {
+   "name": "Torn Scripture Page",
+   "kind": "quest",
+   "desc": "A page torn from the church chronicle."
+  },
+  "warden_codex": {
+   "name": "The Warden Codex",
+   "kind": "collectible",
+   "value": 0,
+   "desc": "The chronicle, restored. It tells how the Wardens' light broke and the island shattered, and where the light still sleeps."
+  },
+  "shade_essence": {
+   "name": "Shade Essence",
+   "kind": "material",
+   "value": 40,
+   "desc": "A wisp of violet darkness in a sealed vial."
+  },
+  "field_clothes": {
+   "name": "Explorer's Field Clothes",
+   "kind": "outfit",
+   "desc": "Olive ranger's jerkin with leather straps and buckles, dark trousers and high boots. Equip it to wear it."
+  },
+  "white_coat": {
+   "name": "White Long Coat",
+   "kind": "outfit",
+   "desc": "A long white open-front coat with silver-trimmed edges, worn over a dark shirt and relaxed dark trousers, with a wide sash and high boots. Equip it to wear it."
+  },
+  "book_frost": {
+   "name": "Notes on the Frost Peaks",
+   "kind": "collectible",
+   "value": 2,
+   "book": true,
+   "desc": "Kept by a surveyor of the old kingdom, the cover stiff with frost long since thawed.\n\nThe snow line sits near a hundred and twenty paces above the sea. Above it, nothing grows but the wind.\n\nRimeclaws den in the high hollows. They hunt by sound: walk soft, and keep your sword sheathed until you mean it.\n\nWhen the sky greys over the peaks, the snow comes fast. Shelter under any roof. It does not snow indoors, whatever the herders say.",
+   "pages": [
+    "Kept by a surveyor of the old kingdom, the cover stiff with frost long since thawed.",
+    "The snow line sits near a hundred and twenty paces above the sea. Above it, nothing grows but the wind.",
+    "Rimeclaws den in the high hollows. They hunt by sound: walk soft, and keep your sword sheathed until you mean it.",
+    "When the sky greys over the peaks, the snow comes fast. Shelter under any roof. It does not snow indoors, whatever the herders say."
+   ]
+  },
+  "book_ember": {
+   "name": "A Walk Through the Ember Wastes",
+   "kind": "collectible",
+   "value": 2,
+   "book": true,
+   "desc": "A thin book, its corners singed.\n\nAsh falls there instead of rain. It is warm to the touch and leaves grey prints on your sleeves.\n\nThe ground near the lava glows at the edges. Where it glows, do not stand. Horses know this; trust them.\n\nObsidian can be pried from the cooled flows. Bram pays well for it, though he grumbles while he does.",
+   "pages": [
+    "A thin book, its corners singed.",
+    "Ash falls there instead of rain. It is warm to the touch and leaves grey prints on your sleeves.",
+    "The ground near the lava glows at the edges. Where it glows, do not stand. Horses know this; trust them.",
+    "Obsidian can be pried from the cooled flows. Bram pays well for it, though he grumbles while he does."
+   ]
+  },
+  "book_glow": {
+   "name": "Lights of Glow Hollow",
+   "kind": "collectible",
+   "value": 2,
+   "book": true,
+   "desc": "Pressed between the pages: a blue spore that still faintly shines.\n\nBy day the Hollow is quiet and violet. At night the grass itself lights up, brightest where it is tallest.\n\nFog gathers there more than anywhere on the isle. Travellers follow the glowcaps home.\n\nThe moonbell flowers open only after dusk. Pick them then, or not at all.",
+   "pages": [
+    "Pressed between the pages: a blue spore that still faintly shines.",
+    "By day the Hollow is quiet and violet. At night the grass itself lights up, brightest where it is tallest.",
+    "Fog gathers there more than anywhere on the isle. Travellers follow the glowcaps home.",
+    "The moonbell flowers open only after dusk. Pick them then, or not at all."
+   ]
+  },
+  "book_brickton": {
+   "name": "The Founding of Brickton",
+   "kind": "collectible",
+   "value": 2,
+   "book": true,
+   "desc": "A town ledger rebound as a history.\n\nBrickton began as six houses and a well, built of the red clay from the river bend.\n\nThe first inn was the Brickton Arms, and it still is. Its kegs have never once run dry, by order of the council.\n\nThe hall's bell was cast from the old kingdom's coins, melted down in a lean winter. Some say you can hear the crowned tree in its ring.",
+   "pages": [
+    "A town ledger rebound as a history.",
+    "Brickton began as six houses and a well, built of the red clay from the river bend.",
+    "The first inn was the Brickton Arms, and it still is. Its kegs have never once run dry, by order of the council.",
+    "The hall's bell was cast from the old kingdom's coins, melted down in a lean winter. Some say you can hear the crowned tree in its ring."
+   ]
+  },
+  "book_church": {
+   "name": "Hymns of the Mended Isle",
+   "kind": "collectible",
+   "value": 2,
+   "book": true,
+   "desc": "A small, much-handled hymnal.\n\nWe sing of the isle broken and made whole: the peaks, the wastes, the hollow and the meadow, stitched back together.\n\nRest is holy here. The sick are given beds and the weary a seat. No one is turned out into the storm.",
+   "pages": [
+    "A small, much-handled hymnal.",
+    "We sing of the isle broken and made whole: the peaks, the wastes, the hollow and the meadow, stitched back together.",
+    "Rest is holy here. The sick are given beds and the weary a seat. No one is turned out into the storm."
+   ]
+  },
+  "book_horses": {
+   "name": "Care of Horses",
+   "kind": "collectible",
+   "value": 2,
+   "book": true,
+   "desc": "A stable-hand's manual, full of underlined advice.\n\nA horse will come to a sharp whistle if it knows you. Teach it young.\n\nNever ride into lava, however brave your horse seems. It will not thank you.\n\nAfter rain, check the hooves. Wet ground hides stones.",
+   "pages": [
+    "A stable-hand's manual, full of underlined advice.",
+    "A horse will come to a sharp whistle if it knows you. Teach it young.",
+    "Never ride into lava, however brave your horse seems. It will not thank you.",
+    "After rain, check the hooves. Wet ground hides stones."
+   ]
+  },
+  "book_kingdom": {
+   "name": "The Crowned Tree",
+   "kind": "collectible",
+   "value": 2,
+   "book": true,
+   "desc": "An old history with a tree stamped on the cover in faded gold.\n\nBefore the isle broke, a kingdom ruled from the meadow. Its sign was a crowned tree, struck on every coin.\n\nWhen the land split, the king's wardens scattered to the four corners. Their sigils are still found, now and then, in the ruins.\n\nBring any such coin or sigil to a scholar. They are worth more as stories than as silver.",
+   "pages": [
+    "An old history with a tree stamped on the cover in faded gold.",
+    "Before the isle broke, a kingdom ruled from the meadow. Its sign was a crowned tree, struck on every coin.",
+    "When the land split, the king's wardens scattered to the four corners. Their sigils are still found, now and then, in the ruins.",
+    "Bring any such coin or sigil to a scholar. They are worth more as stories than as silver."
+   ]
+  },
+  "book_weather": {
+   "name": "A Shepherd's Almanac",
+   "kind": "collectible",
+   "value": 2,
+   "book": true,
+   "desc": "A farmer's book of weather lore.\n\nGrey sky at noon, rain by evening. Wind in the grass like waves at sea: a storm is not far off.\n\nCount between the flash and the thunder. The longer the count, the farther the storm.\n\nFog lies thickest in the morning and in Glow Hollow. Snow comes to the peaks first, and leaves them last.",
+   "pages": [
+    "A farmer's book of weather lore.",
+    "Grey sky at noon, rain by evening. Wind in the grass like waves at sea: a storm is not far off.",
+    "Count between the flash and the thunder. The longer the count, the farther the storm.",
+    "Fog lies thickest in the morning and in Glow Hollow. Snow comes to the peaks first, and leaves them last."
+   ]
+  },
+  "pit_fighter_garb": {
+   "name": "Pit Fighter's Garb",
+   "kind": "outfit",
+   "desc": "Crimson wrap-jacket with a black sash and close-fitting trousers, won in the Pit at the Vermilion Keep. Equip it to wear it."
+  },
+  "iron_knuckles": {
+   "name": "Iron Knuckles",
+   "kind": "collectible",
+   "value": 40,
+   "desc": "Old Brannoc's knuckle-irons. In the Pit, your punches and kicks hit 20% harder."
+  },
+  "champion_belt": {
+   "name": "Champion's Belt of the Pit",
+   "kind": "trophy",
+   "value": 200,
+   "desc": "Gold and red lacquer. You beat Iron Lotus. Nobody in the Vermilion Keep will forget it."
+  },
+  "tournament_laurel": {
+   "name": "Pit Tournament Laurel",
+   "kind": "trophy",
+   "value": 120,
+   "desc": "A wreath of red-lacquered iron leaves. Three fights in one night, and you were the last one standing."
   }
+ },
+ "shop": {
+  "merchant": [
+   "potion",
+   "elixir",
+   "iron_ore",
+   "shotgun_shell"
+  ],
+  "travelling": [
+   "elixir",
+   "starsteel",
+   "rare_crystal",
+   "obsidian",
+   "potion",
+   "shotgun_shell"
+  ],
+  "hunter": [
+   "shotgun_shell",
+   "potion"
+  ],
+  "tavern": [
+   "hearty_stew",
+   "honey_cake",
+   "herbal_tea",
+   "apple_juice"
+  ],
+  "quartermaster": [
+   "potion",
+   "elixir",
+   "hearty_stew",
+   "herbal_tea"
+  ]
+ }
 }

@@ -49,6 +49,23 @@ func _layout() -> void:
 	gun_btn = Rect2(Vector2(s.x - 96 * u, 204 * u), Vector2(76, 76) * u)
 	whistle_btn = Rect2(Vector2(s.x - 96 * u, 298 * u), Vector2(76, 76) * u)
 	reload_btn = Rect2(Vector2(s.x - 470 * u, s.y - 170 * u), Vector2(100, 100) * u)
+	if _ring():
+		# The ring: five fight buttons in a thumb arc bottom-right, clear of the
+		# fighters in the middle of the screen; jump, sprint and the gun go away.
+		attack_btn = _at(s, u, -210, -170, 150)   # light
+		reload_btn = _at(s, u, -390, -130, 120)   # heavy
+		gun_btn = _at(s, u, -400, -300, 110)      # kick
+		block_btn = _at(s, u, -230, -360, 110)
+		dodge_btn = _at(s, u, -80, -300, 110)
+
+
+func _at(s: Vector2, u: float, cx: float, cy: float, size: float) -> Rect2:
+	return Rect2(Vector2(s.x + (cx - size * 0.5) * u, s.y + (cy - size * 0.5) * u), Vector2(size, size) * u)
+
+
+## In the Pit's ring (brawl mode).
+func _ring() -> bool:
+	return player != null and not player.brawl.is_empty()
 
 
 func _input(event: InputEvent) -> void:
@@ -57,6 +74,9 @@ func _input(event: InputEvent) -> void:
 	_layout()
 	var s := get_viewport_rect().size
 	if event is InputEventScreenTouch:
+		if event.pressed and _ring() and _ring_button(event):
+			queue_redraw()
+			return
 		if event.pressed:
 			if jump_btn.has_point(event.position):
 				player.jump_pressed = true
@@ -72,10 +92,6 @@ func _input(event: InputEvent) -> void:
 				player.block_held = true
 			elif potion_btn.has_point(event.position):
 				player.potion_pressed = true
-			elif not player.brawl.is_empty() and gun_btn.has_point(event.position):
-				player.kick_pressed = true
-			elif not player.brawl.is_empty() and reload_btn.has_point(event.position):
-				player.heavy_pressed = true
 			elif gun_btn.has_point(event.position) and player.gun and player.gun.owned():
 				player.gun_toggle_pressed = true
 			elif whistle_btn.has_point(event.position):
@@ -113,6 +129,40 @@ func _input(event: InputEvent) -> void:
 			player.look_input += event.relative
 
 
+## Fight buttons in the ring; true when the touch hit one.
+func _ring_button(event: InputEventScreenTouch) -> bool:
+	if attack_btn.has_point(event.position):
+		player.attack_pressed = true
+	elif reload_btn.has_point(event.position):
+		player.heavy_pressed = true
+	elif gun_btn.has_point(event.position):
+		player.kick_pressed = true
+	elif dodge_btn.has_point(event.position):
+		player.dodge_pressed = true
+	elif block_btn.has_point(event.position):
+		block_touch = event.index
+		player.block_held = true
+	elif pause_btn.has_point(event.position):
+		if on_pause.is_valid():
+			on_pause.call()
+	elif journal_btn.has_point(event.position):
+		return false
+	else:
+		return false
+	return true
+
+
+func _draw_ring(u: float) -> void:
+	var font := ThemeDB.fallback_font
+	for b in [[attack_btn, "LIGHT", Color(0.85, 0.25, 0.2, 0.8)], [reload_btn, "HEAVY", Color(0.55, 0.12, 0.1, 0.85)],
+			[gun_btn, "KICK", Color(0.75, 0.45, 0.1, 0.85)], [block_btn, "BLOCK", Color(0.55, 0.55, 0.6, 0.85 if block_touch != -1 else 0.6)],
+			[dodge_btn, "DODGE", Color(0.25, 0.55, 0.85, 0.75)]]:
+		var r: Rect2 = b[0]
+		draw_circle(r.get_center(), r.size.x * 0.5, b[2])
+		draw_arc(r.get_center(), r.size.x * 0.5, 0, TAU, 32, Color(1, 1, 1, 0.5), 2.0 * u)
+		draw_string(font, r.get_center() + Vector2(-r.size.x * 0.45, 8 * u), b[1], HORIZONTAL_ALIGNMENT_CENTER, r.size.x * 0.9, int(22 * u), Color(1, 1, 1))
+
+
 func _draw() -> void:
 	_layout()
 	var u: float = get_viewport_rect().size.y / 720.0
@@ -122,6 +172,13 @@ func _draw() -> void:
 	if stick_touch != -1:
 		knob += (stick_pos - stick_center).limit_length(STICK_R * u)
 	draw_circle(knob, 40 * u, Color(1, 1, 1, 0.85))
+	if _ring():
+		_draw_ring(u)
+		var pc0 := pause_btn.get_center()
+		draw_circle(pc0, pause_btn.size.x * 0.5, Color(0, 0, 0, 0.35))
+		draw_rect(Rect2(pc0 + Vector2(-14, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
+		draw_rect(Rect2(pc0 + Vector2(5, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
+		return
 	draw_circle(jump_btn.get_center(), jump_btn.size.x * 0.5, Color(1, 1, 1, 0.8))
 	var c := jump_btn.get_center()
 	draw_polyline(PackedVector2Array([c + Vector2(-26, 14) * u, c + Vector2(0, -14) * u, c + Vector2(26, 14) * u]), Color(0.1, 0.1, 0.12), 8 * u)
@@ -150,16 +207,8 @@ func _draw() -> void:
 	draw_rect(Rect2(jc + Vector2(-18, -20) * u, Vector2(36, 40) * u), Color(0.75, 0.55, 0.3))
 	draw_line(jc + Vector2(-10, -8) * u, jc + Vector2(10, -8) * u, Color(1, 1, 1), 3 * u)
 	draw_line(jc + Vector2(-10, 2) * u, jc + Vector2(10, 2) * u, Color(1, 1, 1), 3 * u)
-	# In the ring: punch (the sword button), kick and heavy.
-	if player and not player.brawl.is_empty():
-		var font := ThemeDB.fallback_font
-		for b in [[attack_btn, "PUNCH", Color(0.85, 0.25, 0.2, 0.0)], [gun_btn, "KICK", Color(0.75, 0.45, 0.1, 0.85)], [reload_btn, "HEAVY", Color(0.55, 0.12, 0.1, 0.85)]]:
-			var r: Rect2 = b[0]
-			if b[2].a > 0.0:
-				draw_circle(r.get_center(), r.size.x * 0.5, b[2])
-			draw_string(font, r.get_center() + Vector2(-r.size.x * 0.42, 8 * u), b[1], HORIZONTAL_ALIGNMENT_CENTER, r.size.x * 0.84, int(22 * u), Color(1, 1, 1))
 	# Shotgun (draw / sling), reload (while drawn) and the horse whistle.
-	elif player and player.gun and player.gun.owned():
+	if player and player.gun and player.gun.owned():
 		var gc := gun_btn.get_center()
 		draw_circle(gc, gun_btn.size.x * 0.5, Color(0.55, 0.35, 0.15, 0.85) if player.gun.drawn else Color(0, 0, 0, 0.35))
 		draw_rect(Rect2(gc + Vector2(-22, -10) * u, Vector2(36, 9) * u), Color(0.85, 0.85, 0.85))

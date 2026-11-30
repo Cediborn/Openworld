@@ -411,8 +411,12 @@ func _idle(_delta: float) -> void:
 				_pick_wander()
 		"train", "cheer":
 			# Recruits drilling and Pit fighters shadowboxing: one move after another.
-			# The fight club's crowd: cheers now and then while a match is on.
-			rotation.y = lerp_angle(rotation.y, idle_yaw(), 0.1)
+			# The fight club's crowd: watches the ring, cheers now and then while a match is on.
+			var look := idle_yaw()
+			if mode == "cheer" and FightClub.instance:
+				var to := FightClub.instance.ring_world() - global_position
+				look = atan2(to.x, to.z)
+			rotation.y = lerp_angle(rotation.y, look, 0.1)
 			body.play(cfg.get("idle_anim", "Idle"), 0.3)
 			if timer <= 0.0:
 				var moves: Array = cfg.get("moves", ["Cheer"])

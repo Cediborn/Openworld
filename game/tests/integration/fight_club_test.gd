@@ -74,7 +74,7 @@ func _init() -> void:
 	check(not p.brawl.is_empty() and not p.body.sword_hand.visible and not p.body.sword_hip.visible, "fists only: the sword is put away")
 	check(st.coins == coins0 - 10 - 25, "entry and bet paid")
 	var opp := club.opponent
-	await seconds(3.0)
+	await seconds(3.5)
 	check(opp.state == "fight", "the opponent makes his entrance, then fights")
 	# Make the opponent stand and take it, so the test is deterministic.
 	opp.cfg.block = 0.0
@@ -115,7 +115,7 @@ func _init() -> void:
 	menu = club.menu(gao)
 	check(str(menu.choices[0]).contains("Corporal Ansel Varo"), "the next fighter is unlocked")
 	club.start_match(club.next_fighter(), 0)
-	await seconds(3.0)
+	await seconds(3.5)
 	var coins1 := st.coins
 	p.brawl_hit(500.0, club.opponent.global_position, "cross")
 	check(p.floored and not p.dead, "knocked down, not killed")
@@ -127,7 +127,7 @@ func _init() -> void:
 
 	# --- Rewards: beat the corporal for the fighter's garb ---
 	club.start_match(club.next_fighter(), 0)
-	await seconds(3.0)
+	await seconds(3.5)
 	club.opponent.take_strike(1000.0, p.global_position, club.rules.moves.uppercut, true)
 	await seconds(4.0)
 	check(st.count("pit_fighter_garb") == 1, "won the Pit Fighter's Garb")
@@ -136,9 +136,58 @@ func _init() -> void:
 	# The champion needs reputation: still locked with three wins short.
 	check(not str(club.menu(gao).choices).contains("Iron Lotus"), "champion still locked at %d reputation" % club.record().rep)
 	club.record().rep = 40
-	club.record().beaten = ["rook", "varo", "mei", "brannoc"]
+	club.record().beaten = ["rook", "varo", "mei", "ox", "brannoc"]
 	check(str(club.menu(gao).choices[0]).contains("Iron Lotus"), "with enough reputation, the champion")
 	check(str(club.menu(gao).choices).contains("Grudge match"), "and grudge rematches for double purse")
+
+	# --- A rival calls you out after three wins, and gets better each time. ---
+	club.record().wins = 3
+	var rv := club.rival()
+	check(not rv.is_empty() and str(club.menu(gao).choices).contains("Kessa"), "a rival calls you out (%s)" % rv.get("name", "none"))
+	club.start_match(rv, 0, 1.0, false, true)
+	await seconds(3.5)
+	club.opponent.take_strike(1000.0, p.global_position, club.rules.moves.uppercut, true)
+	await seconds(4.0)
+	check(int(club.record().rival_level) == 1 and club.rival().hp > rv.hp, "beating her makes the next challenge harder (%.0f -> %.0f hp)" % [rv.hp, club.rival().hp])
+
+	# --- An exhibition bout between two house fighters, with a bet. ---
+	var pair := club.exhibition_pair()
+	check(pair.size() == 2 and pair[0].id != pair[1].id, "two different house fighters for the exhibition")
+	var coins2 := st.coins
+	club.start_exhibition(pair[0], pair[1], 0, 25)
+	await seconds(0.5)
+	check(FightClub.match_on and club._show.size() == 2 and p.brawl.is_empty(), "they fight each other; you watch")
+	check(not club._inside_ring(p.global_position), "from outside the barrier")
+	check(st.coins == coins2 - 25, "your bet is taken")
+	await seconds(3.5)
+	var a: Brawler = club._show[0]
+	var b: Brawler = club._show[1]
+	check(a.state == "fight" and b.state == "fight" and a.player == b and b.player == a, "the referee starts it and they go at each other")
+	var t1 := Time.get_ticks_msec()
+	var hit := false
+	while Time.get_ticks_msec() - t1 < 8000 and not hit:
+		await seconds(0.25)
+		hit = a.hp < a.max_hp or b.hp < b.max_hp
+	check(hit, "real blows land between them (%.0f / %.0f)" % [a.hp, b.hp])
+	b.take_strike(1000.0, a.global_position, club.rules.moves.uppercut, true)   # your man wins
+	await seconds(4.2)
+	check(not FightClub.match_on and club._show.is_empty(), "the bout ends")
+	check(st.coins == coins2 + 25, "and your bet pays double (%d)" % st.coins)
+
+	# --- The tournament: three bouts back to back. ---
+	club.record().beaten = ["rook", "varo", "mei"]
+	var tours0 := int(club.record().tournaments)
+	var coins3 := st.coins
+	club.start_tournament()
+	for bout in 3:
+		await seconds(3.6)
+		check(club.in_tournament() and club.opponent != null, "tournament bout %d" % (bout + 1))
+		if club.opponent:
+			club.opponent.take_strike(1000.0, p.global_position, club.rules.moves.uppercut, true)
+		await seconds(5.5)
+	check(int(club.record().tournaments) == tours0 + 1 and not club.in_tournament(), "won the tournament")
+	check(st.coins == coins3 - 40 + 260, "entry paid, purse won (%d)" % (st.coins - coins3))
+	check(st.count("tournament_laurel") == 1, "and the laurel")
 
 	# The sword works again outside the ring.
 	p.global_position = club.to_global(Vector3(0, 0.2, 5.0))

@@ -147,8 +147,20 @@ var _last_kind := ""             # "punch" or "kick": combos alternate within a 
 var guarding := false
 var slip_t := -1.0
 var floored := false             # knocked down in the ring: no control
+var max_stamina := 100.0
+## Breath in the ring: strikes, slips and blocked hits spend it; it comes back
+## when you stop throwing (slower behind your guard). Tired, you hit softer.
+var stamina := 100.0
+## Seconds left to land a counter (after a block or a slip): it hits harder.
+var counter_t := 0.0
+var _downs := 0
+## Camera shake (metres), decays; heavy hits set it.
+var shake := 0.0
+var _cam_idle := 0.0              # seconds since you last turned the camera (combat framing)
 ## Knocked out in the ring (FightClub ends the match).
 signal knocked_out
+## Knocked down but not out (gets back up).
+signal knocked_down
 ## A fist or foot landed: (target, move id, damage).
 signal landed(target: Node3D, move: String, damage: float)
 
@@ -215,6 +227,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_cam_idle = 0.0
 		yaw -= event.relative.x * LOOK_SENS * look_mult
 		pitch = clampf(pitch - event.relative.y * LOOK_SENS * look_mult, -1.2, 0.6)
 	elif event is InputEventMouseButton and event.pressed and not DisplayServer.is_touchscreen_available():
@@ -249,6 +262,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	yaw -= look_input.x * LOOK_SENS * 1.6 * look_mult
 	pitch = clampf(pitch - look_input.y * LOOK_SENS * 1.6 * look_mult, -1.2, 0.6)
+	if look_input.length() > 0.5:
+		_cam_idle = 0.0   # you're turning the camera yourself
 	look_input = Vector2.ZERO
 
 	# Arrow keys move; W sprints (Shift still works too).
@@ -442,13 +457,19 @@ func _physics_process(delta: float) -> void:
 		body.plant_exclude = [get_rid()]
 
 	var follow := global_position + Vector3(0, 1.6, 0)
+	if not brawl.is_empty() and is_instance_valid(brawl_target):
+		follow = _combat_camera(delta)
+	shake = move_toward(shake, 0.0, delta * 0.8)
+	camera.h_offset = randf_range(-shake, shake)
+	camera.v_offset = randf_range(-shake, shake) * 0.6
 	var aim_k := 1.0 if gun and gun.drawn and gun.aiming else 0.0
 	_aim_blend = move_toward(_aim_blend, aim_k, delta * 5.0)
 	# Over the right shoulder while aiming, so the crosshair isn't behind your head.
 	follow += Basis(Vector3.UP, yaw) * Vector3(0.55, 0.05, 0) * _aim_blend
 	cam_pivot.global_position = cam_pivot.global_position.lerp(follow, 1.0 - exp(-18.0 * delta))
 	cam_pivot.rotation = Vector3(pitch, yaw, 0)
-	spring.spring_length = lerpf(camera_distance, AIM_CAMERA_DISTANCE, _aim_blend)
+	if brawl.is_empty():
+		spring.spring_length = lerpf(camera_distance, AIM_CAMERA_DISTANCE, _aim_blend)
 	body.aim_pitch = lerpf(body.aim_pitch, clampf(pitch + 0.12, -0.9, 0.9) * aim_k, 1.0 - exp(-14.0 * delta))
 
 
@@ -457,6 +478,24 @@ func _physics_process(delta: float) -> void:
 func _hips_world() -> Vector3:
 	var i := body.skeleton.find_bone("Hips") if body.skeleton else -1
 	return body.skeleton.global_transform * body.skeleton.get_bone_global_pose(i).origin if i >= 0 else global_position + Vector3(0, 0.9, 0)
+
+
+## The ring camera: aims between you and your opponent, pulls back as you
+## part, and (until you turn it yourself) swings round to a three-quarter view
+## behind your shoulder so both of you stay in frame. The spring arm keeps it
+## off the walls and barrier.
+func _combat_camera(delta: float) -> Vector3:
+	var o := brawl_target.global_position
+	var to := (o - global_position) * Vector3(1, 0, 1)
+	var d := to.length()
+	_cam_idle += delta
+	if _cam_idle > 1.2 and d > 0.3:
+		var f := to / d
+		var want := atan2(-f.x, -f.z) + 0.55
+		yaw = lerp_angle(yaw, want, 1.0 - exp(-2.2 * delta))
+		pitch = lerpf(pitch, -0.28, 1.0 - exp(-2.0 * delta))
+	spring.spring_length = lerpf(spring.spring_length, clampf(3.4 + d * 0.7, 3.4, 5.6), 1.0 - exp(-4.0 * delta))
+	return global_position.lerp(o, 0.4) + Vector3(0, 1.4, 0)
 
 
 func _in_lava() -> bool:
@@ -1068,6 +1107,10 @@ func _ride(delta: float, stick: Vector2, wish: Vector3, running: bool, walking: 
 func set_brawl(rules: Dictionary, opponent: Node3D) -> void:
 	brawl = rules
 	brawl_target = opponent
+	max_stamina = float(rules.get("player", {}).get("stamina", 100.0)) if not rules.is_empty() else 100.0
+	stamina = max_stamina
+	counter_t = 0.0
+	_downs = 0
 	strike = ""
 	strike_queued = ""
 	guarding = false
@@ -1097,6 +1140,9 @@ func _brawl_update(delta: float, want_punch: bool, want_kick: bool, want_heavy: 
 		return
 	var p: Dictionary = brawl.player
 	_strike_chain -= delta
+	counter_t -= delta
+	if strike == "":
+		stamina = minf(max_stamina, stamina + float(brawl.get("stamina_regen", 16.0)) * (0.45 if guarding else 1.0) * delta)
 	if slip_t >= 0.0:
 		slip_t += delta
 		if slip_t > 0.5:
@@ -1115,8 +1161,9 @@ func _brawl_update(delta: float, want_punch: bool, want_kick: bool, want_heavy: 
 		_punch_i = (_punch_i + 1) % punches.size() if _strike_chain > 0.0 and _last_kind == "punch" else 0
 		_last_kind = "punch"
 		next = punches[_punch_i]
-	if want_slip and strike == "" and slip_t < 0.0:
+	if want_slip and strike == "" and slip_t < 0.0 and stamina >= 6.0:
 		slip_t = 0.0
+		stamina -= float(brawl.get("slip_stamina", 8.0))
 		body.cancel_action()
 		body.play_once("Fight_Slip", 0.05, 1.2)
 		var side := Basis(Vector3.UP, body.rotation.y) * Vector3(-1.0 if randf() < 0.5 else 1.0, 0, -0.6)
@@ -1143,6 +1190,7 @@ func _brawl_update(delta: float, want_punch: bool, want_kick: bool, want_heavy: 
 
 func _throw(move: String) -> void:
 	var m: Dictionary = brawl.moves[move]
+	stamina = maxf(0.0, stamina - float(m.get("stamina", 8.0)))
 	strike = move
 	strike_t = 0.0
 	strike_landed = false
@@ -1175,7 +1223,8 @@ func _strike_check(m: Dictionary) -> void:
 	var near := Geometry3D.get_closest_point_to_segment(at, axis[0], axis[1])
 	if at.distance_to(near) <= brawl_target.hit_radius() + 0.14:
 		strike_landed = true
-		var dmg := float(m.damage) * brawl_mult
+		var dmg := strike_damage(strike)
+		counter_t = 0.0
 		var head := at.y > (axis[1] as Vector3).y - 0.3
 		var landed_dmg: float = brawl_target.take_strike(dmg * (1.2 if head else 1.0), global_position, m, head)
 		landed.emit(brawl_target, strike, landed_dmg)
@@ -1186,6 +1235,7 @@ func brawl_hit(amount: float, from_pos: Vector3, move: String, head := false) ->
 	if floored or dead:
 		return 0.0
 	if slipping():
+		counter_t = float(brawl.get("counter_window", 0.6))
 		return 0.0
 	var to := from_pos - global_position
 	to.y = 0
@@ -1193,6 +1243,8 @@ func brawl_hit(amount: float, from_pos: Vector3, move: String, head := false) ->
 	var blocked := guarding and to.length() > 0.01 and fwd.dot(to.normalized()) > 0.2
 	if blocked:
 		amount *= float(brawl.get("block_factor", 0.2))
+		stamina = maxf(0.0, stamina - float(brawl.get("block_stamina", 6.0)))
+		counter_t = float(brawl.get("counter_window", 0.6))
 		blocked_hit.emit()
 	health -= amount
 	since_damage = 0.0
@@ -1215,4 +1267,34 @@ func brawl_hit(amount: float, from_pos: Vector3, move: String, head := false) ->
 		body.cancel_action()
 		body.play_once("Knockdown", 0.08)
 		knocked_out.emit()
+	elif not blocked and amount >= 12.0 and stamina < max_stamina * 0.2 and _downs < int(brawl.get("max_knockdowns", 2)):
+		_knockdown()
 	return amount
+
+
+## Dropped (big shot while exhausted): on the canvas a moment, then up again.
+func _knockdown() -> void:
+	_downs += 1
+	floored = true
+	guarding = false
+	strike = ""
+	body.cancel_action()
+	var t := body.play_once("Knockdown", 0.08)
+	knocked_down.emit()
+	await get_tree().create_timer(t + 0.5).timeout
+	if brawl.is_empty() or health <= 0.0:
+		return
+	body.play_once("Get_Up", 0.1)
+	await get_tree().create_timer(1.3).timeout
+	if brawl.is_empty() or health <= 0.0:
+		return
+	floored = false
+	stamina = maxf(stamina, max_stamina * 0.5)
+
+
+## Damage of one of your strikes now: the move, iron knuckles, how tired you
+## are and whether it's a counter.
+func strike_damage(move: String) -> float:
+	var m: Dictionary = brawl.moves[move]
+	var fatigue := lerpf(float(brawl.get("tired_damage", 0.55)), 1.0, clampf(stamina / max_stamina * 2.0, 0.0, 1.0))
+	return float(m.damage) * brawl_mult * fatigue * (float(brawl.get("counter_mult", 1.5)) if counter_t > 0.0 else 1.0)
