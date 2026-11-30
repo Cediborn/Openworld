@@ -54,6 +54,15 @@ var map_tex: Texture2D
 var map_zoom := 1.0
 var map_pan := Vector2.ZERO
 var _dragging := false
+var _drag_dist := 0.0
+## The place picked on the map: [name, Vector2 pos, known] (empty = none).
+var map_sel: Array = []
+var travel_info: Label
+var travel_btn: Button
+## Fast travel: on_travel.call(name, Vector2 pos) -> String (why not; "" = went).
+var on_travel: Callable = Callable()
+## Why you can't travel now ("" = you can): Callable -> String.
+var travel_block: Callable = Callable()
 
 
 func _ready() -> void:
@@ -300,6 +309,7 @@ func refresh() -> void:
 			_fill_inventory()
 		"map":
 			map_view.queue_redraw()
+			_show_place()
 			if map_tex == null:
 				map_tex = _make_map()
 
@@ -733,23 +743,108 @@ func _build_map() -> void:
 	map_view.draw.connect(_draw_map)
 	map_view.gui_input.connect(_map_input)
 	v.add_child(map_view)
+	# The picked place: what it is, how far, and fast travel if you've been there.
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 12)
+	v.add_child(bar)
+	travel_info = UiTheme.label("Tap a place you've been to travel there.", 19, UiTheme.INK, UiTheme.body_font())
+	travel_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	travel_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bar.add_child(travel_info)
+	travel_btn = UiTheme.button("Travel here", "map", func() -> void: _travel(), Vector2(220, 56))
+	travel_btn.disabled = true
+	bar.add_child(travel_btn)
 
 
 func _map_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = e.pressed
+			if e.pressed:
+				_drag_dist = 0.0
+			elif _drag_dist < 10.0:
+				pick_place(e.position)
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			_zoom_at(e.position, 1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15)
 	elif e is InputEventMouseMotion and _dragging:
 		map_pan += e.relative
+		_drag_dist += e.relative.length()
 	elif e is InputEventScreenDrag:
 		map_pan += e.relative
+		_drag_dist += e.relative.length()
+	elif e is InputEventScreenTouch:
+		if e.pressed:
+			_drag_dist = 0.0
+		elif _drag_dist < 10.0:
+			pick_place(e.position)
 	elif e is InputEventMagnifyGesture:
 		_zoom_at(e.position, e.factor)
 	else:
 		return
 	map_view.queue_redraw()
+
+
+## Picks the place nearest a point on the map (within a finger's width).
+func pick_place(at: Vector2) -> void:
+	var best := 34.0
+	map_sel = []
+	for pt in features.map_points():
+		var d := _to_map(pt[1]).distance_to(at)
+		if d < best:
+			best = d
+			map_sel = pt
+	_show_place()
+	map_view.queue_redraw()
+
+
+func _show_place() -> void:
+	if map_sel.is_empty():
+		travel_info.text = "You are near %s. Tap a place you've been to travel there." % _here()
+		travel_btn.disabled = true
+		return
+	var known: bool = map_sel[2]
+	var dist := Vector2(player.global_position.x, player.global_position.z).distance_to(map_sel[1])
+	var lines := "%s · %d m away" % [map_sel[0], int(dist)]
+	var desc := ""
+	for d in features.cfg.discoveries:
+		if d.name == map_sel[0] and d.has("lines"):
+			desc = str(d.lines[0])
+	var obj := quests.objective_position()
+	if obj != Vector3.INF and Vector2(obj.x, obj.z).distance_to(map_sel[1]) < 60.0:
+		lines += " · your quest leads here"
+	var why := "" if known else "You haven't been there yet."
+	if why == "" and travel_block.is_valid():
+		why = travel_block.call()
+	travel_info.text = lines + ("\n" + desc if known and desc != "" else "") + ("\n" + why if why != "" else "")
+	travel_btn.disabled = why != "" or dist < 30.0
+
+
+## The known place nearest you (for "you are here").
+func _here() -> String:
+	var me := Vector2(player.global_position.x, player.global_position.z)
+	var best := INF
+	var w := data.zone(me.x, me.y)
+	var zi := 0
+	for k in w.size():
+		if float(w[k]) > float(w[zi]):
+			zi = k
+	var name: String = WorldData.ZONE_NAMES[zi]
+	for pt in features.map_points():
+		if pt[2] and me.distance_to(pt[1]) < best and me.distance_to(pt[1]) < 120.0:
+			best = me.distance_to(pt[1])
+			name = pt[0]
+	return name
+
+
+func _travel() -> void:
+	if map_sel.is_empty() or not on_travel.is_valid():
+		return
+	var why: String = await on_travel.call(map_sel[0], map_sel[1])
+	if why != "":
+		travel_info.text = why
+		return
+	map_sel = []
+	close_journal()
 
 
 func _zoom_at(at: Vector2, f: float) -> void:
@@ -835,6 +930,8 @@ func _draw_map() -> void:
 	var obj := quests.objective_position()
 	if obj != Vector3.INF:
 		_map_icon("pin", _to_map(Vector2(obj.x, obj.z)) - Vector2(0, 12), 30.0, Color(0.62, 0.14, 0.08))
+	if not map_sel.is_empty():
+		map_view.draw_arc(_to_map(map_sel[1]), 20.0, 0, TAU, 32, Color(0.7, 0.12, 0.06), 3.0)
 	var pp := _to_map(Vector2(player.global_position.x, player.global_position.z))
 	var fwd := Vector2(sin(player.body.rotation.y), cos(player.body.rotation.y))
 	var tri := PackedVector2Array([pp + fwd * 15.0, pp + fwd.orthogonal() * 9.0 - fwd * 8.0, pp - fwd.orthogonal() * 9.0 - fwd * 8.0])

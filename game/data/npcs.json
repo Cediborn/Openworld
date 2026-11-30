@@ -3692,6 +3692,10 @@
     "default": [
      "Captain of the keep's garrison. If you've the stomach for monster work, I post contracts like the rest of them.",
      "Stand straight when an officer inspects the line. That goes for you too, traveller."
+    ],
+    "festival": [
+     "The Lantern Festival! Even I get a night off. Well. Half a night.",
+     "Mind the fireworks over the bay. Every year someone sets a hat on fire."
     ]
    },
    "keep": true,
@@ -3776,6 +3780,9 @@
     "default": [
      "The Vermilion Keep has stood over Lantern Bay since before Brickton had a wall.",
      "What goes on in the guard hall after dark is... tolerated. Soldiers need somewhere to spend their pay."
+    ],
+    "festival": [
+     "Once in every few days the keep remembers it is a home, not only a fortress. Enjoy the lanterns, traveller."
     ]
    },
    "keep": true,
@@ -4122,6 +4129,9 @@
    "lines": {
     "default": [
      "Welcome to the Pit."
+    ],
+    "festival": [
+     "Festival bouts tonight! Bets on the exhibitions pay triple, the house is feeling generous."
     ]
    },
    "keep": true,
@@ -4910,6 +4920,9 @@
     "default": [
      "Boats for hire, rods and bait. The bay's kind if you're patient.",
      "Perch off the pier by day, carp by lantern-light, and if you row out past Heron Rock at night... well. Everyone's got an Old Whiskers story."
+    ],
+    "festival": [
+     "Festival night: row out and watch the fireworks from the water. Best seat in the bay."
     ]
    },
    "keep": true,
@@ -4962,6 +4975,9 @@
     "default": [
      "Fish! Bring me fish. The garrison eats like wolves and the castellan wants koi on feast days.",
      "I pay better than the quartermaster for anything with fins. Don't tell her I said so."
+    ],
+    "festival": [
+     "Dumplings, skewers, moon buns. I've been steaming since dawn. Eat something!"
     ]
    },
    "keep": true,

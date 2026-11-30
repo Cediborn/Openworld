@@ -423,6 +423,19 @@
    ]
   },
   {
+   "id": "d_lantern_pier",
+   "name": "Lantern Bay Pier",
+   "pos": [
+    -62,
+    140
+   ],
+   "radius": 9,
+   "xp": 25,
+   "lines": [
+    "The keep's pier runs out over the bay to a stone landing. A boatman hires out boats; the water below is thick with perch."
+   ]
+  },
+  {
    "id": "d_heron_rock",
    "name": "Heron Rock",
    "pos": [

@@ -26,6 +26,7 @@ var night := 0.0
 var fill: OmniLight3D
 var siege: Siege
 var fishing: Fishing
+var festival: Festival
 
 
 ## Your house and the church (they reserve their ground in data/landmarks.json).
@@ -97,6 +98,10 @@ func wire(w: Node) -> void:
 		add_child(siege)
 		siege.sfx = sfx
 		siege.setup(fortress, w)
+		festival = Festival.new()
+		add_child(festival)
+		festival.sfx = sfx
+		festival.setup(fortress, w)
 	# Fishing, boats and the islands of Lantern Bay.
 	fishing = Fishing.new()
 	fishing.add_to_group("fishing")
@@ -200,6 +205,95 @@ func _give_kit(quiet: bool) -> void:
 	if not quiet:
 		var what := "swapped your flintlock for a pump-action shotgun (your %d shots are now shells)" % old_shot if had_flintlock else "sent you a pump-action shotgun and %d shells" % shells
 		world.hud.show_notice("Brann the hunter %s.\nS to shoot (it draws itself), right mouse to aim, R to reload, A to go back to the sword." % what)
+
+
+# ---------- Fast travel (from the journal's map) ----------
+
+## Why you can't fast travel right now ("" = you can): in a fight, in the
+## ring, in a boat, dead or in the middle of the siege.
+func travel_block() -> String:
+	if player.dead:
+		return "Not now."
+	if not player.brawl.is_empty() or FightClub.match_on:
+		return "Not in the middle of a fight in the Pit."
+	if player.controller != null:
+		return "Get out of the boat first."
+	if siege and siege.step() in [Siege.S_GATE, Siege.S_COURT, Siege.S_BOSS]:
+		return "The keep is under attack. You can't leave now."
+	for c in get_tree().get_nodes_in_group("creatures"):
+		if c is Creature and c.alive() and c.threat == player and c.state in [Creature.State.CHASE, Creature.State.ATTACK] \
+				and c.global_position.distance_to(player.global_position) < 45.0:
+			return "Something is hunting you. Deal with it first."
+	return ""
+
+
+## A clear spot to arrive near `at` (world x, z): on solid ground or a deck,
+## out of water and lava, not inside a wall, furniture, a person or a creature.
+func arrival_spot(at: Vector2) -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.8
+	for ring in 9:
+		var r := ring * 2.0
+		for k in (1 if ring == 0 else 12):
+			var a := k * TAU / 12.0 + ring * 0.4
+			var x := at.x + cos(a) * r
+			var z := at.y + sin(a) * r
+			var top: float = world.data.height(x, z) + 40.0
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x, top, z), Vector3(x, top - 80.0, z))
+			q.exclude = [player.get_rid()]
+			var hit := space.intersect_ray(q)
+			if hit.is_empty() or (hit.normal as Vector3).y < 0.75:
+				continue
+			var p: Vector3 = hit.position
+			if Water.depth_at(p) > 0.15 or (p.y < WorldData.LAVA_LEVEL + 0.3 and float(world.data.zone(x, z)[2]) > 0.3):
+				continue
+			var sq := PhysicsShapeQueryParameters3D.new()
+			sq.shape = cap
+			sq.transform = Transform3D(Basis(), p + Vector3(0, 1.05, 0))
+			sq.exclude = [player.get_rid()]
+			if not space.intersect_shape(sq, 1).is_empty():
+				continue
+			var crowded := false
+			for c in get_tree().get_nodes_in_group("creatures"):
+				if c is Creature and c.alive() and c.is_hostile_to_player() and c.global_position.distance_to(p) < 20.0:
+					crowded = true
+					break
+			if not crowded:
+				return p + Vector3(0, 0.1, 0)
+	return Vector3.INF
+
+
+## Travels to a known place: a short fade, the clock moves on for the road
+## (an hour per 400 m, two at most), your horse comes too.
+func fast_travel(place: String, at: Vector2) -> String:
+	var why := travel_block()
+	if why != "":
+		return why
+	var dest := arrival_spot(at)
+	if dest == Vector3.INF:
+		return "There's nowhere safe to arrive there."
+	var hours := minf(Vector2(player.global_position.x, player.global_position.z).distance_to(at) / 400.0, 2.0)
+	var hud: Hud = world.hud
+	await hud.fade(true, 0.5)
+	var h = player.horse
+	if h:
+		player.dismount()
+	player.stand_up(true)
+	player.global_position = dest
+	player.velocity = Vector3.ZERO
+	if h and is_instance_valid(h):
+		var hs := arrival_spot(Vector2(dest.x + 3.0, dest.z + 3.0))
+		if hs != Vector3.INF:
+			h.global_position = hs
+	if world.sky:
+		world.sky.time_of_day = fmod(world.sky.time_of_day + hours, 24.0)
+		Villager.hour = world.sky.time_of_day
+	await get_tree().create_timer(0.3).timeout
+	hud.show_banner(place, "You travel %s." % ("a short way" if hours < 0.4 else "for %d hour%s" % [ceili(hours), "s" if ceili(hours) > 1 else ""]))
+	await hud.fade(false, 0.5)
+	return ""
 
 
 ## Sleeping in your own bed until `hour` (7 = morning, 18 = evening): the

@@ -195,6 +195,8 @@ func set_marker(kind: String) -> void:
 ## "night", or quest-specific keys set in npcs.json).
 func lines_for(stage: String) -> Array:
 	var all: Dictionary = cfg.get("lines", {})
+	if Festival.active and all.has("festival") and stage in ["default", "done"]:
+		return all["festival"]
 	if all.has(stage):
 		return all[stage]
 	if all.has("default"):

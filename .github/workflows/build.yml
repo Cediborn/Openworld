@@ -115,7 +115,7 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/unit/fortress_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/fight_club_test.gd
 
-      - name: Run world expansion tests (sitting and sleeping, Pit combat, the siege of the keep, fishing and boats)
+      - name: Run world expansion tests (sitting and sleeping, Pit combat, the siege of the keep, fishing and boats, fast travel, the Lantern Festival)
         working-directory: game
         timeout-minutes: 25
         run: |
@@ -123,6 +123,8 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/fight_club_combat_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/siege_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/fishing_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/travel_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/festival_test.gd
 
       - name: Play every quest, shrine, treasure and event start to finish
         working-directory: game

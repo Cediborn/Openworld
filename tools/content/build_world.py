@@ -61,6 +61,7 @@ PADS = [
 DISCOVERIES = [
     {"id": "d_sanctuary", "name": "The Sealed Sanctuary", "pos": [-40, -40], "radius": 26, "xp": 40, "lines": ["A ring of ancient stone, its great door sealed. Five hollows are cut into the door."]},
     {"id": "d_vermilion_keep", "name": "The Vermilion Keep", "pos": [-100, 145], "radius": 30, "xp": 40, "lines": ["Red halls climb in terraces above Lantern Bay. The gate stands open; the drum in the training yard is silent."]},
+    {"id": "d_lantern_pier", "name": "Lantern Bay Pier", "pos": [-62, 140], "radius": 9, "xp": 25, "lines": ["The keep's pier runs out over the bay to a stone landing. A boatman hires out boats; the water below is thick with perch."]},
     {"id": "d_heron_rock", "name": "Heron Rock", "pos": [-40, 127], "radius": 6, "xp": 35, "lines": ["A stone heron on a stone islet. Off its east side the water glows faintly where the rare fish feed."]},
     {"id": "d_smugglers_islet", "name": "Smugglers' Islet", "pos": [-35, 157], "radius": 7, "xp": 40, "lines": ["A tumbledown shack on a spit of sand. The boards of its floor don't all look nailed down."]},
     {"id": "d_lantern_grotto", "name": "The Lantern Grotto", "pos": [-58, 163], "radius": 6, "xp": 45, "lines": ["A dome of rock with a way in on its west side. Inside, impossibly, something is burning."]},

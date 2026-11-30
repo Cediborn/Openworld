@@ -730,6 +730,61 @@
    "kind": "collectible",
    "value": 60,
    "desc": "A small lantern of red glass from the shrine in the Lantern Grotto. Cold to the touch, yet it never quite stops glowing."
+  },
+  "festival_token": {
+   "name": "Festival Token",
+   "kind": "token",
+   "value": 0,
+   "desc": "A red paper token stamped with a lantern. The festival trader takes them."
+  },
+  "festival_lantern": {
+   "name": "Paper Festival Lantern",
+   "kind": "collectible",
+   "value": 8,
+   "desc": "Red paper on a bamboo frame. A keepsake of the Lantern Festival."
+  },
+  "vigour_tonic": {
+   "name": "Vigour Tonic",
+   "kind": "potion",
+   "heal": 80,
+   "value": 20,
+   "desc": "The festival apothecary's best. Heals a great deal."
+  },
+  "golden_koi_charm": {
+   "name": "Golden Koi Charm",
+   "kind": "collectible",
+   "value": 90,
+   "desc": "A koi of beaten gold on a red cord. Fishermen swear it brings the rare ones up."
+  },
+  "red_silk_sash": {
+   "name": "Red Silk Sash",
+   "kind": "collectible",
+   "value": 150,
+   "desc": "Worn by festival champions. The keep's guards salute anyone wearing one."
+  },
+  "festival_dumplings": {
+   "name": "Festival Dumplings",
+   "kind": "food",
+   "heal": 30,
+   "price": 6,
+   "value": 2,
+   "desc": "Pork and ginger, steamed in bamboo."
+  },
+  "lantern_skewers": {
+   "name": "Lantern Skewers",
+   "kind": "food",
+   "heal": 25,
+   "price": 5,
+   "value": 2,
+   "desc": "Charred meat and onion on a stick, glazed sweet."
+  },
+  "sweet_moon_bun": {
+   "name": "Sweet Moon Bun",
+   "kind": "food",
+   "heal": 15,
+   "price": 4,
+   "value": 1,
+   "desc": "Lotus paste inside, a red moon stamped on top."
   }
  },
  "shop": {
@@ -778,6 +833,11 @@
    "hearty_stew",
    "honey_cake",
    "herbal_tea"
+  ],
+  "festival": [
+   "festival_dumplings",
+   "lantern_skewers",
+   "sweet_moon_bun"
   ]
  }
 }

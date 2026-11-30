@@ -1,0 +1,58 @@
+{
+ "_comment": "The Lantern Festival at the Vermilion Keep (Festival). It runs every period days (day % period == offset; SkyCycle.day, saved) from start_hour until end_hour. Tokens are won at the archery range (score >= archery.token / archery.gold out of 5 arrows x 10), arm-wrestling (beat an opponent) and the lantern hunt (find all the floating lanterns); the festival trader swaps them for rare things. Bets on Pit exhibitions pay pit_bet_mult during the festival.",
+ "period": 4,
+ "offset": 3,
+ "start_hour": 16.0,
+ "end_hour": 24.0,
+ "pit_bet_mult": 3,
+ "archery": {
+  "arrows": 5,
+  "distances": [
+   14.0,
+   20.0,
+   26.0
+  ],
+  "token": 28,
+  "gold": 40,
+  "sway": 0.9
+ },
+ "wrestlers": [
+  {
+   "name": "Big Ama",
+   "strength": 0.55
+  },
+  {
+   "name": "Sergeant Dorn",
+   "strength": 0.72
+  },
+  {
+   "name": "Haldor the Ox",
+   "strength": 0.9
+  }
+ ],
+ "hunt_lanterns": 5,
+ "hunt_tokens": 2,
+ "exchange": [
+  {
+   "item": "festival_lantern",
+   "tokens": 1
+  },
+  {
+   "item": "vigour_tonic",
+   "tokens": 2
+  },
+  {
+   "item": "golden_koi_charm",
+   "tokens": 4
+  },
+  {
+   "item": "red_silk_sash",
+   "tokens": 6
+  }
+ ],
+ "food": [
+  "festival_dumplings",
+  "lantern_skewers",
+  "sweet_moon_bun"
+ ]
+}

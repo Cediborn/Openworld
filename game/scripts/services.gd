@@ -138,6 +138,8 @@ func for_villager(v: Villager) -> Dictionary:
 					return {"lines": ["*clang* *clang* *hiss* ... There. Sharper than ever. (+12% damage)"]}}
 		"fight_master":
 			return FightClub.instance.menu(v) if FightClub.instance else {}
+		"festival":
+			return Festival.instance.menu_for(v) if Festival.instance else {}
 		"boatman":
 			var fishing: Fishing = get_tree().get_first_node_in_group("fishing")
 			return {"lines": lines, "choices": ["Rent a boat (10 coins)", "Rods, bait and fish", "Goodbye"], "on_choice": func(i: int) -> Dictionary:

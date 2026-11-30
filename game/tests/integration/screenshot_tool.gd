@@ -235,3 +235,52 @@ func _shot_fishing() -> void:
 	cam.look_at(Vector3(-45, -3.0, 150))
 	await _save("bay_islands")
 	cam.queue_free()
+
+
+## The Lantern Festival at night, the archery range, arm-wrestling and the travel map.
+func _shot_festival() -> void:
+	var p: Player = world.player
+	var fe: Festival = world.expansion.festival
+	var sky: SkyCycle = world.sky
+	sky.day = fe.days_until(sky.day) + sky.day
+	sky.time_of_day = 20.8
+	await create_timer(1.5).timeout
+	p.global_position = fe.at(-6, 26, 0.5)
+	await create_timer(4.0).timeout
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	cam.global_position = fe.at(6, 38, 5.5)
+	cam.look_at(fe.at(-10, 22, 1.5))
+	cam.current = true
+	await create_timer(1.5).timeout
+	await _save("festival_court")
+	cam.queue_free()
+	p.camera.current = true
+	fe.start_archery()
+	await create_timer(1.2).timeout
+	await _save("festival_archery")
+	(p.controller as Festival.Archery).finish()
+	await create_timer(0.3).timeout
+	fe.start_wrestle(fe._next_wrestler())
+	await create_timer(2.0).timeout
+	await _save("festival_wrestle")
+	(p.controller as Festival.Wrestle)._done(false, "")
+	world.features.discovered["d_vermilion_keep"] = true
+	world.features.discovered["d_lantern_pier"] = true
+	world.journal.open_journal("map")
+	await create_timer(0.8).timeout
+	world.journal.map_zoom = 2.6
+	world.journal.map_pan = Vector2.ZERO
+	world.journal.map_view.queue_redraw()
+	await create_timer(0.2).timeout
+	var keep_pt: Array = []
+	for pt in world.features.map_points():
+		if pt[0] == "The Vermilion Keep":
+			keep_pt = pt
+	world.journal.map_pan = world.journal.map_view.size * 0.5 - world.journal._to_map(keep_pt[1]) + world.journal.map_pan
+	world.journal.map_sel = keep_pt
+	world.journal._show_place()
+	world.journal.map_view.queue_redraw()
+	await create_timer(0.5).timeout
+	await _save("map_travel")
+	world.journal.close_journal()

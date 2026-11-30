@@ -319,6 +319,9 @@ func _boot() -> void:
 		journal.features = features
 		journal.data = data
 		journal.player = player
+		if expansion:
+			journal.on_travel = expansion.fast_travel
+			journal.travel_block = expansion.travel_block
 	if expansion and features and await _step("interiors, firearm and lights"):
 		expansion.wire(self)
 	if await _step("weather effects"):

@@ -256,7 +256,7 @@ func menu(_v: Node = null) -> Dictionary:
 	if not tour.is_empty() and int(r.wins) >= int(tour.get("after_wins", 2)):
 		opts.append("Enter the tournament: %d bouts in a row, entry %d, purse %d" % [int(tour.bouts), int(tour.entry), int(tour.purse)])
 		acts.append(func() -> Dictionary: return _offer_tournament())
-	opts.append("Watch a bout")
+	opts.append("Watch a festival bout (bets pay triple)" if Festival.active else "Watch a bout")
 	acts.append(func() -> Dictionary: return _offer_exhibition())
 	opts.append("Who fights here?")
 	acts.append(func() -> Dictionary: return {"lines": _ladder_lines()})
@@ -739,7 +739,7 @@ func _exhibition_over(winner_i: int) -> void:
 	_show[1 - winner_i].stop()
 	var paid := 0
 	if not _show_bet.is_empty() and int(_show_bet.side) == winner_i:
-		paid = int(_show_bet.amount) * 2
+		paid = int(_show_bet.amount) * (int(Festival.instance.cfg.pit_bet_mult) if Festival.active and Festival.instance else 2)
 		if state:
 			state.add_coins(paid)
 	if hud:
