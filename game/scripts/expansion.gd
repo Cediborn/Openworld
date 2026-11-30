@@ -27,6 +27,48 @@ var fill: OmniLight3D
 var siege: Siege
 var fishing: Fishing
 var festival: Festival
+var rep: Reputation
+var gear: Gear
+var encounters: Encounters
+var tavern: Tavern
+
+
+## What raises your standing (see Reputation; data/reputation.json "gains").
+func _wire_reputation(w: Node) -> void:
+	var st: GameState = w.state
+	if festival:
+		festival.on_win = func() -> void: rep.add("keep", rep.gain("festival_game"), "festival game")
+	fishing.caught.connect(func(id: String, _where: String) -> void:
+		var seen: Array = st.flags.get("fish_seen", [])
+		if not seen.has(id):
+			seen.append(id)
+			st.flags["fish_seen"] = seen
+			rep.add("bay", rep.gain("fish_new_species"), "a new kind of fish")
+		else:
+			rep.add("bay", rep.gain("fish_catch")))
+	if w.services:
+		w.services.on_fish_sold = func(id: String, _shop: String) -> void:
+			rep.add("bay", rep.gain("fish_sold_coins") * w.services.sell_price(id))
+	var scan := func() -> void:
+		# Finished jobs: the siege, the keep captain's contracts; the bay's places.
+		var paid: Array = st.flags.get("rep_paid", [])
+		for id in w.quests.q:
+			if paid.has(id) or w.quests.q[id].state != "completed":
+				continue
+			var d: Dictionary = w.quests.defs.get(id, {})
+			if id == "siege_keep":
+				rep.add("keep", rep.gain("siege"))
+			elif str(d.get("from", "")).begins_with("keep_"):
+				rep.add("keep", rep.gain("keep_contract"), "garrison contract")
+			paid.append(id)
+		for p in ["d_lantern_pier", "d_heron_rock", "d_smugglers_islet", "d_lantern_grotto"]:
+			if st.has_flag("disc:" + p) and not paid.has(p):
+				paid.append(p)
+				rep.add("bay", rep.gain("bay_place"), "explored the bay")
+		st.flags["rep_paid"] = paid
+	w.quests.quest_changed.connect(scan)
+	st.changed.connect(scan)
+	scan.call()
 
 
 ## Your house and the church (they reserve their ground in data/landmarks.json).
@@ -108,6 +150,29 @@ func wire(w: Node) -> void:
 	add_child(fishing)
 	fishing.sfx = sfx
 	fishing.setup(w)
+	# Standing with the keep, Brickton, the bay and the Pit, and what it opens up;
+	# the blacksmith's gear, the road's encounters and sparring, the tavern.
+	rep = Reputation.new()
+	add_child(rep)
+	rep.setup(w)
+	gear = Gear.new()
+	add_child(gear)
+	gear.setup(w, rep)
+	encounters = Encounters.new()
+	add_child(encounters)
+	encounters.setup(w, rep)
+	tavern = Tavern.new()
+	add_child(tavern)
+	tavern.setup(w, rep)
+	fishing.rep = rep
+	if w.services:
+		w.services.rep = rep
+		w.services.gear = gear
+		w.services.encounters = encounters
+		w.services.tavern = tavern
+	_wire_reputation(w)
+	if w.journal:
+		w.journal.standing = rep.report
 	if church:
 		church.player = player
 		church.sky = w.sky

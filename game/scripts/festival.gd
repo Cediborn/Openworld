@@ -271,8 +271,13 @@ func _fireworks(delta: float) -> void:
 
 # ---------- Tokens and the trader ----------
 
+## Called when you win a festival game (keep reputation).
+var on_win: Callable = Callable()
+
 func give_tokens(n: int, why: String) -> void:
 	state.add_item("festival_token", n)
+	if on_win.is_valid():
+		on_win.call()
 	hud.toast("%s: +%d festival token%s" % [why, n, "s" if n > 1 else ""], "level")
 
 

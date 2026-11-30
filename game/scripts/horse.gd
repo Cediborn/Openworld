@@ -99,7 +99,12 @@ func summon(waypoints: PackedVector2Array, who: Node3D) -> void:
 	graze_mix = 0.0
 	_stuck = 0.0
 	_best = INF
+	# However the way goes wrong, it turns up in good time: past this, it is
+	# simply at the end of its route (out of the caller's sight, near them).
+	_summon_left = Stable._length(waypoints) / float(ride_cfg.get("trot_speed", 6.5)) + 20.0
 
+
+var _summon_left := 0.0
 
 ## True while answering a whistle.
 func is_coming() -> bool:
@@ -108,6 +113,12 @@ func is_coming() -> bool:
 
 func _follow_route(delta: float) -> void:
 	var stop_at := 3.2
+	_summon_left -= delta
+	if _summon_left <= 0.0 and route.size() > 0:
+		var end := route[route.size() - 1]
+		global_position = Vector3(end.x, height_at.call(end.x, end.y), end.y)
+		_arrive()
+		return
 	var to_caller := Vector2.INF
 	if is_instance_valid(caller):
 		to_caller = Vector2(caller.global_position.x - global_position.x, caller.global_position.z - global_position.z)

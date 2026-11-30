@@ -1,0 +1,150 @@
+{
+ "_comment": "Road encounters (Encounters): every = seconds between chances (random in range); only on roads away from towns (town_clear metres from any house) and away from the keep/bay; distance = metres ahead of you; cleared when you are leave_distance away or after max_time seconds. Bandits fight with swords (moves_def = their sword strikes: anim, live window, damage before power, reach), yield at a quarter health and drop a purse. spar = the keep training yard's opponents by keep reputation needed.",
+ "every": [
+  150,
+  300
+ ],
+ "town_clear": 45,
+ "distance": 22,
+ "leave_distance": 70,
+ "max_time": 240,
+ "traveller_reward": 45,
+ "kinds": {
+  "bandits": {
+   "weight": 3
+  },
+  "patrol": {
+   "weight": 2
+  },
+  "traveller": {
+   "weight": 2
+  }
+ },
+ "bandit": {
+  "id": "bandit",
+  "name": "Bandit",
+  "hp": 90,
+  "power": 1.0,
+  "speed": 2.8,
+  "block": 0.2,
+  "slip": 0.1,
+  "counter": 0.15,
+  "aggression": 0.7,
+  "reaction": 0.5,
+  "combo": 2,
+  "range": 1.5,
+  "punish": 0.25,
+  "stamina": 100,
+  "purse": [
+   20,
+   45
+  ],
+  "moves": {
+   "slash1": 3,
+   "slash2": 2,
+   "slash3": 1
+  },
+  "moves_def": {
+   "slash1": {
+    "anim": "Sword_Slash1",
+    "live": [
+     0.27,
+     0.56
+    ],
+    "damage": 9,
+    "reach": 1.9,
+    "stamina": 8
+   },
+   "slash2": {
+    "anim": "Sword_Slash2",
+    "live": [
+     0.26,
+     0.55
+    ],
+    "damage": 9,
+    "reach": 1.9,
+    "stamina": 8
+   },
+   "slash3": {
+    "anim": "Sword_Slash3",
+    "live": [
+     0.36,
+     0.6
+    ],
+    "damage": 14,
+    "reach": 2.0,
+    "stamina": 14
+   }
+  },
+  "outfit": {
+   "model": "male",
+   "kit": "ranger",
+   "jacket": [
+    0.2,
+    0.18,
+    0.15
+   ],
+   "pants": [
+    0.15,
+    0.13,
+    0.11
+   ],
+   "boots": [
+    0.1,
+    0.08,
+    0.06
+   ],
+   "hair": [
+    0.1,
+    0.07,
+    0.05
+   ],
+   "skin": 2,
+   "accessories": [
+    "hood",
+    "sword"
+   ]
+  }
+ },
+ "spar": [
+  {
+   "npc": "keep_spar_a",
+   "name": "Corporal Wenn",
+   "rank": "Corporal",
+   "rep": 10,
+   "hp": 80,
+   "power": 0.6,
+   "speed": 2.5,
+   "aggression": 0.55,
+   "block": 0.15,
+   "slip": 0.05
+  },
+  {
+   "npc": "keep_sergeant",
+   "name": "Drill Sergeant Mak",
+   "rank": "Sergeant",
+   "rep": 25,
+   "hp": 110,
+   "power": 0.8,
+   "speed": 2.8,
+   "aggression": 0.7,
+   "block": 0.3,
+   "slip": 0.1,
+   "counter": 0.3
+  },
+  {
+   "npc": "keep_captain",
+   "name": "Captain Ilsa Rhen",
+   "rank": "Captain of the Guard",
+   "rep": 50,
+   "hp": 150,
+   "power": 1.0,
+   "speed": 3.0,
+   "aggression": 0.8,
+   "block": 0.4,
+   "slip": 0.15,
+   "counter": 0.45,
+   "punish": 0.5
+  }
+ ]
+}

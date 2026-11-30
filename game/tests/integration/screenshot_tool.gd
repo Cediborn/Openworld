@@ -2,7 +2,7 @@ extends SceneTree
 ## Saves screenshots of the real game for QA evidence (needs a display, not --headless):
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
 ##     -s res://tests/integration/screenshot_tool.gd -- <shot> [<shot> ...]
-## Shots: dialogue, pit. Files go to ../production/qa/evidence/.
+## Shots: dialogue, pit, rest, siege, keep_room, fishing, festival, activities. Files go to ../production/qa/evidence/.
 
 const OUT := "res://../production/qa/evidence/"
 
@@ -284,3 +284,40 @@ func _shot_festival() -> void:
 	await create_timer(0.5).timeout
 	await _save("map_travel")
 	world.journal.close_journal()
+
+
+func _shot_activities() -> void:
+	var p: Player = world.player
+	var ex: Expansion = world.expansion
+	ex.encounters.set_process(false)
+	# Bandits on the road ahead.
+	var g := p.global_position + Vector3(0, 0, -6)
+	g.y = world.data.height(g.x, g.z)
+	ex.encounters.start("bandits", g)
+	for b in ex.encounters.active.nodes:
+		b.cfg.aggression = 0.0
+	p.yaw = 0.0
+	await create_timer(2.5).timeout
+	await _save("road_bandits")
+	ex.encounters.clear()
+	# The drinking contest at the Brickton Arms.
+	var rowan: Villager = world.story.by_id["rowan"]
+	var to_bar := Vector3(sin(rowan.rotation.y), 0, cos(rowan.rotation.y))
+	p.global_position = rowan.global_position + to_bar * 1.6 + Vector3(0, 0.3, 0)
+	p.body.rotation.y = atan2(-to_bar.x, -to_bar.z)
+	await create_timer(1.0).timeout
+	var con: Tavern.Contest = ex.tavern.start_contest(Tavern.REGULARS[0])
+	con.sway_override = 0.1
+	await create_timer(1.6).timeout
+	p.attack_pressed = true
+	await create_timer(0.5).timeout
+	await _save("tavern_drinking")
+	con._end(false, "")
+	# Your standing, in the journal.
+	ex.rep.add("keep", 27)
+	ex.rep.add("bay", 12)
+	world.journal.open_journal("discoveries")
+	await create_timer(0.8).timeout
+	await _save("journal_standing")
+	world.journal.visible = false
+	get_root().get_tree().paused = false

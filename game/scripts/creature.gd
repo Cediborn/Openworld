@@ -521,12 +521,46 @@ func _choose_idle() -> void:
 	timer = rng.randf_range(it[0], it[1])
 
 
+var _chill := 0.0
+var _burn := 0.0
+var _burn_dps := 0.0
+
+## Chilled by a frost blade: moves at half speed for `secs`.
+func chill(secs: float) -> void:
+	_chill = maxf(_chill, secs)
+	if mat:
+		mat.set_shader_parameter("hit_flash", 0.6)
+
+
+## Set burning by a fire blade: `dps` damage a second for `secs`.
+func ignite(secs: float, dps: float) -> void:
+	_burn = maxf(_burn, secs)
+	_burn_dps = maxf(_burn_dps, dps)
+
+
+## Staggered by a heavy blade: knocked back and interrupted.
+func stagger() -> void:
+	if state == State.DEAD:
+		return
+	flinch = 1.0
+	cooldown = maxf(cooldown, 0.9)
+	if state == State.ATTACK:
+		state = State.CHASE
+
+
 func _move(delta: float) -> void:
+	_chill = maxf(0.0, _chill - delta)
+	if _burn > 0.0 and state != State.DEAD:
+		_burn -= delta
+		health -= _burn_dps * delta
+		if health <= 0.0:
+			_die()
+			return
 	var want := 0.0
 	if state == State.WALK or state == State.RETURN:
 		want = cfg.walk_speed
 	elif state == State.FLEE or state == State.CHASE:
-		want = cfg.run_speed
+		want = cfg.run_speed * (0.5 if _chill > 0.0 else 1.0)
 		# Close the gap, but stop just outside arm's reach instead of sliding into the player.
 		var stop := float(cfg.get("attack_range", 2.0)) * 0.8
 		if state == State.CHASE and _threat_distance() < stop:

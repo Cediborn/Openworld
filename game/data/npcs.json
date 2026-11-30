@@ -3588,7 +3588,7 @@
   {
    "id": "keep_sergeant",
    "name": "Drill Sergeant Mak",
-   "role": "soldier",
+   "role": "drill",
    "home": [
     -127.4,
     125

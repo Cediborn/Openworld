@@ -72,7 +72,7 @@ func _use(h: Horse) -> void:
 		return
 	if player.horse == h:
 		player.dismount()
-		if data.is_lava(h.global_position.x, h.global_position.z):
+		if unsafe(h) != "":
 			lead_out(h)
 	elif player.horse == null and h.rider == null:
 		player.mount(h)
@@ -152,6 +152,38 @@ func lead_out(h: Horse) -> Vector2:
 	return safe
 
 
+## Where a horse can't be left: "" if it's fine, else what it's stuck in.
+func unsafe(h: Horse) -> String:
+	var x := h.global_position.x
+	var z := h.global_position.z
+	if data.is_lava(x, z):
+		return "the lava"
+	if Water.depth_at(Vector3(x, data.height(x, z), z)) > 1.0:
+		return "deep water"
+	if nav and nav.built and nav.grid.is_in_boundsv(nav.cell_of(Vector2(x, z))) and nav.grid.is_point_solid(nav.cell_of(Vector2(x, z))) \
+			and nav.nearest_open(Vector2(x, z)).distance_to(Vector2(x, z)) > 3.0:
+		return "a wall"
+	return ""
+
+
+var _check_t := 0.0
+
+## Every few seconds: a horse left standing somewhere it can't be (dismounted
+## mid-river, wandered or pushed into a wall) is led out to open ground.
+func _process(delta: float) -> void:
+	_check_t -= delta
+	if _check_t > 0.0:
+		return
+	_check_t = 3.0
+	for h in horses:
+		if h.rider == null and not h.is_coming():
+			var why := unsafe(h)
+			if why != "":
+				lead_out(h)
+				if h.id == owned_id:
+					_say("Your %s was stuck in %s and has been led out to safe ground." % [h.horse_name, why])
+
+
 func _say(t: String) -> void:
 	if notify.is_valid():
 		notify.call(t)
@@ -183,10 +215,11 @@ func load_state(s: Dictionary) -> void:
 		if s.has(h.id):
 			var v: Array = s[h.id]
 			_place(h, Vector2(v[0], v[1]), v[2])
-			# Saved standing in lava (it used to be able to wander in): lead it out.
-			if data.is_lava(v[0], v[1]):
+			# Saved somewhere it can't stand (lava, deep water, inside a wall): lead it out.
+			var why := unsafe(h)
+			if why != "":
 				var safe := lead_out(h)
-				_say("Your %s was stuck in the lava. It has been led out to safe ground (%d, %d)." % [h.horse_name, int(safe.x), int(safe.y)])
+				_say("Your %s was stuck in %s. It has been led out to safe ground (%d, %d)." % [h.horse_name, why, int(safe.x), int(safe.y)])
 				continue
 			var to := h.global_position - player.global_position
 			to.y = 0.0

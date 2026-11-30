@@ -64,6 +64,13 @@ var since_damage := 99.0
 var since_attack := 99.0
 var burn_tick := 0.0
 var damage_mult := 1.0
+## Weapon traits (Gear): swing speed, blade reach, element ("frost", "fire",
+## "drain" or ""), staggers what it hits; and how fast your armour lets you move.
+var weapon_speed := 1.0
+var weapon_reach := 1.0
+var weapon_element := ""
+var weapon_stagger := false
+var move_mult := 1.0
 ## Damage taken is multiplied by this (armour); per-element extra factors below.
 var armor_mult := 1.0
 var resist := {"frost": 1.0, "fire": 1.0}
@@ -411,6 +418,7 @@ func _physics_process(delta: float) -> void:
 			speed = walk_speed * clampf(amount / 0.6, 0.4, 1.0)
 		else:
 			speed = jog_speed
+		speed *= move_mult
 	if swing >= 0:
 		speed *= combat.get("attack_move_factor", 0.3)
 	if not brawl.is_empty():
@@ -624,7 +632,7 @@ func _start_swing(index: int, wish: Vector3) -> void:
 	swing_t = 0.0
 	swing_queued = false
 	swing_hit.clear()
-	var speed: float = combat.get("sword_anim_speed", 1.0)
+	var speed: float = combat.get("sword_anim_speed", 1.0) * weapon_speed
 	body.cancel_action()
 	swing_len = body.play_once(c.anim, 0.06, speed)
 	swung.emit(index)
@@ -661,7 +669,7 @@ func _pick_target(aim: Vector3) -> Node3D:
 	var best: Node3D = null
 	var best_score := INF
 	var reach: float = combat.get("lock_range", 4.5)
-	for c in get_tree().get_nodes_in_group("creatures"):
+	for c in get_tree().get_nodes_in_group("creatures") + get_tree().get_nodes_in_group("foes"):
 		if not c.visible or not c.alive() or not c.is_hostile_to_player():
 			continue
 		var to: Vector3 = c.global_position - global_position
@@ -682,12 +690,13 @@ func _pick_target(aim: Vector3) -> Node3D:
 ## Damages creatures the blade passes through this frame (once per swing).
 func _blade_sweep(c: Dictionary) -> void:
 	var seg := body.blade_segment()
+	seg[1] = seg[0] + (seg[1] - seg[0]) * weapon_reach   # longer and shorter blades
 	var segs := [seg]
 	if prev_blade.size() == 2:
 		# Fast swings travel far between frames; also test the swept area.
 		segs.append([prev_blade[1], seg[1]])
 		segs.append([(prev_blade[0] + prev_blade[1]) * 0.5, (seg[0] + seg[1]) * 0.5])
-	for cr in get_tree().get_nodes_in_group("creatures"):
+	for cr in get_tree().get_nodes_in_group("creatures") + get_tree().get_nodes_in_group("foes"):
 		if swing_hit.has(cr) or not cr.visible or not cr.alive():
 			continue
 		var a: Vector3 = cr.body_axis()[0]
@@ -699,8 +708,25 @@ func _blade_sweep(c: Dictionary) -> void:
 				swing_hit[cr] = true
 				var dmg: float = combat.get("sword_damage", 34.0) * damage_mult * float(c.get("damage", 1.0))
 				cr.take_hit(dmg, global_position)
+				_weapon_effect(cr, dmg)
 				struck.emit(cr, pts[0])
 				break
+
+
+## The blade's element and weight on whatever it cut.
+func _weapon_effect(cr: Node3D, dmg: float) -> void:
+	match weapon_element:
+		"frost":
+			if cr.has_method("chill"):
+				cr.chill(3.0)
+		"fire":
+			if cr.has_method("ignite"):
+				cr.ignite(4.0, dmg * 0.08)
+		"drain":
+			health = minf(max_health, health + dmg * 0.08)
+			health_changed.emit(health, max_health)
+	if weapon_stagger and cr.has_method("stagger"):
+		cr.stagger()
 
 
 ## The old single-strike entry point, kept for tests and scripted sequences.

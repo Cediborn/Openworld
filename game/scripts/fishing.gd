@@ -474,8 +474,11 @@ func _sound(n: String, db: float) -> void:
 # ---------- Boats ----------
 
 ## Rents a boat from the boatman: it waits at the landing.
+## Reputation (free boats for those the bay knows).
+var rep: Reputation
+
 func rent_boat() -> Dictionary:
-	var fee := 10
+	var fee := 0 if rep and rep.has("bay", 25) else 10
 	if state.coins < fee:
 		return {"lines": ["Ten coins for the day. You haven't got it, friend."]}
 	state.add_coins(-fee)

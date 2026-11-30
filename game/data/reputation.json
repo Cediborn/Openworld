@@ -1,0 +1,136 @@
+{
+ "_comment": "Reputation (Reputation): how four groups see you. Brickton's standing is GameState.reputation (the village's existing reputation) and the Pit's is the fight club record's rep; the keep and the bay are kept in GameState.flags.rep. Tiers by value; each tier's unlocks are described for the journal and checked by the systems that use them (see Reputation.has).",
+ "factions": {
+  "keep": {
+   "name": "Vermilion Keep",
+   "tiers": [
+    [
+     0,
+     "Stranger"
+    ],
+    [
+     10,
+     "Known at the gate"
+    ],
+    [
+     25,
+     "Trusted"
+    ],
+    [
+     50,
+     "Honoured"
+    ],
+    [
+     80,
+     "Hero of the Keep"
+    ]
+   ],
+   "unlocks": {
+    "10": "Sparring with Corporal Wenn in the training yard",
+    "25": "Quartermaster prices 15% off; sparring with Drill Sergeant Mak; the Keep Longsword at the forge",
+    "50": "Captain Rhen will spar with you"
+   }
+  },
+  "brickton": {
+   "name": "Brickton",
+   "tiers": [
+    [
+     0,
+     "Stranger"
+    ],
+    [
+     10,
+     "Familiar face"
+    ],
+    [
+     25,
+     "Neighbour"
+    ],
+    [
+     50,
+     "Friend of Brickton"
+    ],
+    [
+     80,
+     "Brickton's own"
+    ]
+   ],
+   "unlocks": {
+    "10": "The tavern's drinking contest",
+    "25": "Rumours that point to hidden places",
+    "50": "Village merchants 10% off"
+   }
+  },
+  "bay": {
+   "name": "Lantern Bay",
+   "tiers": [
+    [
+     0,
+     "Landlubber"
+    ],
+    [
+     10,
+     "Deckhand"
+    ],
+    [
+     25,
+     "Fisher"
+    ],
+    [
+     50,
+     "Old Salt"
+    ],
+    [
+     80,
+     "Legend of the Bay"
+    ]
+   ],
+   "unlocks": {
+    "10": "The fine rod at the boatman",
+    "25": "Boats for free",
+    "50": "The kitchen pays a quarter more for fish"
+   }
+  },
+  "pit": {
+   "name": "The Pit",
+   "tiers": [
+    [
+     0,
+     "Nobody"
+    ],
+    [
+     10,
+     "Contender"
+    ],
+    [
+     25,
+     "Crowd favourite"
+    ],
+    [
+     45,
+     "Champion material"
+    ],
+    [
+     70,
+     "Legend of the Pit"
+    ]
+   ],
+   "unlocks": {
+    "20": "Grudge matches (double purse)",
+    "35": "A shot at the champion, the Iron Lotus"
+   }
+  }
+ },
+ "gains": {
+  "siege": 35,
+  "keep_contract": 5,
+  "spar_win": 3,
+  "festival_game": 1,
+  "encounter_help": 3,
+  "drinking_win": 2,
+  "fish_new_species": 2,
+  "fish_catch": 0.34,
+  "fish_sold_coins": 0.05,
+  "bay_place": 4
+ }
+}

@@ -19,6 +19,12 @@ var sell_ids: Array = []
 var shop_kind := "merchant"
 ## Called with (fish id, shop kind) when a fish is sold (Lantern Bay reputation).
 var on_fish_sold: Callable = Callable()
+## Reputation (discounts and what shops will sell you), the blacksmith's
+## Gear, the garrison's sparring (Encounters) and the tavern (Tavern).
+var rep: Reputation
+var gear: Gear
+var encounters: Encounters
+var tavern: Tavern
 ## What the barkeep has heard (one per ask).
 const RUMOURS := [
 	"Father Aldric's relic went missing from the altar. He won't say so, but he's beside himself.",
@@ -98,15 +104,17 @@ func for_villager(v: Villager) -> Dictionary:
 			return {"lines": lines, "choices": ["I'd like to rest", "Goodbye"], "on_choice": func(i: int) -> Dictionary:
 				return features.rest_menu(v.display_name) if i == 0 else {}}
 		"bartender":
-			return {"lines": lines, "choices": ["Something to eat or drink", "Heard any rumours?", "Any work going?", "Goodbye"], "on_choice": func(i: int) -> Dictionary:
+			return {"lines": lines, "choices": ["Something to eat or drink", "Heard any rumours?", "Any work going?", "The drinking contest", "Goodbye"], "on_choice": func(i: int) -> Dictionary:
 				match i:
 					0:
 						open_shop("tavern", v.display_name)
 					1:
-						return {"lines": [RUMOURS[randi() % RUMOURS.size()]], "note": "Heard at the tavern"}
+						return tavern.rumour(RUMOURS) if tavern else {"lines": [RUMOURS[randi() % RUMOURS.size()]], "note": "Heard at the tavern"}
 					2:
 						var c := quests.contract_convo("board")
 						return c if not c.is_empty() else {"lines": ["Father Aldric up at the church was asking for help. And the contract board in the square always has something."]}
+					3:
+						return tavern.contest_menu() if tavern else {}
 				return {}}
 		"captain", "hunter":
 			var opts := ["Any monster contracts?", "Goodbye"]
@@ -119,30 +127,29 @@ func for_villager(v: Villager) -> Dictionary:
 					open_shop("hunter", v.display_name)
 				return {}}
 		"smith":
-			if story.stage != "done":
-				return {}
 			var lvl := state.smith_level
-			if lvl >= 3:
-				return {"lines": ["That blade is as good as I can make it. Look after it."]}
-			var cost := 150 * (lvl + 1)
-			return {"lines": lines + ["I can temper your blade again: %d coins and a starsteel ingot." % cost], "choices": ["Upgrade my sword (%d coins, 1 starsteel)" % cost, "Not now"],
-				"on_choice": func(i: int) -> Dictionary:
-					if i != 0:
-						return {}
+			var upgrade := Callable()
+			if story.stage == "done" and lvl < 3:
+				var cost := 150 * (lvl + 1)
+				upgrade = func() -> Dictionary:
 					if state.coins < cost or state.count("starsteel") < 1:
-						return {"lines": ["Come back with %d coins and a starsteel ingot. You have %d coins and %d starsteel." % [cost, state.coins, state.count("starsteel")]]}
+						return {"lines": ["Tempering costs %d coins and a starsteel ingot. You have %d coins and %d starsteel." % [cost, state.coins, state.count("starsteel")]]}
 					state.add_coins(-cost)
 					state.remove_item("starsteel")
 					state.smith_level += 1
 					state.apply_stats()
-					return {"lines": ["*clang* *clang* *hiss* ... There. Sharper than ever. (+12% damage)"]}}
+					return {"lines": ["*clang* *clang* *hiss* ... There. Sharper than ever. (+12% damage)"]}
+			return gear.smith_menu(lines, upgrade) if gear else {}
+		"drill":
+			return encounters.spar_menu(v) if encounters else {}
 		"fight_master":
 			return FightClub.instance.menu(v) if FightClub.instance else {}
 		"festival":
 			return Festival.instance.menu_for(v) if Festival.instance else {}
 		"boatman":
 			var fishing: Fishing = get_tree().get_first_node_in_group("fishing")
-			return {"lines": lines, "choices": ["Rent a boat (10 coins)", "Rods, bait and fish", "Goodbye"], "on_choice": func(i: int) -> Dictionary:
+			var boat := "Take a boat out (free for you)" if rep and rep.has("bay", 25) else "Rent a boat (10 coins)"
+			return {"lines": lines, "choices": [boat, "Rods, bait and fish", "Goodbye"], "on_choice": func(i: int) -> Dictionary:
 				match i:
 					0:
 						return fishing.rent_boat() if fishing else {}
@@ -176,14 +183,18 @@ func _fill() -> void:
 	buy_ids.clear()
 	sell_ids.clear()
 	for id in state.shops.get(shop_kind, []):
-		buy_list.add_item("%s   %d coins" % [state.item_name(id), state.price(id)])
+		if id == "fine_rod" and rep and not rep.has("bay", 10):
+			continue   # Old Pell keeps his good rod for those the bay knows
+		buy_list.add_item("%s   %d coins" % [state.item_name(id), buy_price(id)])
 		buy_ids.append(id)
 	for id in state.items:
 		var it := state.item(id)
 		if (it.kind in ["material", "potion"] or (it.kind == "fish" and Fishing.buys_fish(shop_kind))) and int(it.get("value", 0)) > 0:
 			sell_list.add_item("%s ×%d   %d coins each" % [it.name, state.count(id), sell_price(id)])
 			sell_ids.append(id)
-	info.text = "Coins: %d%s" % [state.coins, "   (Hale's discount: 20% off)" if state.has_flag("merchant_discount") else ""]
+	var off := discount()
+	info.text = "Coins: %d%s%s" % [state.coins, "   (Hale's discount: 20% off)" if state.has_flag("merchant_discount") else "",
+		"   (your reputation: %d%% off)" % int(round(off * 100)) if off > 0.0 else ""]
 
 
 func _buy() -> void:
@@ -191,10 +202,10 @@ func _buy() -> void:
 	if sel.is_empty():
 		return
 	var id: String = buy_ids[sel[0]]
-	if state.coins < state.price(id):
-		info.text = "Not enough coins (%d needed, you have %d)." % [state.price(id), state.coins]
+	if state.coins < buy_price(id):
+		info.text = "Not enough coins (%d needed, you have %d)." % [buy_price(id), state.coins]
 		return
-	state.add_coins(-state.price(id), true)
+	state.add_coins(-buy_price(id), true)
 	state.add_item(id, int(state.item(id).get("pack", 1)))
 	_fill()
 
@@ -211,11 +222,30 @@ func _sell() -> void:
 	_fill()
 
 
-## What this shop pays for one: fish fetch more at the castle kitchen.
+## What this shop pays for one: fish fetch more at the castle kitchen (and
+## a quarter more again once the bay calls you an Old Salt).
 func sell_price(id: String) -> int:
 	var it := state.item(id)
 	var v := int(it.get("value", 0))
-	return maxi(1, int(round(v * Fishing.shop_mult(shop_kind)))) if it.kind == "fish" else v
+	if it.kind != "fish":
+		return v
+	var bonus := 1.25 if shop_kind == "kitchen" and rep and rep.has("bay", 50) else 1.0
+	return maxi(1, int(round(v * Fishing.shop_mult(shop_kind) * bonus)))
+
+
+## Reputation discount at this shop (0..1).
+func discount() -> float:
+	if rep == null:
+		return 0.0
+	if shop_kind == "quartermaster" and rep.has("keep", 25):
+		return 0.15
+	if shop_kind in ["merchant", "tavern"] and rep.has("brickton", 50):
+		return 0.1
+	return 0.0
+
+
+func buy_price(id: String) -> int:
+	return maxi(1, int(round(state.price(id) * (1.0 - discount()))))
 
 
 func _unhandled_input(event: InputEvent) -> void:

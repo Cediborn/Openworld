@@ -11,6 +11,10 @@ signal notify(text: String, kind: String)
 
 var items_cfg: Dictionary = {}
 var shops: Dictionary = {}
+## Blacksmith recipes (items.json "forge"; Gear).
+var forge: Array = []
+## Called at the end of apply_stats (Gear adds wear and weapon traits).
+var stats_hook: Callable = Callable()
 var player: Player
 
 var coins := 0
@@ -30,6 +34,7 @@ var flags := {}            # name -> true / value
 func _ready() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 	items_cfg = d.items
+	forge = d.get("forge", [])
 	shops = d.shop
 
 
@@ -173,6 +178,8 @@ func apply_stats() -> void:
 		player.max_health = new_max
 		player.health = minf(player.health, new_max)
 		player.health_changed.emit(player.health, player.max_health)
+	if stats_hook.is_valid():
+		stats_hook.call()
 
 
 ## Drinks the strongest potion carried. Returns true if one was used.

@@ -275,7 +275,7 @@ func _cull_villagers() -> void:
 func _find_focus() -> void:
 	focus = null
 	var label := ""
-	if player.dead or get_tree().paused:
+	if player.dead or get_tree().paused or player.controller != null:
 		hud.set_prompt("", touch)
 		return
 	var best: float = npc_cfg.talk_distance

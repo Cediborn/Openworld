@@ -1186,7 +1186,7 @@ func map_points() -> Array:
 	var compass := state.count("explorer_compass") > 0
 	for d in cfg.discoveries:
 		var known: bool = discovered.get(d.id, false)
-		if known or not d.get("hidden", false) or compass:
+		if known or not d.get("hidden", false) or compass or state.has_flag("rumour:" + d.id):
 			out.append([d.name, Vector2(d.pos[0], d.pos[1]), known])
 	for sh in cfg.shrines:
 		out.append([sh.name, Vector2(sh.pos[0], sh.pos[1]), state.has_flag("shrine:" + sh.id)])

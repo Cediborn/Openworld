@@ -888,7 +888,7 @@ func _make_contract(n: int, giver: String) -> Dictionary:
 		var site: Array = t.sites[rng2.randi() % t.sites.size()]
 		step = {"type": "kill", "text": "%s (%s)" % [t.title, ["", "Tier I", "Tier II", "Tier III"][tier]],
 			"spawn": {"species": t.species, "count": int(t.count) + (tier - 1 if int(t.count) > 1 else 0), "pos": site, "radius": 5, "elite": elite}}
-	return {"title": t.title, "type": "contract", "region": "Contract", "description": t.desc, "giver": "", "tier": tier,
+	return {"title": t.title, "type": "contract", "region": "Contract", "description": t.desc, "giver": "", "from": giver, "tier": tier,
 		"steps": [step], "rewards": {"coins": int(t.base_coins) * tier + 20, "xp": int(t.xp) * tier}}
 
 

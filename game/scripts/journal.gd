@@ -55,6 +55,8 @@ var map_zoom := 1.0
 var map_pan := Vector2.ZERO
 var _dragging := false
 var _drag_dist := 0.0
+## Reputation.report (your standing with the keep, Brickton, the bay and the Pit).
+var standing: Callable = Callable()
 ## The place picked on the map: [name, Vector2 pos, known] (empty = none).
 var map_sel: Array = []
 var travel_info: Label
@@ -618,6 +620,8 @@ func _progress_text() -> String:
 				qd += 1
 	var t := "Quests completed:  [b]%d[/b] / %d\nPlaces discovered:  [b]%d[/b] / %d\nShrines awakened:  [b]%d[/b] / %d\nTreasures found:  [b]%d[/b] / %d\nRare beasts slain:  [b]%d[/b] / %d\nContracts fulfilled:  [b]%d[/b]\n\n" % [
 		qd, qt, d_found, d_total, sh, features.cfg.shrines.size(), tr, features.cfg.treasures.size(), rb, features.cfg.rare_bosses.size(), _contracts_done()]
+	if standing.is_valid():
+		t += "[b]Your standing[/b]\n" + str(standing.call())
 	t += "[b]Deeds[/b]\n"
 	var ach := [
 		["Heart of the Island", quests.is_done("island_heart")], ["The Shattered Island", quests.is_done("awakening")],
