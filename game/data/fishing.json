@@ -1,0 +1,184 @@
+{
+ "_comment": "Fishing (Fishing): species by where you fish (shore = from land or a pier, deep = from the boat over water deeper than deep_depth, spot = the rare spot by Heron Rock, river = any river) and when (day 6-17, evening 17-21, night 21-6). weight = how common among those that can bite there and then; rarity is shown and scales with the rod's rare bonus. bite = seconds to wait [min, max] (bait cuts it by bait_cut). Reeling: hold to reel (tension rises), let go (it falls); keep tension inside the green band and the catch fills; above 1 the line snaps; fight = how hard the fish pulls (band shrinks, tension jumps). Sell prices: item value x shop_mult.",
+ "deep_depth": 2.0,
+ "bait_cut": 0.6,
+ "strike_window": 1.1,
+ "shop_mult": {
+  "kitchen": 1.3,
+  "quartermaster": 1.0,
+  "merchant": 0.8,
+  "tavern": 0.9,
+  "boatman": 1.0
+ },
+ "rods": {
+  "fishing_rod": {
+   "band": 0.32,
+   "rare": 1.0,
+   "bite": 1.0
+  },
+  "fine_rod": {
+   "band": 0.42,
+   "rare": 1.8,
+   "bite": 0.75
+  }
+ },
+ "species": [
+  {
+   "id": "fish_perch",
+   "where": [
+    "shore",
+    "deep"
+   ],
+   "when": [
+    "day",
+    "evening"
+   ],
+   "weight": 10,
+   "rarity": "common",
+   "fight": 0.25
+  },
+  {
+   "id": "fish_bream",
+   "where": [
+    "shore",
+    "deep"
+   ],
+   "when": [
+    "day",
+    "evening",
+    "night"
+   ],
+   "weight": 8,
+   "rarity": "common",
+   "fight": 0.3
+  },
+  {
+   "id": "fish_mudfish",
+   "where": [
+    "shore"
+   ],
+   "when": [
+    "night",
+    "evening"
+   ],
+   "weight": 7,
+   "rarity": "common",
+   "fight": 0.35
+  },
+  {
+   "id": "fish_brook_trout",
+   "where": [
+    "river"
+   ],
+   "when": [
+    "day",
+    "evening",
+    "night"
+   ],
+   "weight": 10,
+   "rarity": "common",
+   "fight": 0.4
+  },
+  {
+   "id": "fish_lantern_carp",
+   "where": [
+    "shore",
+    "deep",
+    "spot"
+   ],
+   "when": [
+    "evening",
+    "night"
+   ],
+   "weight": 4,
+   "rarity": "uncommon",
+   "fight": 0.45
+  },
+  {
+   "id": "fish_striped_bass",
+   "where": [
+    "deep",
+    "spot"
+   ],
+   "when": [
+    "day",
+    "evening"
+   ],
+   "weight": 5,
+   "rarity": "uncommon",
+   "fight": 0.55
+  },
+  {
+   "id": "fish_eel",
+   "where": [
+    "shore",
+    "deep",
+    "river"
+   ],
+   "when": [
+    "night"
+   ],
+   "weight": 4,
+   "rarity": "uncommon",
+   "fight": 0.6
+  },
+  {
+   "id": "fish_vermilion_koi",
+   "where": [
+    "deep",
+    "spot"
+   ],
+   "when": [
+    "day"
+   ],
+   "weight": 1.2,
+   "rarity": "rare",
+   "fight": 0.65
+  },
+  {
+   "id": "fish_moon_trout",
+   "where": [
+    "deep",
+    "spot",
+    "river"
+   ],
+   "when": [
+    "night"
+   ],
+   "weight": 1.2,
+   "rarity": "rare",
+   "fight": 0.7
+  },
+  {
+   "id": "fish_old_whiskers",
+   "where": [
+    "spot"
+   ],
+   "when": [
+    "night",
+    "evening"
+   ],
+   "weight": 0.5,
+   "rarity": "legendary",
+   "fight": 0.9
+  }
+ ],
+ "bite": {
+  "shore": [
+   4,
+   11
+  ],
+  "deep": [
+   3,
+   9
+  ],
+  "spot": [
+   3,
+   8
+  ],
+  "river": [
+   4,
+   10
+  ]
+ }
+}

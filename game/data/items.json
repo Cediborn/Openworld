@@ -636,6 +636,100 @@
    "kind": "key",
    "value": 0,
    "desc": "Brass, warm from Captain Rhen's pocket. It opens the guest quarters in the west wing of the Vermilion Keep."
+  },
+  "fish_perch": {
+   "name": "Bay Perch",
+   "kind": "fish",
+   "value": 6,
+   "desc": "Green-gold and spiny. The keep's kitchen fries them by the dozen."
+  },
+  "fish_bream": {
+   "name": "Silver Bream",
+   "kind": "fish",
+   "value": 7,
+   "desc": "Flat and bright as a coin."
+  },
+  "fish_mudfish": {
+   "name": "Mudfish",
+   "kind": "fish",
+   "value": 8,
+   "desc": "Ugly, whiskery and surprisingly good in a stew."
+  },
+  "fish_brook_trout": {
+   "name": "Brook Trout",
+   "kind": "fish",
+   "value": 10,
+   "desc": "Speckled, from the island's quick cold streams."
+  },
+  "fish_lantern_carp": {
+   "name": "Lantern Carp",
+   "kind": "fish",
+   "value": 18,
+   "desc": "Its scales hold a faint glow. They say Lantern Bay is named for them."
+  },
+  "fish_striped_bass": {
+   "name": "Striped Bass",
+   "kind": "fish",
+   "value": 16,
+   "desc": "A strong deep-water fighter."
+  },
+  "fish_eel": {
+   "name": "Night Eel",
+   "kind": "fish",
+   "value": 15,
+   "desc": "Comes up to feed after dark. Mind your fingers."
+  },
+  "fish_vermilion_koi": {
+   "name": "Vermilion Koi",
+   "kind": "fish",
+   "value": 45,
+   "desc": "Red as the keep's columns. The castellan's cook pays well for one."
+  },
+  "fish_moon_trout": {
+   "name": "Moon Trout",
+   "kind": "fish",
+   "value": 50,
+   "desc": "Pale and silver-blue, only ever caught under the moon."
+  },
+  "fish_old_whiskers": {
+   "name": "Old Whiskers",
+   "kind": "fish",
+   "value": 150,
+   "desc": "The catfish of every fisherman's story, and you caught it."
+  },
+  "fishing_rod": {
+   "name": "Fishing Rod",
+   "kind": "tool",
+   "value": 25,
+   "desc": "Ash rod, horsehair line, a bone hook. Stand at the water's edge (or sit in a boat) and cast.",
+   "price": 30
+  },
+  "fine_rod": {
+   "name": "Fine Fishing Rod",
+   "kind": "tool",
+   "value": 90,
+   "desc": "Split cane with a brass reel: bites come sooner, the line forgives more and rare fish take it more often.",
+   "price": 120
+  },
+  "bait_worms": {
+   "name": "Bait Worms",
+   "kind": "bait",
+   "value": 1,
+   "desc": "Worms for the hook, sold by the handful of five. Each cast uses one; fish bite sooner.",
+   "price": 5,
+   "pack": 5
+  },
+  "smugglers_compass": {
+   "name": "Smugglers' Compass",
+   "kind": "collectible",
+   "value": 35,
+   "desc": "Brass and salt-stained. Its needle points at the Vermilion Keep, wherever you stand."
+  },
+  "lantern_of_the_bay": {
+   "name": "Red Glass Lantern",
+   "kind": "collectible",
+   "value": 60,
+   "desc": "A small lantern of red glass from the shrine in the Lantern Grotto. Cold to the touch, yet it never quite stops glowing."
   }
  },
  "shop": {
@@ -643,7 +737,9 @@
    "potion",
    "elixir",
    "iron_ore",
-   "shotgun_shell"
+   "shotgun_shell",
+   "fishing_rod",
+   "bait_worms"
   ],
   "travelling": [
    "elixir",
@@ -655,7 +751,9 @@
   ],
   "hunter": [
    "shotgun_shell",
-   "potion"
+   "potion",
+   "fishing_rod",
+   "bait_worms"
   ],
   "tavern": [
    "hearty_stew",
@@ -667,6 +765,18 @@
    "potion",
    "elixir",
    "hearty_stew",
+   "herbal_tea",
+   "fishing_rod",
+   "bait_worms"
+  ],
+  "boatman": [
+   "fishing_rod",
+   "bait_worms",
+   "fine_rod"
+  ],
+  "kitchen": [
+   "hearty_stew",
+   "honey_cake",
    "herbal_tea"
   ]
  }

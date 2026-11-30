@@ -850,8 +850,10 @@ func _pier() -> void:
 	var g := _g(0, 41)
 	var ramp := Structures.collider(self, Vector3(3.2, 0.1, 4.2), Vector3(0, (g + deck) * 0.5, 42.0), Vector3(atan2(deck - g, 4.0), 0, 0))
 	ramp.set_meta("walkable", true)
-	# Stone landing with lanterns and a mooring post.
+	# Stone landing with lanterns and a mooring post (a floor: the boatman stands on it).
 	var c := Vector3(10, deck, 73.5)
+	var lc := to_global(Vector3(c.x, 0, c.z)) if is_inside_tree() else position + Vector3(c.x, 0, c.z).rotated(Vector3.UP, rotation.y)
+	data.add_floor(Vector2(lc.x, lc.z), rotation.y, Vector2(8.6, 6.6), deck + 0.02)
 	_box(Vector3(9.0, 6.0, 7.0), c + Vector3(0, -3.1, 0), m.stone, Vector3.ZERO, true)
 	_box(Vector3(8.6, 0.12, 6.6), c + Vector3(0, -0.04, 0), m.planks)
 	for s in [-1.0, 1.0]:

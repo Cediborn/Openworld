@@ -4866,6 +4866,109 @@
    "district": true,
    "mobile": false,
    "face": 0.0
+  },
+  {
+   "id": "bay_boatman",
+   "name": "Old Pell the Boatman",
+   "role": "boatman",
+   "home": [
+    -55.0,
+    136.5
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "male",
+    "kit": "peasant",
+    "jacket": [
+     0.25,
+     0.32,
+     0.4
+    ],
+    "pants": [
+     0.2,
+     0.18,
+     0.15
+    ],
+    "boots": [
+     0.12,
+     0.1,
+     0.08
+    ],
+    "hair": [
+     0.75,
+     0.73,
+     0.7
+    ],
+    "skin": 2,
+    "accessories": [
+     "beard",
+     "cap"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Boats for hire, rods and bait. The bay's kind if you're patient.",
+     "Perch off the pier by day, carp by lantern-light, and if you row out past Heron Rock at night... well. Everyone's got an Old Whiskers story."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": -90.0,
+   "idle_anim": "Idle_Talking"
+  },
+  {
+   "id": "keep_cook",
+   "name": "Cook Haru",
+   "role": "merchant",
+   "shop": "kitchen",
+   "home": [
+    -168.0,
+    117.5
+   ],
+   "mode": "work",
+   "wander": 0.0,
+   "outfit": {
+    "model": "female",
+    "kit": "peasant",
+    "jacket": [
+     0.85,
+     0.82,
+     0.75
+    ],
+    "pants": [
+     0.3,
+     0.25,
+     0.2
+    ],
+    "boots": [
+     0.15,
+     0.12,
+     0.1
+    ],
+    "hair": [
+     0.1,
+     0.08,
+     0.06
+    ],
+    "skin": 1,
+    "accessories": [
+     "apron",
+     "headscarf"
+    ]
+   },
+   "lines": {
+    "default": [
+     "Fish! Bring me fish. The garrison eats like wolves and the castellan wants koi on feast days.",
+     "I pay better than the quartermaster for anything with fins. Don't tell her I said so."
+    ]
+   },
+   "keep": true,
+   "district": true,
+   "mobile": true,
+   "face": 0.0,
+   "idle_anim": "Interact"
   }
  ]
 }

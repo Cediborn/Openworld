@@ -25,6 +25,7 @@ var night := 0.0
 ## (no outline or glow; just enough fill to read the figure against the dark).
 var fill: OmniLight3D
 var siege: Siege
+var fishing: Fishing
 
 
 ## Your house and the church (they reserve their ground in data/landmarks.json).
@@ -96,6 +97,12 @@ func wire(w: Node) -> void:
 		add_child(siege)
 		siege.sfx = sfx
 		siege.setup(fortress, w)
+	# Fishing, boats and the islands of Lantern Bay.
+	fishing = Fishing.new()
+	fishing.add_to_group("fishing")
+	add_child(fishing)
+	fishing.sfx = sfx
+	fishing.setup(w)
 	if church:
 		church.player = player
 		church.sky = w.sky

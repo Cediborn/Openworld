@@ -17,6 +17,8 @@ var info: Label
 var buy_ids: Array = []
 var sell_ids: Array = []
 var shop_kind := "merchant"
+## Called with (fish id, shop kind) when a fish is sold (Lantern Bay reputation).
+var on_fish_sold: Callable = Callable()
 ## What the barkeep has heard (one per ask).
 const RUMOURS := [
 	"Father Aldric's relic went missing from the altar. He won't say so, but he's beside himself.",
@@ -136,6 +138,15 @@ func for_villager(v: Villager) -> Dictionary:
 					return {"lines": ["*clang* *clang* *hiss* ... There. Sharper than ever. (+12% damage)"]}}
 		"fight_master":
 			return FightClub.instance.menu(v) if FightClub.instance else {}
+		"boatman":
+			var fishing: Fishing = get_tree().get_first_node_in_group("fishing")
+			return {"lines": lines, "choices": ["Rent a boat (10 coins)", "Rods, bait and fish", "Goodbye"], "on_choice": func(i: int) -> Dictionary:
+				match i:
+					0:
+						return fishing.rent_boat() if fishing else {}
+					1:
+						open_shop("boatman", v.display_name)
+				return {}}
 		"traveller":
 			if v.id == "lost_traveller":
 				return {"lines": lines, "choices": ["Give a healing potion", "Leave"], "on_choice": func(i: int) -> Dictionary:
@@ -167,8 +178,8 @@ func _fill() -> void:
 		buy_ids.append(id)
 	for id in state.items:
 		var it := state.item(id)
-		if it.kind in ["material", "potion"] and int(it.get("value", 0)) > 0:
-			sell_list.add_item("%s ×%d   %d coins each" % [it.name, state.count(id), int(it.value)])
+		if (it.kind in ["material", "potion"] or (it.kind == "fish" and Fishing.buys_fish(shop_kind))) and int(it.get("value", 0)) > 0:
+			sell_list.add_item("%s ×%d   %d coins each" % [it.name, state.count(id), sell_price(id)])
 			sell_ids.append(id)
 	info.text = "Coins: %d%s" % [state.coins, "   (Hale's discount: 20% off)" if state.has_flag("merchant_discount") else ""]
 
@@ -182,7 +193,7 @@ func _buy() -> void:
 		info.text = "Not enough coins (%d needed, you have %d)." % [state.price(id), state.coins]
 		return
 	state.add_coins(-state.price(id), true)
-	state.add_item(id, 1)
+	state.add_item(id, int(state.item(id).get("pack", 1)))
 	_fill()
 
 
@@ -192,8 +203,17 @@ func _sell() -> void:
 		return
 	var id: String = sell_ids[sel[0]]
 	if state.remove_item(id, 1):
-		state.add_coins(int(state.item(id).value), true)
+		state.add_coins(sell_price(id), true)
+		if state.item(id).kind == "fish" and on_fish_sold.is_valid():
+			on_fish_sold.call(id, shop_kind)
 	_fill()
+
+
+## What this shop pays for one: fish fetch more at the castle kitchen.
+func sell_price(id: String) -> int:
+	var it := state.item(id)
+	var v := int(it.get("value", 0))
+	return maxi(1, int(round(v * Fishing.shop_mult(shop_kind)))) if it.kind == "fish" else v
 
 
 func _unhandled_input(event: InputEvent) -> void:

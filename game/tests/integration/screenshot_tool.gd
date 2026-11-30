@@ -200,3 +200,38 @@ func _shot_keep_room() -> void:
 	await create_timer(0.4).timeout
 	await _save("keep_room")
 	cam.queue_free()
+
+
+## Fishing from the pier landing and rowing on Lantern Bay at evening.
+func _shot_fishing() -> void:
+	var p: Player = world.player
+	var fi: Fishing = world.expansion.fishing
+	world.sky.time_of_day = 17.5
+	world.state.add_item("fishing_rod")
+	world.state.add_coins(50)
+	p.global_position = Vector3(fi.landing.x + 3.0, -2.5, fi.landing.z - 2.5)
+	await create_timer(1.0).timeout
+	p.body.rotation.y = PI * 0.5
+	fi.start()
+	await create_timer(1.5).timeout
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	cam.global_position = p.global_position + Vector3(-3.2, 1.8, -3.0)
+	cam.look_at(p.global_position + Vector3(3.0, 0.6, 0.0))
+	cam.current = true
+	await _save("fishing_pier")
+	fi.stop()
+	fi.rent_boat()
+	await create_timer(0.3).timeout
+	fi.boat.board()
+	fi.boat.place(fi.bay_centre + Vector3(8, 0, -6), 0.6)
+	p.move_input = Vector2(0, -1)
+	await create_timer(1.5).timeout
+	cam.global_position = fi.boat.global_position + Vector3(5.0, 2.4, 4.0)
+	cam.look_at(fi.boat.global_position + Vector3(0, 0.6, 0))
+	await _save("boat_bay")
+	p.move_input = Vector2.ZERO
+	cam.global_position = Vector3(-30, 6.0, 140)
+	cam.look_at(Vector3(-45, -3.0, 150))
+	await _save("bay_islands")
+	cam.queue_free()

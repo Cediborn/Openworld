@@ -147,6 +147,12 @@ var _last_kind := ""             # "punch" or "kick": combos alternate within a 
 var guarding := false
 var slip_t := -1.0
 var floored := false             # knocked down in the ring: no control
+## Something that takes over movement (a boat, fishing): controller.control(player, stick, delta).
+var controller: Node = null
+## Touch button captions while a controller is active ({"attack": "REEL", "dodge": "STOP"}).
+var touch_labels: Dictionary = {}
+## The touch attack button is being held (reeling in a fish).
+var attack_held := false
 var max_stamina := 100.0
 ## Breath in the ring: strikes, slips and blocked hits spend it; it comes back
 ## when you stop throwing (slower behind your guard). Tired, you hit softer.
@@ -265,6 +271,18 @@ func _physics_process(delta: float) -> void:
 	if look_input.length() > 0.5:
 		_cam_idle = 0.0   # you're turning the camera yourself
 	look_input = Vector2.ZERO
+	if controller and is_instance_valid(controller):
+		body.foot_plant = false
+		var keys := Vector2(
+			float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
+			float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
+		controller.control(self, (move_input + keys).limit_length(1.0) if not (dead or in_conversation) else Vector2.ZERO, delta)
+		attack_pressed = false
+		dodge_pressed = false
+		jump_pressed = false
+		kick_pressed = false
+		heavy_pressed = false
+		return
 
 	# Arrow keys move; W sprints (Shift still works too).
 	var kb := Vector2(
@@ -474,6 +492,13 @@ func _physics_process(delta: float) -> void:
 
 
 # ---------- Combat ----------
+
+## Moves the camera pivot towards `target` (controllers use it).
+func follow_camera(target: Vector3, delta: float) -> void:
+	cam_pivot.global_position = cam_pivot.global_position.lerp(target, 1.0 - exp(-12.0 * delta))
+	cam_pivot.rotation = Vector3(pitch, yaw, 0)
+	spring.spring_length = lerpf(spring.spring_length, camera_distance, 1.0 - exp(-4.0 * delta))
+
 
 func _hips_world() -> Vector3:
 	var i := body.skeleton.find_bone("Hips") if body.skeleton else -1
@@ -839,6 +864,7 @@ func sit_on(spot: Node3D, lie := false) -> void:
 		return
 	_rest_prep()
 	seat = spot
+	spot.set_meta("taken", "player")   # villagers won't sit in your lap
 	_stand_at = global_position
 	var from := body.global_transform
 	_seat_xf = seat_transform(spot, "Sit_Rest", global_position)
@@ -945,6 +971,8 @@ func stand_up(instant := false) -> void:
 	var spot := seat
 	seat = null
 	lying = false
+	if is_instance_valid(spot) and spot.get_meta("taken", "") == "player":
+		spot.remove_meta("taken")
 	if instant or not is_instance_valid(spot) or not is_inside_tree():
 		pose_busy = 0.0
 		var yaw := body.global_rotation.y

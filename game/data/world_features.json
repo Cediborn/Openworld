@@ -423,6 +423,45 @@
    ]
   },
   {
+   "id": "d_heron_rock",
+   "name": "Heron Rock",
+   "pos": [
+    -40,
+    127
+   ],
+   "radius": 6,
+   "xp": 35,
+   "lines": [
+    "A stone heron on a stone islet. Off its east side the water glows faintly where the rare fish feed."
+   ]
+  },
+  {
+   "id": "d_smugglers_islet",
+   "name": "Smugglers' Islet",
+   "pos": [
+    -35,
+    157
+   ],
+   "radius": 7,
+   "xp": 40,
+   "lines": [
+    "A tumbledown shack on a spit of sand. The boards of its floor don't all look nailed down."
+   ]
+  },
+  {
+   "id": "d_lantern_grotto",
+   "name": "The Lantern Grotto",
+   "pos": [
+    -58,
+    163
+   ],
+   "radius": 6,
+   "xp": 45,
+   "lines": [
+    "A dome of rock with a way in on its west side. Inside, impossibly, something is burning."
+   ]
+  },
+  {
    "id": "d_mill",
    "name": "The Old Mill",
    "pos": [

@@ -251,6 +251,26 @@ static func depth_at(pos: Vector3) -> float:
 	return maxf(best, 0.0)
 
 
+## What water is at a world position: "lake", "river" or "" (none / frozen).
+static func kind_at(pos: Vector3) -> String:
+	for b in bodies:
+		if not is_instance_valid(b.node):
+			continue
+		var local: Vector3 = b.node.to_local(pos)
+		if b.kind == "lake" and Vector2(local.x - b.center.x, local.z - b.center.z).length() < b.radius and b.level > local.y:
+			return "lake"
+		if b.kind == "river":
+			var pts: Array = b.points
+			for i in pts.size() - 1:
+				var a: Vector3 = pts[i]
+				var c: Vector3 = pts[i + 1]
+				var ab := Vector2(c.x - a.x, c.z - a.z)
+				var t := clampf(Vector2(local.x - a.x, local.z - a.z).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+				if (Vector2(a.x, a.z) + ab * t).distance_to(Vector2(local.x, local.z)) < b.width * 0.5:
+					return "river"
+	return ""
+
+
 # ---------- Helpers ----------
 
 func _points(src: Array) -> Array:

@@ -127,8 +127,8 @@ func _enter(p: Player, ins: Interiors, i: int) -> Node3D:
 
 func _find(room: Node, label: String) -> Interactable:
 	for n in room.get_tree().get_nodes_in_group("interactables"):
-		if room.is_ancestor_of(n) and (n as Interactable).label == label:
-			return n
+		if room.is_ancestor_of(n) and (n as Interactable).label == label and not n.has_meta("taken"):
+			return n   # (a seat a villager is sitting on doesn't count)
 	return null
 
 

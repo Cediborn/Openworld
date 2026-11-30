@@ -23,6 +23,7 @@ var reload_btn := Rect2()
 var whistle_btn := Rect2()
 var sprint_on := false
 var block_touch := -1
+var attack_touch := -1
 ## Called when the pause button is tapped.
 var on_pause: Callable
 ## Called when the journal button is tapped.
@@ -77,6 +78,9 @@ func _input(event: InputEvent) -> void:
 		if event.pressed and _ring() and _ring_button(event):
 			queue_redraw()
 			return
+		if event.pressed and not player.touch_labels.is_empty() and _context_button(event):
+			queue_redraw()
+			return
 		if event.pressed:
 			if jump_btn.has_point(event.position):
 				player.jump_pressed = true
@@ -118,6 +122,9 @@ func _input(event: InputEvent) -> void:
 			if event.index == block_touch:
 				block_touch = -1
 				player.block_held = false
+			if event.index == attack_touch:
+				attack_touch = -1
+				player.attack_held = false
 		queue_redraw()
 	elif event is InputEventScreenDrag:
 		if event.index == stick_touch:
@@ -127,6 +134,22 @@ func _input(event: InputEvent) -> void:
 			queue_redraw()
 		elif event.index == look_touch:
 			player.look_input += event.relative
+
+
+## The two context buttons (boat, fishing): attack (tap / hold) and dodge.
+func _context_button(event: InputEventScreenTouch) -> bool:
+	if attack_btn.has_point(event.position):
+		player.attack_pressed = true
+		player.attack_held = true
+		attack_touch = event.index
+	elif dodge_btn.has_point(event.position):
+		player.dodge_pressed = true
+	elif pause_btn.has_point(event.position):
+		if on_pause.is_valid():
+			on_pause.call()
+	else:
+		return false
+	return true
 
 
 ## Fight buttons in the ring; true when the touch hit one.
@@ -172,6 +195,20 @@ func _draw() -> void:
 	if stick_touch != -1:
 		knob += (stick_pos - stick_center).limit_length(STICK_R * u)
 	draw_circle(knob, 40 * u, Color(1, 1, 1, 0.85))
+	if player and not player.touch_labels.is_empty() and not _ring():
+		var font := ThemeDB.fallback_font
+		for b in [[attack_btn, str(player.touch_labels.get("attack", "")), Color(0.2, 0.5, 0.75, 0.85 if attack_touch != -1 else 0.7)],
+				[dodge_btn, str(player.touch_labels.get("dodge", "")), Color(0.35, 0.35, 0.38, 0.75)]]:
+			var r: Rect2 = b[0]
+			if b[1] == "":
+				continue
+			draw_circle(r.get_center(), r.size.x * 0.5, b[2])
+			draw_string(font, r.get_center() + Vector2(-r.size.x * 0.45, 8 * u), b[1], HORIZONTAL_ALIGNMENT_CENTER, r.size.x * 0.9, int(20 * u), Color(1, 1, 1))
+		var pcx := pause_btn.get_center()
+		draw_circle(pcx, pause_btn.size.x * 0.5, Color(0, 0, 0, 0.35))
+		draw_rect(Rect2(pcx + Vector2(-14, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
+		draw_rect(Rect2(pcx + Vector2(5, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
+		return
 	if _ring():
 		_draw_ring(u)
 		var pc0 := pause_btn.get_center()
