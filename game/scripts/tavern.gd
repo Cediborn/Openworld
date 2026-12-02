@@ -19,6 +19,8 @@ var player: Player
 var hud: Hud
 var features: WorldFeatures
 var rep: Reputation
+## Plays a sound effect (name, dB); Expansion sets it.
+var sfx: Callable = Callable()
 
 
 func setup(w: Node, reputation: Reputation) -> void:
@@ -34,7 +36,7 @@ func setup(w: Node, reputation: Reputation) -> void:
 func rumour(fallback: Array) -> Dictionary:
 	if rep and rep.has("brickton", 25):
 		for d in features.cfg.discoveries:
-			if d.get("hidden", false) and not features.discovered.get(d.id, false) and not state.has_flag("rumour:" + d.id):
+			if d.get("hidden", false) and not d.get("secret", false) and not features.discovered.get(d.id, false) and not state.has_flag("rumour:" + d.id):
 				state.set_flag("rumour:" + d.id)
 				return {"lines": ["*leans in* You've done right by this village, so I'll tell you what I don't tell strangers. " + rumour_of(d), "It's on your map now. Don't say where you heard it."], "note": "Heard at the tavern"}
 	return {"lines": [fallback[randi() % fallback.size()]], "note": "Heard at the tavern"}
@@ -51,7 +53,8 @@ static func rumour_of(d: Dictionary) -> String:
 ## The bartender's offer of a drinking contest.
 func contest_menu() -> Dictionary:
 	if rep and not rep.has("brickton", 10):
-		return {"lines": ["The contest? That's for regulars, friend. Drink here a while, help folk out, and we'll see."]}
+		return {"lines": ["The contest? That's for regulars, friend. Drink here a while, help folk out, and we'll see.",
+			"(Needs Brickton standing of %d: yours is %d. Help the townsfolk, finish their jobs and contracts to raise it.)" % [10, rep.value("brickton")]]}
 	var who: Dictionary = REGULARS[int(state.flags.get("drink_wins", 0)) % REGULARS.size()]
 	return {"lines": ["Tonight's challenger is %s. %d coins to sit down, the pot's %d. First to %d mugs wins, and you don't win lying on the floor." % [who.name, CONTEST.entry, CONTEST.pot, CONTEST.mugs], who.boast],
 		"choices": ["I'm in (%d coins)" % CONTEST.entry, "Not tonight"], "on_choice": func(i: int) -> Dictionary:
@@ -76,6 +79,8 @@ func start_contest(who: Dictionary) -> Contest:
 
 
 func _contest_over(won: bool, who: Dictionary) -> void:
+	if WorldDirector.instance:
+		WorldDirector.instance.memory.add("contest_wins" if won else "contests_lost", 1)
 	if won:
 		state.flags["drink_wins"] = int(state.flags.get("drink_wins", 0)) + 1
 		state.add_coins(CONTEST.pot)
@@ -109,6 +114,77 @@ class Contest:
 	## Tests: a fixed sway value, or null.
 	var sway_override = null
 	var _done := false
+	var tutorial: Label
+	var tutorial_t := 0.0
+	var mug_bar: ProgressBar
+	var head_label: Label
+	var foe_label: Label
+	var steady_rect: ColorRect
+	var blur: ColorRect
+	var spills := 0
+	var _foe_said := -1
+	var _cam_roll := 0.0
+
+	## The readable parts: what's in your mug, how drunk you are (labelled),
+	## how many the regular has sunk, a lit-up "drink now" window, the
+	## first-time tutorial, and a blur that grows (gently) with every mug.
+	func _build_clarity_ui() -> void:
+		steady_rect = lane.get_child(0)
+		blur = ColorRect.new()
+		blur.set_anchors_preset(Control.PRESET_FULL_RECT)
+		blur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sh := Shader.new()
+		sh.code = """shader_type canvas_item;
+uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap;
+uniform float amount = 0.0;
+void fragment() {
+	vec2 off = vec2(sin(TIME * 1.3), cos(TIME * 0.9)) * 0.006 * amount;
+	vec3 a = textureLod(screen, SCREEN_UV + off, amount * 2.2).rgb;
+	vec3 b = textureLod(screen, SCREEN_UV - off, amount * 2.2).rgb;
+	COLOR = vec4(mix(a, b, 0.5), 1.0);
+}"""
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		blur.material = m
+		ui.add_child(blur)
+		ui.move_child(blur, 0)
+		var caption := func(text: String, y: float) -> Label:
+			var l := Label.new()
+			l.text = text
+			l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+			l.position = Vector2(-240, y)
+			l.add_theme_font_size_override("font_size", 18)
+			ui.add_child(l)
+			return l
+		head_label = caption.call("Drunkenness", -186)
+		bar.position = Vector2(-240 + 130, -182)
+		bar.custom_minimum_size = Vector2(350, 14)
+		caption.call("Your mug", -232)
+		mug_bar = ProgressBar.new()
+		mug_bar.max_value = 1.0
+		mug_bar.show_percentage = false
+		mug_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		mug_bar.position = Vector2(-240 + 130, -228)
+		mug_bar.custom_minimum_size = Vector2(350, 14)
+		mug_bar.add_theme_stylebox_override("fill", UiTheme.flat(Color(0.85, 0.62, 0.2), Color(0, 0, 0, 0), 0, 2))
+		ui.add_child(mug_bar)
+		foe_label = caption.call("", -270)
+		foe_label.size = Vector2(480, 30)
+		foe_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tutorial = Label.new()
+		tutorial.text = "Tap DRINK only while the marker is in the green."
+		tutorial.set_anchors_preset(Control.PRESET_CENTER)
+		tutorial.position = Vector2(-360, -140)
+		tutorial.size = Vector2(720, 60)
+		tutorial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tutorial.add_theme_font_size_override("font_size", 30)
+		tutorial.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
+		tutorial.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		tutorial.add_theme_constant_override("outline_size", 8)
+		tutorial.visible = false
+		ui.add_child(tutorial)
+		head_label.text = "Drunkenness 0%"
+		foe_label.text = "%s: %s mugs" % [who.name, "○".repeat(CONTEST.mugs)]
 
 	func begin() -> void:
 		var p := tavern.player
@@ -158,6 +234,12 @@ class Contest:
 		info.add_theme_font_size_override("font_size", 22)
 		ui.add_child(info)
 		tavern.hud.show_banner("Drinking contest", "against %s · drink only while steady (green)" % who.name)
+		_build_clarity_ui()
+		# First time at the table: how it works.
+		if not tavern.state.has_flag("drink_tutorial"):
+			tavern.state.set_flag("drink_tutorial")
+			tutorial.visible = true
+			tutorial_t = 6.0
 
 	## Inside the steady zone?
 	func steady() -> bool:
@@ -176,6 +258,18 @@ class Contest:
 		sway = clampf(sin(t * (1.6 + head * 2.2)) * amp + sin(t * 3.7) * head * 0.3, -1.0, 1.0) if sway_override == null else float(sway_override)
 		marker.position.x = 236 + sway * 236
 		head = maxf(0.0, head - 0.018 * delta)
+		# The window lights up while it's safe to drink.
+		marker.color = Color(0.45, 1.0, 0.45) if steady() else Color(1.0, 0.85, 0.3)
+		steady_rect.color = Color(0.35, 0.85, 0.35, 0.95) if steady() else Color(0.3, 0.7, 0.3, 0.6)
+		mug_bar.value = sip
+		# The room wobbles and swims more with every mug (never so much you can't play).
+		_cam_roll = sin(t * (0.9 + head)) * 0.06 * head
+		p.camera.rotation.z = _cam_roll
+		(blur.material as ShaderMaterial).set_shader_parameter("amount", clampf(head * 0.9, 0.0, 0.75))
+		if tutorial_t > 0.0:
+			tutorial_t -= delta
+			tutorial.visible = tutorial_t > 0.0
+		_foe_react()
 		if t < 1.0:
 			return
 		if p.attack_pressed:
@@ -189,7 +283,14 @@ class Contest:
 					head += 0.06
 			else:
 				head += 0.07   # spilt down your shirt, and the room spins
+				spills += 1
+				sip = maxf(0.0, sip - 0.15)
+				p.body.play_once("Spill", 0.08)
+				if tavern.sfx.is_valid():
+					tavern.sfx.call("spill", -4.0)
 				tavern.hud.toast("You slosh it everywhere.", "")
+				if is_instance_valid(foe) and foe_mugs >= mugs:
+					foe.play_once("Cheer", 0.1)
 		# The regular drinks at their own pace, slower with each mug.
 		foe_t += delta
 		if foe_t >= float(who.pace) * (1.0 + foe_mugs * float(who.slow) * 0.3):
@@ -198,6 +299,8 @@ class Contest:
 			foe.play_once("Drink", 0.1)
 		bar.value = head
 		info.text = "You %d / %d   ·   %s %d / %d" % [mugs, CONTEST.mugs, who.name, foe_mugs, CONTEST.mugs]
+		head_label.text = "Drunkenness %d%%" % int(head * 100.0)
+		foe_label.text = "%s: %s mugs  %s" % [who.name, "●".repeat(foe_mugs) + "○".repeat(maxi(0, CONTEST.mugs - foe_mugs)), _foe_mood()]
 		if p.dodge_pressed:
 			_end(false, "You push the mug away.")
 		elif head >= 1.0:
@@ -207,9 +310,41 @@ class Contest:
 		elif foe_mugs >= CONTEST.mugs:
 			_end(false, "%s slams down the last mug first." % who.name)
 
+	## How the regular's holding up, by how far ahead or behind they are.
+	func _foe_mood() -> String:
+		if foe_mugs >= CONTEST.mugs - 1:
+			return "(swaying, grinning)"
+		if foe_mugs > mugs:
+			return "(smug)"
+		if foe_mugs < mugs - 1:
+			return "(sweating)"
+		return "(steady)"
+
+	## The regular reacts to how the contest is going: boasts, groans, a cheer.
+	func _foe_react() -> void:
+		if not is_instance_valid(foe):
+			return
+		foe.rotation.z = sin(t * 1.7) * 0.03 * foe_mugs   # sways more as the mugs go down
+		var lead := foe_mugs - mugs
+		var key := foe_mugs * 10 + clampi(lead, -3, 3) + 3
+		if key == _foe_said:
+			return
+		_foe_said = key
+		if foe_mugs == 0:
+			return
+		var lines := {"ahead": ["\"Keep up, keep up!\"", "\"Is that water you're drinking?\""],
+			"behind": ["*groans* \"The room's... moving.\"", "\"I'm fine. I'm fine.\""], "even": ["\"Neck and neck!\"", "*hiccup*"]}
+		var mood := "ahead" if lead > 0 else ("behind" if lead < 0 else "even")
+		tavern.hud.toast("%s: %s" % [who.name, lines[mood][foe_mugs % 2]], "")
+		if mood == "ahead":
+			foe.play_once("Taunt" if foe_mugs % 2 == 0 else "Cheer", 0.1)
+		elif mood == "behind":
+			foe.play_once("Hit_Head", 0.1)
+
 	func _end(won: bool, msg: String) -> void:
 		_done = true
 		var p := tavern.player
+		p.camera.rotation.z = 0.0
 		if p.controller == self:
 			p.controller = null
 			p.touch_labels = {}

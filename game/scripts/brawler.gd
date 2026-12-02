@@ -304,6 +304,11 @@ func _check_land(m: Dictionary) -> void:
 			player.velocity += away.normalized() * float(m.push)
 
 
+## Reeling from a blow: open to a finishing move.
+func is_staggered() -> bool:
+	return state == "stagger"
+
+
 ## Hit by another Brawler (exhibition bouts): the same as take_strike.
 func brawl_hit(amount: float, from_pos: Vector3, move: String, head := false) -> float:
 	return take_strike(amount, from_pos, rules.moves.get(move, {}), head)

@@ -27,6 +27,8 @@ var bosses := {}                 # rare boss id -> Boss
 var trial_nodes := {}            # trial id -> Array of nodes
 var discovered := {}
 var event: Dictionary = {}
+## False when the World Director schedules the events (it calls start_event).
+var auto_events := true
 var event_nodes: Array = []
 var event_timer := 0.0
 var _tick := 0.0
@@ -124,6 +126,10 @@ func spawn_creature(sp: String, pos: Vector3, tag := "", elite: Dictionary = {})
 	if audio:
 		audio.attach_creature(c)
 	spawned.append(c)
+	if sc.get("temper", "") != "flee":
+		c.killed.connect(func(_k) -> void:
+			if WorldDirector.instance:
+				WorldDirector.instance.memory.add("monsters", 1))
 	return c
 
 
@@ -948,6 +954,8 @@ func _discoveries() -> void:
 	for d in cfg.discoveries:
 		if discovered.get(d.id, false):
 			continue
+		if d.has("max_y") and player.global_position.y > float(d.max_y):
+			continue   # under water (the drowned hall): only found by diving down to it
 		if Vector2(player.global_position.x - d.pos[0], player.global_position.z - d.pos[1]).length() < float(d.radius):
 			discovered[d.id] = true
 			state.set_flag("disc:" + d.id)
@@ -962,6 +970,8 @@ func _discoveries() -> void:
 # ---------- World events ----------
 
 func _events(dt: float) -> void:
+	if not auto_events and event.is_empty():
+		return
 	if not event.is_empty():
 		_event_update(dt)
 		return
@@ -1186,7 +1196,8 @@ func map_points() -> Array:
 	var compass := state.count("explorer_compass") > 0
 	for d in cfg.discoveries:
 		var known: bool = discovered.get(d.id, false)
-		if known or not d.get("hidden", false) or compass or state.has_flag("rumour:" + d.id):
+		# "secret" places (the drowned hall) are never shown until found, compass or not.
+		if known or (not d.get("secret", false) and (not d.get("hidden", false) or compass or state.has_flag("rumour:" + d.id))):
 			out.append([d.name, Vector2(d.pos[0], d.pos[1]), known])
 	for sh in cfg.shrines:
 		out.append([sh.name, Vector2(sh.pos[0], sh.pos[1]), state.has_flag("shrine:" + sh.id)])

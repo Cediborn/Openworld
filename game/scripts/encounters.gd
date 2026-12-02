@@ -27,6 +27,8 @@ var rng := RandomNumberGenerator.new()
 var active: Dictionary = {}          # {"kind", "nodes": [...], "villagers": [ids], "at": Vector3}
 var _timer := 0.0
 var _last := ""
+## False when the World Director schedules the encounters (it calls start).
+var auto := true
 
 
 func setup(w: Node, reputation: Reputation) -> void:
@@ -47,6 +49,8 @@ func _process(delta: float) -> void:
 		return
 	if not active.is_empty():
 		_update_active(delta)
+		return
+	if not auto:
 		return
 	_timer -= delta
 	if _timer > 0.0:

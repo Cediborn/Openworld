@@ -93,6 +93,20 @@ func _ready() -> void:
 ## Conversation for a villager's role, or {} if they offer nothing special.
 func for_villager(v: Villager) -> Dictionary:
 	var lines := v.lines_for("default")
+	# The World Director: event people, letters you carry, and what folk make of you.
+	var director := WorldDirector.instance
+	var said := ""
+	if director:
+		if v.role == "event":
+			return director.talk(v)
+		var dl := director.delivery_talk(v, lines)
+		if not dl.is_empty():
+			return dl
+		if v.role == "lantern_maker" and Mira.instance:
+			return Mira.instance.talk(v)
+		said = director.react(v)
+		if said != "":
+			lines = [said] + lines
 	match v.role:
 		"merchant":
 			var kind: String = v.cfg.get("shop", "merchant")
@@ -160,6 +174,8 @@ func for_villager(v: Villager) -> Dictionary:
 			if v.id == "lost_traveller":
 				return {"lines": lines, "choices": ["Give a healing potion", "Leave"], "on_choice": func(i: int) -> Dictionary:
 					return features.help_traveller() if i == 0 else {}}
+	if said != "":
+		return {"lines": lines}   # a greeting that shows they've heard of you
 	return {}
 
 

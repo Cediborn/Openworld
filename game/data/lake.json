@@ -1,0 +1,113 @@
+{
+ "_comment": "Vermilion Lake (scripts/lake.gd): Lantern Bay before the Vermilion Keep and its three new basins (data/landmarks.json bay.lobes). Positions are [x, z] in metres. Counts are PC / phone. The drowned Lantern Grotto lies under the Deep Water: entrance on its north side, a chimney up to the surface on its south side.",
+ "willow_isle": {
+  "center": [
+   -27.0,
+   166.0
+  ],
+  "radius": 4.5,
+  "above": 0.7
+ },
+ "bridges": [
+  {
+   "name": "Moon Bridge",
+   "across_z": 118.0,
+   "from_x": -50.0,
+   "rise": 2.6,
+   "width": 2.6
+  },
+  {
+   "name": "Willow Bridge",
+   "to_isle": true,
+   "rise": 1.3,
+   "width": 2.0
+  }
+ ],
+ "moored_skiffs": [
+  [
+   -20.0,
+   159.9,
+   2.09
+  ],
+  [
+   -22.3,
+   156.0,
+   2.09
+  ]
+ ],
+ "jetty": {
+  "from": [
+   -15.4,
+   154.8
+  ],
+  "to": [
+   -20.6,
+   157.8
+  ]
+ },
+ "willows": 7,
+ "reeds": [
+  420,
+  160
+ ],
+ "lily_pads": [
+  220,
+  90
+ ],
+ "lotus": [
+  50,
+  24
+ ],
+ "kelp": [
+  110,
+  45
+ ],
+ "rocks": [
+  26,
+  14
+ ],
+ "fish": [
+  36,
+  16
+ ],
+ "fish_flee_radius": 4.5,
+ "mist_hours": [
+  4.5,
+  8.0
+ ],
+ "grotto": {
+  "center": [
+   -50.0,
+   196.0
+  ],
+  "radius": 6.5,
+  "roof_below_surface": 2.0,
+  "chimney": [
+   0.0,
+   3.6
+  ],
+  "light_energy": 2.2,
+  "reward": {
+   "coins": 160,
+   "xp": 140,
+   "items": {
+    "drowned_lantern": 1,
+    "starsteel": 1
+   }
+  },
+  "inscriptions": [
+   [
+    "The Fishers' Hall",
+    "Cut into the wall, worn soft by the water: the names of boats. Twenty, thirty of them. Beside each, a small lantern carved in the stone, and beside some of the lanterns, a line through it."
+   ],
+   [
+    "The Flood Stone",
+    "'The lake rose in one night when the Wardens broke the dam above the Deep Water. We were sleeping in the hall. We had always slept in the hall, to be near the boats.' Below it, the eye in a broken circle, struck through."
+   ],
+   [
+    "The Keeper's Vow",
+    "Newer letters, shallow and careful: 'I keep the lanterns lit. Up above, on the little shrine, so the ones who come home late can find the way. Down here, so the ones who never came home can find each other.'"
+   ]
+  ]
+ }
+}

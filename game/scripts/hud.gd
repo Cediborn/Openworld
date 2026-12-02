@@ -49,6 +49,11 @@ var saving: Label
 var objective_pos := Vector3.INF
 var objective_text := ""
 var marker: Control
+var underwater_rect: ColorRect
+var swim_box: PanelContainer
+var swim_stamina: ProgressBar
+var swim_breath: ProgressBar
+var _breath_row: HBoxContainer
 
 
 func _ready() -> void:
@@ -58,6 +63,23 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiTheme.get_theme()
 	add_child(root)
+
+	# Under the water: a green-blue murk that thickens towards the edges.
+	underwater_rect = ColorRect.new()
+	underwater_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	underwater_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ush := Shader.new()
+	ush.code = """shader_type canvas_item;
+void fragment() {
+	float edge = smoothstep(0.2, 0.9, length(UV - 0.5) * 1.5);
+	float wave = sin(UV.y * 40.0 + TIME * 2.0) * 0.02;
+	COLOR = vec4(mix(vec3(0.05, 0.28, 0.32), vec3(0.01, 0.08, 0.12), edge) + wave, 0.5 + edge * 0.35);
+}"""
+	var um := ShaderMaterial.new()
+	um.shader = ush
+	underwater_rect.material = um
+	underwater_rect.visible = false
+	root.add_child(underwater_rect)
 
 	hurt_rect = ColorRect.new()
 	hurt_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -382,6 +404,56 @@ func show_saving() -> void:
 
 
 ## Full HUD setting: off keeps only health, prompts, dialogue and notices.
+## The swimming bars: stamina while you swim, breath while you're under.
+func set_swim(on: bool, stamina: float, breath: float, under: bool) -> void:
+	if swim_box == null:
+		swim_box = PanelContainer.new()
+		swim_box.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.03, 0.05, 0.06, 0.6), Color(UiTheme.GOLD, 0.4), 1, 4))
+		swim_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		swim_box.position = Vector2(-170, -150)
+		swim_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		get_child(0).add_child(swim_box)
+		var col := VBoxContainer.new()
+		swim_box.add_child(col)
+		var bars := []
+		for b in [["Swim stamina", Color(0.25, 0.75, 0.55)], ["Breath", Color(0.55, 0.8, 1.0)]]:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			col.add_child(row)
+			var l := _label(16)
+			l.text = b[0]
+			l.custom_minimum_size = Vector2(118, 0)
+			row.add_child(l)
+			var pb := ProgressBar.new()
+			pb.custom_minimum_size = Vector2(200, 12)
+			pb.max_value = 1.0
+			pb.show_percentage = false
+			pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pb.add_theme_stylebox_override("background", UiTheme.flat(Color(0.02, 0.04, 0.05, 0.85), Color(UiTheme.GOLD, 0.45), 1, 2))
+			pb.add_theme_stylebox_override("fill", UiTheme.flat(b[1], Color(0, 0, 0, 0), 0, 2))
+			row.add_child(pb)
+			bars.append(pb)
+			if b[0] == "Breath":
+				_breath_row = row
+		swim_stamina = bars[0]
+		swim_breath = bars[1]
+	swim_box.visible = on and not (dialogue and dialogue.visible)   # the text box sits where the bars do
+	if not swim_box.visible:
+		return
+	swim_stamina.value = stamina
+	swim_breath.value = breath
+	_breath_row.visible = under or breath < 0.999
+	# Running out: the bar pulses red.
+	swim_breath.modulate = Color(1, 0.4, 0.35) if breath < 0.25 and int(Time.get_ticks_msec() / 250) % 2 == 0 else Color.WHITE
+	swim_stamina.modulate = Color(1, 0.5, 0.35) if stamina < 0.15 else Color.WHITE
+
+
+## The camera is under water.
+func set_underwater(on: bool) -> void:
+	if underwater_rect:
+		underwater_rect.visible = on
+
+
 func set_full(on: bool) -> void:
 	full = on
 	stat_bg.visible = on

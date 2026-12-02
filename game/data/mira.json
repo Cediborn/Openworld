@@ -1,0 +1,16 @@
+{
+ "_comment": "Mira Vale, lantern-maker of Lantern Bay (scripts/mira.gd). Positions [x, z]. Hours are in-game. Affection 0..100: what each gift or visit is worth (gifts count once a day, talking once a day, so it can't be ground out), what each stage needs, and how long she's sad after a breakup (days).",
+ "stall": [-73.0, 119.5],
+ "stall_yaw": 140.0,
+ "cottage": [-79.5, 112.0],
+ "pier": [-53.5, 134.0],
+ "lens_at": [-39.2, 125.6],
+ "hours": {"stall": [7.0, 17.5], "pier": [17.5, 20.5]},
+ "affection": {"talk": 2, "lens": 15, "fish": 6, "rare_fish": 10, "festival_food": 8, "lantern_of_the_bay": 25, "other": 1, "festival_date": 12, "sunset": 3},
+ "festival_food": ["festival_dumplings", "lantern_skewers", "sweet_moon_bun"],
+ "invite_needs": 35,
+ "yes_needs": 60,
+ "breakup_days": 3,
+ "well_rested_minutes": 10,
+ "bay_rep_dating": 5
+}

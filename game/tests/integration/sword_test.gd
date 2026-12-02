@@ -69,19 +69,22 @@ func _init() -> void:
 	check(hit_frame > 6, "damage landed when the blade reached the troll (frame %d), not on the button press" % hit_frame)
 	check(behind.health == behind.cfg.health, "the troll behind the explorer was not hit")
 
-	# Combo: three presses chain into three different swings.
+	# Combo: repeated presses chain light moves that differ (the combo tree,
+	# not one fixed loop), each with its own swing.
 	for i in 40:
 		await physics_frame
 	var anims := {}
-	for n in 6:
+	var moves := {}
+	for n in 8:
 		player.attack_pressed = true
-		for i in 10:
+		for i in 14:
 			await physics_frame
 			if player.swing >= 0:
 				anims[player.body.current] = true
+				moves[player.move_id] = true
 	for i in 40:
 		await physics_frame
-	check(anims.size() >= 3, "pressing attack repeatedly chains the combo %s" % [anims.keys()])
+	check(moves.size() >= 3 and anims.size() >= 3, "pressing attack repeatedly chains different moves %s with different swings %s" % [moves.keys(), anims.keys()])
 
 	# Dodge roll: invulnerable mid-roll.
 	var hp: float = player.health

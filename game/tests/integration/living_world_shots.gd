@@ -1,0 +1,420 @@
+extends SceneTree
+## Screenshots of the Living World expansion in the running game, for QA
+## evidence (needs a display, not --headless):
+##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
+##     -s res://tests/integration/living_world_shots.gd -- [shot ...]
+## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings (default: all).
+## Files go to ../production/qa/evidence/.
+
+const OUT := "res://../production/qa/evidence/"
+
+var world: Node
+var p: Player
+var cam: Camera3D
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func wait(s: float) -> void:
+	await create_timer(s).timeout
+
+
+func _init() -> void:
+	world = load("res://main.tscn").instantiate()
+	root.add_child(world)
+	var t0 := Time.get_ticks_msec()
+	while not world.booted and Time.get_ticks_msec() - t0 < 300000:
+		await process_frame
+	world._new_game()
+	await frames(30)
+	p = world.player
+	world.expansion.director.set_process(false)
+	world.expansion.encounters.set_process(false)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	var shots := OS.get_cmdline_user_args()
+	if shots.is_empty():
+		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings"]
+	for shot in shots:
+		if has_method("_shot_" + shot):
+			await call("_shot_" + shot)
+			_clear_dialogue()
+			await frames(5)
+	quit(0)
+
+
+func _save(name: String, keep_banner := false) -> void:
+	_clear_dialogue()
+	if not keep_banner:   # stale banners from earlier shots would cover this one
+		world.hud.banner_time = 0.0
+		for n in [world.hud.banner, world.hud.banner_sub, world.hud.banner_rule]:
+			n.modulate.a = 0.0
+	await frames(4)
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	var path := ProjectSettings.globalize_path(OUT + name + ".png")
+	img.save_png(path)
+	print("saved ", path)
+
+
+func _clear_dialogue() -> void:
+	while world.story.in_dialogue():
+		world.story._finish({})
+
+
+func put(at: Vector3, yaw := 0.0, pitch := -0.2) -> void:
+	p.velocity = Vector3.ZERO
+	at.y = world.data.height(at.x, at.z) + 0.15 if at.y == 0.0 else at.y
+	p.global_position = at
+	p.cam_pivot.global_position = at + Vector3(0, 1.6, 0)
+	p.yaw = yaw
+	p.pitch = pitch
+
+
+func hour(h: float) -> void:
+	world.sky.time_of_day = h
+	Villager.hour = h
+
+
+func free_cam(at: Vector3, look: Vector3) -> void:
+	if cam == null:
+		cam = Camera3D.new()
+		cam.far = 3000.0
+		world.add_child(cam)
+	cam.global_position = at
+	cam.look_at(look)
+	cam.current = true
+
+
+func player_cam() -> void:
+	if cam:
+		cam.current = false
+	p.camera.current = true
+
+
+func ground(x: float, z: float) -> float:
+	return world.data.height(x, z)
+
+
+## Faces the camera (looking along -Z of yaw) at a point from the player.
+func yaw_to(from: Vector3, to: Vector3) -> float:
+	var d := to - from
+	return atan2(-d.x, -d.z)
+
+
+# ---------------------------------------------------------------- Phase 1
+
+func _shot_drinking() -> void:
+	var tav: Tavern = world.expansion.tavern
+	hour(20.0)
+	var inn: int = world.expansion.interiors.find("inn")
+	var b: Dictionary = world.expansion.village.buildings[inn]
+	var at: Vector3 = b.root.to_global(b.door_local + Vector3(0, 0, 3.0))
+	put(at)
+	await frames(30)
+	var g: Tavern.Contest = tav.start_contest(Tavern.REGULARS[0])
+	g.sway_override = 0.05
+	await wait(1.4)
+	await _save("drinking_contest_tutorial")
+	for i in 6:
+		p.attack_pressed = true
+		await wait(0.25)
+	g.sway_override = 0.8
+	p.attack_pressed = true
+	await wait(0.2)
+	g.head = 0.6
+	await wait(0.4)
+	await _save("drinking_contest_spill_blur")
+	g._end(false, "")
+	await frames(10)
+
+
+# ---------------------------------------------------------------- Phase 2
+
+func _shot_slide() -> void:
+	# Find a steep snowy slope in the Frost Peaks.
+	var best := Vector3.INF
+	for i in 4000:
+		var x := randf_range(-200, 200)
+		var z := randf_range(-420, -200)
+		var n: Vector3 = world.data.normal(x, z)
+		if n.y < cos(deg_to_rad(36.0)) and n.y > cos(deg_to_rad(50.0)) and world.data.zone(x, z)[1] > 0.6:
+			best = Vector3(x, 0, z)
+			break
+	if best == Vector3.INF:
+		print("no snow slope found")
+		return
+	hour(11.0)
+	var n2: Vector3 = world.data.normal(best.x, best.z)
+	var down := Vector3(n2.x, 0, n2.z).normalized()
+	put(best - down * 6.0)
+	await wait(1.2)
+	p.yaw = atan2(down.x, down.z) + PI * 0.65
+	p.pitch = -0.15
+	await wait(0.8)
+	print("sliding: ", p.sliding, " surface ", p.slide_surface)
+	await _save("sliding_snow_slope")
+	await wait(1.0)
+
+
+# ---------------------------------------------------------------- Phase 3
+
+func _shot_swim() -> void:
+	hour(10.5)
+	var lvl := -3.6
+	put(Vector3(-30, lvl - 1.3, 140), 0.9, -0.25)
+	await wait(1.0)
+	p.move_input = Vector2(0, -1)
+	await wait(1.2)
+	await _save("swimming_breaststroke")
+	p.sprint_held = true
+	await wait(1.0)
+	await _save("swimming_front_crawl")
+	p.sprint_held = false
+	p.move_input = Vector2.ZERO
+	await wait(0.6)
+	await _save("swimming_treading_water")
+	# Diving under: the murk, the breath bar.
+	put(Vector3(-46, lvl - 1.3, 186), 0.3, -0.5)
+	await wait(0.8)
+	p.dodge_pressed = true
+	await frames(3)
+	p.move_input = Vector2(0, -1)
+	await wait(1.6)
+	p.move_input = Vector2.ZERO
+	await _save("swimming_underwater_dive")
+	p._leave_water()
+	put(Vector3(-20, 0, 150))
+	await wait(0.5)
+
+
+func _shot_lake() -> void:
+	hour(15.5)
+	free_cam(Vector3(30, 55, 235), Vector3(-45, -4, 150))
+	await wait(1.5)
+	await _save("vermilion_lake_overview")
+	hour(17.7)
+	free_cam(Vector3(-5, 2.0, 160), Vector3(-90, 4, 140))
+	await wait(1.0)
+	await _save("vermilion_lake_sunset")
+	hour(10.0)
+	free_cam(Vector3(-8, 1.6, 176), Vector3(-27, 1, 165))
+	await wait(1.0)
+	await _save("vermilion_lake_willow_isle")
+	free_cam(Vector3(-28, 0.5, 126), Vector3(-50, -1, 118))
+	await wait(1.0)
+	await _save("vermilion_lake_moon_bridge")
+	free_cam(Vector3(-8, 0.4, 150), Vector3(-22, -3.5, 158))
+	await wait(1.0)
+	await _save("vermilion_lake_skiffs_jetty")
+	hour(5.6)
+	if world.weather:
+		world.weather.set_weather("fog")
+	free_cam(Vector3(-15, 1.2, 140), Vector3(-60, -3, 150))
+	await wait(2.0)
+	await _save("vermilion_lake_morning_mist")
+	if world.weather:
+		world.weather.set_weather("clear")
+	player_cam()
+
+
+func _shot_grotto() -> void:
+	var lake: VermilionLake = world.expansion.lake
+	var gc: Vector3 = lake.grotto_center
+	hour(12.0)
+	put(gc + Vector3(-1.5, 1.0, -3.0), 0.0, -0.25)
+	p._enter_water()
+	p.swim_state = "dive"
+	p.yaw = yaw_to(p.global_position, gc + Vector3(0, 0, 2.2)) + 0.4
+	await wait(1.5)
+	await _save("underwater_lantern_grotto")
+	free_cam(gc + Vector3(0, -3.6 - gc.y + 6.0, -14.0), gc + Vector3(0, 1.5, 0))
+	await wait(1.0)
+	await _save("underwater_lantern_grotto_entrance")
+	player_cam()
+	p._leave_water()
+	put(Vector3(-20, 0, 150))
+	await wait(0.5)
+
+
+# ---------------------------------------------------------------- Phase 4
+
+func _shot_combat() -> void:
+	hour(11.0)
+	var at := Vector3(40, 0, 20)
+	put(at, PI, -0.2)
+	p.body.rotation.y = 0.0
+	await wait(0.6)
+	var t: Creature = world.features.spawn_creature("ice_troll", at + Vector3(0, 0, 2.6), "shot", {})
+	t.cfg.aggro_radius = 0.0
+	t.state = Creature.State.IDLE
+	await wait(0.4)
+	p.yaw = PI + 0.9
+	p.heavy_pressed = true
+	await wait(0.55)
+	await _save("sword_combo_heavy")
+	await wait(1.0)
+	t.stagger()
+	p.attack_pressed = true
+	await wait(0.5)
+	await _save("sword_combo_finisher")
+	await wait(1.2)
+	var ring: Array = []
+	for k in 3:
+		var c: Creature = world.features.spawn_creature("wolf", at + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 2.2, "shot", {})
+		c.cfg.aggro_radius = 0.0
+		ring.append(c)
+	await wait(0.3)
+	p._spin_cd = 0.0
+	p.combo_seq = ""
+	p.attack_pressed = true
+	await wait(0.4)
+	await _save("sword_combo_spin")
+	for c in ring + [t]:
+		if is_instance_valid(c):
+			c.queue_free()
+	await wait(1.0)
+
+
+# ---------------------------------------------------------------- Phase 5
+
+func _event_shot(id: String, at: Vector3, name: String, after := 2.0, h := 12.0, keep_banner := false) -> WorldEvent:
+	var dir: WorldDirector = world.expansion.director
+	if dir.active and is_instance_valid(dir.active):
+		dir.active.finish("shot")
+	dir.active = null
+	dir._last = ""
+	hour(h)
+	put(at)
+	await wait(0.6)
+	if not dir.start(id):
+		print("could not start ", id)
+		return null
+	var ev: WorldEvent = dir.active
+	p.yaw = yaw_to(p.global_position, ev.anchor) + 0.25
+	p.pitch = -0.18
+	await wait(after)
+	await _save(name, keep_banner)
+	return ev
+
+
+func _shot_events() -> void:
+	var sq := Vector3(-300, 0, 4)
+	var ev: WorldEvent = await _event_shot("street_performer", sq, "event_street_performer", 3.0)
+	ev = await _event_shot("tavern_brawl", sq + Vector3(10, 0, 0), "event_tavern_brawl", 3.0, 21.0)
+	ev = await _event_shot("wedding_procession", sq + Vector3(-6, 0, 6), "event_wedding_procession", 5.0)
+	ev = await _event_shot("pickpocket", sq + Vector3(4, 0, -6), "event_pickpocket_chase", 1.5)
+	ev = await _event_shot("escaped_chickens", sq + Vector3(0, 0, 10), "event_escaped_chickens", 2.0)
+	ev = await _event_shot("children_playing", sq + Vector3(-10, 0, -2), "event_children_playing", 2.5)
+	ev = await _event_shot("caravan_ambush", Vector3(-150, 0, 10), "event_caravan_ambush", 2.5)
+	ev = await _event_shot("knights_honour", Vector3(-120, 0, 0), "event_knights_honour", 2.5)
+	ev = await _event_shot("monster_territory", Vector3(60, 0, -40), "event_monsters_fighting", 4.0)
+	ev = await _event_shot("beach_party", Vector3(-20, 0, 150), "event_lantern_bay_celebration", 3.0, 19.0)
+	ev = await _event_shot("sinking_boat", Vector3(-18, 0, 150), "event_sinking_boat", 2.0)
+	if ev:
+		ev.finish("shot")
+
+
+func _shot_legendary() -> void:
+	var ev: WorldEvent = await _event_shot("blood_moon", Vector3(50, 0, -30), "blood_moon_event", 3.5, 22.5, true)
+	if ev:
+		ev.finish("shot")
+	ev = await _event_shot("sky_shadow", Vector3(-280, 0, 10), "sky_shadow_event", 0.1, 12.0)
+	if ev:
+		for i in 18:
+			await wait(1.0)
+			if ev.done:
+				break
+			if i == 16:
+				p.pitch = 0.45
+				await _save("sky_shadow_event")
+	ev = await _event_shot("black_stag", Vector3(60, 0, -60), "black_stag_event", 2.0, 23.0)
+	if ev:
+		ev.finish("shot")
+	ev = await _event_shot("forgotten_village", Vector3(-235, 0, 175), "forgotten_village_event", 3.0, 23.0)
+	if ev:
+		ev.finish("shot")
+	ev = await _event_shot("ghost_ship", Vector3(-30, 0, 178), "ghost_ship_event", 3.0, 23.5)
+	if ev:
+		var ship: Node3D = ev.set_pieces.s.ship
+		free_cam(ship.global_position + Vector3(14, 6, 16), ship.global_position + Vector3(0, 3, 0))
+		await wait(1.0)
+		await _save("ghost_ship_event")
+		player_cam()
+		ev.finish("shot")
+	hour(12.0)
+
+
+# ---------------------------------------------------------------- Phase 6
+
+func _shot_mira() -> void:
+	var mira: Mira = world.expansion.mira
+	hour(11.0)
+	await wait(1.5)
+	var mv: Villager = mira.v
+	put(mv.global_position + Vector3(-2.2, 0, 2.6))
+	p.yaw = yaw_to(p.global_position, mv.global_position) + 0.3
+	await wait(1.0)
+	world.story.open(mira.talk(mv), mv)
+	await frames(10)
+	await _save("mira_stall_meeting")
+	_clear_dialogue()
+	# The journal page, fond and together.
+	mira.m().stage = "friend"
+	mira.m().affection = 72
+	mira.m().milestones = ["met", "lens", "red_lantern", "invited"]
+	world.state.flags["met:mira"] = true
+	world.journal.open_journal("people")
+	await frames(10)
+	world.journal._show_person("mira")
+	get_root().get_tree().paused = false
+	await frames(10)
+	await _save("mira_journal_affection")
+	world.journal.close_journal()
+	get_root().get_tree().paused = false
+	await frames(5)
+	# The festival date.
+	var fest: Festival = world.expansion.festival
+	world.sky.day = world.sky.day + fest.days_until(world.sky.day)
+	mira.m().invited_day = world.sky.day
+	mira.m().date_met = true
+	hour(21.2)
+	fest.begin()
+	await wait(1.5)
+	var court := Vector3(-112, 0, 140)
+	put(court, 0.0, -0.05)
+	mv.global_position = Vector3(court.x + 1.2, ground(court.x + 1.2, court.z + 0.5), court.z + 0.5)
+	await wait(2.0)
+	_clear_dialogue()
+	# Look past the two of you at the lanterns: camera behind and to the side.
+	p.yaw = yaw_to(p.global_position, mv.global_position) - 0.7
+	p.pitch = 0.05
+	await wait(1.5)
+	await _save("mira_lantern_festival")
+	mira.m().affection = 70
+	mira._become_couple()
+	mira.kiss()
+	await wait(1.8)
+	await _save("mira_kiss")
+	await wait(3.0)
+	fest.end()
+	hour(18.6)
+	await wait(1.6)
+	put(mv.global_position + Vector3(0, 0, -1.5))
+	await wait(0.5)
+
+
+func _shot_settings() -> void:
+	world._pause()
+	get_root().get_tree().paused = false
+	world.menu._open_settings("pause")
+	await frames(10)
+	var tabs: TabContainer = world.menu.settings_tabs
+	for i in tabs.get_tab_count():
+		if tabs.get_tab_title(i) == "Gameplay":
+			tabs.current_tab = i
+	await frames(10)
+	await _save("settings_event_frequency")
+	world._resume()

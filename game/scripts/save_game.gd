@@ -22,6 +22,10 @@ const DEFAULT_SETTINGS := {
 	"effects": 0.9,          # 0..1
 	"sensitivity": 1.0,      # camera look speed multiplier
 	"show_fps": false,
+	"event_frequency": "normal",
+	"events_rare": true,
+	"events_combat": true,
+	"events_ambient": true,
 	"master": 1.0,
 	"ambience": 0.9,          # wind, birds, lava, tavern murmur
 	"fullscreen": false,      # desktop only

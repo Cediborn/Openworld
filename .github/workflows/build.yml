@@ -17,7 +17,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -126,6 +126,14 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/travel_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/festival_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/activities_test.gd
+
+      - name: Run Living World tests (sword combo trees, sliding, swimming and diving, Vermilion Lake and the drowned grotto, world events and memory, Mira Vale, saves)
+        working-directory: game
+        timeout-minutes: 25
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/integration/combo_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/movement_water_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/living_world_test.gd
 
       - name: Play every quest, shrine, treasure and event start to finish
         working-directory: game

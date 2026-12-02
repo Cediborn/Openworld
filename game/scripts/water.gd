@@ -14,6 +14,8 @@ extends Node3D
 var height_at: Callable
 ## Every water body in the scene, for depth_at().
 static var bodies: Array = []
+## Every water material (Water.set_conditions: night, rain and wind).
+static var materials: Array[ShaderMaterial] = []
 
 const MAT_PATH := "res://shaders/spatial_env_water.gdshader"
 
@@ -31,6 +33,17 @@ func build(desc: Dictionary, ground: Callable, mobile := false) -> void:
 
 func _exit_tree() -> void:
 	bodies = bodies.filter(func(b): return b.node != self)
+	materials = materials.filter(func(m): return is_instance_valid(m))
+
+
+## The time of day and the weather on every water surface: night dims the
+## sky's glint, rain roughens the surface into a dull, busy patter, wind chops it.
+static func set_conditions(night: float, rain: float, wind: float) -> void:
+	for m in materials:
+		if is_instance_valid(m):
+			m.set_shader_parameter("night", night)
+			m.set_shader_parameter("rain", rain)
+			m.set_shader_parameter("wind", wind)
 
 
 # ---------- Rivers and streams ----------
@@ -181,6 +194,9 @@ func add_fall(f: Dictionary, mobile := false) -> void:
 ## A disc at `level`, wide enough to meet the shore all round; the shore is
 ## wherever the ground rises above the water.
 func add_lake(l: Dictionary, mobile := false) -> void:
+	if l.has("lobes"):
+		_add_lobed_lake(l, mobile)
+		return
 	var c := Vector3(l.center[0], 0, l.center[1])
 	var radius: float = l.radius
 	var level: float = l.level
@@ -225,6 +241,68 @@ func add_lake(l: Dictionary, mobile := false) -> void:
 		bodies.append({"node": self, "kind": "lake", "center": c, "radius": radius * 1.25, "level": level})
 
 
+## A lake made of several overlapping round basins ("lobes": the main circle
+## plus {"center", "radius"} more) at one level: one surface over all of them,
+## drawn on a grid wherever any basin's ground lies below the water.
+func _add_lobed_lake(l: Dictionary, mobile: bool) -> void:
+	var level: float = l.level
+	var circles := lobes_of(l)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for c in circles:
+		lo = lo.min(c[0] - Vector2.ONE * c[1])
+		hi = hi.max(c[0] + Vector2.ONE * c[1])
+	var step := 3.0 if not mobile else 4.5
+	var nx := int(ceil((hi.x - lo.x) / step))
+	var nz := int(ceil((hi.y - lo.y) / step))
+	var grid := []
+	for j in nz + 1:
+		var row := []
+		for i in nx + 1:
+			var p := lo + Vector2(i * step, j * step)
+			var inside := false
+			for c in circles:
+				if p.distance_to(c[0]) < c[1]:
+					inside = true
+					break
+			var g: float = height_at.call(p.x, p.y)
+			row.append([Vector3(p.x, level, p.y), p, clampf((level - g) / 4.0, 0.0, 1.0), inside and g < level + 0.2])
+		grid.append(row)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in nz:
+		for i in nx:
+			var quad := [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
+			if not (quad[0][3] or quad[1][3] or quad[2][3] or quad[3][3]):
+				continue
+			for idx in [0, 2, 1, 0, 3, 2]:
+				var q: Array = quad[idx]
+				st.set_color(Color(q[2], 0.0, 0.0))
+				st.set_uv(q[1])
+				st.set_normal(Vector3.UP)
+				st.add_vertex(q[0])
+	var mi := _mesh(st, {"flow_speed": 0.0, "murk": l.get("murk", 0.0), "clarity": l.get("clarity", 2.5), "glow": l.get("glow", 0.0)})
+	add_child(mi)
+	bodies.append({"node": self, "kind": "lake", "lobes": circles, "level": level})
+
+
+## The circles a lake covers: [[centre (Vector2), radius], ...], the main one first (radii include the shore margin).
+static func lobes_of(l: Dictionary) -> Array:
+	var out := [[Vector2(l.center[0], l.center[1]), float(l.radius) * 1.25]]
+	for b in l.get("lobes", []):
+		out.append([Vector2(b.center[0], b.center[1]), float(b.radius) * 1.25])
+	return out
+
+
+static func _in_lake(b: Dictionary, local: Vector3) -> bool:
+	if b.has("lobes"):
+		for c in b.lobes:
+			if Vector2(local.x, local.z).distance_to(c[0]) < c[1]:
+				return true
+		return false
+	return Vector2(local.x - b.center.x, local.z - b.center.z).length() < b.radius
+
+
 # ---------- Queries ----------
 
 ## How deep the water is at a world position (0 on dry land). Frozen water is ground.
@@ -236,7 +314,7 @@ static func depth_at(pos: Vector3) -> float:
 		var local: Vector3 = b.node.to_local(pos)
 		match b.kind:
 			"lake":
-				if Vector2(local.x - b.center.x, local.z - b.center.z).length() < b.radius:
+				if _in_lake(b, local):
 					best = maxf(best, b.level - local.y)
 			"river":
 				var pts: Array = b.points
@@ -257,7 +335,7 @@ static func kind_at(pos: Vector3) -> String:
 		if not is_instance_valid(b.node):
 			continue
 		var local: Vector3 = b.node.to_local(pos)
-		if b.kind == "lake" and Vector2(local.x - b.center.x, local.z - b.center.z).length() < b.radius and b.level > local.y:
+		if b.kind == "lake" and _in_lake(b, local) and b.level > local.y:
 			return "lake"
 		if b.kind == "river":
 			var pts: Array = b.points
@@ -298,6 +376,7 @@ func _mesh(st: SurfaceTool, params: Dictionary) -> MeshInstance3D:
 	m.set_shader_parameter("ripple_noise", Props.noise())
 	for k in params:
 		m.set_shader_parameter(k, params[k])
+	materials.append(m)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = m

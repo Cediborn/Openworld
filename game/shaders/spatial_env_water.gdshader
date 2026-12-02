@@ -20,7 +20,9 @@ uniform float ripple_scale = 0.12;
 uniform bool frozen = false;             // ice: no flow, pale, cracked
 uniform bool falling = false;            // waterfall sheet: streaks, always foamy
 uniform float night = 0.0;               // dims the sky glint at night
-uniform float glow = 0.0;                // Glow Hollow: the water gives off a soft blue light
+uniform float glow = 0.0;
+uniform float rain = 0.0;                // 0..1: rain on the surface (busier ripples, duller sheen)
+uniform float wind = 0.8;                // weather wind: choppier water                // Glow Hollow: the water gives off a soft blue light
 
 varying float v_depth;
 varying float v_turb;
@@ -44,6 +46,12 @@ void fragment() {
 	vec3 n1 = texture(ripple_noise, (uv + flow) * ripple_scale).rgb;
 	vec3 n2 = texture(ripple_noise, (uv * 1.7 + flow * 1.4 + vec2(0.37, 0.11)) * ripple_scale).rgb;
 	vec3 ripple = (n1 + n2) - 1.0;
+	if (rain > 0.01 && !falling && !frozen) {
+		// Raindrops: a fast, fine pattern that comes and goes in patches.
+		vec3 n3 = texture(ripple_noise, uv * 0.9 + vec2(TIME * 0.37, -TIME * 0.41)).rgb;
+		ripple += (n3 - 0.5) * rain * 1.6;
+	}
+	ripple *= 0.8 + wind * 0.25;
 
 	float depth_t = clamp(v_depth / max(clarity, 0.01), 0.0, 1.0);
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, depth_t);
@@ -63,7 +71,7 @@ void fragment() {
 		ALPHA = 0.97;
 		NORMAL_MAP = vec3(0.5, 0.5, 1.0);
 	} else {
-		ROUGHNESS = mix(0.04, 0.35, foam);
+		ROUGHNESS = mix(0.04, 0.35, foam) + rain * 0.12;
 		NORMAL_MAP = normalize(vec3(ripple.xy * (falling ? 0.8 : 0.45), 1.0)) * 0.5 + 0.5;
 		// Clear at the very edge so the shoreline blends into the bank.
 		ALPHA = mix(0.35, 0.9, smoothstep(0.0, 0.6, v_depth)) * (1.0 - murk * 0.2) + murk * 0.2;
@@ -72,7 +80,7 @@ void fragment() {
 			ALPHA = 0.55 + foam * 0.4;
 		}
 	}
-	ALBEDO = col;
+	ALBEDO = col * (1.0 - rain * 0.15);
 	EMISSION = vec3(0.15, 0.45, 0.85) * glow * (0.35 + 0.65 * (1.0 - depth_t)) * (0.6 + ripple.x * 0.4);
 	METALLIC = 0.0;
 	SPECULAR = mix(0.5, 0.25, night);

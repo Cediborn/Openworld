@@ -181,6 +181,7 @@ func _init() -> void:
 	var rowan: Villager = world.story.by_id["rowan"]
 	r = pick(sv.for_villager(rowan), "drinking contest")
 	check(str(r.lines).contains("regulars"), "the contest is for regulars")
+	check(str(r.lines).contains("Needs Brickton standing of 10"), "and it says what standing unlocks it")
 	rep.add("brickton", 30)
 	r = pick(sv.for_villager(rowan), "rumours")
 	var heard := st.flags.keys().filter(func(k: String) -> bool: return k.begins_with("rumour:"))
@@ -196,21 +197,36 @@ func _init() -> void:
 	await wait(0.3)
 	var con := p.controller as Tavern.Contest
 	check(con != null and p.body.held_kind == "mug", "a mug in hand")
+	check(con.tutorial.visible and con.tutorial.text == "Tap DRINK only while the marker is in the green.", "the first contest explains the tap")
+	check(con.head_label.text.begins_with("Drunkenness") and con.foe_label.text.contains("mugs"), "drunkenness is labelled and the regular's mugs are counted")
 	con.sway_override = 0.0
 	await wait(1.1)
+	check(con.marker.color.g > 0.9, "the marker lights green while it's safe to drink")
 	var t2 := Time.get_ticks_msec()
+	var mug_seen := 0.0
+	var blur_seen := 0.0
 	while p.controller == con and Time.get_ticks_msec() - t2 < 12000:
 		p.attack_pressed = true
 		await wait(0.12)
+		if is_instance_valid(con) and p.controller == con:
+			mug_seen = maxf(mug_seen, con.mug_bar.value)
+			blur_seen = maxf(blur_seen, float((con.blur.material as ShaderMaterial).get_shader_parameter("amount")))
+	check(mug_seen > 0.4 and blur_seen > 0.05 and blur_seen <= 0.75, "the mug fills as you drink and the room blurs a little (mug %.2f, blur %.2f)" % [mug_seen, blur_seen])
+	check(absf(p.camera.rotation.z) < 0.001, "the room stops wobbling when the contest ends (roll %.4f)" % p.camera.rotation.z)
 	check(p.controller == null and st.coins == coins - 10 + 45, "drinking steadily wins the pot (%+d)" % (st.coins - coins))
 	pick(pick(sv.for_villager(rowan), "drinking contest"), "I'm in")
 	await wait(0.3)
 	con = p.controller as Tavern.Contest
+	check(not con.tutorial.visible, "the tutorial only shows the first time")
 	con.sway_override = 0.9
 	await wait(1.1)
+	var spilled := false
 	while p.controller == con and Time.get_ticks_msec() - t2 < 30000:
 		p.attack_pressed = true
 		await wait(0.12)
+		if is_instance_valid(con) and con.spills > 0 and p.body.current == "Spill":
+			spilled = true
+	check(spilled, "a tap outside the green spills (the spill animation plays)")
 	check(p.controller == null and int(st.flags.get("drink_wins", 0)) == 1, "drinking while the room spins ends on the floor")
 
 	# ---- Bay reputation: fish and boats ----

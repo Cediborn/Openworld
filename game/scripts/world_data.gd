@@ -115,7 +115,16 @@ func carve_water() -> void:
 						heights[idx] = minf(heights[idx], g)
 					if d < half + 0.5:
 						_mark_wet(idx)
+	var basins := []
 	for l in water.get("lakes", []):
+		basins.append(l)
+		# A lake of several basins (Vermilion Lake): each lobe is dug like a lake of its own.
+		for b in l.get("lobes", []):
+			var e: Dictionary = b.duplicate()
+			e["level"] = l.level
+			e["carve"] = {"floor": b.floor}
+			basins.append(e)
+	for l in basins:
 		var c := Vector2(l.center[0], l.center[1])
 		var rad: float = l.radius
 		var level: float = l.level

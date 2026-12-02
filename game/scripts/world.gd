@@ -14,6 +14,7 @@ var player: Player
 var sky: SkyCycle
 var grass: GrassField
 var weather: Weather
+var _water_t := 0.0
 ## Lakes, streams and falls (data/water.json).
 var water: Water
 var village: Village
@@ -274,8 +275,15 @@ func _boot() -> void:
 			story.draw_cap = 30
 		story.progress_changed.connect(save_game)
 	if audio:
-		player.swung.connect(func(i: int) -> void: get_tree().create_timer(0.12).timeout.connect(func() -> void: audio.sfx("sword_swing_%d" % (i % 3), -6.0, randf_range(0.95, 1.05))))
-		player.struck.connect(func(_t: Node3D, _p: Vector3) -> void: audio.sfx("sword_hit", -2.0, randf_range(0.9, 1.1)))
+		# Each weapon style and move has its own whoosh: heavy cuts are deep, quick blades light.
+		player.swung_move.connect(func(_id: String, kind: String) -> void:
+			var snd := "sword_heavy" if kind == "heavy" else ("sword_quick" if player.weapon_style == "quick" else "sword_swing_%d" % (player.swing % 3))
+			var pitch := 0.88 if player.weapon_style == "long" else 1.0
+			get_tree().create_timer(0.12).timeout.connect(func() -> void: audio.sfx(snd, -6.0, randf_range(0.95, 1.05) * pitch)))
+		player.struck.connect(func(_t: Node3D, _p: Vector3) -> void:
+			audio.sfx("finisher" if player.move_id == "finisher" else "sword_hit", -2.0, randf_range(0.9, 1.1) * (0.85 if player.move.get("kind", "") == "heavy" else 1.0)))
+		player.struck_shield.connect(func(_t: Node3D, _p: Vector3) -> void: audio.sfx("block", -3.0, randf_range(1.05, 1.2)))
+		player.sfx_hook = func(n: String, db: float) -> void: audio.sfx(n, db)
 		player.blocked_hit.connect(func() -> void: audio.sfx("block", -4.0))
 		player.dodged.connect(func() -> void: audio.sfx("roll", -6.0))
 		player.splashed.connect(func() -> void: audio.sfx("splash", -6.0, randf_range(0.9, 1.1)))
@@ -408,6 +416,8 @@ func _apply_settings(s: Dictionary) -> void:
 		sky.set_shadow_quality(s.shadows)
 	if grass:
 		grass.set_density(s.foliage)
+	if expansion and expansion.director:
+		expansion.director.set_settings(str(s.get("event_frequency", "normal")), bool(s.get("events_rare", true)), bool(s.get("events_combat", true)), bool(s.get("events_ambient", true)))
 	if not mobile and not OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode and not (mode == DisplayServer.WINDOW_MODE_WINDOWED and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MAXIMIZED):
@@ -704,6 +714,16 @@ func _process(delta: float) -> void:
 	if effects:
 		effects.update(w, sky.night)
 	hud_fps.text = "%d FPS" % Engine.get_frames_per_second()
+	_water_t -= delta
+	if _water_t <= 0.0:
+		_water_t = 0.5
+		var wc := weather.current() if weather else {}
+		Water.set_conditions(sky.night, float(wc.get("precip", 0.0)) * (1.0 if weather and weather.precip_type == "rain" else 0.3), float(wc.get("wind", 0.8)))
+	# Swimming: stamina and breath bars; under the surface, the water closes over the view.
+	hud.set_swim(player.swim_state != "dry", player.stamina_swim / float(player.swim_cfg.get("stamina", 100.0)),
+		player.breath / float(player.swim_cfg.get("breath", 28.0)), player.swim_state == "dive")
+	var cam_s := Player.surface_y(player.camera.global_position)
+	hud.set_underwater(cam_s != -INF and player.camera.global_position.y < cam_s - 0.05)
 	hud_clock.text = sky.clock_text()
 	# Show the zone name when you walk into a new one.
 	var z := data.dominant_zone(p.x, p.z)

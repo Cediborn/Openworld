@@ -35,6 +35,10 @@ var spawn_creature: Callable = Callable()
 var bay_level := -3.6
 var bay_centre := Vector3(-50, 0, 145)
 var bay_radius := 30.0
+## The lake's basins: [[centre (Vector2), radius], ...] (Water.lobes_of).
+var bay_lobes: Array = [[Vector2(-50, 145), 37.5]]
+## The boat you're using (rented or one of the lake's moored skiffs), and the rented one.
+var rental: Boat
 var rare_spot := Vector3(-35.5, 0, 133.0)
 var landing := Vector3(-56.5, 0, 135.0)
 var boat: Boat
@@ -75,6 +79,7 @@ func setup(w: Node) -> void:
 			bay_level = float(e.bay.level)
 			bay_centre = Vector3(e.bay.center[0], 0, e.bay.center[1])
 			bay_radius = float(e.bay.radius)
+			bay_lobes = Water.lobes_of(e.bay)
 	cast_it = Interactable.new("Cast your line", 1.6, func(_n: Interactable) -> void: start())
 	add_child(cast_it)
 	cast_it.enabled = false
@@ -488,13 +493,14 @@ func rent_boat() -> Dictionary:
 	if state.coins < fee:
 		return {"lines": ["Ten coins for the day. You haven't got it, friend."]}
 	state.add_coins(-fee)
-	if boat == null:
-		boat = Boat.new()
-		boat.fishing = self
-		add_child(boat)
-	if player.controller == boat:
+	if rental == null:
+		rental = Boat.new()
+		rental.fishing = self
+		add_child(rental)
+	if player.controller == rental:
 		return {"lines": ["You're already in her!"]}
-	boat.place(landing + Vector3(5.4, 0, 0.0), 0.0)
+	boat = rental
+	rental.place(landing + Vector3(5.4, 0, 0.0), 0.0)
 	state.set_flag("boat_rented")
 	return {"lines": ["She's tied up at the end of the landing. Bring her back in one piece. Row with the stick, pull harder when you're in a hurry, and climb out at a shore or the pier."]}
 
@@ -526,7 +532,12 @@ func landing_spot(from: Vector3) -> Vector3:
 
 ## Is open water here deep enough to float the boat (and not inside the pier or an island)?
 func floats_at(p: Vector3) -> bool:
-	if Vector2(p.x - bay_centre.x, p.z - bay_centre.z).length() > bay_radius * 1.2:
+	var inside := false
+	for c in bay_lobes:
+		if Vector2(p.x, p.z).distance_to(c[0]) < c[1] * 0.96:
+			inside = true
+			break
+	if not inside:
 		return false
 	return bay_level - data.height(p.x, p.z) > 0.45
 
@@ -712,6 +723,7 @@ class Boat:
 		var p := fishing.player
 		if p.controller != null or p.horse or p.seat:
 			return
+		fishing.boat = self
 		p.controller = self
 		p.velocity = Vector3.ZERO
 		p.body.cancel_action()

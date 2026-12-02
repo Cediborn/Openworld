@@ -267,7 +267,8 @@
    "desc": "A plain, dependable short sword.",
    "speed": 1.0,
    "reach": 1.0,
-   "trait": "Balanced."
+   "trait": "Balanced.",
+   "style": "normal"
   },
   "heart_blade": {
    "name": "Heartforged Sword",
@@ -282,7 +283,8 @@
    "speed": 1.05,
    "reach": 1.05,
    "element": "drain",
-   "trait": "Each cut heals you a little (8% of the damage)."
+   "trait": "Each cut heals you a little (8% of the damage).",
+   "style": "normal"
   },
   "hunter_blade": {
    "name": "Hunter's Falchion",
@@ -296,7 +298,8 @@
    "desc": "Brann's spare blade. Light and quick.",
    "speed": 1.22,
    "reach": 0.95,
-   "trait": "Quick: swings 22% faster."
+   "trait": "Quick: swings 22% faster.",
+   "style": "quick"
   },
   "cinder_edge": {
    "name": "Cinder Edge",
@@ -311,7 +314,8 @@
    "speed": 0.95,
    "reach": 1.05,
    "element": "fire",
-   "trait": "Sets what it cuts burning."
+   "trait": "Sets what it cuts burning.",
+   "style": "normal"
   },
   "frostbite": {
    "name": "Frostbite",
@@ -326,7 +330,8 @@
    "speed": 1.0,
    "reach": 1.05,
    "element": "frost",
-   "trait": "Chills: struck enemies move at half speed for a few seconds."
+   "trait": "Chills: struck enemies move at half speed for a few seconds.",
+   "style": "normal"
   },
   "gloomfang": {
    "name": "Gloomfang",
@@ -341,7 +346,8 @@
    "speed": 1.12,
    "reach": 1.0,
    "element": "drain",
-   "trait": "Quick, and each cut heals you a little."
+   "trait": "Quick, and each cut heals you a little.",
+   "style": "quick"
   },
   "kingsblade": {
    "name": "Kingsblade of Caldor",
@@ -356,7 +362,8 @@
    "speed": 0.92,
    "reach": 1.18,
    "stagger": true,
-   "trait": "Long and heavy: reaches further and staggers what it hits."
+   "trait": "Long and heavy: reaches further and staggers what it hits.",
+   "style": "long"
   },
   "dawnbreaker": {
    "name": "Dawnbreaker",
@@ -372,7 +379,8 @@
    "reach": 1.2,
    "stagger": true,
    "element": "fire",
-   "trait": "Long reach, staggers, and burns."
+   "trait": "Long reach, staggers, and burns.",
+   "style": "long"
   },
   "frost_coat": {
    "name": "Expedition Furs",
@@ -825,7 +833,8 @@
    "reach": 0.9,
    "value": 60,
    "trait": "Very quick, short reach.",
-   "desc": "A sailor's curved blade, short and fast. Forged by the blacksmith."
+   "desc": "A sailor's curved blade, short and fast. Forged by the blacksmith.",
+   "style": "quick"
   },
   "keep_longsword": {
    "name": "Keep Longsword",
@@ -836,7 +845,8 @@
    "stagger": true,
    "value": 140,
    "trait": "Slow, long reach, staggers.",
-   "desc": "A red-hilted longsword in the keep's pattern. The blacksmith makes them for those the garrison trusts."
+   "desc": "A red-hilted longsword in the keep's pattern. The blacksmith makes them for those the garrison trusts.",
+   "style": "long"
   },
   "chitin_vest": {
    "name": "Chitin Vest",
@@ -845,6 +855,87 @@
    "move": 1.06,
    "value": 50,
    "desc": "Beetle-shell plates on leather: 10% less damage and light enough to move 6% faster."
+  },
+  "drowned_lantern": {
+   "name": "Drowned Lantern",
+   "kind": "collectible",
+   "value": 90,
+   "desc": "A fisher's lantern of green bronze from the drowned hall under the Deep Water. It still holds a little light."
+  },
+  "cloth": {
+   "name": "Bolt of Cloth",
+   "kind": "material",
+   "value": 10,
+   "desc": "Good Brickton wool, argued over."
+  },
+  "ring_of_invisibility": {
+   "name": "\"Ring of Invisibility\"",
+   "kind": "collectible",
+   "value": 1,
+   "desc": "Worn by kings, said the man. You can still see your hand. So can everyone."
+  },
+  "lake_pearl": {
+   "name": "Pearl of the Deep",
+   "kind": "collectible",
+   "value": 70,
+   "desc": "A pearl from a lake mussel, faintly green, like the water under the willows."
+  },
+  "grilled_fish": {
+   "name": "Grilled Fish",
+   "kind": "food",
+   "heal": 35,
+   "value": 6,
+   "desc": "Charred at the edges, perfect in the middle. Fishers' party food."
+  },
+  "sealed_letter": {
+   "name": "Sealed Letter",
+   "kind": "quest",
+   "value": 0,
+   "desc": "Corporal Fenwick's report for Captain Harlan. The seal is the keep's."
+  },
+  "bread": {
+   "name": "Fresh Bread",
+   "kind": "food",
+   "heal": 20,
+   "value": 3,
+   "desc": "Still warm. A gift."
+  },
+  "apple": {
+   "name": "Apple",
+   "kind": "food",
+   "heal": 12,
+   "value": 2,
+   "desc": "Crisp as a frosty morning, as Old Pell would say."
+  },
+  "stag_charm": {
+   "name": "Black Stag Charm",
+   "kind": "collectible",
+   "value": 200,
+   "desc": "A charm of dark antler from the shrine the Black Stag led you to. Holding it, you feel watched over."
+  },
+  "blood_moon_shard": {
+   "name": "Blood Moon Shard",
+   "kind": "collectible",
+   "value": 150,
+   "desc": "A sliver of red glass that fell the night the moon bled. It is warm."
+  },
+  "knight_token": {
+   "name": "Wandering Knight's Token",
+   "kind": "collectible",
+   "value": 120,
+   "desc": "A plain iron ring left where the Wandering Knight knelt. It is very old."
+  },
+  "lantern_head": {
+   "name": "Mira's Lantern Head",
+   "kind": "quest",
+   "value": 0,
+   "desc": "A heavy brass lantern head with a great glass lens, from Mira Vale's stall. The wind took it out to Heron Rock."
+  },
+  "mira_lantern": {
+   "name": "Mira's Lantern",
+   "kind": "collectible",
+   "value": 0,
+   "desc": "Made the night she couldn't sleep. The best lantern in Lantern Bay, she says, and it isn't modesty."
   }
  },
  "shop": {

@@ -247,6 +247,10 @@ func _build_settings() -> void:
 	_slider(p, "Camera speed", "sensitivity", 0.4, 2.0, "How fast the camera turns with the mouse or your thumb.", false)
 	_toggle(p, "Full HUD", "hud_full", "Off: only health, prompts and dialogue stay on screen.")
 	_toggle(p, "Show FPS", "show_fps", "Frame-rate counter in the corner.")
+	_choice(p, "Event frequency", "event_frequency", ["low", "normal", "high", "chaotic"], ["Low", "Normal", "High", "Chaotic"], "How often things happen in the world around you.")
+	_toggle(p, "Rare and legendary events", "events_rare", "Falling stars, ghost ships, the Blood Moon, the Black Stag...")
+	_toggle(p, "Combat events", "events_combat", "Ambushes, duels, raids, bounty hunters.")
+	_toggle(p, "Ambient and funny events", "events_ambient", "Street life: performers, pickpockets, runaway hens, weddings.")
 
 	p = _page("Controls", "controls")
 	_controls_reference(p)

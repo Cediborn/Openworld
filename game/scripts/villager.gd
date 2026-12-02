@@ -255,6 +255,7 @@ func _process(delta: float) -> void:
 		_follow_routine()
 		_find_seat()
 		_unstick()
+		_water_check()
 		body.foot_plant = lod == 0 and visible and not _seated and mode != "sit"
 		if body.plant_exclude.is_empty() and _col:
 			body.plant_exclude = [(_col.get_parent() as StaticBody3D).get_rid()]
@@ -399,13 +400,69 @@ func _find_seat() -> void:
 
 
 func _stick_to_ground() -> void:
-	global_position.y = height_at.call(global_position.x, global_position.z)
+	var gy: float = height_at.call(global_position.x, global_position.z)
+	if in_water:
+		var s := Player.surface_y(global_position)
+		if s != -INF and s - gy > 1.25:
+			global_position.y = s - 1.3   # swimming: head and shoulders above the water
+			return
+	global_position.y = gy + float(cfg.get("perch", 0.0))
+
+
+## In deep water (fell in, was pushed, or the lake rose round them)?
+var in_water := false
+## Someone to face while idle (a brawl or an argument), or null.
+var look_at_target: Node3D
+var _to_shore := false
+
+## Deep water is no place to stand: swim to the nearest shore and carry on from there.
+func _water_check() -> void:
+	var s := Player.surface_y(global_position)
+	var gy: float = height_at.call(global_position.x, global_position.z)
+	if s == -INF or s - gy < 0.9:
+		if in_water:
+			in_water = false
+			_to_shore = false
+			body.position.y = 0.0
+		return
+	in_water = true
+	if _to_shore and walking and not path.is_empty():
+		return
+	var best := Vector3.INF
+	for ring in range(1, 30):
+		for k in 16:
+			var a := k * TAU / 16.0
+			var p := global_position + Vector3(cos(a), 0, sin(a)) * ring * 2.0
+			var g: float = height_at.call(p.x, p.z)
+			if g > s - 0.4:
+				best = Vector3(p.x, g, p.z)
+				break
+		if best != Vector3.INF:
+			break
+	if best == Vector3.INF:
+		return
+	path = [best]
+	walking = true
+	_to_shore = true
+	hiding = false
+	if Water.depth_at(Vector3(home.x, height_at.call(home.x, home.z), home.z)) > 0.9:
+		home = best   # their spot is under water now: the shore is home
+
+
+## Would this spot put them in water over their knees?
+func _deep_at(p: Vector3) -> bool:
+	var s := Player.surface_y(p)
+	return s != -INF and s - float(height_at.call(p.x, p.z)) > 0.9
 
 
 func _idle(_delta: float) -> void:
 	match mode:
 		"work", "chat", "sit":
-			rotation.y = lerp_angle(rotation.y, idle_yaw(), 0.1)
+			if look_at_target and is_instance_valid(look_at_target):
+				var to := look_at_target.global_position - global_position
+				rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 0.15)   # squaring up to someone (World Director brawls)
+			else:
+				rotation.y = lerp_angle(rotation.y, idle_yaw(), 0.1)
 			var anim: String = cfg.get("idle_anim", {"work": "Interact", "chat": "Idle_Talking", "sit": "Sitting_Idle"}[mode])
 			body.play(anim, 0.4)
 			# Workers step away from the bench now and then and come back.
@@ -454,6 +511,8 @@ func _idle(_delta: float) -> void:
 func _pick_wander() -> void:
 	var a := rng.randf() * TAU
 	target = home + Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * float(cfg.get("wander", 0.0))
+	if _deep_at(target):
+		target = home   # not into the lake
 	path = [target, home] if mode == "work" else [target]
 	walking = true
 
@@ -474,11 +533,19 @@ func _walk(delta: float) -> void:
 		return
 	var speed: float = cfg.get("walk_speed", 1.0)
 	var dir := _steer(to.normalized(), delta)
+	if not in_water and _deep_at(global_position + dir * 0.8):
+		path.pop_front()   # deep water ahead: never wander in
+		return
 	global_position += dir * minf(speed * delta, to.length())
 	rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clampf(delta * 5.0, 0, 1))
 	var anim: String = cfg.get("walk_anim", "Walk")
 	if anim == "Walk_Formal":
 		anim = "Walk"
+	if in_water and global_position.y > float(height_at.call(global_position.x, global_position.z)) + 0.3:
+		body.play("Swim_Fwd", 0.3)
+		body.position.y = 0.35
+		return
+	body.position.y = 0.0
 	body.play(anim, 0.3, speed / _anim_speed(anim))
 
 
@@ -634,6 +701,8 @@ static func _anim_speed(anim_name: String) -> float:
 	match anim_name:
 		"Jog_Fwd":
 			return 3.6
+		"Sprint":
+			return 6.2
 		_:
 			return 1.45
 

@@ -76,6 +76,7 @@ func apply() -> void:
 	player.weapon_reach = float(w.get("reach", 1.0))
 	player.weapon_element = str(w.get("element", ""))
 	player.weapon_stagger = bool(w.get("stagger", false))
+	player.weapon_style = str(w.get("style", "normal"))
 	if state.armor != "":
 		var a := state.item(state.armor)
 		var prot := 1.0 - float(a.get("armor", 1.0))

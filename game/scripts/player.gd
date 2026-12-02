@@ -140,6 +140,7 @@ var brawl_target: Node3D
 ## Damage multiplier for fists and feet (iron knuckles).
 var brawl_mult := 1.0
 var kick_pressed := false        # C / K, touch "kick" in the ring
+var crouch_pressed := false      # C outside the ring: crouch into a slide (sprinting downhill)
 var heavy_pressed := false       # X, touch "heavy" in the ring
 var strike := ""                 # move being thrown ("" = none)
 var strike_t := 0.0
@@ -164,6 +165,8 @@ var max_stamina := 100.0
 ## Breath in the ring: strikes, slips and blocked hits spend it; it comes back
 ## when you stop throwing (slower behind your guard). Tired, you hit softer.
 var stamina := 100.0
+## Seconds of Well Rested left (a sunset on the pier with Mira): health and swimming stamina come back faster.
+var well_rested := 0.0
 ## Seconds left to land a counter (after a block or a slip): it hits harder.
 var counter_t := 0.0
 var _downs := 0
@@ -188,6 +191,10 @@ func setup(config: Dictionary) -> void:
 	combat = config.get("combat", {})
 	max_health = combat.get("max_health", 100.0)
 	health = max_health
+	swim_cfg = config.get("swim", {})
+	slide_cfg = config.get("slide", {})
+	stamina_swim = float(swim_cfg.get("stamina", 100.0))
+	breath = float(swim_cfg.get("breath", 28.0))
 
 
 func _ready() -> void:
@@ -248,6 +255,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		attack_pressed = true
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE \
+			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		heavy_pressed = true
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F:
 		attack_pressed = true
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -268,6 +278,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			whistle_pressed = true
 		elif event.keycode == KEY_C or event.keycode == KEY_K:
 			kick_pressed = true
+			if event.keycode == KEY_C:
+				crouch_pressed = true
 		elif event.keycode == KEY_X:
 			heavy_pressed = true
 
@@ -318,19 +330,23 @@ func _physics_process(delta: float) -> void:
 	reload_pressed = false
 	var want_whistle := whistle_pressed
 	whistle_pressed = false
+	# Outside the ring X (middle mouse, the HEAVY touch button) is the heavy attack and C crouches.
+	var want_heavy := heavy_pressed and brawl.is_empty()
+	var want_crouch := crouch_pressed and brawl.is_empty()
+	crouch_pressed = false
 	since_damage += delta
 	since_attack += delta
 	if not brawl.is_empty():
 		# In the ring: fists and feet only. S / gun button kick, X / reload button throw the heavy.
 		var want_kick := kick_pressed or want_shoot_key or want_gun
-		var want_heavy := heavy_pressed or want_reload
+		var want_heavy_ring := heavy_pressed or want_reload
 		kick_pressed = false
 		heavy_pressed = false
 		if in_conversation or dead:
 			want_kick = false
-			want_heavy = false
+			want_heavy_ring = false
 			want_attack = false
-		_brawl_update(delta, want_attack, want_kick, want_heavy, want_block, want_dodge)
+		_brawl_update(delta, want_attack, want_kick, want_heavy_ring, want_block, want_dodge)
 		want_attack = false
 		want_dodge = false
 		want_block = false
@@ -359,11 +375,13 @@ func _physics_process(delta: float) -> void:
 		want_sword_key = false
 		want_shoot_key = false
 		key_block = false
+		want_heavy = false
+		want_crouch = false
 		_shot_queued = 0.0
 	if want_whistle:
 		whistle()
 	if seat:
-		if stick.length() > 0.3 or want_jump or want_attack or want_dodge or not is_instance_valid(seat):
+		if stick.length() > 0.3 or want_jump or want_attack or want_heavy or want_dodge or not is_instance_valid(seat):
 			stand_up()
 		else:
 			velocity = Vector3.ZERO
@@ -398,13 +416,30 @@ func _physics_process(delta: float) -> void:
 		if drawn:
 			want_attack = false
 			want_block = false
+			want_heavy = false
 	if horse:
 		body.foot_plant = false
 		_update_combat(delta, false, false, false, want_potion, wish)
 		if horse:   # (a fall into lava can end the ride)
 			_ride(delta, stick, wish, running, walking, want_jump)
 		return
-	_update_combat(delta, want_attack, want_dodge, want_block, want_potion, wish)
+	# Deep water: swim (and dive) instead of walking; no sword fighting.
+	var wet := Water.depth_at(global_position) if not Water.bodies.is_empty() else 0.0
+	if wet > 0.12 and water_depth <= 0.12:
+		splashed.emit()
+	water_depth = wet
+	if _swim_check(wet):
+		_update_combat(delta, false, false, false, want_potion, wish)
+		_swim(delta, stick, wish, running, want_jump, want_dodge or want_crouch, wet)
+		return
+	stamina_swim = minf(float(swim_cfg.get("stamina", 100.0)), stamina_swim + float(swim_cfg.get("land_regen", 30.0)) * delta)
+	breath = minf(float(swim_cfg.get("breath", 28.0)), breath + float(swim_cfg.get("breath_regen", 12.0)) * delta * 2.0)
+	# Sliding down a slope (on its own on steep snow and scree, or crouching from a downhill sprint).
+	if _slide_check(stick, wish, running, want_dodge or want_crouch, wet):
+		_update_combat(delta, false, false, false, want_potion, wish)
+		_slide(delta, stick, wish, want_jump)
+		return
+	_update_combat(delta, want_attack, want_dodge, want_block, want_potion, wish, want_heavy)
 
 	# Push the stick a little to walk, all the way to jog; sprint button to run.
 	var speed := 0.0
@@ -421,6 +456,8 @@ func _physics_process(delta: float) -> void:
 		speed *= move_mult
 	if swing >= 0:
 		speed *= combat.get("attack_move_factor", 0.3)
+	if stagger_t > 0.0:
+		speed *= 0.2
 	if not brawl.is_empty():
 		speed = minf(speed, float(brawl.player.get("move_speed", 2.4))) * (0.25 if strike != "" or guarding else 1.0)
 		want_jump = false
@@ -429,10 +466,6 @@ func _physics_process(delta: float) -> void:
 	var in_lava := _in_lava()
 	if in_lava:
 		speed *= combat.get("lava_speed_factor", 0.55)
-	var wet := Water.depth_at(global_position) if not Water.bodies.is_empty() else 0.0
-	if wet > 0.12 and water_depth <= 0.12:
-		splashed.emit()
-	water_depth = wet
 	speed *= lerpf(1.0, 0.5, clampf(wet / 0.9, 0.0, 1.0))   # wading
 	var target := wish.normalized() * speed if amount > 0.05 else Vector3.ZERO
 	if swing >= 0:
@@ -442,10 +475,11 @@ func _physics_process(delta: float) -> void:
 	if dodge_t >= 0.0:
 		target = dodge_dir * combat.get("dodge_speed", 7.5) * (1.0 - smoothstep(0.35, 0.6, dodge_t))
 	var accel: float = 14.0 if is_on_floor() else 3.0
-	if dodge_t >= 0.0:
+	if dodge_t >= 0.0 or move.has("lunge"):
 		accel = 40.0
 	velocity.x = move_toward(velocity.x, target.x, accel * delta * 4.0)
 	velocity.z = move_toward(velocity.z, target.z, accel * delta * 4.0)
+	var was_air := air_time
 	if is_on_floor():
 		if air_time > 0.35:
 			land_timer = 0.25
@@ -457,6 +491,9 @@ func _physics_process(delta: float) -> void:
 		air_time += delta
 		velocity.y -= gravity * delta
 	move_and_slide()
+	# Landing on a steep slope (or fast) goes straight into a slide.
+	if is_on_floor() and was_air > 0.3:
+		_landed_on_slope(stick)
 	# Scramble up slopes that are steep but not cliffs, so you can always climb
 	# out of hollows and craters by pushing towards the slope.
 	if is_on_wall() and amount > 0.3 and not is_on_floor():
@@ -469,7 +506,8 @@ func _physics_process(delta: float) -> void:
 		var to := brawl_target.global_position - global_position
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(to.x, to.z), 1.0 - exp(-16.0 * delta))
 	elif swing >= 0:
-		body.rotation.y = lerp_angle(body.rotation.y, swing_yaw, 1.0 - exp(-22.0 * delta))
+		if move.get("spin", 0.0) <= 0.0:
+			body.rotation.y = lerp_angle(body.rotation.y, swing_yaw, 1.0 - exp(-22.0 * delta))
 	elif blocking or (gun and gun.drawn and (gun.aiming or gun.cooldown > 0.0)):
 		body.rotation.y = lerp_angle(body.rotation.y, yaw + PI, 1.0 - exp(-14.0 * delta))
 	elif dodge_t >= 0.0:
@@ -481,7 +519,11 @@ func _physics_process(delta: float) -> void:
 	body.foot_plant = is_on_floor() and air_time <= 0.05 and dodge_t < 0.0 and not floored
 	if body.plant_exclude.is_empty():
 		body.plant_exclude = [get_rid()]
+	_update_camera(delta)
 
+
+## Follows the explorer with the camera (the ring's two-shot, aiming over the shoulder, shake).
+func _update_camera(delta: float) -> void:
 	var follow := global_position + Vector3(0, 1.6, 0)
 	if not brawl.is_empty() and is_instance_valid(brawl_target):
 		follow = _combat_camera(delta)
@@ -538,12 +580,79 @@ func _in_lava() -> bool:
 	return p.y < WorldData.LAVA_LEVEL + 0.05 and data.zone(p.x, p.z)[2] > 0.3
 
 
-func _combo() -> Array:
-	return combat.get("combo", [
-		{"anim": "Sword_Slash1", "live": [0.27, 0.56], "step": 0.6, "damage": 1.0},
-		{"anim": "Sword_Slash2", "live": [0.26, 0.55], "step": 0.6, "damage": 1.0},
-		{"anim": "Sword_Slash3", "live": [0.36, 0.6], "step": 1.0, "damage": 1.6},
-	])
+## The move being swung (empty when not attacking); see data/game_config.json "moves".
+var move: Dictionary = {}
+var move_id := ""
+## Light ("L") and heavy ("H") inputs of the combo so far, and one buffered input.
+var combo_seq := ""
+var _queued := ""
+var swing_live: Array = [0.3, 0.55]
+var since_dodge := 99.0
+## Seconds left reeling from a heavy blow (no attacks or rolls).
+var stagger_t := 0.0
+var _spin_cd := 0.0
+var _spin_from := 0.0
+var _variant_n := {}
+var _swings := 0
+## "normal", "quick" or "long" (the equipped weapon's style; Gear sets it).
+var weapon_style := "normal"
+## A move started: its id and "light" / "heavy" (sounds).
+signal swung_move(id: String, kind: String)
+## The blade met a raised guard or shield.
+signal struck_shield(target: Node3D, pos: Vector3)
+
+
+## The combat state, for tests, the HUD and debugging: idle, windup,
+## attacking, recovering, blocking, dodging, staggered or finishing.
+func combat_state() -> String:
+	if stagger_t > 0.0:
+		return "staggered"
+	if dodge_t >= 0.0:
+		return "dodging"
+	if swing >= 0:
+		if move.get("finisher", false):
+			return "finishing"
+		var f := swing_t / maxf(swing_len, 0.001)
+		return "windup" if f < float(swing_live[0]) else ("attacking" if f <= float(swing_live[1]) else "recovering")
+	return "blocking" if blocking else "idle"
+
+
+func _style() -> Dictionary:
+	return combat.get("styles", {}).get(weapon_style, {})
+
+
+## The move a combo sequence leads to (longest match; otherwise start again from the last input).
+func tree_move(seq: String) -> String:
+	var tree: Dictionary = combat.get("tree", {"L": "light_a"})
+	if tree.has(seq):
+		return tree[seq]
+	combo_seq = seq.right(1)
+	return tree.get(combo_seq, tree.get("L", "light_a"))
+
+
+## A move that the situation calls for, ahead of the combo tree ("" = none).
+func _context_move(want: String, aim: Vector3) -> String:
+	var tgt := _pick_target(aim)
+	if tgt and tgt.has_method("is_staggered") and tgt.is_staggered():
+		return "finisher"
+	if want == "H" and not is_on_floor() and air_time > 0.1:
+		return "leap"
+	if want == "L" and since_dodge < float(combat.get("backstep_after_roll", 0.35)):
+		return "backstep"
+	if want == "L" and Vector2(velocity.x, velocity.z).length() > float(combat.get("lunge_speed", 6.4)) * move_mult:
+		return "lunge"
+	if want == "L" and _spin_cd <= 0.0 and _foes_near(float(combat.get("surround_radius", 3.4))) >= int(combat.get("surround_count", 3)):
+		_spin_cd = float(combat.get("spin_cooldown", 4.0))
+		return "spin"
+	return ""
+
+
+func _foes_near(r: float) -> int:
+	var n := 0
+	for c in get_tree().get_nodes_in_group("creatures") + get_tree().get_nodes_in_group("foes"):
+		if c.visible and c.alive() and c.is_hostile_to_player() and c.global_position.distance_to(global_position) - c.hit_radius() < r:
+			n += 1
+	return n
 
 
 ## True while the explorer cannot be hurt (mid-roll).
@@ -552,10 +661,11 @@ func invulnerable() -> bool:
 	return dodge_t >= iv[0] and dodge_t <= iv[1]
 
 
-func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_block: bool, want_potion: bool, wish: Vector3) -> void:
+func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_block: bool, want_potion: bool, wish: Vector3, want_heavy := false) -> void:
 	# Health comes back slowly once you've been out of harm for a while.
+	well_rested = maxf(0.0, well_rested - delta)
 	if not dead and brawl.is_empty() and since_damage > combat.get("regen_delay", 6.0) and health < max_health:
-		health = minf(max_health, health + combat.get("regen_per_second", 5.0) * delta)
+		health = minf(max_health, health + combat.get("regen_per_second", 5.0) * delta * (2.0 if well_rested > 0.0 else 1.0))
 		health_changed.emit(health, max_health)
 	if heal_left > 0.0 and not dead:
 		var h := minf(heal_left, delta * 45.0)
@@ -569,12 +679,23 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 		if use_potion.call():
 			heal_left += float(combat.get("potion_heal", 45.0))
 	combo_reset -= delta
+	since_dodge += delta
+	_spin_cd -= delta
+	stagger_t = maxf(0.0, stagger_t - delta)
+	if combo_reset <= 0.0 and swing < 0:
+		combo_seq = ""
+	var want := "H" if want_heavy else ("L" if want_attack else "")
 	# Dodge roll: a quick roll in the stick direction (or backwards) with a moment of invulnerability.
 	if dodge_t >= 0.0:
 		dodge_t += delta
-		if dodge_t > combat.get("dodge_time", 0.62):
+		# A light attack late in the roll comes out of it as a back-step slash.
+		if want == "L" and dodge_t > float(combat.get("dodge_time", 0.62)) * 0.45:
 			dodge_t = -1.0
-	elif want_dodge and is_on_floor() and not dead:
+			since_dodge = 0.0
+		elif dodge_t > combat.get("dodge_time", 0.62):
+			dodge_t = -1.0
+			since_dodge = 0.0
+	elif want_dodge and is_on_floor() and not dead and stagger_t <= 0.0:
 		_end_swing()
 		blocking = false
 		dodge_dir = wish.normalized() if wish.length() > 0.1 else -Vector3(sin(body.rotation.y), 0, cos(body.rotation.y))
@@ -582,84 +703,134 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 		body.play_once("Roll", 0.06, combat.get("dodge_anim_speed", 1.5))
 		dodged.emit()
 		return
-	blocking = want_block and dodge_t < 0.0 and swing < 0 and is_on_floor() and not dead
+	blocking = want_block and dodge_t < 0.0 and swing < 0 and is_on_floor() and not dead and stagger_t <= 0.0
 	if blocking:
 		body.set_sword_drawn(true)
 		since_attack = 0.0
-	# Sword combo.
-	if want_attack and dodge_t < 0.0 and not dead:
-		if swing < 0 and is_on_floor() and (not body.busy() or body.current in ["Hit_Chest", "Jump_Land"]):
-			_start_swing(0 if combo_reset <= 0.0 else _next_index(), wish)
-		elif swing >= 0 and swing_t > swing_len * 0.15:
-			swing_queued = true
+	# Sword combos: light and heavy inputs, context moves, a buffered next input.
+	if want != "" and dodge_t < 0.0 and not dead and stagger_t <= 0.0:
+		var aim := wish.normalized() if wish.length() > 0.1 else -Vector3(sin(yaw), 0, cos(yaw))
+		if swing < 0:
+			var ctx := _context_move(want, aim)
+			if ctx != "":
+				combo_seq = ""
+				_start_move(ctx, wish)
+			elif is_on_floor() and (not body.busy() or body.current in ["Hit_Chest", "Jump_Land", "Roll"]):
+				combo_seq = want if combo_reset <= 0.0 else combo_seq + want
+				_start_move(tree_move(combo_seq), wish)
+		elif swing_t > swing_len * 0.15 and _queued.length() < 2:
+			_queued += want   # quick taps queue up (two at most)
 	if swing >= 0:
 		swing_t += delta
-		var c: Dictionary = _combo()[swing]
-		var live: Array = c.get("live", [0.3, 0.55])
 		var f := swing_t / swing_len
-		# Step in during the wind-up, then plant the feet.
-		swing_step = swing_step.move_toward(Vector3.ZERO, delta * 6.0) if f > live[0] else swing_step
-		if f >= live[0] and f <= live[1]:
-			_blade_sweep(c)
+		# Step in during the wind-up, then plant the feet (a lunge keeps driving).
+		var settle: float = float(swing_live[0]) if not move.has("lunge") else float(swing_live[1])
+		swing_step = swing_step.move_toward(Vector3.ZERO, delta * 6.0) if f > settle else swing_step
+		if move.get("spin", 0.0) > 0.0:
+			# The spin: the body turns round through the cut.
+			var k := smoothstep(float(swing_live[0]) - 0.08, float(swing_live[1]), f)
+			swing_yaw = _spin_from + TAU * float(move.spin) * k
+			body.rotation.y = swing_yaw
+		if f >= float(swing_live[0]) and f <= float(swing_live[1]):
+			_blade_sweep(move)
 			if trail:
 				trail.emitting = true
 		elif trail:
 			trail.emitting = false
 		prev_blade = body.blade_segment()
-		# Chain into the next swing once this one has cut through.
-		if swing_queued and f >= combat.get("combo_chain_at", 0.62):
-			_start_swing(_next_index(), wish)
+		# Chain into the next move once this one has cut through.
+		if _queued != "" and f >= float(_style().get("chain_at", combat.get("combo_chain_at", 0.6))):
+			var aim2 := wish.normalized() if wish.length() > 0.1 else -Vector3(sin(yaw), 0, cos(yaw))
+			var tgt := _pick_target(aim2)
+			var nxt := combo_seq + _queued.left(1)
+			_queued = _queued.substr(1)
+			if tgt and tgt.has_method("is_staggered") and tgt.is_staggered() and move_id != "finisher":
+				combo_seq = ""
+				_start_move("finisher", wish)
+			else:
+				combo_seq = nxt
+				_start_move(tree_move(combo_seq), wish)
 		elif swing_t >= swing_len:
 			_end_swing()
 	if since_attack > combat.get("sheathe_after", 6.0) and brawl.is_empty():
 		body.set_sword_drawn(false)
 
 
-func _next_index() -> int:
-	return (swing + 1) % _combo().size() if swing >= 0 else _last_swing_index()
+## A move's settings for the equipped weapon's style: one of its animation
+## variants (taken in turn), and its speed and damage.
+func move_def(id: String) -> Dictionary:
+	var moves: Dictionary = combat.get("moves", {})
+	var m: Dictionary = moves.get(id, moves.get("light_a", {"variants": [{"anim": "Sword_Slash1", "live": [0.27, 0.56]}], "damage": 1.0})).duplicate()
+	var st := _style()
+	var variants: Array = st.get("variants", {}).get(id, m.get("variants", []))
+	var n: int = _variant_n.get(id, 0)
+	var v: Dictionary = variants[n % variants.size()]
+	if v.anim == body.current and variants.size() > 1:
+		n += 1   # never the same swing twice running
+		v = variants[n % variants.size()]
+	_variant_n[id] = n + 1
+	m["anim"] = v.anim
+	m["live"] = v.live
+	m["speed"] = float(combat.get("sword_anim_speed", 1.0)) * weapon_speed * float(st.get("speed", 1.0))
+	var mult := float(st.get("damage", 1.0))
+	if id in ["overhead", "break", "finisher", "leap"]:
+		mult *= float(st.get("finisher_mult", 1.0))
+	m["damage"] = float(m.get("damage", 1.0)) * mult
+	return m
 
 
-var _last_swing := -1
-func _last_swing_index() -> int:
-	return (_last_swing + 1) % _combo().size()
-
-
-func _start_swing(index: int, wish: Vector3) -> void:
-	var c: Dictionary = _combo()[index]
+func _start_move(id: String, wish: Vector3) -> void:
+	var c := move_def(id)
+	move = c
+	move_id = id
 	body.set_sword_drawn(true)
-	swing = index
-	_last_swing = index
+	swing = _swings % 3
+	_swings += 1
+	_last_swing = swing
 	swing_t = 0.0
-	swing_queued = false
 	swing_hit.clear()
-	var speed: float = combat.get("sword_anim_speed", 1.0) * weapon_speed
+	swing_live = c.live
 	body.cancel_action()
-	swing_len = body.play_once(c.anim, 0.06, speed)
-	swung.emit(index)
+	swing_len = body.play_once(c.anim, 0.06, c.speed)
+	swung.emit(swing)
+	swung_move.emit(id, str(c.get("kind", "light")))
 	since_attack = 0.0
-	combo_reset = swing_len + combat.get("combo_window", 0.45)
+	combo_reset = swing_len + float(_style().get("window", combat.get("combo_window", 0.45)))
 	# Turn towards the most likely target: the closest creature roughly where
 	# the stick (or camera) points, so the sword cuts towards it.
 	var aim := wish.normalized() if wish.length() > 0.1 else -Vector3(sin(yaw), 0, cos(yaw))
 	var tgt := _pick_target(aim)
 	var face := aim
 	swing_step = Vector3.ZERO
+	var reach_t := maxf(swing_len * float(swing_live[0]), 0.05)
 	if tgt:
 		var to: Vector3 = tgt.global_position - global_position
 		to.y = 0
 		face = to.normalized()
 		var gap: float = to.length() - tgt.hit_radius() - combat.get("ideal_gap", 1.15)
-		if gap > 0.0:
-			swing_step = face * clampf(gap, 0.0, float(c.get("step", 0.6)) * 1.6) / maxf(swing_len * 0.3, 0.05)
+		if gap > 0.0 and not c.has("back") and not c.has("spin"):
+			swing_step = face * clampf(gap, 0.0, maxf(float(c.get("step", 0.6)) * 1.6, 0.3)) / reach_t
 	elif c.get("step", 0.0) > 0.0:
-		swing_step = face * float(c.step) * 0.5 / maxf(swing_len * 0.3, 0.05)
+		swing_step = face * float(c.step) * 0.5 / reach_t
+	if c.has("back"):
+		swing_step = -face * float(c.back) / reach_t
+	if c.has("lunge"):
+		swing_step = face * float(c.lunge)
+	if c.has("leap"):
+		velocity.y = maxf(velocity.y, float(c.leap)) if is_on_floor() else minf(velocity.y, -2.0)
 	swing_yaw = atan2(face.x, face.z)
+	_spin_from = swing_yaw
 	prev_blade = []
+
+
+var _last_swing := -1
 
 
 func _end_swing() -> void:
 	swing = -1
-	swing_queued = false
+	_queued = ""
+	move = {}
+	move_id = ""
 	swing_step = Vector3.ZERO
 	if trail:
 		trail.emitting = false
@@ -706,11 +877,72 @@ func _blade_sweep(c: Dictionary) -> void:
 			var pts := Geometry3D.get_closest_points_between_segments(sgm[0], sgm[1], a, b)
 			if pts[0].distance_to(pts[1]) < r:
 				swing_hit[cr] = true
-				var dmg: float = combat.get("sword_damage", 34.0) * damage_mult * float(c.get("damage", 1.0))
+				var mult := float(c.get("damage", 1.0))
+				if c.get("finisher", false) and not (cr.has_method("is_staggered") and cr.is_staggered()):
+					mult = 1.6   # the foe got its guard back: a hard blow, not a finisher
+				var dmg: float = combat.get("sword_damage", 34.0) * damage_mult * mult
+				var guarded := _guarding_against(cr)
 				cr.take_hit(dmg, global_position)
 				_weapon_effect(cr, dmg)
+				if c.get("stagger", false) and cr.has_method("stagger") and not guarded:
+					cr.stagger()
+				if c.has("knock") and cr is Creature and cr.alive():
+					var away: Vector3 = (cr.global_position - global_position) * Vector3(1, 0, 1)
+					cr.global_position += away.normalized() * float(c.knock) / maxf(float(cr.cfg.get("mass", 1.0)), 0.5)
+				shake = maxf(shake, float(c.get("shake", 0.05)) + minf(dmg / 600.0, 0.12))
+				_spark(pts[0], guarded)
+				if guarded:
+					struck_shield.emit(cr, pts[0])
 				struck.emit(cr, pts[0])
 				break
+
+
+## Is this foe's guard up and facing the blade (bandits, sparring partners)?
+func _guarding_against(cr: Node3D) -> bool:
+	if not "guard_t" in cr or float(cr.guard_t) <= 0.0:
+		return false
+	var to := global_position - cr.global_position
+	to.y = 0
+	return Vector3(sin(cr.rotation.y), 0, cos(cr.rotation.y)).dot(to.normalized()) > 0.2
+
+
+var _sparks: Array[CPUParticles3D] = []
+var _spark_i := 0
+
+## A burst of sparks where the blade bit (white-gold on flesh and hide, blue-white off a guard).
+func _spark(at: Vector3, guarded: bool) -> void:
+	if _sparks.is_empty():
+		for k in 3:
+			var p := CPUParticles3D.new()
+			p.top_level = true
+			p.emitting = false
+			p.one_shot = true
+			p.amount = 14
+			p.lifetime = 0.35
+			p.explosiveness = 0.95
+			p.direction = Vector3.UP
+			p.spread = 80.0
+			p.initial_velocity_min = 2.5
+			p.initial_velocity_max = 6.0
+			p.gravity = Vector3(0, -9.0, 0)
+			p.scale_amount_min = 0.03
+			p.scale_amount_max = 0.07
+			var q := QuadMesh.new()
+			q.size = Vector2(1, 1)
+			var mat := StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			mat.vertex_color_use_as_albedo = true
+			mat.albedo_color = Color(1, 1, 1)
+			q.material = mat
+			p.mesh = q
+			add_child(p)
+			_sparks.append(p)
+	var sp := _sparks[_spark_i % _sparks.size()]
+	_spark_i += 1
+	sp.global_position = at
+	sp.color = Color(0.75, 0.88, 1.0) if guarded else Color(1.0, 0.82, 0.45)
+	sp.restart()
 
 
 ## The blade's element and weight on whatever it cut.
@@ -776,16 +1008,27 @@ func take_damage(amount: float, from_pos: Vector3, burn := false, element := "")
 		hurt.emit(true)
 	health_changed.emit(maxf(health, 0.0), max_health)
 	if health <= 0.0:
-		health = 0.0
-		dead = true
-		if horse:
-			dismount()
+		_die()
+	elif not burn and amount >= float(combat.get("player_stagger_damage", 24.0)) and not blocking and horse == null and brawl.is_empty():
+		# A heavy blow knocks you off balance: no attacks or rolls for a moment.
+		stagger_t = float(combat.get("player_stagger_time", 0.5))
 		_end_swing()
-		blocking = false
-		dodge_t = -1.0
-		body.cancel_action()
-		body.play_once("Death01", 0.1)
-		died.emit()
+		body.play_once("Hit_Chest", 0.05)
+
+
+func _die() -> void:
+	health = 0.0
+	dead = true
+	if horse:
+		dismount()
+	_end_swing()
+	if sliding:
+		_end_slide()
+	blocking = false
+	dodge_t = -1.0
+	body.cancel_action()
+	body.play_once("Death01", 0.1)
+	died.emit()
 
 
 ## Quest reward: a stronger sword whose blade glows.
@@ -802,6 +1045,13 @@ func respawn(at: Vector3) -> void:
 	dead = false
 	health = max_health
 	since_damage = 99.0
+	stagger_t = 0.0
+	if sliding:
+		_end_slide()
+	if swim_state != "dry":
+		_leave_water()
+	stamina_swim = float(swim_cfg.get("stamina", 100.0))
+	breath = float(swim_cfg.get("breath", 28.0))
 	velocity = Vector3.ZERO
 	global_position = at
 	cam_pivot.global_position = at + Vector3(0, 1.6, 0)
@@ -846,6 +1096,525 @@ func _animate(speed: float, delta: float) -> void:
 		body.play("Jog_Fwd", 0.2, speed / ANIM_SPEED.Jog_Fwd)
 	else:
 		body.play("Sprint", 0.2, speed / ANIM_SPEED.Sprint)
+
+
+# ---------- Sliding (data/game_config.json "slide") ----------
+# On a steep enough slope of snow or scree you slide on your own; crouch (C)
+# or roll while sprinting downhill to slide on purpose. Gravity along the
+# slope pulls you on, each surface has its own friction, turning costs a
+# little speed, jumping ends it, a wall at speed stumbles you, and you bowl
+# over whatever stands in your way (once each). Only ever downhill.
+
+var slide_cfg: Dictionary = {}
+var sliding := false
+var slide_surface := ""
+## Tests: the surface under you ("snow", "scree", "grass", "rock"), or "" to read it from the map.
+var slide_surface_override := ""
+var _slide_hit := {}
+var _slide_air := 0.0
+var _slide_fx: CPUParticles3D
+var _slide_snd: AudioStreamPlayer3D
+signal slide_changed(on: bool)
+
+
+## What the ground is made of here, for sliding.
+func surface_at(p: Vector3, n: Vector3) -> String:
+	if slide_surface_override != "":
+		return slide_surface_override
+	if data == null:
+		return "grass"
+	var z := data.zone(p.x, p.z)
+	if z[1] > 0.45:
+		return "snow"
+	if z[2] > 0.35 or n.y < cos(deg_to_rad(36.0)):
+		return "scree"   # lava country's cinders, and the bare gravel of steep hillsides
+	return "grass"
+
+
+func _slide_ok() -> bool:
+	return brawl.is_empty() and horse == null and controller == null and not dead and not in_conversation and seat == null \
+		and swing < 0 and dodge_t < 0.0 and stagger_t <= 0.0 and swim_state == "dry"
+
+
+## Starts a slide when the slope (or you) call for one. True while sliding.
+func _slide_check(_stick: Vector2, _wish: Vector3, running: bool, want_crouch: bool, wet: float) -> bool:
+	if sliding:
+		return true
+	if not _slide_ok() or wet > 0.3 or not is_on_floor():
+		return false
+	var n := get_floor_normal()
+	var down := Vector3(n.x, 0, n.z)
+	if down.length() < 0.02:
+		return false
+	down = down.normalized()
+	var ang := rad_to_deg(acos(clampf(n.y, -1.0, 1.0)))
+	var surf := surface_at(global_position, n)
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	if ang >= float(slide_cfg.get("auto_angle", 34.0)) and surf in slide_cfg.get("auto_surfaces", ["snow", "scree"]):
+		_start_slide(surf, down)
+		return true
+	if want_crouch and running and ang >= float(slide_cfg.get("deliberate_angle", 12.0)) and flat.length() > jog_speed * 0.8 and flat.normalized().dot(down) > 0.4:
+		_start_slide(surf, down)
+		return true
+	return false
+
+
+## Landing from a jump or fall on a steep slope (or fast, downhill) carries on as a slide.
+func _landed_on_slope(_stick: Vector2) -> void:
+	if not _slide_ok():
+		return
+	var n := get_floor_normal()
+	var down := Vector3(n.x, 0, n.z)
+	if down.length() < 0.02:
+		return
+	down = down.normalized()
+	var ang := rad_to_deg(acos(clampf(n.y, -1.0, 1.0)))
+	var surf := surface_at(global_position, n)
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	if (ang >= float(slide_cfg.get("auto_angle", 34.0)) and surf in slide_cfg.get("auto_surfaces", ["snow", "scree"])) \
+			or (ang >= float(slide_cfg.get("deliberate_angle", 12.0)) + 8.0 and flat.length() > jog_speed and flat.normalized().dot(down) > 0.5):
+		_start_slide(surf, down)
+
+
+func _start_slide(surf: String, down: Vector3) -> void:
+	sliding = true
+	slide_surface = surf
+	_slide_hit.clear()
+	_slide_air = 0.0
+	_end_swing()
+	blocking = false
+	if gun and gun.drawn:
+		gun.set_drawn(false)
+	body.cancel_action()
+	body.play("Slide", 0.2)
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	if flat.dot(down) < 1.0:
+		flat += down * 1.5   # tip over the edge and go
+	velocity.x = flat.x
+	velocity.z = flat.z
+	floor_snap_length = 1.0
+	_slide_effects(true)
+	slide_changed.emit(true)
+
+
+func _end_slide() -> void:
+	sliding = false
+	floor_snap_length = 0.6
+	_slide_effects(false)
+	slide_changed.emit(false)
+
+
+func _slide(delta: float, _stick: Vector2, wish: Vector3, want_jump: bool) -> void:
+	var g := gravity
+	var v := Vector3(velocity.x, 0, velocity.z)
+	var on := is_on_floor()
+	if on:
+		_slide_air = 0.0
+		var n := get_floor_normal()
+		var ang := acos(clampf(n.y, -1.0, 1.0))
+		var down := Vector3(n.x, 0, n.z)
+		down = down.normalized() if down.length() > 0.001 else Vector3.ZERO
+		slide_surface = surface_at(global_position, n)
+		var mu := float(slide_cfg.get("friction", {}).get(slide_surface, 0.3))
+		v += down * g * sin(ang) * delta
+		var sp := v.length()
+		sp = maxf(0.0, sp - (mu * g * cos(ang) + float(slide_cfg.get("drag", 0.04)) * sp * sp) * delta)
+		if wish.length() > 0.1 and sp > 0.2:
+			# Steer: lean into the turn, and pay for it in speed.
+			var cur := atan2(v.x, v.z)
+			var dif := wrapf(atan2(wish.x, wish.z) - cur, -PI, PI)
+			var rate := float(slide_cfg.get("turn_rate", 1.8)) * delta
+			var turn := clampf(dif, -rate, rate)
+			cur += turn
+			sp *= 1.0 - float(slide_cfg.get("turn_loss", 0.22)) * absf(turn)
+			v = Vector3(sin(cur), 0, cos(cur)) * sp
+		elif sp > 0.001:
+			v = v.normalized() * sp
+		v = v.limit_length(float(slide_cfg.get("max_speed", 15.0)))
+		velocity.x = v.x
+		velocity.z = v.z
+		velocity.y = minf(velocity.y, -1.0)
+		if want_jump:
+			# Jump out of it, keeping the momentum.
+			velocity.y = jump_velocity
+			_end_slide()
+			body.play("Jump_Start", 0.08)
+			move_and_slide()
+			_update_camera(delta)
+			return
+		var deg := rad_to_deg(ang)
+		if (sp < float(slide_cfg.get("stop_speed", 1.4)) and deg < float(slide_cfg.get("keep_angle", 7.0))) \
+				or (down != Vector3.ZERO and v.normalized().dot(down) < -0.3 and sp < 3.0) or sp < 0.3:
+			_end_slide()   # run out on the flat (never up a slope)
+	else:
+		_slide_air += delta
+		velocity.y -= g * delta
+		if _slide_air > 0.35:
+			_end_slide()   # off a ledge: fall the usual way
+	var pre := Vector3(velocity.x, 0, velocity.z)
+	move_and_slide()
+	# A hard knock against a wall or a tree puts you on your backside.
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var wn := c.get_normal()
+		if wn.y < 0.45 and pre.length() > float(slide_cfg.get("stumble_speed", 6.5)) and pre.normalized().dot(-Vector3(wn.x, 0, wn.z).normalized()) > 0.5:
+			velocity.x *= 0.15
+			velocity.z *= 0.15
+			if sliding:
+				_end_slide()
+			body.play_once("Hit_Chest", 0.05)
+			shake = maxf(shake, 0.15)
+			_update_camera(delta)
+			return
+	if sliding:
+		_slide_knock()
+		var flat := Vector2(velocity.x, velocity.z)
+		if flat.length() > 0.3:
+			body.rotation.y = lerp_angle(body.rotation.y, atan2(flat.x, flat.y), 1.0 - exp(-10.0 * delta))
+		body.play("Slide", 0.2)
+		body.foot_plant = false
+		if _slide_fx:
+			_slide_fx.emitting = is_on_floor() and flat.length() > 1.5
+		if _slide_snd:
+			_slide_snd.volume_db = linear_to_db(clampf(flat.length() / 10.0, 0.15, 1.0)) - 4.0
+	_update_camera(delta)
+
+
+## Bowls over what stands in the way, once each per slide.
+func _slide_knock() -> void:
+	var v := Vector3(velocity.x, 0, velocity.z)
+	if v.length() < float(slide_cfg.get("knock_min_speed", 3.5)):
+		return
+	var fwd := v.normalized()
+	for c in get_tree().get_nodes_in_group("creatures") + get_tree().get_nodes_in_group("foes"):
+		if _slide_hit.has(c) or not c.visible or not c.alive() or c is Horse:
+			continue
+		var to: Vector3 = (c.global_position - global_position) * Vector3(1, 0, 1)
+		if to.length() - c.hit_radius() > float(slide_cfg.get("knock_radius", 1.3)) or (to.length() > 0.3 and fwd.dot(to.normalized()) < 0.2):
+			continue
+		_slide_hit[c] = true
+		c.take_hit(float(slide_cfg.get("knock_damage", 16.0)) * clampf(v.length() / 8.0, 0.6, 1.5), global_position)
+		if c.has_method("stagger"):
+			c.stagger()
+		shake = maxf(shake, 0.18)
+		struck.emit(c, c.global_position + Vector3(0, 0.6, 0))
+
+
+func _slide_effects(on: bool) -> void:
+	if _slide_fx == null:
+		_slide_fx = CPUParticles3D.new()
+		_slide_fx.amount = 24
+		_slide_fx.lifetime = 0.8
+		_slide_fx.direction = Vector3(0, 1, -1)
+		_slide_fx.spread = 35.0
+		_slide_fx.initial_velocity_min = 0.8
+		_slide_fx.initial_velocity_max = 2.2
+		_slide_fx.gravity = Vector3(0, -1.5, 0)
+		_slide_fx.scale_amount_min = 0.25
+		_slide_fx.scale_amount_max = 0.6
+		var q := QuadMesh.new()
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_texture = Water._puff()
+		q.material = mat
+		_slide_fx.mesh = q
+		var fade := Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0.7))
+		fade.set_color(1, Color(1, 1, 1, 0.0))
+		_slide_fx.color_ramp = fade
+		body.add_child(_slide_fx)
+		_slide_fx.position = Vector3(0, 0.15, -0.3)
+		_slide_snd = AudioStreamPlayer3D.new()
+		_slide_snd.unit_size = 6.0
+		_slide_snd.bus = "SFX" if AudioServer.get_bus_index("SFX") != -1 else "Master"
+		add_child(_slide_snd)
+	_slide_fx.emitting = on
+	_slide_fx.color = Color(0.95, 0.97, 1.0) if slide_surface == "snow" else (Color(0.3, 0.28, 0.27) if slide_surface == "scree" else Color(0.55, 0.47, 0.36))
+	if on:
+		var path := "res://assets/audio/ambience/%s.ogg" % ("slide_snow" if slide_surface == "snow" else "slide_dirt")
+		if ResourceLoader.exists(path):
+			var st: AudioStreamOggVorbis = load(path)
+			st.loop = true
+			_slide_snd.stream = st
+			_slide_snd.play()
+	else:
+		_slide_snd.stop()
+
+
+# ---------- Swimming and diving (data/game_config.json "swim") ----------
+# Deeper than swim_depth you float with your chest at the surface: tread water
+# standing still (stamina comes back), breaststroke along, front crawl at a
+# sprint. Roll or crouch dives; under the water the stick swims where the
+# camera looks and jump swims up. Your swords stay sheathed. Swimming uses
+# stamina; at zero you slowly sink. Under water your breath runs down, then
+# your health does, a little at a time. Push against a pier, a boat or a
+# bank at the waterline to climb out.
+
+var swim_cfg: Dictionary = {}
+## "dry" (on your feet, wading included), "swim" (at the surface) or "dive" (under).
+var swim_state := "dry"
+var stamina_swim := 100.0
+var breath := 28.0
+var _sink := 0.0
+var _stroke := 0.0
+var _climb_t := -1.0
+var _climb_from := Vector3.ZERO
+var _climb_to := Vector3.ZERO
+var _drown_tick := 0.0
+## Out of swimming stamina: sinking until it comes back.
+var exhausted := false
+var _dive_t := 0.0
+signal swim_changed(state: String)
+## Plays a sound effect (name, dB); the world sets it.
+var sfx_hook: Callable = Callable()
+
+
+## The water surface above (or around) a point, or -INF where there is none.
+static func surface_y(p: Vector3) -> float:
+	var d := Water.depth_at(Vector3(p.x, -1000.0, p.z))
+	return -1000.0 + d if d > 0.0 else -INF
+
+
+## Depth of water from its surface to the bottom here (0 on land).
+func water_column(p: Vector3) -> float:
+	var s := surface_y(p)
+	if s == -INF:
+		return 0.0
+	var g := -INF
+	if data:
+		g = data.height(p.x, p.z)
+	else:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, s + 2.0, p.z), Vector3(p.x, s - 60.0, p.z))
+		q.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		g = (hit.position as Vector3).y if not hit.is_empty() else s - 60.0
+	return maxf(0.0, s - g)
+
+
+## Enters or stays in the water states. True while swimming, diving or climbing out.
+func _swim_check(wet: float) -> bool:
+	if controller or horse or seat or dead:
+		return false
+	if _climb_t >= 0.0:
+		return true
+	var deep := float(swim_cfg.get("swim_depth", 1.25))
+	if swim_state != "dry":
+		if swim_state == "swim" and water_column(global_position) < deep - 0.15:
+			_leave_water()
+			return false
+		return true
+	if wet > float(swim_cfg.get("float_offset", 1.32)) - 0.2 and water_column(global_position) > deep:
+		_enter_water()
+		return true
+	return false
+
+
+func _enter_water() -> void:
+	swim_state = "swim"
+	if sliding:
+		_end_slide()
+	_end_swing()
+	blocking = false
+	dodge_t = -1.0
+	# Weapons go away in deep water.
+	body.set_sword_drawn(false)
+	if gun and gun.drawn:
+		gun.set_drawn(false)
+	body.cancel_action()
+	floor_snap_length = 0.0
+	velocity.y *= 0.25
+	swim_changed.emit(swim_state)
+
+
+func _leave_water() -> void:
+	swim_state = "dry"
+	_climb_t = -1.0
+	_sink = 0.0
+	floor_snap_length = 0.6
+	body.position = Vector3.ZERO
+	body.rotation.x = 0.0
+	body.rotation.z = 0.0
+	swim_changed.emit(swim_state)
+
+
+func _sfx(n: String, db := -6.0) -> void:
+	if sfx_hook.is_valid():
+		sfx_hook.call(n, db)
+
+
+func _swim(delta: float, stick: Vector2, wish: Vector3, running: bool, want_jump: bool, want_dive: bool, _wet: float) -> void:
+	var sc := swim_cfg
+	if _climb_t >= 0.0:
+		_climb(delta)
+		return
+	var surf := surface_y(global_position)
+	if surf == -INF:
+		_leave_water()
+		return
+	var float_y := surf - float(sc.get("float_offset", 1.32))
+	var max_st := float(sc.get("stamina", 100.0))
+	var moving := stick.length() > 0.1
+	var under := global_position.y + 1.62 < surf - 0.05
+	# Stamina: strokes cost it, treading water gives it back.
+	if stamina_swim <= 0.0:
+		exhausted = true
+	_dive_t += delta
+	if swim_state == "swim":
+		var drain := float(sc.get("sprint_drain", 11.0)) if running and moving else (float(sc.get("drain", 2.5)) if moving else -float(sc.get("tread_regen", 5.0)))
+		if well_rested > 0.0:
+			drain *= 0.5 if drain > 0.0 else 1.5
+		stamina_swim = clampf(stamina_swim - drain * delta, 0.0, max_st)
+		# Spent: you go under a little until you've got your wind back (a third of it).
+		if stamina_swim <= 0.0:
+			exhausted = true
+		elif stamina_swim > max_st * 0.3:
+			exhausted = false
+		if exhausted:
+			_sink = minf(_sink + float(sc.get("sink_speed", 0.3)) * delta, 4.0)
+		else:
+			_sink = maxf(0.0, _sink - 0.8 * delta)
+		if want_dive and not exhausted:
+			swim_state = "dive"
+			_dive_t = 0.0
+			velocity.y = -1.6
+			_sfx("dive", -8.0)
+			swim_changed.emit(swim_state)
+	else:
+		stamina_swim = clampf(stamina_swim - float(sc.get("drain", 2.5)) * 0.5 * delta, 0.0, max_st)
+	# Breath: runs down with your head under, then the water takes health (never all at once).
+	var max_br := float(sc.get("breath", 28.0))
+	if under:
+		breath = maxf(0.0, breath - delta)
+		if breath <= 0.0:
+			health -= float(sc.get("drown_dps", 7.0)) * delta
+			since_damage = 0.0
+			health_changed.emit(maxf(health, 0.0), max_health)
+			_drown_tick -= delta
+			if _drown_tick <= 0.0:
+				_drown_tick = 1.0
+				hurt.emit(false)
+			if health <= 0.0:
+				_die()
+				return
+	else:
+		if breath < max_br * 0.5 and swim_state == "swim":
+			_sfx("gasp", -10.0)
+		breath = minf(max_br, breath + float(sc.get("breath_regen", 12.0)) * delta)
+	var dir := Vector3.ZERO
+	if swim_state == "swim":
+		var spd := float(sc.get("sprint_speed", 3.4)) if running and not exhausted else float(sc.get("speed", 2.1))
+		if exhausted:
+			spd *= 0.5
+		var tgt := wish.normalized() * spd * minf(stick.length(), 1.0)
+		velocity.x = move_toward(velocity.x, tgt.x, 6.0 * delta)
+		velocity.z = move_toward(velocity.z, tgt.z, 6.0 * delta)
+		velocity.y = clampf((float_y - _sink - global_position.y) * 3.0, -1.5, 1.5)
+		dir = tgt
+	else:
+		# Under water: swim where the camera looks; jump swims up.
+		dir = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Vector3(stick.x, 0, stick.y)
+		var spd2 := float(sc.get("under_sprint", 3.2)) if running else float(sc.get("under_speed", 2.3))
+		var tgt2 := dir * spd2
+		if want_jump:
+			tgt2.y = maxf(tgt2.y, spd2)
+		if exhausted and not want_jump:
+			tgt2.y = minf(tgt2.y, -float(sc.get("sink_speed", 0.3)))
+		velocity = velocity.move_toward(tgt2, 5.0 * delta)
+		if _dive_t > 0.6 and global_position.y >= float_y - 0.02 and velocity.y >= -0.05:
+			swim_state = "swim"   # broke the surface
+			velocity.y = 0.0
+			if breath < max_br * 0.6:
+				_sfx("gasp", -8.0)
+			swim_changed.emit(swim_state)
+	move_and_slide()
+	if global_position.y > float_y + 0.05 and swim_state == "dive":
+		global_position.y = float_y
+	# Pushing at a pier, a boat or a bank at the waterline climbs out.
+	if swim_state == "swim" and stick.length() > 0.5:
+		_try_climb(wish.normalized())
+	# Strokes, facing and the swimming body.
+	if moving:
+		_stroke -= delta
+		if _stroke <= 0.0 and swim_state == "swim":
+			_stroke = 0.9 if not running else 0.6
+			_sfx("swim_stroke", -14.0)
+	var flat := Vector2(velocity.x, velocity.z)
+	if flat.length() > 0.2:
+		body.rotation.y = lerp_angle(body.rotation.y, atan2(flat.x, flat.y), 1.0 - exp(-8.0 * delta))
+	var anim := "Swim_Idle"
+	var lift := 0.0
+	var tilt := 0.0
+	if swim_state == "swim":
+		if moving:
+			anim = "Swim_Crawl" if running and stamina_swim > 0.0 else "Swim_Fwd"
+			lift = 0.38 if anim == "Swim_Fwd" else 0.42
+	else:
+		if dir.length() > 0.1:
+			anim = "Swim_Fwd"
+			lift = 0.3
+			tilt = -asin(clampf(dir.normalized().y, -0.95, 0.95))
+	body.position.y = lerpf(body.position.y, lift, 1.0 - exp(-6.0 * delta))
+	body.rotation.x = lerp_angle(body.rotation.x, tilt, 1.0 - exp(-6.0 * delta))
+	body.foot_plant = false
+	body.play(anim, 0.3, 1.25 if anim == "Swim_Crawl" else 1.0)
+	_update_camera(delta)
+
+
+## Something solid at the waterline straight ahead (a pier, a boat, a bank or
+## a shelf under the surface), low enough to haul yourself on to?
+func _try_climb(fwd: Vector3) -> void:
+	var surf := surface_y(global_position)
+	var space := get_world_3d().direct_space_state
+	var reach := 0.35 + float(swim_cfg.get("climb_reach", 0.9))
+	var high := float(swim_cfg.get("climb_height", 1.7))
+	for h: float in [0.2, -0.55, -1.05]:
+		var from := Vector3(global_position.x, surf + h, global_position.z)
+		var q := PhysicsRayQueryParameters3D.create(from, from + fwd * reach)
+		q.exclude = [get_rid()]
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or (hit.normal as Vector3).y > 0.7:
+			continue
+		var top := (hit.position as Vector3) + fwd * 0.4
+		var q2 := PhysicsRayQueryParameters3D.create(Vector3(top.x, surf + high + 0.3, top.z), Vector3(top.x, surf - 1.1, top.z))
+		q2.exclude = [get_rid()]
+		var h2 := space.intersect_ray(q2)
+		if h2.is_empty() or (h2.normal as Vector3).y < 0.7:
+			continue
+		var y: float = (h2.position as Vector3).y
+		if y < surf - 1.0 or y > surf + high:
+			continue
+		# A boat: get in it.
+		var n: Node = h2.collider
+		while n and not n.has_method("board"):
+			n = n.get_parent()
+		if n and n.has_method("board"):
+			_leave_water()
+			global_position = (h2.position as Vector3) + Vector3(0, 0.1, 0)
+			n.board()
+			return
+		_climb_t = 0.0
+		_climb_from = global_position
+		_climb_to = (h2.position as Vector3) + Vector3(0, 0.05, 0)
+		body.position = Vector3.ZERO
+		body.rotation.x = 0.0
+		body.play_once("Jump_Land", 0.15, 0.7)
+		velocity = Vector3.ZERO
+		return
+
+
+func _climb(delta: float) -> void:
+	_climb_t += delta / 0.7
+	var k := clampf(_climb_t, 0.0, 1.0)
+	var p := _climb_from.lerp(_climb_to, smoothstep(0.0, 1.0, k))
+	p.y = lerpf(_climb_from.y, _climb_to.y, smoothstep(0.0, 0.6, k))   # up first, then over the edge
+	global_position = p
+	if _climb_t >= 1.0:
+		_leave_water()
+		velocity = Vector3.ZERO
+	_update_camera(delta)
 
 
 # ---------- Sitting and lying ----------

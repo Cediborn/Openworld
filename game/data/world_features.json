@@ -702,6 +702,61 @@
    "lines": [
     "Crowned trees carved on every broken stone. Someone ruled here, long ago."
    ]
+  },
+  {
+   "id": "d_vermilion_lake",
+   "on_water": true,
+   "name": "Vermilion Lake",
+   "pos": [
+    -30,
+    175
+   ],
+   "radius": 12,
+   "xp": 40,
+   "lines": [
+    "Past Lantern Bay the water opens out: a lotus-choked shallows, a lagoon under willows, and to the south a dark, still basin that the fishers row around rather than across."
+   ]
+  },
+  {
+   "id": "d_willow_isle",
+   "on_water": true,
+   "name": "Willow Isle",
+   "pos": [
+    -27,
+    166
+   ],
+   "radius": 5,
+   "xp": 25,
+   "lines": [
+    "A pavilion under two old willows, a stone bridge to the shore. Someone has left a cushion on the bench."
+   ]
+  },
+  {
+   "id": "d_moon_bridge",
+   "name": "The Moon Bridge",
+   "pos": [
+    -41,
+    118
+   ],
+   "radius": 9,
+   "xp": 20
+  },
+  {
+   "id": "d_lantern_grotto_depths",
+   "on_water": true,
+   "name": "Lantern Grotto: the Drowned Hall",
+   "pos": [
+    -50,
+    196
+   ],
+   "radius": 7,
+   "max_y": -6.5,
+   "xp": 120,
+   "hidden": true,
+   "lines": [
+    "Lanterns, burning under the lake. Fallen pillars, a hall of fitted stone, the names of boats cut in the walls. And a way up, through the roof, towards the light."
+   ],
+   "secret": true
   }
  ],
  "treasures": [

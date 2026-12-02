@@ -193,6 +193,11 @@ func take_hit(amount: float, from_pos: Vector3) -> void:
 		state = State.FLEE
 
 
+## Hurt by another creature (monsters fighting over ground, World Director).
+func take_damage(amount: float, from_pos: Vector3, _burn := false, _element := "") -> void:
+	take_hit(amount * 0.5, from_pos)
+
+
 ## A gunshot `from` somewhere near: shy animals bolt (and keep running for a
 ## while), monsters within earshot roar and come looking.
 func hear_gunshot(from: Vector3, startle: bool, alert: bool) -> void:
@@ -538,11 +543,21 @@ func ignite(secs: float, dps: float) -> void:
 	_burn_dps = maxf(_burn_dps, dps)
 
 
+## Seconds left reeling from a heavy blow (open to a finisher).
+var stagger_t := 0.0
+
+
+## Reeling from a heavy blow: open to a finishing move.
+func is_staggered() -> bool:
+	return stagger_t > 0.0 and state != State.DEAD
+
+
 ## Staggered by a heavy blade: knocked back and interrupted.
 func stagger() -> void:
 	if state == State.DEAD:
 		return
 	flinch = 1.0
+	stagger_t = 1.3
 	cooldown = maxf(cooldown, 0.9)
 	if state == State.ATTACK:
 		state = State.CHASE
@@ -550,6 +565,7 @@ func stagger() -> void:
 
 func _move(delta: float) -> void:
 	_chill = maxf(0.0, _chill - delta)
+	stagger_t = maxf(0.0, stagger_t - delta)
 	if _burn > 0.0 and state != State.DEAD:
 		_burn -= delta
 		health -= _burn_dps * delta

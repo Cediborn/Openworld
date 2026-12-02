@@ -29,6 +29,9 @@ func _init() -> void:
 	check(world.booted, "world booted")
 	world._new_game()
 	var p: Player = world.player
+	# Wildlife asleep: an Ice Troll wandering onto the Frost Peaks spot knocks us about (not a ground fault).
+	for n in root.find_children("*", "Wildlife", true, false):
+		n.process_mode = Node.PROCESS_MODE_DISABLED
 	p.max_health = 1.0e7
 	p.health = 1.0e7
 	var data: WorldData = world.data

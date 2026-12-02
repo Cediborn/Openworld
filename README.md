@@ -32,7 +32,11 @@ A full day lasts 16 real minutes (`game/data/game_config.json`). The clock is to
 | Look | Mouse (click to lock, Esc to free) | Drag on the right side |
 | Sprint | W (or Shift) | Orange button |
 | Jump | Space | White button |
-| Attack (3-swing combo) | A, left click or F | Red sword button |
+| Light attack | A, left click or F | Red sword button |
+| Heavy attack | X or middle mouse | HEAVY button (broad blade, beside block) |
+| Slide (sprinting downhill) | C, or Q while sprinting downhill | Blue arrow button while sprinting downhill |
+| Dive (in deep water) | Q or C | Blue arrow button |
+| Swim up (under water) | Space | White button |
 | Dodge roll | Q | Blue arrow button |
 | Block (defend) | Hold D | Hold grey shield button |
 | Drink potion | H | Flask button (top right) |
@@ -51,6 +55,14 @@ A full day lasts 16 real minutes (`game/data/game_config.json`). The clock is to
 
 ## What there is to do
 
+- **Sword combos** (`data/game_config.json` "moves"/"tree"): light and heavy attacks chain into different moves: L-L-H is a heavy overhead finisher, L-H-L a spinning slash, H-H a breaking smash. Sprint into an attack for a running lunge, attack in the air with heavy for a leaping overhead, attack out of a roll for a back-step slash, get surrounded and a light attack becomes a spin, and any attack at a staggered foe is a finisher. Quick blades (cutlass, falchion, Gloomfang) thrust and chain faster; longswords sweep and hit their finishers harder. Sparks, blade trails, impact shake and a heavier whoosh for heavy cuts; a raised guard rings and throws blue sparks. A heavy blow staggers you too.
+- **Sliding**: steep snow and scree slides you on your own; crouch (or roll) while sprinting downhill to slide anywhere steep. Steer with the stick, jump out of it, bowl monsters over (once each), and mind the trees.
+- **Swimming and diving**: deep water floats you. Breaststroke, front crawl at a sprint, tread water to get your breath back. Dive with the roll button and swim where you look. Swim stamina and breath bars; out of breath, the water takes health a little at a time. Push against a pier, a bank or a boat to climb out. Your swords stay sheathed in deep water. Townsfolk never walk into deep water, and swim to shore if they end up in it.
+- **Vermilion Lake**: Lantern Bay before the keep now opens into the lotus shallows, Willow Lagoon (Willow Isle and its pavilion, the Willow Bridge) and the Deep Water, with the Moon Bridge over the narrows, reeds, lilies and lotus, fish that dart from swimmers, skiffs at a jetty anyone may take, morning mist, and water that dims at night and roughens in the rain. Somewhere under the Deep Water lies the drowned hall of the Lantern Grotto; nothing marks it on the map.
+- **A living world** (`data/world_events.json`, the World Director): over 80 things that happen without you: pickpockets, tavern brawls, a runaway cart, loose hens, weddings, a sentence read in the square, a lutenist, beggars (some genuine), children playing at swords who know your name, ambushes and duels on the roads, fake guards, a lost noble to escort, wandering storytellers and physicians, monsters fighting, falling stars, a ghostly procession, whispering lights, a sinking boat, a fishing contest, storms, a ghost ship, the Blood Moon, the Sky Shadow, the Forgotten Village, the Wandering Knight and the Black Stag. One at a time, never during a conversation, a boss fight or the siege. Some lead on to others (a rescued fisher's story -> a wreck -> a letter -> a strongbox). The island remembers: what you do changes how people greet you, what they call you, and who comes looking for you. **Settings > Gameplay > Event frequency** (Low, Normal, High, Chaotic) and toggles for rare and legendary, combat, and ambient events.
+- **Mira Vale**, the lantern-maker on Lantern Bay's shore: fetch her lantern head from Heron Rock (by boat), bring her things she likes, take her to the Lantern Festival, and ask her under the fireworks. Her page in the journal shows how fond she is.
+- **The drinking contest** explains itself the first time, labels how drunk you are, shows your mug filling and the regular's count, lights the safe window green, wobbles and blurs the room as the mugs go down, and spills when you tap at the wrong moment. Its requirement is shown when you're not a regular yet.
+
 - **Main story, The Shattered Island** (after the Elder's first quest): six chapters across all five regions, ending in the Ancient Sanctuary against the Ancient Guardian.
 - **10 side quests and 5 special quests** from townsfolk and travellers, or found in the world (an old map, a hole in the ground, a singing crystal).
 - **Monster contracts** from Captain Harlan, Brann the hunter and the board in the market square. New ones keep coming; pay grows with your level.
@@ -66,7 +78,7 @@ A full day lasts 16 real minutes (`game/data/game_config.json`). The clock is to
 - **Save slots**: every New Game is its own adventure in its own slot; Continue picks up the one you played last, Load Game lists them all (name, level, region, time played, when saved) and lets you rename or delete them. The game saves itself every 30 seconds, at quest steps, when you pause, sleep or quit, and writes each save crash-safely (a damaged save falls back to the previous one). Saves from before slots existed appear as "Adventure 1"; the old file is left as it was.
 - **Menus**: a medieval look throughout (Cinzel and Alegreya fonts, gold-framed panels, a parchment journal with People, Discoveries, Lore and Notes pages, a sepia map you can drag and zoom). Settings has Display, Graphics, Audio, Gameplay, Controls and Accessibility pages (text size, reduced motion) with Apply, Cancel and Reset.
 
-Design notes: `design/gdd/chapter-one.md`. Content is generated from `tools/content/*.py` into `game/data/`.
+Design notes: `design/gdd/chapter-one.md`, `design/gdd/living-world.md`. Content is generated from `tools/content/*.py` into `game/data/` (world events: `tools/content/build_world_events.py`).
 
 ## How it's built
 
@@ -80,7 +92,8 @@ Design notes: `design/gdd/chapter-one.md`. Content is generated from `tools/cont
 - People are assembled from CC0 kits on one skeleton (`scripts/explorer_body.gd`): Quaternius modular outfits dyed per person (`shaders/spatial_char_kit.gdshader`), the base body's head reshaped six ways, six skin tones, hairstyles, brows and beards; the white coat and aprons are skinned cloth made in code. Sources and licences: `game/assets/character/ASSETS.md`.
 - The shotgun is modelled in code (`ExplorerBody._shotgun_mesh`); a two-bone IK puts the stock at the shoulder and the left hand on the pump. Gun sounds: `tools/audio/synth_expansion.py`.
 - Creatures are built by `tools/creatures/*.py` (signed-distance modelling: soft primitives, rounded boxes, glossy eyes) into skinned `.glb` files.
-- `.github/workflows/build.yml`: runs the world, combat and full-playthrough tests and builds Windows and Android on every push.
+- The Living World's sounds (sliding, swimming, the heavy whoosh, hens, gulls, the Sky Shadow's wings...) are synthesized by `tools/audio/synth_living_world.py`; its new moves (combos, the surfing crouch, the front crawl, a wave, a kiss) are authored on the explorer's skeleton by `tools/bake_anims.gd`.
+- `.github/workflows/build.yml`: runs the world, combat, Living World and full-playthrough tests and builds Windows and Android on every push.
 - `.claude/`, `CLAUDE.md`, `project.yaml`: the [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) template (MIT, see `LICENSE-claude-code-game-studios`).
 - `.claude/skills/` also holds the Godot skills from [GodotPrompter](https://github.com/jame581/godotprompter) (MIT, see `LICENSE-godotprompter`).
 

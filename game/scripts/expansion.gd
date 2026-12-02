@@ -31,6 +31,9 @@ var rep: Reputation
 var gear: Gear
 var encounters: Encounters
 var tavern: Tavern
+var lake: VermilionLake
+var director: WorldDirector
+var mira: Mira
 
 
 ## What raises your standing (see Reputation; data/reputation.json "gains").
@@ -150,6 +153,13 @@ func wire(w: Node) -> void:
 	add_child(fishing)
 	fishing.sfx = sfx
 	fishing.setup(w)
+	# Vermilion Lake: the bay's new basins, isle, bridges, skiffs and the drowned grotto.
+	var lm: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
+	for e: Dictionary in lm.landmarks:
+		if e.has("bay") and e.bay.has("lobes"):
+			lake = VermilionLake.new()
+			add_child(lake)
+			lake.setup(w, e.bay)
 	# Standing with the keep, Brickton, the bay and the Pit, and what it opens up;
 	# the blacksmith's gear, the road's encounters and sparring, the tavern.
 	rep = Reputation.new()
@@ -164,6 +174,17 @@ func wire(w: Node) -> void:
 	tavern = Tavern.new()
 	add_child(tavern)
 	tavern.setup(w, rep)
+	tavern.sfx = sfx
+	# The World Director (random events, the world's memory) and Mira Vale.
+	director = WorldDirector.new()
+	add_child(director)
+	director.setup(w, rep)
+	if w.settings is Dictionary and not w.settings.is_empty():
+		var s: Dictionary = w.settings
+		director.set_settings(str(s.get("event_frequency", "normal")), bool(s.get("events_rare", true)), bool(s.get("events_combat", true)), bool(s.get("events_ambient", true)))
+	mira = Mira.new()
+	add_child(mira)
+	mira.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep
@@ -382,6 +403,8 @@ func sleep(hour := 7.0) -> void:
 
 
 func _on_kill(c: Creature) -> void:
+	if director and c.temper != "flee":
+		director.memory.add("monsters", 1)
 	var drops: Dictionary = c.cfg.get("drops", {})
 	if drops.is_empty():
 		return

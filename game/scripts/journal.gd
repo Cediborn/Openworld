@@ -538,6 +538,8 @@ func _show_person(id: String) -> void:
 			theirs.append("%s  [color=%s](%s)[/color]" % [d.title, SOFT_HEX, {"active": "in progress", "completed": "done", "available": "they need help"}[quests.status(qid)]])
 	if not theirs.is_empty():
 		t += "[b]Quests[/b]\n• " + "\n• ".join(theirs) + "\n"
+	if id == "mira" and Mira.instance:
+		t += "\n" + Mira.instance.journal_text()
 	_detail(v.display_name, t, false)
 
 

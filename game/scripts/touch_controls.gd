@@ -102,6 +102,8 @@ func _input(event: InputEvent) -> void:
 				player.whistle_pressed = true
 			elif reload_btn.has_point(event.position) and player.gun and player.gun.drawn:
 				player.reload_pressed = true
+			elif reload_btn.has_point(event.position):
+				player.heavy_pressed = true   # sword drawn: the heavy attack (combo trees)
 			elif journal_btn.has_point(event.position):
 				if on_journal.is_valid():
 					on_journal.call()
@@ -250,6 +252,12 @@ func _draw() -> void:
 		draw_circle(gc, gun_btn.size.x * 0.5, Color(0.55, 0.35, 0.15, 0.85) if player.gun.drawn else Color(0, 0, 0, 0.35))
 		draw_rect(Rect2(gc + Vector2(-22, -10) * u, Vector2(36, 9) * u), Color(0.85, 0.85, 0.85))
 		draw_colored_polygon(PackedVector2Array([gc + Vector2(-22, -2) * u, gc + Vector2(-8, -2) * u, gc + Vector2(-14, 20) * u, gc + Vector2(-26, 18) * u]), Color(0.6, 0.4, 0.2))
+		if not player.gun.drawn:
+			# Heavy attack: a broad blade.
+			var hc := reload_btn.get_center()
+			draw_circle(hc, reload_btn.size.x * 0.5, Color(0.55, 0.12, 0.1, 0.7))
+			draw_line(hc + Vector2(-22, 22) * u, hc + Vector2(22, -22) * u, Color(1, 1, 1), 14 * u)
+			draw_line(hc + Vector2(-26, 6) * u, hc + Vector2(-6, 26) * u, Color(1, 1, 1), 7 * u)
 		if player.gun.drawn:
 			var rc := reload_btn.get_center()
 			draw_circle(rc, reload_btn.size.x * 0.5, Color(0.3, 0.3, 0.3, 0.7))

@@ -4,6 +4,10 @@
     {"id": "player_house", "kind": "player_house", "name": "Your House", "x": -240.0, "z": 95.0, "w": 12.0, "d": 10.0, "rot": 3.14159265, "floors": 2, "style": 0, "white": true, "garden": 7.0},
     {"id": "church", "kind": "church", "name": "Church of the Mended Isle", "x": -290.0, "z": 148.0, "w": 16.0, "d": 40.0, "rot": 3.14159265, "floors": 1, "style": 0},
     {"id": "vermilion_keep", "kind": "fortress", "name": "The Vermilion Keep", "x": -130.0, "z": 145.0, "w": 96.0, "d": 96.0, "rot": 1.5707963, "bay_level": -3.6,
-     "bay": {"name": "Lantern Bay", "center": [-50.0, 145.0], "radius": 30.0, "level": -3.6, "carve": {"floor": -6.5}, "glow": 0.0, "clarity": 2.0}}
+     "bay": {"name": "Lantern Bay", "center": [-50.0, 145.0], "radius": 30.0, "level": -3.6, "carve": {"floor": -6.5}, "glow": 0.0, "clarity": 2.6,
+      "_lobes": "Vermilion Lake: Lantern Bay opens into the lotus shallows (north), Willow Lagoon (east) and the Deep Water (south, the drowned Lantern Grotto below). Each lobe is dug as its own bowl to floor (data/lake.json dresses them).",
+      "lobes": [{"name": "Lotus Shallows", "center": [-50.0, 104.0], "radius": 17.0, "floor": -5.2},
+        {"name": "Willow Lagoon", "center": [-28.0, 162.0], "radius": 14.0, "floor": -5.6},
+        {"name": "The Deep Water", "center": [-48.0, 192.0], "radius": 22.0, "floor": -13.5}]}}
   ]
 }
