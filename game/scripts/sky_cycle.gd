@@ -290,6 +290,16 @@ func _apply() -> void:
 
 ## "HH:MM" for the clock in the corner.
 ## Shadows setting: "off", "low" (near you only) or "high" (this device's full set).
+## Screen-space shade (SSAO), bounce light (SSIL) and volumetric fog by preset
+## ("low", "medium", "high"); phones and laptop mode never had them.
+func set_effects(level: String) -> void:
+	if mobile:
+		return
+	env.ssao_enabled = level != "low"
+	env.ssil_enabled = level == "high"
+	env.volumetric_fog_enabled = level == "high"
+
+
 func set_shadow_quality(q: String) -> void:
 	sun.shadow_enabled = q != "off"
 	moon.shadow_enabled = q != "off" and not mobile

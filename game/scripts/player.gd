@@ -192,6 +192,8 @@ func setup(config: Dictionary) -> void:
 	max_health = combat.get("max_health", 100.0)
 	health = max_health
 	swim_cfg = config.get("swim", {})
+	climb_cfg = config.get("climb", {})
+	stamina_climb = float(climb_cfg.get("stamina", 100.0))
 	slide_cfg = config.get("slide", {})
 	stamina_swim = float(swim_cfg.get("stamina", 100.0))
 	breath = float(swim_cfg.get("breath", 28.0))
@@ -434,6 +436,13 @@ func _physics_process(delta: float) -> void:
 		return
 	stamina_swim = minf(float(swim_cfg.get("stamina", 100.0)), stamina_swim + float(swim_cfg.get("land_regen", 30.0)) * delta)
 	breath = minf(float(swim_cfg.get("breath", 28.0)), breath + float(swim_cfg.get("breath_regen", 12.0)) * delta * 2.0)
+	# Climbing: push into rock too steep to walk. While on the rock nothing slides you.
+	if _climb_check(stick, wish):
+		_update_combat(delta, false, false, false, want_potion, wish)
+		_rock_climb(delta, stick, want_jump, want_dodge or want_crouch)
+		return
+	if is_on_floor():
+		stamina_climb = minf(float(climb_cfg.get("stamina", 100.0)), stamina_climb + float(climb_cfg.get("ground_regen", 30.0)) * delta)
 	# Sliding down a slope (on its own on steep snow and scree, or crouching from a downhill sprint).
 	if _slide_check(stick, wish, running, want_dodge or want_crouch, wet):
 		_update_combat(delta, false, false, false, want_potion, wish)
@@ -467,6 +476,10 @@ func _physics_process(delta: float) -> void:
 	if in_lava:
 		speed *= combat.get("lava_speed_factor", 0.55)
 	speed *= lerpf(1.0, 0.5, clampf(wet / 0.9, 0.0, 1.0))   # wading
+	if is_on_floor() and amount > 0.05:
+		var fn := get_floor_normal()
+		if wish.normalized().dot(Vector3(fn.x, 0, fn.z)) < -0.1:   # uphill: steeper is slower
+			speed *= lerpf(1.0, 0.55, clampf((rad_to_deg(acos(clampf(fn.y, -1.0, 1.0))) - 25.0) / 33.0, 0.0, 1.0))
 	var target := wish.normalized() * speed if amount > 0.05 else Vector3.ZERO
 	if swing >= 0:
 		target += swing_step
@@ -1024,6 +1037,8 @@ func _die() -> void:
 	_end_swing()
 	if sliding:
 		_end_slide()
+	if climbing:
+		_end_climb()
 	blocking = false
 	dodge_t = -1.0
 	body.cancel_action()
@@ -1048,6 +1063,8 @@ func respawn(at: Vector3) -> void:
 	stagger_t = 0.0
 	if sliding:
 		_end_slide()
+	if climbing:
+		_end_climb()
 	if swim_state != "dry":
 		_leave_water()
 	stamina_swim = float(swim_cfg.get("stamina", 100.0))
@@ -1126,8 +1143,10 @@ func surface_at(p: Vector3, n: Vector3) -> String:
 	var z := data.zone(p.x, p.z)
 	if z[1] > 0.45:
 		return "snow"
-	if z[2] > 0.35 or n.y < cos(deg_to_rad(36.0)):
-		return "scree"   # lava country's cinders, and the bare gravel of steep hillsides
+	if z[2] > 0.35:
+		return "scree"   # lava country's cinders
+	if n.y < cos(deg_to_rad(36.0)):
+		return "rock"    # steep hillsides: grippy, you only slide on them on purpose
 	return "grass"
 
 
@@ -1150,7 +1169,10 @@ func _slide_check(_stick: Vector2, _wish: Vector3, running: bool, want_crouch: b
 	var ang := rad_to_deg(acos(clampf(n.y, -1.0, 1.0)))
 	var surf := surface_at(global_position, n)
 	var flat := Vector3(velocity.x, 0, velocity.z)
-	if ang >= float(slide_cfg.get("auto_angle", 34.0)) and surf in slide_cfg.get("auto_surfaces", ["snow", "scree"]):
+	# Walking up a steep slope never starts a slide (it used to pull climbers back
+	# down mid-mountain); stop or turn downhill on steep snow and it takes you.
+	var uphill := _wish.length() > 0.2 and _wish.normalized().dot(down) < -0.2
+	if not uphill and ang >= float(slide_cfg.get("auto_angle", 34.0)) and surf in slide_cfg.get("auto_surfaces", ["snow", "scree"]):
 		_start_slide(surf, down)
 		return true
 	if want_crouch and running and ang >= float(slide_cfg.get("deliberate_angle", 12.0)) and flat.length() > jog_speed * 0.8 and flat.normalized().dot(down) > 0.4:
@@ -2121,3 +2143,161 @@ func strike_damage(move: String) -> float:
 	var m: Dictionary = brawl.moves[move]
 	var fatigue := lerpf(float(brawl.get("tired_damage", 0.55)), 1.0, clampf(stamina / max_stamina * 2.0, 0.0, 1.0))
 	return float(m.damage) * brawl_mult * fatigue * (float(brawl.get("counter_mult", 1.5)) if counter_t > 0.0 else 1.0)
+
+
+# ---------- Climbing (data/game_config.json "climb") ----------
+# Push into rock too steep to walk on (the island's own ground, marked
+# "climbable"; never buildings, walls or ice) to grab on. Up, down, left and
+# right along the face, round corners onto the next face, a leap up with jump,
+# a pull-up onto any ledge you reach, let go with roll / crouch. Stamina drains
+# while you hang on and comes back on the ground (slowly resting still on a
+# face that isn't sheer); run out and you hold on a moment, then fall.
+
+var climb_cfg: Dictionary = {}
+var climbing := false
+var stamina_climb := 100.0
+var climb_normal := Vector3.BACK
+var _grip_left := 0.0
+var _pull_t := -1.0
+var _pull_from := Vector3.ZERO
+var _pull_to := Vector3.ZERO
+signal climb_changed(on: bool)
+
+
+## A climbable face under this ray hit: the island's rock, steeper than you can walk, not an overhang.
+func _climbable(hit: Dictionary) -> bool:
+	if hit.is_empty() or not (hit.collider is Node and (hit.collider as Node).has_meta("climbable")):
+		return false
+	var n: Vector3 = hit.normal
+	return n.y < cos(floor_max_angle) + 0.02 and n.y > -0.3
+
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+
+## Grabs the rock when you push into a face you can climb. True while climbing.
+func _climb_check(stick: Vector2, wish: Vector3) -> bool:
+	if climbing:
+		return true
+	if sliding or not _slide_ok() or stick.length() < 0.3 or stamina_climb < float(climb_cfg.get("min_start", 12.0)):
+		return false
+	var dir := Vector3(wish.x, 0, wish.z).normalized()
+	var chest := global_position + Vector3(0, 1.0, 0)
+	var hit := _ray(chest, chest + dir * float(climb_cfg.get("reach", 0.85)))
+	if not _climbable(hit):
+		return false
+	var flat_n := Vector3(hit.normal.x, 0, hit.normal.z).normalized()
+	if dir.dot(-flat_n) < 0.55:
+		return false   # brushing past, not pushing into it
+	_start_climb(hit.normal)
+	return true
+
+
+func _start_climb(n: Vector3) -> void:
+	climbing = true
+	climb_normal = n
+	_grip_left = float(climb_cfg.get("grip_grace", 0.9))
+	_pull_t = -1.0
+	velocity = Vector3.ZERO
+	air_time = 0.0
+	_end_swing()
+	body.set_sword_drawn(false)
+	body.foot_plant = false
+	touch_labels = {"dodge": "LET GO"}
+	climb_changed.emit(true)
+
+
+func _end_climb(push := 0.0) -> void:
+	climbing = false
+	_pull_t = -1.0
+	velocity = climb_normal * push
+	if touch_labels.get("dodge", "") == "LET GO":
+		touch_labels = {}
+	climb_changed.emit(false)
+
+
+func _rock_climb(delta: float, stick: Vector2, want_jump: bool, want_release: bool) -> void:
+	var cfg := climb_cfg
+	# Hauling up over a ledge: follow the arc, then stand.
+	if _pull_t >= 0.0:
+		_pull_t += delta / 0.85
+		var k := clampf(_pull_t, 0.0, 1.0)
+		var up := _pull_from.lerp(Vector3(_pull_from.x, _pull_to.y, _pull_from.z), minf(1.0, k * 1.6))
+		global_position = up.lerp(_pull_to, smoothstep(0.45, 1.0, k))
+		velocity = Vector3.ZERO
+		if _pull_t >= 1.0:
+			_end_climb()
+			body.play("Idle", 0.2)
+		_update_camera(delta)
+		return
+	if want_release:
+		_end_climb(1.5)
+		body.play("Jump", 0.15)
+		_update_camera(delta)
+		return
+	var chest := global_position + Vector3(0, 1.0, 0)
+	var hit := _ray(chest + climb_normal * 0.3, chest - climb_normal * 1.3)
+	if hit.is_empty() or not (hit.collider as Node).has_meta("climbable"):
+		# The face ended above the chest: a ledge to pull up onto, or nothing to hold.
+		var top := _ray(chest + Vector3(0, 1.3, 0) - climb_normal * 0.7, chest + Vector3(0, -0.6, 0) - climb_normal * 0.7)
+		if not top.is_empty() and top.normal.y > cos(floor_max_angle) and -stick.y > -0.2:
+			_pull_from = global_position
+			_pull_to = top.position + Vector3(0, 0.05, 0)
+			_pull_t = 0.0
+			body.play_once("Climb_PullUp", 0.12)
+			stamina_climb = maxf(0.0, stamina_climb - 5.0)
+		else:
+			_end_climb(0.8)
+		_update_camera(delta)
+		return
+	var n: Vector3 = hit.normal
+	if n.y >= cos(floor_max_angle) + 0.02:
+		# Eased off into ground you can walk: step off onto it.
+		_end_climb()
+		velocity = -Vector3(n.x, 0, n.z).normalized() * 1.5 + Vector3(0, 1.5, 0)
+		_update_camera(delta)
+		return
+	climb_normal = climb_normal.slerp(n.normalized(), 1.0 - exp(-12.0 * delta))   # round corners smoothly
+	var up_dir := (Vector3.UP - climb_normal * climb_normal.y).normalized()
+	var side := (Basis(Vector3.UP, yaw) * Vector3.RIGHT)
+	side = (side - climb_normal * side.dot(climb_normal) - up_dir * side.dot(up_dir)).normalized()
+	var moving := stick.length() > 0.15
+	# Stamina: hanging on costs, moving more; a still rest on a face that isn't sheer gives some back.
+	var steep_deg := rad_to_deg(acos(clampf(climb_normal.y, -1.0, 1.0)))
+	if not moving and steep_deg < float(cfg.get("rest_angle", 66.0)):
+		stamina_climb = minf(float(cfg.get("stamina", 100.0)), stamina_climb + float(cfg.get("rest_regen", 4.0)) * delta)
+	else:
+		stamina_climb = maxf(0.0, stamina_climb - float(cfg.get("cost" if moving else "idle_cost", 7.0)) * delta)
+	if stamina_climb <= 0.0:
+		_grip_left -= delta
+		if _grip_left <= 0.0:
+			_end_climb(1.2)   # the fingers give out
+			body.play("Jump", 0.15)
+			_update_camera(delta)
+			return
+	else:
+		_grip_left = float(cfg.get("grip_grace", 0.9))
+	var v := up_dir * (-stick.y) * float(cfg.get("speed", 1.7)) + side * stick.x * float(cfg.get("side_speed", 1.5))
+	if stamina_climb < float(cfg.get("stamina", 100.0)) * 0.2:
+		v *= 0.6   # tired arms
+	if want_jump and stamina_climb >= float(cfg.get("jump_cost", 16.0)):
+		stamina_climb -= float(cfg.get("jump_cost", 16.0))
+		v += up_dir * float(cfg.get("jump_speed", 4.2))
+	# Hold the body a hand's breadth off the rock.
+	var gap: float = (hit.position as Vector3).distance_to(chest) - 0.42
+	velocity = v - climb_normal * clampf(gap * 8.0, -2.0, 2.0)
+	move_and_slide()
+	if is_on_floor() and -stick.y < -0.3:
+		_end_climb()   # climbed down to the ground
+	body.rotation.y = lerp_angle(body.rotation.y, atan2(-climb_normal.x, -climb_normal.z), 1.0 - exp(-14.0 * delta))
+	if not body.busy():
+		if not moving:
+			body.play("Climb_Idle", 0.25)
+		elif absf(stick.y) >= absf(stick.x):
+			body.play("Climb_Up", 0.2, signf(-stick.y) * maxf(0.6, absf(stick.y)))
+		else:
+			body.play("Climb_Side", 0.2, signf(stick.x) * maxf(0.6, absf(stick.x)))
+	_update_camera(delta)

@@ -17,6 +17,7 @@ static var legacy_path := "user://save.json"
 const LEGACY_SLOT := "adventure_1"
 const SETTINGS_PATH := "user://settings.json"
 const DEFAULT_SETTINGS := {
+	"graphics_preset": "auto",  # auto, low, medium, high or custom (Quality.PRESETS)
 	"quality": "balanced",   # battery, balanced or sharp
 	"music": 0.7,            # 0..1
 	"effects": 0.9,          # 0..1

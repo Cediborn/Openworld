@@ -264,6 +264,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				close_journal()
 			elif not get_tree().paused:
 				open_journal()
+		elif event.keycode == KEY_M and not (map_search and map_search.has_focus()):
+			# M: straight to the map (and M again closes it).
+			get_viewport().set_input_as_handled()
+			if visible and section == "map":
+				close_journal()
+			elif visible:
+				_show_section("map")
+			elif not get_tree().paused:
+				open_journal("map")
 
 
 func _show_section(key: String, turn := true) -> void:
@@ -275,6 +284,12 @@ func _show_section(key: String, turn := true) -> void:
 		tab_buttons[k].set_pressed_no_signal(k == key)
 	spread.visible = key != "map"
 	map_page.visible = key == "map"
+	# The map gets (nearly) the whole screen.
+	var m := 6 if key == "map" else 40
+	book.offset_left = m
+	book.offset_right = -m
+	book.offset_top = 6 if key == "map" else 22
+	book.offset_bottom = -6 if key == "map" else -22
 	refresh()
 
 
@@ -512,7 +527,9 @@ func _fill_people() -> void:
 			givers[d.giver] = true
 	var people := []
 	for v in quests.story.villagers:
-		if state.has_flag("met:" + v.id) or givers.has(v.id):
+		# Saves from before Mira Vale had her own id know her by what you've done together.
+		var known_mira := v.id == "mira_vale" and Mira.instance and (Mira.instance.stage() != "" or Mira.instance.affection() > 0)
+		if state.has_flag("met:" + v.id) or givers.has(v.id) or known_mira:
 			people.append(v)
 	people.sort_custom(func(a, b): return a.display_name < b.display_name)
 	for v in people:
@@ -538,7 +555,7 @@ func _show_person(id: String) -> void:
 			theirs.append("%s  [color=%s](%s)[/color]" % [d.title, SOFT_HEX, {"active": "in progress", "completed": "done", "available": "they need help"}[quests.status(qid)]])
 	if not theirs.is_empty():
 		t += "[b]Quests[/b]\n• " + "\n• ".join(theirs) + "\n"
-	if id == "mira" and Mira.instance:
+	if id == "mira_vale" and Mira.instance:
 		t += "\n" + Mira.instance.journal_text()
 	_detail(v.display_name, t, false)
 
@@ -721,35 +738,103 @@ func _update_portrait() -> void:
 
 
 # ---------- Map ----------
+# A full-page cartographer's map made from the real island (terrain, water,
+# paths) and the game's own records: regions, settlements, discoveries,
+# shrines, the people who run shops and services, and anyone you search for.
+# Labels never pile up: bigger places show first and take their room, smaller
+# ones appear as you zoom in, and a label that would cover another moves to
+# another side of its mark or waits for more zoom. Search, category filters, a
+# waypoint you can follow in the world (GameState.flags "waypoint"), zoom with
+# the wheel / buttons / +- keys / two fingers, drag (mouse or finger) to pan.
+
+## Location categories: [id, button text, icon, ink].
+const MAP_CATS := [["settlement", "Settlements", "town", Color(0.24, 0.15, 0.07)], ["landmark", "Landmarks", "landmark", Color(0.36, 0.22, 0.1)],
+	["activity", "Activities", "trophy", Color(0.55, 0.12, 0.08)], ["service", "Services", "coin", Color(0.18, 0.36, 0.16)],
+	["npc", "People", "person", Color(0.14, 0.26, 0.48)], ["quest", "Quests", "quest", Color(0.7, 0.45, 0.05)]]
+## What a person's role offers, for the map and the search: [label, icon, category].
+const MAP_ROLES := {"merchant": ["Shop", "coin", "service"], "innkeeper": ["Inn", "potion", "service"], "bartender": ["Tavern", "potion", "service"],
+	"smith": ["Blacksmith", "sword", "service"], "boatman": ["Boat hire", "map", "service"], "lantern_maker": ["Lantern shop", "coin", "service"],
+	"hunter": ["Hunter", "trophy", "service"], "fight_master": ["The Pit", "trophy", "activity"], "quest_giver": ["Quest giver", "quest", "npc"],
+	"captain": ["Captain", "person", "npc"], "drill": ["Training", "sword", "npc"], "traveller": ["Traveller", "person", "npc"]}
+## Zoom needed before a tier shows: regions and towns always, then landmarks, then minor places, then shops and people.
+const TIER_ZOOM := [0.0, 0.0, 1.0, 2.2, 3.6]
+const TIER_FONT := [28, 24, 18, 16, 15]
+const TIER_ICON := [0, 34, 26, 22, 20]
+const MAP_MAX_ZOOM := 12.0
+
+var map_filters := {"settlement": true, "landmark": true, "activity": true, "service": true, "npc": true, "quest": true}
+var map_search: LineEdit
+var map_results: ItemList
+var _result_rows: Array = []
+var waypoint_btn: Button
+var _touches := {}
+var _pinch := 0.0
+var _locs_cache: Array = []
+var _locs_t := -1.0
+var _bay_cache: Dictionary = {}
+
 
 func _build_map() -> void:
 	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
 	map_page.add_child(v)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	v.add_child(head)
-	var t := UiTheme.label("Map of the Island", 34, UiTheme.INK, UiTheme.title_font())
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(t)
-	var hint := UiTheme.label("Drag to move, wheel or buttons to zoom", 18, UiTheme.INK_SOFT, UiTheme.italic_font())
-	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(hint)
-	for z in [["−", -1], ["+", 1], ["Centre", 0]]:
+	map_search = LineEdit.new()
+	map_search.placeholder_text = "Search a place, a shop or a person (e.g. Mira, Lantern Bay)"
+	map_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_search.custom_minimum_size = Vector2(260, 50)
+	map_search.clear_button_enabled = true
+	map_search.text_changed.connect(_on_search)
+	map_search.text_submitted.connect(func(_t: String) -> void:
+		if not _result_rows.is_empty():
+			_pick_result(0))
+	head.add_child(map_search)
+	for z in [["−", -1], ["+", 1], ["Me", 2], ["Island", 0]]:
 		var dir: int = z[1]
 		head.add_child(UiTheme.button(z[0], "", func() -> void:
-			if dir == 0:
-				map_zoom = 1.0
-				map_pan = Vector2.ZERO
-			else:
-				_zoom_at(map_view.size * 0.5, 1.35 if dir > 0 else 1.0 / 1.35)
-			map_view.queue_redraw(), Vector2(64 if dir != 0 else 120, 50)))
+			match dir:
+				0:
+					map_zoom = 1.0
+					map_pan = Vector2.ZERO
+				2:
+					center_map_on(Vector2(player.global_position.x, player.global_position.z), maxf(map_zoom, 3.0))
+				_:
+					_zoom_at(map_view.size * 0.5, 1.35 if dir > 0 else 1.0 / 1.35)
+			map_view.queue_redraw(), Vector2(64 if absi(dir) == 1 else 100, 50)))
+	# Category filters down the map's left edge, so the map itself keeps the height.
+	var filters := VBoxContainer.new()
+	filters.add_theme_constant_override("separation", 6)
+	filters.position = Vector2(8, 8)
+	for c in MAP_CATS:
+		var key: String = c[0]
+		var b := UiTheme.button(c[1], c[2], Callable(), Vector2(180, 44))
+		b.toggle_mode = true
+		b.button_pressed = true
+		b.add_theme_font_size_override("font_size", 17)
+		b.toggled.connect(func(on: bool) -> void:
+			map_filters[key] = on
+			map_view.queue_redraw())
+		filters.add_child(b)
 	map_view = Control.new()
 	map_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_view.clip_contents = true
+	map_view.focus_mode = Control.FOCUS_CLICK
 	map_view.draw.connect(_draw_map)
 	map_view.gui_input.connect(_map_input)
 	v.add_child(map_view)
-	# The picked place: what it is, how far, and fast travel if you've been there.
+	map_view.add_child(filters)
+	# Search results float over the map's top-left corner.
+	map_results = ItemList.new()
+	map_results.position = Vector2(200, 8)
+	map_results.custom_minimum_size = Vector2(480, 0)
+	map_results.auto_height = true
+	map_results.visible = false
+	map_results.add_theme_font_size_override("font_size", 18)
+	map_results.item_clicked.connect(func(i: int, _at: Vector2, _b: int) -> void: _pick_result(i))
+	map_view.add_child(map_results)
+	# The picked place: what it is, how far, a waypoint, fast travel if you've been there.
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 12)
 	v.add_child(bar)
@@ -757,17 +842,102 @@ func _build_map() -> void:
 	travel_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	travel_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bar.add_child(travel_info)
+	waypoint_btn = UiTheme.button("Set waypoint", "pin", func() -> void: toggle_waypoint(), Vector2(230, 56))
+	bar.add_child(waypoint_btn)
 	travel_btn = UiTheme.button("Travel here", "map", func() -> void: _travel(), Vector2(220, 56))
 	travel_btn.disabled = true
 	bar.add_child(travel_btn)
 
 
+## Every place, shop and person the map knows, from the game's own records.
+## Each: {name, pos (Vector2 world x/z), cat, tier, known, icon, info,
+## travel (the discovery name fast travel uses), home (Vector2 or null: where a
+## person lives or works), search (extra words), hidden (searchable, not drawn)}.
+func map_locations() -> Array:
+	var now := Time.get_ticks_msec() / 1000.0
+	if not _locs_cache.is_empty() and now - _locs_t < 0.5:
+		return _locs_cache
+	var out := []
+	var add := func(e: Dictionary) -> void:
+		e.merge({"known": true, "icon": "discovery", "info": "", "travel": "", "home": null, "search": "", "hidden": false})
+		e.search = (str(e.name) + " " + str(e.search)).to_lower()
+		e["order"] = out.size()   # ties go to whatever was listed first (towns before the keep)
+		out.append(e)
+	var centres := [Vector2(0, 0), Vector2(0, -300), Vector2(300, 0), Vector2(0, 300), Vector2(-300, 0)]
+	for zi in 5:
+		add.call({"name": WorldData.ZONE_NAMES[zi], "pos": centres[zi], "cat": "region", "tier": 0, "info": "Region", "search": "region"})
+	add.call({"name": "Brickton", "pos": WorldData.VILLAGE_CENTER + Vector2(0, -10), "cat": "settlement", "tier": 1, "icon": "town",
+		"info": "Market town: shops, the Brickton Arms tavern, the blacksmith; the church to the south", "travel": "Brickton Market Square",
+		"search": "town village"})
+	var bay := _bay()
+	if not bay.is_empty():
+		add.call({"name": str(bay.name), "pos": Vector2(bay.center[0], bay.center[1]), "cat": "settlement", "tier": 1, "icon": "town",
+			"info": "Fishing shore below the Vermilion Keep: Mira Vale's lantern stall, Old Pell's boats on the pier", "travel": "Lantern Bay Pier",
+			"search": "bay harbour harbor shore pier lantern mira pell"})
+	for pt in features.map_points():
+		var nm: String = pt[0]
+		var is_shrine: bool = features.cfg.shrines.any(func(sh): return sh.name == nm)
+		var icon := "shrine" if is_shrine else _place_icon(nm)
+		var low := nm.to_lower()
+		var cat := "activity" if is_shrine else ("settlement" if icon == "town" or low.contains("camp") or low.contains("keep") else "landmark")
+		var tier := 3 if is_shrine or icon == "cave" else 2
+		if low.contains("keep"):
+			tier = 1
+		elif low.contains("market square") or low.contains("pier"):
+			tier = 3   # inside a town that already has its own name on the map
+		var info := ""
+		for d in features.cfg.discoveries:
+			if d.name == nm and d.has("lines"):
+				info = str(d.lines[0])
+		# The keep is on every map of the island, been there or not (travelling there still needs a visit).
+		add.call({"name": nm, "pos": pt[1], "cat": cat, "tier": tier, "known": pt[2] or tier == 1, "icon": icon, "info": info, "travel": nm})
+	if FightClub.instance and FightClub.instance.is_inside_tree():
+		var ring := FightClub.instance.ring_world()
+		add.call({"name": "The Pit", "pos": Vector2(ring.x, ring.z), "cat": "activity", "tier": 3, "icon": "trophy",
+			"info": "Fighting ring in the Vermilion Keep; fights nightly. Ask for Master Gao.", "search": "fight club fighting pit gao ring"})
+	var st = get_parent().get("stable") if get_parent() else null
+	if st:
+		add.call({"name": "Hitching rail", "pos": st.get("_rail_spot"), "cat": "service", "tier": 3, "icon": "horse",
+			"info": "Stables: the white, black and brown horses wait here.", "search": "stable stables horse horses"})
+	# People: who runs what, quest givers, and Mira. Everyone can be searched for.
+	for vil: Villager in quests.story.villagers:
+		var role := str(vil.role)
+		var r: Array = MAP_ROLES.get(role, [])
+		var mira := vil.id == "mira_vale"
+		var shown := not r.is_empty() or mira
+		add.call({"name": vil.display_name, "pos": Vector2(vil.global_position.x, vil.global_position.z), "home": Vector2(vil.home.x, vil.home.z),
+			"cat": "npc" if mira else (r[2] if shown else "npc"), "tier": 3 if mira or role in ["fight_master", "boatman"] else 4,
+			"icon": "heart" if mira else (r[1] if shown else "person"), "info": "Lantern-maker of Lantern Bay" if mira else (r[0] if shown else "Townsperson"),
+			"search": role + " " + (r[0] if shown else "") + (" lantern bay lantern-maker girlfriend" if mira else ""), "hidden": not shown})
+	var obj := quests.objective_position()
+	if obj != Vector3.INF:
+		add.call({"name": "Quest objective", "pos": Vector2(obj.x, obj.z), "cat": "quest", "tier": 1, "icon": "pin", "info": "Where your quest leads", "icon_only": true})
+	_locs_cache = out
+	_locs_t = now
+	return out
+
+
+## The keep's bay from data/landmarks.json ({name, center, ...}), {} if missing.
+func _bay() -> Dictionary:
+	if _bay_cache.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
+		if parsed is Dictionary:
+			for l in parsed.get("landmarks", []):
+				if l is Dictionary and l.has("bay"):
+					_bay_cache = l.bay
+	return _bay_cache
+
+
 func _map_input(e: InputEvent) -> void:
+	# Fingers also arrive as emulated mouse events: count each touch once.
+	if (e is InputEventMouseButton or e is InputEventMouseMotion) and e.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = e.pressed
 			if e.pressed:
 				_drag_dist = 0.0
+				map_view.grab_focus()
 			elif _drag_dist < 10.0:
 				pick_place(e.position)
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -775,77 +945,213 @@ func _map_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and _dragging:
 		map_pan += e.relative
 		_drag_dist += e.relative.length()
-	elif e is InputEventScreenDrag:
-		map_pan += e.relative
-		_drag_dist += e.relative.length()
 	elif e is InputEventScreenTouch:
 		if e.pressed:
-			_drag_dist = 0.0
-		elif _drag_dist < 10.0:
-			pick_place(e.position)
+			_touches[e.index] = e.position
+			_drag_dist = 0.0 if _touches.size() == 1 else 99.0
+			_pinch = 0.0
+		else:
+			_touches.erase(e.index)
+			if _touches.is_empty() and _drag_dist < 10.0:
+				pick_place(e.position)
+	elif e is InputEventScreenDrag:
+		_touches[e.index] = e.position
+		if _touches.size() >= 2:
+			# Two fingers: pinch to zoom about their midpoint.
+			var ps: Array = _touches.values()
+			var d: float = (ps[0] as Vector2).distance_to(ps[1])
+			if _pinch > 0.0 and d > 1.0:
+				_zoom_at(((ps[0] as Vector2) + (ps[1] as Vector2)) * 0.5, d / _pinch)
+			_pinch = d
+		else:
+			map_pan += e.relative
+			_drag_dist += e.relative.length()
 	elif e is InputEventMagnifyGesture:
 		_zoom_at(e.position, e.factor)
+	elif e is InputEventPanGesture:
+		map_pan -= e.delta * 8.0
+	elif e is InputEventKey and e.pressed:
+		match e.keycode:
+			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
+				_zoom_at(map_view.size * 0.5, 1.25)
+			KEY_MINUS, KEY_KP_SUBTRACT:
+				_zoom_at(map_view.size * 0.5, 0.8)
+			KEY_LEFT:
+				map_pan.x += 60
+			KEY_RIGHT:
+				map_pan.x -= 60
+			KEY_UP:
+				map_pan.y += 60
+			KEY_DOWN:
+				map_pan.y -= 60
+			KEY_HOME:
+				center_map_on(Vector2(player.global_position.x, player.global_position.z), maxf(map_zoom, 3.0))
+			KEY_ENTER, KEY_KP_ENTER:
+				toggle_waypoint()
+			_:
+				return
+		map_view.accept_event()
 	else:
 		return
 	map_view.queue_redraw()
 
 
-## Picks the place nearest a point on the map (within a finger's width).
+## Picks the drawn place nearest a point on the map (within a finger's width).
 func pick_place(at: Vector2) -> void:
 	var best := 34.0
 	map_sel = []
-	for pt in features.map_points():
-		var d := _to_map(pt[1]).distance_to(at)
+	for e: Dictionary in map_locations():
+		if not _shows(e):
+			continue
+		var d := _to_map(e.pos).distance_to(at)
 		if d < best:
 			best = d
-			map_sel = pt
+			map_sel = [e.name, e.pos, e.known, e]
+	_show_place()
+	map_view.queue_redraw()
+
+
+## Moves the map so `at` (world x/z) is in the middle, at zoom `z`.
+func center_map_on(at: Vector2, z: float) -> void:
+	map_zoom = clampf(z, 1.0, MAP_MAX_ZOOM)
+	map_pan = Vector2.ZERO
+	map_pan = map_view.size * 0.5 - _to_map(at)
+	map_view.queue_redraw()
+
+
+func _on_search(text: String) -> void:
+	_result_rows = search_map(text)
+	map_results.clear()
+	for e: Dictionary in _result_rows:
+		var where := _here_of(e.home if e.home != null else e.pos)
+		var kind := str(e.info) if e.info != "" else str(e.cat).capitalize()
+		map_results.add_item("%s  ·  %s%s" % [e.name, kind.left(44), ("  ·  " + where) if where != "" and not str(e.name).contains(where) else ""],
+			UiTheme.icon(e.icon))
+	map_results.visible = not _result_rows.is_empty()
+
+
+## Places, shops and people whose name (or what they are) matches `text`, best first.
+func search_map(text: String) -> Array:
+	var q := text.strip_edges().to_lower()
+	if q.length() < 2:
+		return []
+	var hits := []
+	for e: Dictionary in map_locations():
+		var nm := str(e.name).to_lower()
+		var score := 0 if nm.begins_with(q) else (1 if nm.contains(" " + q) else (2 if nm.contains(q) else (3 if str(e.search).contains(q) else -1)))
+		if score >= 0 and not (e.cat == "region" and score > 0):
+			hits.append([score, int(e.tier), e])
+	hits.sort_custom(func(a, b) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	return hits.slice(0, 8).map(func(h): return h[2])
+
+
+func _pick_result(i: int) -> void:
+	if i < 0 or i >= _result_rows.size():
+		return
+	map_results.visible = false
+	select_location(_result_rows[i])
+
+
+## Selects a location: moves the map to it, rings it and says what it is.
+## For a person the map centres on where they live or work, and also rings
+## where they are right now if that is elsewhere.
+func select_location(e: Dictionary) -> void:
+	map_sel = [e.name, e.pos, e.known, e]
+	var focus: Vector2 = e.home if e.home != null else e.pos
+	center_map_on(focus, maxf(map_zoom, 3.8 if int(e.tier) >= 3 else 2.2))
+	_show_place()
+
+
+## Sets a waypoint on the picked place (a person's: where they live or work),
+## or removes it if it is already there (or nothing is picked).
+func toggle_waypoint() -> void:
+	var wp = state.flags.get("waypoint", {})
+	if map_sel.is_empty():
+		state.flags.erase("waypoint")
+	else:
+		var e: Dictionary = map_sel[3] if map_sel.size() > 3 else {}
+		var at: Vector2 = e.home if e.get("home") != null else map_sel[1]
+		if wp is Dictionary and wp.get("name", "") == map_sel[0]:
+			state.flags.erase("waypoint")
+		else:
+			state.flags["waypoint"] = {"name": map_sel[0], "pos": [at.x, at.y]}
 	_show_place()
 	map_view.queue_redraw()
 
 
 func _show_place() -> void:
+	var wp = state.flags.get("waypoint", {}) if state else {}
+	var has_wp: bool = wp is Dictionary and not wp.is_empty()
+	if waypoint_btn:
+		waypoint_btn.text = "Remove waypoint" if has_wp and (map_sel.is_empty() or wp.get("name", "") == map_sel[0]) else "Set waypoint"
+		waypoint_btn.disabled = map_sel.is_empty() and not has_wp
 	if map_sel.is_empty():
-		travel_info.text = "You are near %s. Tap a place you've been to travel there." % _here()
+		travel_info.text = "You are near %s. Tap a place or search for one.%s" % [_here(), ("  Waypoint: %s." % wp.name) if has_wp else ""]
 		travel_btn.disabled = true
 		return
+	var e: Dictionary = map_sel[3] if map_sel.size() > 3 else {}
 	var known: bool = map_sel[2]
-	var dist := Vector2(player.global_position.x, player.global_position.z).distance_to(map_sel[1])
+	var me := Vector2(player.global_position.x, player.global_position.z)
+	var dist := me.distance_to(map_sel[1])
 	var lines := "%s · %d m away" % [map_sel[0], int(dist)]
-	var desc := ""
-	for d in features.cfg.discoveries:
-		if d.name == map_sel[0] and d.has("lines"):
-			desc = str(d.lines[0])
+	var desc := str(e.get("info", ""))
+	if e.get("home") != null:
+		var home: Vector2 = e.home
+		lines = "%s · %s" % [map_sel[0], desc]
+		desc = "Lives and works near %s (%d m away)." % [_here_of(home), int(me.distance_to(home))]
+		if (map_sel[1] as Vector2).distance_to(home) > 25.0:
+			desc += " Right now: near %s (%d m away)." % [_here_of(map_sel[1]), int(dist)]
 	var obj := quests.objective_position()
 	if obj != Vector3.INF and Vector2(obj.x, obj.z).distance_to(map_sel[1]) < 60.0:
 		lines += " · your quest leads here"
-	var why := "" if known else "You haven't been there yet."
-	if why == "" and travel_block.is_valid():
+	var travel_name := str(e.get("travel", map_sel[0])) if not e.is_empty() else str(map_sel[0])
+	var travel_known: bool = features.map_points().any(func(pt): return pt[0] == travel_name and pt[2])
+	var why := ""
+	if travel_name != "" and not travel_known:
+		why = "You haven't been there yet."
+	if why == "" and travel_name != "" and travel_block.is_valid():
 		why = travel_block.call()
-	travel_info.text = lines + ("\n" + desc if known and desc != "" else "") + ("\n" + why if why != "" else "")
-	travel_btn.disabled = why != "" or dist < 30.0
+	travel_info.text = lines + ("\n" + desc if desc != "" and (known or e.get("home") != null) else "") + ("\n" + why if why != "" else "")
+	travel_btn.disabled = why != "" or travel_name == "" or dist < 30.0
 
 
-## The known place nearest you (for "you are here").
+## The named settlement or landmark nearest a world point ("" if nothing is close).
+func _here_of(at: Vector2) -> String:
+	var best := 140.0
+	var name := ""
+	for e: Dictionary in map_locations():
+		# A town's name covers its whole shore or streets: it wins over a small landmark close by.
+		var d := at.distance_to(e.pos) - (45.0 if int(e.tier) == 1 else 0.0)
+		if e.cat in ["settlement", "landmark"] and e.known and d < best:
+			best = d
+			name = e.name
+	return name
+
+
+## The known place nearest you (for "you are near").
 func _here() -> String:
 	var me := Vector2(player.global_position.x, player.global_position.z)
-	var best := INF
+	var near := _here_of(me)
+	if near != "":
+		return near
 	var w := data.zone(me.x, me.y)
 	var zi := 0
 	for k in w.size():
 		if float(w[k]) > float(w[zi]):
 			zi = k
-	var name: String = WorldData.ZONE_NAMES[zi]
-	for pt in features.map_points():
-		if pt[2] and me.distance_to(pt[1]) < best and me.distance_to(pt[1]) < 120.0:
-			best = me.distance_to(pt[1])
-			name = pt[0]
-	return name
+	return WorldData.ZONE_NAMES[zi]
 
 
 func _travel() -> void:
 	if map_sel.is_empty() or not on_travel.is_valid():
 		return
-	var why: String = await on_travel.call(map_sel[0], map_sel[1])
+	var e: Dictionary = map_sel[3] if map_sel.size() > 3 else {}
+	var name := str(e.get("travel", map_sel[0])) if not e.is_empty() else str(map_sel[0])
+	var at: Vector2 = map_sel[1]
+	for pt in features.map_points():
+		if pt[0] == name:
+			at = pt[1]
+	var why: String = await on_travel.call(name, at)
 	if why != "":
 		travel_info.text = why
 		return
@@ -854,7 +1160,7 @@ func _travel() -> void:
 
 
 func _zoom_at(at: Vector2, f: float) -> void:
-	var nz := clampf(map_zoom * f, 1.0, 5.0)
+	var nz := clampf(map_zoom * f, 1.0, MAP_MAX_ZOOM)
 	var base := _map_xf()
 	var world: Vector2 = (at - base[0]) / base[1]
 	map_zoom = nz
@@ -862,31 +1168,39 @@ func _zoom_at(at: Vector2, f: float) -> void:
 	map_pan += at - (after[0] + world * float(after[1]))
 
 
-## A sepia, hand-drawn-looking map made from the real terrain: region tints,
-## hill shading, contour lines every 15 m, lava in red ink, roads and paths.
+## A parchment map drawn from the real terrain: region tints, hill shading and
+## contours every 15 m, the high ranges darker and snow-capped, shores inked,
+## water blue-grey, lava red, roads and paths brown, the edges aged. 384 px.
 func _make_map() -> Texture2D:
-	var n := 256
+	var n := 384
+	var step := 1024.0 / n
 	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
-	var cols := [Color(0.80, 0.76, 0.56), Color(0.92, 0.91, 0.86), Color(0.66, 0.50, 0.38), Color(0.66, 0.62, 0.70), Color(0.82, 0.71, 0.55)]
+	var cols := [Color(0.80, 0.76, 0.56), Color(0.90, 0.89, 0.84), Color(0.66, 0.50, 0.38), Color(0.66, 0.62, 0.70), Color(0.82, 0.71, 0.55)]
 	for j in n:
 		for i in n:
-			var x := -512.0 + i * 4.0
-			var z := -512.0 + j * 4.0
+			var x := -512.0 + i * step
+			var z := -512.0 + j * step
 			var w := data.zone(x, z)
 			var c := Color(0, 0, 0)
 			for k in 5:
 				c += cols[k] * float(w[k])
 			var h := data.height(x, z)
-			var shade := clampf(0.92 + (h - data.height(x - 4.0, z - 4.0)) * 0.05, 0.7, 1.12)
-			c = c * shade
-			if int(h / 15.0) != int(data.height(x + 4.0, z) / 15.0) or int(h / 15.0) != int(data.height(x, z + 4.0) / 15.0):
+			c = c * clampf(0.92 + (h - data.height(x - step, z - step)) * 0.06, 0.62, 1.15)
+			if h > 70.0:
+				c = c.lerp(Color(0.5, 0.42, 0.34), clampf((h - 70.0) / 80.0, 0.0, 0.45))   # mountain ranges read darker
+			if h > 150.0:
+				c = c.lerp(Color(0.96, 0.96, 0.94), clampf((h - 150.0) / 60.0, 0.0, 0.8))  # snow caps
+			if int(h / 15.0) != int(data.height(x + step, z) / 15.0) or int(h / 15.0) != int(data.height(x, z + step) / 15.0):
 				c = c.lerp(Color(0.45, 0.32, 0.18), 0.35)   # contour line
 			if h < WorldData.LAVA_LEVEL + 0.05 and float(w[2]) > 0.3:
 				c = Color(0.72, 0.24, 0.1)
 			if data.is_water(x, z):
-				c = Color(0.42, 0.58, 0.62).lerp(Color(0.85, 0.9, 0.92), float(w[1]) * 0.8)   # ice in Frost Peaks
+				c = Color(0.42, 0.58, 0.66).lerp(Color(0.85, 0.9, 0.92), float(w[1]) * 0.8)   # ice in Frost Peaks
+				if not (data.is_water(x + step, z) and data.is_water(x - step, z) and data.is_water(x, z + step) and data.is_water(x, z - step)):
+					c = c.lerp(Color(0.2, 0.25, 0.27), 0.55)   # inked shoreline
 			elif data.on_path(x, z) > 0.5:
 				c = c.lerp(Color(0.38, 0.25, 0.12), 0.55)
+			c = c.lerp(Color(0.55, 0.42, 0.26), smoothstep(0.86, 1.0, maxf(absf(x), absf(z)) / 512.0) * 0.6)
 			img.set_pixel(i, j, c)
 	return ImageTexture.create_from_image(img)
 
@@ -903,48 +1217,163 @@ func _to_map(p: Vector2) -> Vector2:
 	return xf[0] + (p + Vector2(512, 512)) * xf[1]
 
 
+## Whether a location is drawn (and can be picked) at this zoom with these filters.
+func _shows(e: Dictionary) -> bool:
+	if _is_selected(e):
+		return true
+	if e.hidden or e.cat == "region" or not map_filters.get(e.cat, true):
+		return false
+	return map_zoom >= TIER_ZOOM[clampi(int(e.tier), 0, 4)]
+
+
+func _is_selected(e: Dictionary) -> bool:
+	return not map_sel.is_empty() and map_sel[0] == e.name
+
+
+func _cat_ink(cat: String) -> Color:
+	for c in MAP_CATS:
+		if c[0] == cat:
+			return c[3]
+	return Color(0.24, 0.15, 0.07)
+
+
+## Where each drawn label went (tests): name -> Rect2 in map_view space.
+var label_rects := {}
+
+
 func _draw_map() -> void:
 	if not visible or features == null or map_tex == null:
 		return
 	var xf := _map_xf()
-	map_view.draw_texture_rect(map_tex, Rect2(xf[0], Vector2(1024, 1024) * xf[1]), false, Color(1, 1, 1, 0.92))
+	var island := Rect2(xf[0], Vector2(1024, 1024) * xf[1])
+	map_view.draw_texture_rect(map_tex, island, false, Color(1, 1, 1, 0.95))
+	map_view.draw_rect(island, Color(0.3, 0.2, 0.1, 0.8), false, 3.0)
 	var font := UiTheme.title_font()
 	var body := UiTheme.body_font()
 	var ink := Color(0.24, 0.15, 0.07)
-	for zi in 5:
-		var centres := [Vector2(0, 0), Vector2(0, -300), Vector2(300, 0), Vector2(0, 300), Vector2(-300, 0)]
-		var zp := _to_map(centres[zi]) + Vector2(-90, -40)
-		map_view.draw_string(font, zp, WorldData.ZONE_NAMES[zi].to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 180, 22, Color(ink, 0.55))
-	for pt in features.map_points():
-		var mp := _to_map(pt[1])
-		var known: bool = pt[2]
-		var kind := "shrine" if features.cfg.shrines.any(func(s): return s.name == pt[0]) else _place_icon(pt[0])
-		if known:
-			_map_icon(kind, mp, 24.0, ink)
-			map_view.draw_string_outline(body, mp + Vector2(15, 6), pt[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 4, Color(0.93, 0.87, 0.72, 0.8))
-			map_view.draw_string(body, mp + Vector2(15, 6), pt[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ink)
-		else:
+	var paper := Color(0.95, 0.89, 0.74, 0.85)
+	label_rects.clear()
+	var locs := map_locations()
+	# Biggest places first (the selection before all), so they claim room before smaller ones.
+	var view := Rect2(Vector2(-40, -40), map_view.size + Vector2(80, 80))
+	var order := locs.filter(func(e: Dictionary) -> bool: return _shows(e) and view.has_point(_to_map(e.pos)))
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var sa := 0 if _is_selected(a) else 1
+		var sb := 0 if _is_selected(b) else 1
+		if sa != sb:
+			return sa < sb
+		return int(a.tier) < int(b.tier) or (int(a.tier) == int(b.tier) and int(a.order) < int(b.order)))
+	# Pass 1: every mark's spot is reserved before any name is placed, so no name covers a mark.
+	var icons: Array[Rect2] = []
+	for e: Dictionary in order:
+		var isz: float = TIER_ICON[clampi(int(e.tier), 1, 4)] if e.known else 18.0
+		icons.append(Rect2(_to_map(e.pos) - Vector2(isz, isz) * 0.45, Vector2(isz, isz) * 0.9))
+	var taken: Array[Rect2] = []
+	# A town's name may lie over small marks (it is drawn on top, outlined); everything else keeps clear of marks.
+	var free := func(r: Rect2, own: int, over_small := false) -> bool:
+		for k in icons.size():
+			if k != own and icons[k].intersects(r) and not (over_small and int(order[k].tier) >= 2):
+				return false
+		return not taken.any(func(t: Rect2) -> bool: return t.intersects(r))
+	# Pass 2: names, each on the first free side of its mark, or left off until there's room.
+	var labels := []   # [text, font, size, colour, rect]
+	for i in order.size():
+		var e: Dictionary = order[i]
+		if not e.known or e.get("icon_only", false):
+			continue
+		var mp := _to_map(e.pos)
+		var tier := clampi(int(e.tier), 1, 4)
+		var isz: float = TIER_ICON[tier]
+		var fs: int = TIER_FONT[tier]
+		var f := font if tier <= 1 else body
+		var txt := str(e.name)
+		var sz := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs) + Vector2(8, 2)
+		var placed := Rect2()
+		for off in [Vector2(isz * 0.55, -sz.y * 0.5), Vector2(-isz * 0.55 - sz.x, -sz.y * 0.5), Vector2(-sz.x * 0.5, -isz * 0.6 - sz.y), Vector2(-sz.x * 0.5, isz * 0.6)]:
+			var r := Rect2(mp + off, sz)
+			if free.call(r, i, tier <= 1):
+				placed = r
+				break
+		if placed.size == Vector2.ZERO:
+			if not _is_selected(e):
+				continue   # no room: the mark stays, its name waits for more zoom
+			placed = Rect2(mp + Vector2(isz * 0.55, -sz.y * 0.5), sz)
+		taken.append(placed)
+		label_rects[txt] = placed
+		labels.append([txt, f, fs, ink if tier <= 2 else _cat_ink(str(e.cat)), placed])
+	# Region names: faint and wide, only where they cover nothing (Brickton is named once, as the town).
+	var regions := []
+	if map_zoom < 3.0:
+		for e: Dictionary in locs:
+			if e.cat != "region" or locs.any(func(o: Dictionary) -> bool: return o.cat == "settlement" and o.name == e.name):
+				continue
+			var txt := str(e.name).to_upper()
+			var sz := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, TIER_FONT[0]) + Vector2(8, 2)
+			var r := Rect2(_to_map(e.pos) - sz * 0.5, sz)
+			if free.call(r, -1):
+				taken.append(r)
+				regions.append([txt, r])
+	for rg in regions:
+		var rr: Rect2 = rg[1]
+		map_view.draw_string(font, rr.position + Vector2(4, rr.size.y * 0.78), rg[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TIER_FONT[0], Color(ink, 0.3))
+	for e: Dictionary in order:
+		var mp := _to_map(e.pos)
+		if not e.known:
 			map_view.draw_circle(mp, 9.0, Color(ink, 0.18))
 			map_view.draw_string(font, mp + Vector2(-5, 7), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(ink, 0.55))
-	# People with something for you, and the tracked objective.
-	for v in quests.story.villagers:
-		var m := quests.marker_for(v)
-		if m != "":
-			var mp2 := _to_map(Vector2(v.global_position.x, v.global_position.z))
-			map_view.draw_string_outline(font, mp2 + Vector2(-6, 9), m, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 5, Color(0.2, 0.1, 0.02, 0.9))
-			map_view.draw_string(font, mp2 + Vector2(-6, 9), m, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1.0, 0.8, 0.25) if m == "!" else Color(0.55, 0.85, 1.0))
-	var obj := quests.objective_position()
-	if obj != Vector3.INF:
-		_map_icon("pin", _to_map(Vector2(obj.x, obj.z)) - Vector2(0, 12), 30.0, Color(0.62, 0.14, 0.08))
+			continue
+		var tier := clampi(int(e.tier), 1, 4)
+		var isz: float = TIER_ICON[tier]
+		if tier == 1:
+			map_view.draw_circle(mp, isz * 0.62, Color(paper, 0.8))
+		_map_icon(e.icon, mp, isz, _cat_ink(str(e.cat)))
+	for l in labels:
+		var r: Rect2 = l[4]
+		var base := r.position + Vector2(4, r.size.y * 0.78)
+		map_view.draw_string_outline(l[1], base, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[2], 5, paper)
+		map_view.draw_string(l[1], base, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[2], l[3])
+	# People with something for you.
+	if map_filters.quest:
+		for v in quests.story.villagers:
+			var m := quests.marker_for(v)
+			if m != "":
+				var mp2 := _to_map(Vector2(v.global_position.x, v.global_position.z))
+				map_view.draw_string_outline(font, mp2 + Vector2(-6, 9), m, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 5, Color(0.2, 0.1, 0.02, 0.9))
+				map_view.draw_string(font, mp2 + Vector2(-6, 9), m, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1.0, 0.8, 0.25) if m == "!" else Color(0.55, 0.85, 1.0))
+	# The selection: a ring on it; for a person away from their place, a ring there too and a dotted line between.
 	if not map_sel.is_empty():
-		map_view.draw_arc(_to_map(map_sel[1]), 20.0, 0, TAU, 32, Color(0.7, 0.12, 0.06), 3.0)
+		var pulse := 1.0 + 0.12 * sin(Time.get_ticks_msec() / 180.0)
+		var sp := _to_map(map_sel[1])
+		map_view.draw_arc(sp, 22.0 * pulse, 0, TAU, 40, Color(0.7, 0.12, 0.06), 3.5)
+		var se: Dictionary = map_sel[3] if map_sel.size() > 3 else {}
+		if se.get("home") != null and (se.home as Vector2).distance_to(map_sel[1]) > 10.0:
+			var hp := _to_map(se.home)
+			map_view.draw_arc(hp, 26.0, 0, TAU, 40, Color(0.7, 0.12, 0.06, 0.6), 2.5)
+			map_view.draw_dashed_line(hp, sp, Color(0.7, 0.12, 0.06, 0.6), 2.0, 8.0)
+	# The waypoint: a teal pin, and a dotted line from you to it.
+	var wp = state.flags.get("waypoint", {}) if state else {}
 	var pp := _to_map(Vector2(player.global_position.x, player.global_position.z))
+	if wp is Dictionary and not wp.is_empty():
+		var wpp := _to_map(Vector2(wp.pos[0], wp.pos[1]))
+		map_view.draw_dashed_line(pp, wpp, Color(0.1, 0.55, 0.5, 0.7), 2.5, 10.0)
+		_map_icon("pin", wpp - Vector2(0, 14), 32.0, Color(0.1, 0.55, 0.5))
+	# You: an arrow the way you face, always on top.
 	var fwd := Vector2(sin(player.body.rotation.y), cos(player.body.rotation.y))
-	var tri := PackedVector2Array([pp + fwd * 15.0, pp + fwd.orthogonal() * 9.0 - fwd * 8.0, pp - fwd.orthogonal() * 9.0 - fwd * 8.0])
+	var tri := PackedVector2Array([pp + fwd * 16.0, pp + fwd.orthogonal() * 10.0 - fwd * 9.0, pp - fwd.orthogonal() * 10.0 - fwd * 9.0])
+	map_view.draw_circle(pp, 15.0, Color(1, 1, 1, 0.55))
 	map_view.draw_colored_polygon(tri, Color(0.7, 0.1, 0.06))
 	map_view.draw_polyline(tri + PackedVector2Array([tri[0]]), Color(0.2, 0.05, 0.02), 2.0)
 	_map_icon("compass", Vector2(map_view.size.x - 60, map_view.size.y - 60), 80.0, Color(ink, 0.5))
 	map_view.draw_string(font, Vector2(map_view.size.x - 66, map_view.size.y - 106), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(ink, 0.7))
+	# Scale bar: 100 m.
+	var sb := Vector2(20, map_view.size.y - 24)
+	map_view.draw_line(sb, sb + Vector2(100.0 * float(xf[1]), 0), ink, 3.0)
+	map_view.draw_string(body, sb + Vector2(0, -8), "100 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
+
+
+func _process(_delta: float) -> void:
+	if visible and section == "map" and not map_sel.is_empty():
+		map_view.queue_redraw()   # keep the selection ring pulsing
 
 
 func _map_icon(name: String, at: Vector2, size: float, tint: Color) -> void:

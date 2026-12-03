@@ -49,6 +49,9 @@ var apply_btn: Button
 
 const QUALITY_NAMES := {"battery": "Battery saver", "balanced": "Balanced", "sharp": "Sharp"}
 const QUALITY_ORDER := ["battery", "balanced", "sharp"]
+const PRESET_ORDER := ["auto", "low", "medium", "high", "custom"]
+## Settings a graphics preset sets: changing one by hand makes the preset Custom.
+const PRESET_KEYS := ["quality", "shadows", "foliage", "view_distance"]
 const SHADOW_ORDER := ["off", "low", "high"]
 const VIEW_ORDER := ["near", "normal", "far"]
 const AA_ORDER := ["off", "fxaa", "msaa"]
@@ -227,6 +230,8 @@ func _build_settings() -> void:
 	_slider(p, "Brightness", "brightness", 0.7, 1.3, "Lift dark scenes or deepen them.", true)
 
 	p = _page("Graphics", "graphics")
+	_choice(p, "Preset", "graphics_preset", PRESET_ORDER, ["Auto (this device)", "Low", "Medium", "High", "Custom"],
+		"Low, Medium and High set everything below at once; change any of them for Custom. Applies straight away.")
 	_choice(p, "Quality", "quality", QUALITY_ORDER, QUALITY_ORDER.map(func(k: String) -> String: return QUALITY_NAMES[k]),
 		"Battery saver: 30 fps and a softer image. Sharp: higher resolution, may run warmer.")
 	_choice(p, "Shadows", "shadows", SHADOW_ORDER, ["Off", "Low", "High"], "Sun shadows. Low draws them only near you.")
@@ -332,6 +337,7 @@ func _choice(parent: Container, label: String, key: String, values: Array, names
 		o.add_item(n)
 	o.item_selected.connect(func(i: int) -> void:
 		draft[key] = values[i]
+		_preset_touched(key)
 		_mark_dirty())
 	_sync_fns.append(func() -> void: o.select(maxi(0, values.find(draft.get(key, values[0])))))
 	_row(parent, label, help, o)
@@ -353,6 +359,7 @@ func _slider(parent: Container, label: String, key: String, lo: float, hi: float
 	s.value_changed.connect(func(v: float) -> void:
 		draft[key] = v
 		show.call(v)
+		_preset_touched(key)
 		_mark_dirty())
 	_sync_fns.append(func() -> void:
 		s.set_value_no_signal(float(draft.get(key, lo)))
@@ -382,6 +389,19 @@ func _controls_reference(parent: Container) -> void:
 			grid.add_child(UiTheme.label(e[1], 22, UiTheme.GOLD, UiTheme.bold_font()))
 		parent.add_child(grid)
 		parent.add_child(_spacer(12))
+
+
+## Picking a preset fills in its settings; changing one of them by hand makes it Custom.
+func _preset_touched(key: String) -> void:
+	if key == "graphics_preset" and Quality.PRESETS.has(draft[key]):
+		for k in PRESET_KEYS:
+			draft[k] = Quality.PRESETS[draft[key]][k]
+		for f in _sync_fns:
+			f.call()
+	elif key in PRESET_KEYS and draft.get("graphics_preset", "auto") != "custom":
+		draft["graphics_preset"] = "custom"
+		for f in _sync_fns:
+			f.call()
 
 
 func _mark_dirty() -> void:

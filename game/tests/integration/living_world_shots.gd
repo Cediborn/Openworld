@@ -368,7 +368,7 @@ func _shot_mira() -> void:
 	world.state.flags["met:mira"] = true
 	world.journal.open_journal("people")
 	await frames(10)
-	world.journal._show_person("mira")
+	world.journal._show_person("mira_vale")
 	get_root().get_tree().paused = false
 	await frames(10)
 	await _save("mira_journal_affection")

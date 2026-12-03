@@ -229,6 +229,7 @@ func _specs() -> Array:
 	specs.append_array(_fight_specs())
 	specs.append_array(_rest_specs())
 	specs.append_array(_living_world_specs(guard))
+	specs.append_array(_climb_specs())
 	return specs
 
 
@@ -820,4 +821,54 @@ func _living_world_specs(guard: Dictionary) -> Array:
 		"r_upper": [-0.3, -0.55, 0.78], "r_fore": [0.75, 0.1, 0.65], "l_upper": [0.3, -0.55, 0.78], "l_fore": [-0.75, 0.15, 0.65]})
 	specs.append({"name": "Kiss", "loop": true, "keys": [
 		_k(0.0, "smooth", kiss), _k(1.5, "smooth", kiss, {"head": [12, 0, 12], "chest": [5, 0, 0]}), _k(3.0, "smooth", kiss)]})
+	return specs
+
+
+# ---------- Climbing (Player, data/game_config.json "climb") ----------
+# The wall is in front (+Z). Hands reach up the rock, the hips stay close to it,
+# one knee is always up on a hold. Climb_Up loops one reach of each arm (played
+# backwards for climbing down); Climb_Side shuffles to the right (mirrored
+# with a negative speed for the left); Climb_PullUp hauls onto a ledge.
+
+func _climb_specs() -> Array:
+	var st := _stand()
+	var wall := _merge(st, {"hips": [0, -0.08, 0.1], "spine": [8, 0, 0], "chest": [4, 0, 0], "head": [-22, 0, 0]})
+	var r_high := {"r_upper": [-0.22, 0.92, 0.33], "r_fore": [-0.05, 0.98, 0.2]}
+	var r_low := {"r_upper": [-0.4, 0.25, 0.88], "r_fore": [-0.1, 0.75, 0.65]}
+	var l_high := {"l_upper": [0.22, 0.92, 0.33], "l_fore": [0.05, 0.98, 0.2]}
+	var l_low := {"l_upper": [0.4, 0.25, 0.88], "l_fore": [0.1, 0.75, 0.65]}
+	var knee_l := {"foot_l": [0.02, 0.42, 0.16], "foot_r": [-0.02, 0.04, 0.2]}
+	var knee_r := {"foot_l": [0.02, 0.04, 0.12], "foot_r": [-0.02, 0.42, 0.26]}
+	var hold := _merge(wall, _merge(_merge(r_high, l_low), knee_l))
+	var specs := []
+	specs.append({"name": "Climb_Idle", "loop": true, "keys": [
+		_k(0.0, "smooth", hold),
+		_k(1.2, "smooth", hold, {"hips": [0, -0.1, 0.1], "chest": [6, 0, 0]}),
+		_k(2.4, "smooth", hold),
+	]})
+	var a := _merge(wall, _merge(_merge(r_high, l_low), _merge(knee_l, {"hips": [0, -0.12, 0.1]})))
+	var b := _merge(wall, _merge(_merge(l_high, r_low), _merge(knee_r, {"hips": [0, -0.12, 0.1]})))
+	specs.append({"name": "Climb_Up", "loop": true, "keys": [
+		_k(0.0, "smooth", a),
+		_k(0.25, "out", a, {"hips": [0, 0.0, 0.12]}),
+		_k(0.5, "smooth", b),
+		_k(0.75, "out", b, {"hips": [0, 0.0, 0.12]}),
+		_k(1.0, "smooth", a),
+	]})
+	var reach_r := _merge(wall, {"r_upper": [-0.8, 0.45, 0.4], "r_fore": [-0.6, 0.7, 0.4], "l_upper": [0.2, 0.75, 0.6], "l_fore": [0.0, 0.95, 0.3],
+		"foot_r": [-0.2, 0.25, 0.2], "foot_l": [0.02, 0.05, 0.12], "hips": [-0.06, -0.1, 0.1], "head": [-16, -25, 0]})
+	var gather := _merge(wall, {"r_upper": [-0.35, 0.8, 0.5], "r_fore": [-0.1, 0.95, 0.3], "l_upper": [0.45, 0.6, 0.65], "l_fore": [0.25, 0.9, 0.35],
+		"foot_r": [-0.02, 0.05, 0.2], "foot_l": [-0.12, 0.3, 0.14], "hips": [-0.1, -0.08, 0.1]})
+	specs.append({"name": "Climb_Side", "loop": true, "keys": [
+		_k(0.0, "smooth", gather), _k(0.45, "smooth", reach_r), _k(0.9, "smooth", gather)]})
+	var hang := _merge(wall, {"r_upper": [-0.15, 0.98, 0.12], "r_fore": [-0.08, 0.99, 0.08], "l_upper": [0.15, 0.98, 0.12], "l_fore": [0.08, 0.99, 0.08],
+		"hips": [0, -0.2, 0.06], "head": [-10, 0, 0], "foot_l": [0.02, 0.1, 0.1], "foot_r": [-0.02, 0.18, 0.15]})
+	var press := _merge(wall, {"r_upper": [-0.35, -0.2, 0.9], "r_fore": [-0.1, -0.9, 0.4], "l_upper": [0.35, -0.2, 0.9], "l_fore": [0.1, -0.9, 0.4],
+		"hips": [0, 0.35, 0.3], "spine": [24, 0, 0], "chest": [10, 0, 0], "head": [4, 0, 0], "foot_l": [0.02, 0.55, 0.35], "foot_r": [-0.02, 0.1, 0.1]})
+	specs.append({"name": "Climb_PullUp", "keys": [
+		_k(0.0, "smooth", hang),
+		_k(0.3, "out", press, {"hips": [0, 0.15, 0.2]}),
+		_k(0.55, "smooth", press),
+		_k(0.85, "smooth", st),
+	]})
 	return specs

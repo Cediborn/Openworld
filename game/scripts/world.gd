@@ -338,6 +338,11 @@ func _boot() -> void:
 		effects.setup(player, lite)
 	if sky:
 		sky.night_changed.connect(_on_night)
+	for n in [village, town, expansion, features]:
+		if n:
+			Quality.merge_static(n)
+			Quality.limit_draw_distance(n, lite)
+	Quality.fade_lights(self, lite)
 	_build_ui()
 	_mark("first frame")
 	await get_tree().process_frame
@@ -397,8 +402,9 @@ func _boot() -> void:
 
 # ---------- Menus, saving and respawning ----------
 
-func _apply_settings(s: Dictionary) -> void:
-	settings = s
+func _apply_settings(raw: Dictionary) -> void:
+	settings = raw
+	var s := Quality.resolve_preset(raw, mobile, lite)
 	GameAudio.apply_volumes(s.music, s.effects, s.master, s.ambience)
 	UiTheme.reduced_motion = s.reduced_motion
 	get_tree().root.content_scale_factor = clampf(float(s.text_size), 0.85, 1.3)
@@ -414,6 +420,7 @@ func _apply_settings(s: Dictionary) -> void:
 	if sky:
 		sky.env.adjustment_brightness = clampf(float(s.brightness), 0.7, 1.3)
 		sky.set_shadow_quality(s.shadows)
+		sky.set_effects(s.fx_level)
 	if grass:
 		grass.set_density(s.foliage)
 	if expansion and expansion.director:
@@ -600,8 +607,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pause()
 
 
+## The map's waypoint (GameState.flags "waypoint" {name, pos [x, z]}) on screen; reaching it clears it.
+func _update_waypoint() -> void:
+	var wp = state.flags.get("waypoint", {}) if state else {}
+	if not wp is Dictionary or wp.is_empty():
+		hud.waypoint_pos = Vector3.INF
+		return
+	var at := Vector2(wp.pos[0], wp.pos[1])
+	hud.waypoint_pos = Vector3(at.x, data.height(at.x, at.y), at.y)
+	hud.waypoint_name = str(wp.get("name", ""))
+	if Vector2(player.global_position.x, player.global_position.z).distance_to(at) < 12.0:
+		state.flags.erase("waypoint")
+		hud.toast("Arrived: %s" % hud.waypoint_name, "quest")
+		hud.waypoint_pos = Vector3.INF
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		save_game()
+	elif what == NOTIFICATION_OS_MEMORY_WARNING:
+		# The phone is about to kill us for memory: keep the progress, say why in the log.
+		push_warning("Low memory warning (%.0f MB in use)" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))
 		save_game()
 
 
@@ -720,7 +746,11 @@ func _process(delta: float) -> void:
 		var wc := weather.current() if weather else {}
 		Water.set_conditions(sky.night, float(wc.get("precip", 0.0)) * (1.0 if weather and weather.precip_type == "rain" else 0.3), float(wc.get("wind", 0.8)))
 	# Swimming: stamina and breath bars; under the surface, the water closes over the view.
-	hud.set_swim(player.swim_state != "dry", player.stamina_swim / float(player.swim_cfg.get("stamina", 100.0)),
+	_update_waypoint()
+	# Climbing shares the stamina bar.
+	var climb_full := float(player.climb_cfg.get("stamina", 100.0))
+	hud.set_swim(player.swim_state != "dry" or player.climbing or player.stamina_climb < climb_full - 0.5,
+		(player.stamina_climb / climb_full) if player.swim_state == "dry" else player.stamina_swim / float(player.swim_cfg.get("stamina", 100.0)),
 		player.breath / float(player.swim_cfg.get("breath", 28.0)), player.swim_state == "dive")
 	var cam_s := Player.surface_y(player.camera.global_position)
 	hud.set_underwater(cam_s != -INF and player.camera.global_position.y < cam_s - 0.05)

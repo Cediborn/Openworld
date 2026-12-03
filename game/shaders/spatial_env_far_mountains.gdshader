@@ -18,6 +18,7 @@ global uniform float snow_cover;
 const float BIG_SCALE = 0.012;       // texture repeats per metre, strata
 const float FINE_SCALE = 0.05;       // texture repeats per metre, cracks
 const float SNOW_DROP = 160.0;       // how far a full snowfall brings the snow line down (m)
+const float DESATURATE = 0.35;     // how much colour the distant rock photo keeps (0 = full colour)
 
 varying vec3 wpos;
 varying vec3 wnrm;

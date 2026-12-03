@@ -35,8 +35,12 @@ var _cheer_t := 0.0
 var _said_cheer := false
 var _last_siege := -1
 var _wave_t := 0.0
-const OUTFIT := {"model": "female", "kit": "peasant", "jacket": [0.16, 0.42, 0.46], "pants": [0.25, 0.2, 0.17], "boots": [0.2, 0.14, 0.1],
-	"hair": [0.55, 0.22, 0.09], "skin": 1, "face": 3, "accessories": ["apron"], "apron_color": [0.86, 0.76, 0.56]}
+## A working woman of the shore, not a maid or a lady: honey-blonde hair worn
+## long with a side braid tied in lantern red, a rust-ochre linen blouse under a
+## dark laced leather bodice, charcoal trousers and tall boots.
+const OUTFIT := {"model": "female", "kit": "peasant", "hair_style": "long", "jacket": [0.5, 0.2, 0.06], "pants": [0.12, 0.11, 0.11],
+	"boots": [0.3, 0.19, 0.11], "hair": [0.92, 0.78, 0.47], "braid_tie": [0.75, 0.12, 0.08], "skin": 1, "face": 3,
+	"accessories": ["braid"]}
 
 
 func setup(w: Node) -> void:
@@ -49,7 +53,9 @@ func setup(w: Node) -> void:
 	story = w.story
 	_build_stall()
 	var st: Array = cfg.stall
-	v = story.spawn_villager({"id": "mira", "name": "Mira Vale", "role": "lantern_maker", "mode": "work", "home": [st[0], st[1]], "wander": 0.0,
+	# Her own id: "mira" is Mira Vane, the Brickton quest-giver (data/npcs.json); sharing it
+	# sent that quest's markers and talk steps to the wrong woman.
+	v = story.spawn_villager({"id": "mira_vale", "name": "Mira Vale", "role": "lantern_maker", "mode": "work", "home": [st[0], st[1]], "wander": 0.0,
 		"keep": true, "idle_anim": "Interact", "outfit": OUTFIT, "face": float(cfg.stall_yaw), "walk_speed": 1.2,
 		"lines": {"default": ["Mind the glass!"]}}, 7071)
 	_build_lens()

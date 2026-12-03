@@ -135,10 +135,23 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/movement_water_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/living_world_test.gd
 
+      - name: Run stability, climbing and map tests (the Pit crash path and memory, rock climbing and no slide-back, map search, labels, waypoint, Mira at Lantern Bay)
+        working-directory: game
+        timeout-minutes: 20
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/integration/pit_stability_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/pit_stability_test.gd -- --mobile
+          ~/godot/godot --headless --path . -s res://tests/integration/climb_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/world_map_test.gd
+
       - name: Play every quest, shrine, treasure and event start to finish
         working-directory: game
         timeout-minutes: 35
         run: ~/godot/godot --headless --path . -s res://tests/integration/playthrough_test.gd
+
+      - name: Stamp the build (a new build retries loading steps skipped after an old crash)
+        working-directory: game
+        run: sed -i "s|^config/version=.*|config/version=\"0.2.0+${GITHUB_SHA::7}\"|" project.godot && grep config/version project.godot
 
       - name: Export Windows
         working-directory: game
