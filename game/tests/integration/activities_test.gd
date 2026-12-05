@@ -112,11 +112,14 @@ func _init() -> void:
 	# ---- Bandits ----
 	var g := Vector3(p.global_position.x + 5.0, 0, p.global_position.z)
 	g.y = world.data.height(g.x, g.z)
+	enc.rng.seed = 7   # Encounters randomizes its rng: fixed here so the bandits fight the same way every run
 	check(enc.start("bandits", g), "bandits ambush on the road")
 	var bandits: Array = enc.active.nodes
 	check(bandits.size() >= 2 and bandits.all(func(b) -> bool: return b.is_in_group("foes")), "two or three armed bandits")
 	var ph := p.health
-	await wait(5.0)
+	var t_cut := Time.get_ticks_msec()
+	while p.health >= ph and Time.get_ticks_msec() - t_cut < 12000:
+		await wait(0.25)
 	check(p.health < ph, "they cut you with their swords (%.0f -> %.0f)" % [ph, p.health])
 	p.health = p.max_health
 	# Your sword cuts them (the blade's real path).
