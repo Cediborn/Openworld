@@ -423,6 +423,19 @@
    ]
   },
   {
+   "id": "d_chateau",
+   "name": "Swanmere Castle",
+   "pos": [
+    -90,
+    -92
+   ],
+   "radius": 32,
+   "xp": 40,
+   "lines": [
+    "Grey towers under slate cones, a bridge over still water and lilies. The gate stands open; somebody keeps the fires lit in the hall."
+   ]
+  },
+  {
    "id": "d_lantern_pier",
    "on_water": true,
    "name": "Lantern Bay Pier",

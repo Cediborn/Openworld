@@ -113,6 +113,8 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/weather_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/interiors_test.gd
           ~/godot/godot --headless --path . -s res://tests/unit/fortress_test.gd
+          ~/godot/godot --headless --path . -s res://tests/unit/chateau_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/chateau_walk_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/fight_club_test.gd
 
       - name: Run world expansion tests (sitting and sleeping, Pit combat, the siege of the keep, fishing and boats, fast travel, the Lantern Festival, gear, reputation, road encounters, sparring, the tavern, horse recovery)

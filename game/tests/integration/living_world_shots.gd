@@ -3,7 +3,7 @@ extends SceneTree
 ## evidence (needs a display, not --headless):
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
 ##     -s res://tests/integration/living_world_shots.gd -- [shot ...]
-## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings (default: all).
+## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau (default: all).
 ## Files go to ../production/qa/evidence/.
 
 const OUT := "res://../production/qa/evidence/"
@@ -36,7 +36,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var shots := OS.get_cmdline_user_args()
 	if shots.is_empty():
-		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings"]
+		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau"]
 	for shot in shots:
 		if has_method("_shot_" + shot):
 			await call("_shot_" + shot)
@@ -217,6 +217,35 @@ func _shot_lake() -> void:
 	await _save("vermilion_lake_morning_mist")
 	if world.weather:
 		world.weather.set_weather("clear")
+	player_cam()
+
+
+## Swanmere Castle: from the air, the bridge and gate, the courtyard and rooms.
+func _shot_chateau() -> void:
+	var c: Chateau = world.expansion.chateau
+	c.furnish()
+	var at := func(x: float, y: float, z: float) -> Vector3: return c.to_global(Vector3(x, c.isle + y, z))
+	hour(16.0)
+	free_cam(at.call(-55, 38, 70), at.call(0, 2, 0))
+	await wait(1.5)
+	await _save("chateau_overview")
+	free_cam(at.call(-9, 3.0, 52), at.call(0, 6, 16))
+	await wait(1.0)
+	await _save("chateau_bridge_gate")
+	free_cam(at.call(0, 2.0, 7.0), at.call(0, 1.5, -9))
+	await wait(1.0)
+	await _save("chateau_courtyard")
+	# Rooms: the player stands inside so the room lights come on.
+	for r in c.rooms:
+		var rr: Node3D = r.root
+		p.global_position = rr.to_global(Vector3(r.door.x, 0.2, 1.0))
+		free_cam(rr.to_global(Vector3(r.door.x, 1.7, r.door.z - 0.3)), rr.to_global(Vector3(0, 1.0, -1.5)))
+		await wait(1.0)
+		await _save("chateau_room_" + str(r.name).to_lower().replace(" ", "_"))
+	hour(21.5)
+	free_cam(at.call(30, 8, 48), at.call(0, 6, 0))
+	await wait(1.5)
+	await _save("chateau_night")
 	player_cam()
 
 
