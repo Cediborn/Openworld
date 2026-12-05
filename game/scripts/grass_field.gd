@@ -50,6 +50,7 @@ func _make_layer(data: WorldData, mesh: Mesh, n: int, flowers: bool, step := -1.
 			mm.set_instance_transform(j * n + i, Transform3D(Basis(), Vector3(i * step - half, 0, j * step - half)))
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/spatial_veg_grass.gdshader")
+	m.set_shader_parameter("world_size", WorldData.SIZE)
 	m.set_shader_parameter("height_map", data.height_texture())
 	m.set_shader_parameter("biome_map", data.biome_texture())
 	m.set_shader_parameter("path_map", data.mask_texture())

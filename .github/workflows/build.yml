@@ -80,6 +80,7 @@ jobs:
         run: |
           ~/godot/godot --headless --path . -s res://tests/unit/world/world_data_test.gd
           ~/godot/godot --headless --path . -s res://tests/unit/world/terrain_lod_test.gd
+          ~/godot/godot --headless --path . -s res://tests/unit/world/outer_lands_test.gd
 
       - name: Run combat tests (every species attacks for real, sword hits only where the blade connects)
         working-directory: game

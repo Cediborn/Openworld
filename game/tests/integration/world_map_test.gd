@@ -51,7 +51,7 @@ func _init() -> void:
 
 	# The location database is the world's own data.
 	var locs := j.map_locations()
-	var bad := locs.filter(func(e: Dictionary) -> bool: return absf(e.pos.x) > 512.0 or absf(e.pos.y) > 512.0)
+	var bad := locs.filter(func(e: Dictionary) -> bool: return absf(e.pos.x) > WorldData.SIZE * 0.5 or absf(e.pos.y) > WorldData.SIZE * 0.5)
 	check(bad.is_empty(), "every place lies on the island (%d entries)" % locs.size())
 	var feats: Array = world.features.map_points()
 	var unmatched := feats.filter(func(pt) -> bool: return not locs.any(func(e: Dictionary) -> bool: return e.name == pt[0] and e.pos == pt[1]))
@@ -81,7 +81,7 @@ func _init() -> void:
 	check(j.map_sel[0] == "Mira Vale", "picking her selects her")
 	check(j.travel_info.text.contains("Lantern Bay"), "she is described at Lantern Bay: %s" % j.travel_info.text.replace("\n", " | "))
 	var centre: Vector2 = j._to_map(Vector2(miras[0].home.x, miras[0].home.z))
-	check(centre.distance_to(j.map_view.size * 0.5) < 2.0 and j.map_zoom >= 3.0, "the map centres on her stall, zoomed in")
+	check(centre.distance_to(j.map_view.size * 0.5) < 2.0 and j.map_zoom >= 6.0, "the map centres on her stall, zoomed in")
 	check(j.label_rects.has("Mira Vale") and j.label_rects.has("Lantern Bay"), "her name and Lantern Bay are drawn")
 	j.toggle_waypoint()
 	check(world.state.flags.get("waypoint", {}).get("name", "") == "Mira Vale", "a waypoint is set on her")
@@ -100,18 +100,18 @@ func _init() -> void:
 	check(j.search_map("zzqx").is_empty(), "nonsense finds nothing")
 
 	# Labels never overlap, whatever the zoom.
-	for z in [1.0, 1.6, 2.4, 4.0, 7.0, 12.0]:
+	for z in [2.0, 3.2, 4.8, 8.0, 14.0, 24.0]:   # zoom 2 = the island fills the map
 		j.center_map_on(lb[0].pos, z)
 		await redraw(j)
 		check(overlaps(j) == 0, "zoom %.1f: %d labels, none overlapping" % [z, j.label_rects.size()])
 		check(j.label_rects.has("Lantern Bay"), "zoom %.1f: Lantern Bay is labelled" % z)
-	j.center_map_on(Vector2.ZERO, 1.0)
+	j.center_map_on(Vector2.ZERO, 2.0)
 	await redraw(j)
 	check(j.label_rects.has("Brickton") and j.label_rects.has("The Vermilion Keep"), "the whole island: the towns are named")
 	check(not j.label_rects.keys().any(func(k: String) -> bool: return k.contains("the Shopkeeper")), "shops wait for more zoom")
 
 	# Filters.
-	j.center_map_on(WorldData.VILLAGE_CENTER, 6.0)
+	j.center_map_on(WorldData.VILLAGE_CENTER, 12.0)
 	await redraw(j)
 	var shops_before: int = j.label_rects.keys().filter(func(k: String) -> bool: return k.contains("Tilly") or k.contains("Bram")).size()
 	j.map_filters.service = false
@@ -121,7 +121,7 @@ func _init() -> void:
 	j.map_filters.service = true
 
 	# Zoom, "Me", pinch.
-	j.center_map_on(Vector2(world.player.global_position.x, world.player.global_position.z), 3.0)
+	j.center_map_on(Vector2(world.player.global_position.x, world.player.global_position.z), 6.0)
 	check(j._to_map(Vector2(world.player.global_position.x, world.player.global_position.z)).distance_to(j.map_view.size * 0.5) < 2.0, "'Me' centres on you")
 	var z0 := j.map_zoom
 	var a := InputEventScreenTouch.new()

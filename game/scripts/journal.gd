@@ -51,7 +51,7 @@ var portrait_cam: Camera3D
 
 var map_view: Control
 var map_tex: Texture2D
-var map_zoom := 1.0
+var map_zoom := 2.0   # the island fills the map; 1 shows the whole world
 var map_pan := Vector2.ZERO
 var _dragging := false
 var _drag_dist := 0.0
@@ -757,10 +757,10 @@ const MAP_ROLES := {"merchant": ["Shop", "coin", "service"], "innkeeper": ["Inn"
 	"hunter": ["Hunter", "trophy", "service"], "fight_master": ["The Pit", "trophy", "activity"], "quest_giver": ["Quest giver", "quest", "npc"],
 	"captain": ["Captain", "person", "npc"], "drill": ["Training", "sword", "npc"], "traveller": ["Traveller", "person", "npc"]}
 ## Zoom needed before a tier shows: regions and towns always, then landmarks, then minor places, then shops and people.
-const TIER_ZOOM := [0.0, 0.0, 1.0, 2.2, 3.6]
+const TIER_ZOOM := [0.0, 0.0, 2.0, 4.4, 7.2]   # zoom 2 = the island fills the map
 const TIER_FONT := [28, 24, 18, 16, 15]
 const TIER_ICON := [0, 34, 26, 22, 20]
-const MAP_MAX_ZOOM := 12.0
+const MAP_MAX_ZOOM := 24.0
 
 var map_filters := {"settlement": true, "landmark": true, "activity": true, "service": true, "npc": true, "quest": true}
 var map_search: LineEdit
@@ -791,15 +791,17 @@ func _build_map() -> void:
 		if not _result_rows.is_empty():
 			_pick_result(0))
 	head.add_child(map_search)
-	for z in [["−", -1], ["+", 1], ["Me", 2], ["Island", 0]]:
+	for z in [["−", -1], ["+", 1], ["Me", 2], ["Island", 0], ["World", 3]]:
 		var dir: int = z[1]
 		head.add_child(UiTheme.button(z[0], "", func() -> void:
 			match dir:
 				0:
+					center_map_on(Vector2.ZERO, 2.0)
+				3:
 					map_zoom = 1.0
 					map_pan = Vector2.ZERO
 				2:
-					center_map_on(Vector2(player.global_position.x, player.global_position.z), maxf(map_zoom, 3.0))
+					center_map_on(Vector2(player.global_position.x, player.global_position.z), maxf(map_zoom, 6.0))
 				_:
 					_zoom_at(map_view.size * 0.5, 1.35 if dir > 0 else 1.0 / 1.35)
 			map_view.queue_redraw(), Vector2(64 if absi(dir) == 1 else 100, 50)))
@@ -985,7 +987,7 @@ func _map_input(e: InputEvent) -> void:
 			KEY_DOWN:
 				map_pan.y -= 60
 			KEY_HOME:
-				center_map_on(Vector2(player.global_position.x, player.global_position.z), maxf(map_zoom, 3.0))
+				center_map_on(Vector2(player.global_position.x, player.global_position.z), maxf(map_zoom, 6.0))
 			KEY_ENTER, KEY_KP_ENTER:
 				toggle_waypoint()
 			_:
@@ -1058,7 +1060,7 @@ func _pick_result(i: int) -> void:
 func select_location(e: Dictionary) -> void:
 	map_sel = [e.name, e.pos, e.known, e]
 	var focus: Vector2 = e.home if e.home != null else e.pos
-	center_map_on(focus, maxf(map_zoom, 3.8 if int(e.tier) >= 3 else 2.2))
+	center_map_on(focus, maxf(map_zoom, 7.6 if int(e.tier) >= 3 else 4.4))
 	_show_place()
 
 
@@ -1170,16 +1172,16 @@ func _zoom_at(at: Vector2, f: float) -> void:
 
 ## A parchment map drawn from the real terrain: region tints, hill shading and
 ## contours every 15 m, the high ranges darker and snow-capped, shores inked,
-## water blue-grey, lava red, roads and paths brown, the edges aged. 384 px.
+## water blue-grey, lava red, roads and paths brown, the edges aged. 512 px.
 func _make_map() -> Texture2D:
-	var n := 384
-	var step := 1024.0 / n
+	var n := 512
+	var step := WorldData.SIZE / n
 	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
 	var cols := [Color(0.80, 0.76, 0.56), Color(0.90, 0.89, 0.84), Color(0.66, 0.50, 0.38), Color(0.66, 0.62, 0.70), Color(0.82, 0.71, 0.55)]
 	for j in n:
 		for i in n:
-			var x := -512.0 + i * step
-			var z := -512.0 + j * step
+			var x := -WorldData.SIZE * 0.5 + i * step
+			var z := -WorldData.SIZE * 0.5 + j * step
 			var w := data.zone(x, z)
 			var c := Color(0, 0, 0)
 			for k in 5:
@@ -1200,7 +1202,7 @@ func _make_map() -> Texture2D:
 					c = c.lerp(Color(0.2, 0.25, 0.27), 0.55)   # inked shoreline
 			elif data.on_path(x, z) > 0.5:
 				c = c.lerp(Color(0.38, 0.25, 0.12), 0.55)
-			c = c.lerp(Color(0.55, 0.42, 0.26), smoothstep(0.86, 1.0, maxf(absf(x), absf(z)) / 512.0) * 0.6)
+			c = c.lerp(Color(0.55, 0.42, 0.26), smoothstep(0.86, 1.0, maxf(absf(x), absf(z)) / (WorldData.SIZE * 0.5)) * 0.6)
 			img.set_pixel(i, j, c)
 	return ImageTexture.create_from_image(img)
 
@@ -1209,12 +1211,12 @@ func _map_xf() -> Array:
 	var size := map_view.size
 	var s := minf(size.x, size.y) * map_zoom
 	var off := (size - Vector2(s, s)) * 0.5 + map_pan
-	return [off, s / 1024.0]
+	return [off, s / WorldData.SIZE]
 
 
 func _to_map(p: Vector2) -> Vector2:
 	var xf := _map_xf()
-	return xf[0] + (p + Vector2(512, 512)) * xf[1]
+	return xf[0] + (p + Vector2.ONE * WorldData.SIZE * 0.5) * xf[1]
 
 
 ## Whether a location is drawn (and can be picked) at this zoom with these filters.
@@ -1245,7 +1247,7 @@ func _draw_map() -> void:
 	if not visible or features == null or map_tex == null:
 		return
 	var xf := _map_xf()
-	var island := Rect2(xf[0], Vector2(1024, 1024) * xf[1])
+	var island := Rect2(xf[0], Vector2.ONE * WorldData.SIZE * xf[1])
 	map_view.draw_texture_rect(map_tex, island, false, Color(1, 1, 1, 0.95))
 	map_view.draw_rect(island, Color(0.3, 0.2, 0.1, 0.8), false, 3.0)
 	var font := UiTheme.title_font()

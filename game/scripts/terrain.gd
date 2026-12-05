@@ -217,14 +217,14 @@ func _build_far_ring() -> void:
 	var pts := []
 	for r in rings + 1:
 		var row := []
-		var rad: float = lerpf(500.0, 3200.0, pow(float(r) / rings, 1.3))
+		var rad: float = lerpf(1000.0, 4200.0, pow(float(r) / rings, 1.3))
 		for s in segs + 1:
 			var a: float = TAU * s / segs
 			var x: float = cos(a) * rad
 			var z: float = sin(a) * rad
 			# Low foothills first, peaks far off: they sit ~10-18 degrees above the
 			# horizon from the island instead of standing over it like a wall.
-			var env: float = smoothstep(560.0, 1600.0, rad) * (1.0 - smoothstep(2600.0, 3200.0, rad))
+			var env: float = smoothstep(1060.0, 2300.0, rad) * (1.0 - smoothstep(3600.0, 4200.0, rad))
 			var h: float = 40.0 + env * (90.0 + (ridge.get_noise_2d(x, z) * 0.5 + 0.5) * 480.0)
 			row.append(Vector3(x, h, z))
 		pts.append(row)
