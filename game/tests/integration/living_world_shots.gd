@@ -3,7 +3,7 @@ extends SceneTree
 ## evidence (needs a display, not --headless):
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
 ##     -s res://tests/integration/living_world_shots.gd -- [shot ...]
-## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau (default: all).
+## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau, outer (default: all).
 ## Files go to ../production/qa/evidence/.
 
 const OUT := "res://../production/qa/evidence/"
@@ -36,7 +36,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var shots := OS.get_cmdline_user_args()
 	if shots.is_empty():
-		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau"]
+		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer"]
 	for shot in shots:
 		if has_method("_shot_" + shot):
 			await call("_shot_" + shot)
@@ -246,6 +246,23 @@ func _shot_chateau() -> void:
 	free_cam(at.call(30, 8, 48), at.call(0, 6, 0))
 	await wait(1.5)
 	await _save("chateau_night")
+	player_cam()
+
+
+## The 2 km world: the east pass and the outer lands beyond it.
+func _shot_outer() -> void:
+	hour(15.0)
+	var d: WorldData = world.data
+	var at := func(x: float, z: float, up: float) -> Vector3: return Vector3(x, d.height(x, z) + up, z)
+	free_cam(at.call(-200, 0, 260), at.call(700, 0, 0))
+	await wait(2.0)
+	await _save("outer_from_above")
+	free_cam(at.call(430, 6, 3), at.call(700, 0, 2))
+	await wait(1.5)
+	await _save("outer_east_pass")
+	free_cam(at.call(720, -60, 6), at.call(500, 300, 10))
+	await wait(1.5)
+	await _save("outer_lands_ring_road")
 	player_cam()
 
 

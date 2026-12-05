@@ -16,6 +16,7 @@ var ridge := FastNoiseLite.new()
 var basalt := FastNoiseLite.new()
 var channel := FastNoiseLite.new()
 var trail_d := PackedFloat32Array()
+var pass_d := PackedFloat32Array()
 var road_d := PackedFloat32Array()
 
 
@@ -27,7 +28,9 @@ func _init() -> void:
 	channel.seed = 15; channel.frequency = 0.006; channel.fractal_octaves = 2
 
 	var t0 := Time.get_ticks_msec()
-	trail_d = _distance_field(_trails(), 60.0)
+	var outward := _outer_trails()
+	trail_d = _distance_field(_trails() + outward, 60.0)
+	pass_d = _distance_field(outward, 120.0)
 	var houses := _village_layout()
 	road_d = _distance_field(_village_roads(houses) + _town_streets(), 30.0)
 
@@ -84,8 +87,42 @@ func _height(x: float, z: float, w: Array, td: float) -> float:
 	var h: float = w[0] * meadow + w[1] * snow + w[2] * lava + w[3] * glow + w[4] * village
 	# Mountain wall around the edge of the island.
 	var edge := smoothstep(430.0, 505.0, r)
-	h += edge * edge * (90.0 + rid * 140.0)
+	# It falls away again past the old rim to the outer lands, and the roads out
+	# cut passes through it.
+	var fall := smoothstep(WorldData.RING_INNER - 50.0, WorldData.RING_INNER + 30.0, r)
+	var gap := 1.0 - smoothstep(30.0, 120.0, pass_d[_k(x, z)])
+	h += edge * edge * (90.0 + rid * 140.0) * (1.0 - fall) * (1.0 - gap * 0.97)
+	# The outer lands: long rolling hills, then the outer mountain wall.
+	var land := smoothstep(WorldData.RING_INNER - 40.0, WorldData.RING_INNER + 40.0, r)
+	h += land * (6.0 + hills.get_noise_2d(x * 0.45, z * 0.45) * 22.0) * (1.0 - gap * 0.6)
+	var wall := smoothstep(WorldData.RING_OUTER, WorldData.RING_OUTER + 140.0, r)
+	h += wall * wall * (110.0 + rid * 180.0)
 	return h
+
+
+func _k(x: float, z: float) -> int:
+	return int(round((z + SIZE * 0.5) / STEP)) * RES + int(round((x + SIZE * 0.5) / STEP))
+
+
+## Roads out of the island: on from the east, south and west trail ends through
+## passes in the mountain wall, and a ring road round the outer lands joining
+## them. (Not north: that trail ends at the Overlook, high in the peaks.)
+func _outer_trails() -> Array:
+	var lines := []
+	for e in [Vector2(360, 0), Vector2(0, 360), Vector2(-330, 0)]:
+		var dir: Vector2 = e.normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var pts := []
+		for s in 41:
+			var t := float(s) / 40.0
+			pts.append(e + dir * (760.0 - e.length()) * t + side * sin(t * PI) * 10.0 * sin(t * 5.0 + e.x * 0.01))
+		lines.append(pts)
+	var ring := []
+	for s in 161:
+		var a := TAU * s / 160.0
+		ring.append(Vector2(cos(a), sin(a)) * (760.0 + sin(a * 5.0) * 25.0))
+	lines.append(ring)
+	return lines
 
 
 # ---------- Trails and roads ----------

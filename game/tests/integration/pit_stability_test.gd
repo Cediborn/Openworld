@@ -82,7 +82,11 @@ func _init() -> void:
 	check(world.booted, "world booted in %d ms" % (Time.get_ticks_msec() - t0))
 	var boot := stats("boot")
 	# Phones kill apps around 1-1.5 GB; each person once carried ~12 MB of private animations.
-	check(boot.mem_mb < 800.0, "the world fits in phone memory (%.0f MB)" % boot.mem_mb)
+	# The PC run (twice the villagers, full grass, every tree) has more headroom: the 2 km
+	# world's maps and ground collision added ~45 MB there (~20 MB with phone settings).
+	var phone := "--mobile" in OS.get_cmdline_user_args()
+	var limit := 800.0 if phone else 900.0
+	check(boot.mem_mb < limit, "the world fits in %s memory (%.0f MB, limit %.0f)" % ["phone" if phone else "PC", boot.mem_mb, limit])
 	# Graphics presets: a preset sets its values, never the sound volume ("effects").
 	var low := Quality.resolve_preset({"graphics_preset": "low", "effects": 0.9, "shadows": "high"}, true, true)
 	check(low.shadows == "low" and low.fx_level == "low" and is_equal_approx(float(low.effects), 0.9), "the Low preset applies and keeps the volume")
