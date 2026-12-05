@@ -89,6 +89,8 @@ func carve_water() -> void:
 	for h in houses:
 		if h.has("bay"):
 			water.lakes.append(h.bay)
+		if h.has("moat"):
+			water.lakes.append(h.moat)
 	for r in water.get("rivers", []):
 		var pts: Array = r.points
 		var half: float = r.width * 0.5
@@ -139,8 +141,16 @@ func carve_water() -> void:
 				var idx := j * RES + i
 				if l.has("carve") and d < rad:
 					heights[idx] = minf(heights[idx], lerpf(float(l.carve.floor), level + 0.4, (d / rad) ** 2))
-				if d < rad * 1.25 and heights[idx] < level:
+				if d < rad * 1.25 and heights[idx] < level and not _on_isle(l, p):
 					_mark_wet(idx)
+
+
+## Inside a lake's island ("isle": [half width, half depth, yaw] round its centre: the chateau's), which is dry land.
+static func _on_isle(l: Dictionary, p: Vector2) -> bool:
+	if not l.has("isle"):
+		return false
+	var q := (p - Vector2(l.center[0], l.center[1])).rotated(float(l.isle[2]))
+	return absf(q.x) <= float(l.isle[0]) and absf(q.y) <= float(l.isle[1])
 
 
 func _mark_wet(idx: int) -> void:

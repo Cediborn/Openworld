@@ -18,9 +18,9 @@ const ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump_Start", "Jump", "Jump
 	"Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt", "Sit_Rest", "Sit_Bed", "Lie_Rest",
 	"Bow_Aim", "Bow_Shoot", "Fish_Wait", "Fish_Cast", "Fish_Reel", "Row", "Arm_Wrestle", "Drink",
 	"Sword_Slash4", "Sword_Thrust", "Sword_Lunge", "Sword_Heavy", "Sword_Break", "Sword_Spin", "Sword_Backstep", "Sword_Finisher",
-	"Slide", "Swim_Crawl", "Spill", "Wave", "Kiss"]
+	"Slide", "Swim_Crawl", "Spill", "Wave", "Kiss", "Climb_Idle", "Climb_Up", "Climb_Side", "Climb_PullUp"]
 ## Animations that play once and then hand control back to locomotion.
-const ONE_SHOTS := ["Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
+const ONE_SHOTS := ["Climb_PullUp", "Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
 	"Whistle", "Pistol_Shoot", "Pistol_Reload",
 	"Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut", "Kick_Front", "Kick_Round", "Fight_Slip", "Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt",
 	"Bow_Shoot", "Fish_Cast", "Drink",
@@ -123,18 +123,29 @@ func _ready() -> void:
 	anim = AnimationPlayer.new()
 	add_child(anim)
 	anim.root_node = anim.get_path_to(model)
-	var lib := AnimationLibrary.new()
-	for n in ANIMS:
-		var path: String = ANIM_DIR + n + ".res"
-		if ResourceLoader.exists(path):
-			var a: Animation = load(path).duplicate()
-			a.loop_mode = Animation.LOOP_NONE if n in ONE_SHOTS else Animation.LOOP_LINEAR
-			lib.add_animation(n, a)
-	anim.add_animation_library("", lib)
+	anim.add_animation_library("", _shared_library())
 	play("Idle")
 	_plant = FootPlant.new()
 	skeleton.add_child(_plant)
 	_plant.body = self
+
+
+static var _library: AnimationLibrary
+
+
+## One animation library for every person: a private copy each cost ~12 MB
+## per character (~660 MB for the 53 townsfolk) and got phones killed for memory.
+## Nothing edits these clips at runtime, so sharing them is safe.
+static func _shared_library() -> AnimationLibrary:
+	if _library == null:
+		_library = AnimationLibrary.new()
+		for n in ANIMS:
+			var path: String = ANIM_DIR + n + ".res"
+			if ResourceLoader.exists(path):
+				var a: Animation = load(path).duplicate()
+				a.loop_mode = Animation.LOOP_NONE if n in ONE_SHOTS else Animation.LOOP_LINEAR
+				_library.add_animation(n, a)
+	return _library
 
 
 ## Loops or continues a locomotion animation. Ignored while a one-shot plays.
@@ -830,6 +841,40 @@ static func _sash(b: Dictionary) -> ArrayMesh:
 	return st.commit()
 
 
+## A side braid from behind the left ear down over the collarbone, tied with a ribbon.
+## Head-bone space: +Y up, +Z forward, +X the character's left.
+func _add_braid(hair: Color, tie: Color) -> void:
+	var head := _attach("Head")
+	_outfit_nodes.append(head)
+	var mat := _tinted_hair_mat(hair.darkened(0.22))   # flat colour reads brighter than the textured hair
+	var bead := SphereMesh.new()
+	bead.radius = 0.03
+	bead.height = 0.07
+	var n := 8
+	for i in n:
+		var t := float(i) / float(n - 1)
+		# Out from behind the ear, over the shoulder and down onto the collarbone.
+		var p := Vector3(0.095 + 0.01 * t, 0.0 - 0.27 * t, -0.03 + 0.14 * t)
+		# Alternate the twist so it reads as plaited strands, thinning to the tip.
+		_piece(head, bead, mat, p, Vector3(0, 0, 0.5 if i % 2 == 0 else -0.5), Vector3(1.0, 1.15, 0.85) * lerpf(1.0, 0.7, t))
+	var band := CylinderMesh.new()
+	band.top_radius = 0.026
+	band.bottom_radius = 0.026
+	band.height = 0.035
+	_piece(head, band, _fabric(tie, 0.6), Vector3(0.105, -0.285, 0.115))
+	var tip := SphereMesh.new()
+	tip.radius = 0.026
+	tip.height = 0.09
+	_piece(head, tip, mat, Vector3(0.106, -0.33, 0.12))
+
+
+func _tinted_hair_mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.65
+	return m
+
+
 func _piece(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -1390,6 +1435,8 @@ func _add_villager_props(acc: Array) -> void:
 		_piece(lh, _box(Vector3(0.16, 0.04, 0.22)), _fabric(Color(0.45, 0.15, 0.12)), Vector3(0, 0.08, 0.04))
 	if "apron" in acc:
 		_add_apron(outfit.get("apron_color", Color(0.9, 0.88, 0.82)))
+	if "braid" in acc:
+		_add_braid(outfit.get("hair", Color(0.85, 0.7, 0.42)), outfit.get("braid_tie", Color(0.55, 0.12, 0.1)))
 	if "chef_hat" in acc:
 		var c := CylinderMesh.new()
 		c.top_radius = 0.13

@@ -416,7 +416,7 @@ func set_swim(on: bool, stamina: float, breath: float, under: bool) -> void:
 		var col := VBoxContainer.new()
 		swim_box.add_child(col)
 		var bars := []
-		for b in [["Swim stamina", Color(0.25, 0.75, 0.55)], ["Breath", Color(0.55, 0.8, 1.0)]]:
+		for b in [["Stamina", Color(0.25, 0.75, 0.55)], ["Breath", Color(0.55, 0.8, 1.0)]]:
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 8)
 			col.add_child(row)
@@ -549,22 +549,34 @@ func set_objective(pos: Vector3, text := "") -> void:
 	objective_text = text
 
 
+## The map waypoint (Vector3.INF for none) and its name, drawn like the objective in teal.
+var waypoint_pos := Vector3.INF
+var waypoint_name := ""
+
+
 func _draw_marker() -> void:
-	if objective_pos == Vector3.INF or not visible:
+	if not visible:
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	if objective_pos != Vector3.INF:
+		_draw_target(cam, objective_pos, Color(1.0, 0.85, 0.3, 0.95), "")
+	if waypoint_pos != Vector3.INF:
+		_draw_target(cam, waypoint_pos, Color(0.35, 0.95, 0.85, 0.95), waypoint_name)
+
+
+## One on-screen marker: a diamond over the place, or an arrow at the screen edge, with the distance.
+func _draw_target(cam: Camera3D, target: Vector3, col: Color, name: String) -> void:
 	var size := marker.get_viewport_rect().size
-	var p := objective_pos + Vector3.UP * 2.0
+	var p := target + Vector3.UP * 2.0
 	var behind := cam.is_position_behind(p)
 	var sp := cam.unproject_position(p)
 	if behind:
 		sp = size - sp
 	var margin := 60.0
 	var inside := not behind and sp.x > margin and sp.x < size.x - margin and sp.y > margin and sp.y < size.y - margin
-	var d := cam.global_position.distance_to(objective_pos)
-	var col := Color(1.0, 0.85, 0.3, 0.95)
+	var d := cam.global_position.distance_to(target)
 	if not inside:
 		var c := size * 0.5
 		var dir := (sp - c).normalized()
@@ -579,9 +591,9 @@ func _draw_marker() -> void:
 		marker.draw_colored_polygon(PackedVector2Array([sp + Vector2(0, -16), sp + Vector2(12, 0), sp + Vector2(0, 16), sp + Vector2(-12, 0)]), col)
 		marker.draw_polyline(PackedVector2Array([sp + Vector2(0, -16), sp + Vector2(12, 0), sp + Vector2(0, 16), sp + Vector2(-12, 0), sp + Vector2(0, -16)]), Color(0, 0, 0, 0.6), 2.0)
 	var font := UiTheme.title_font()
-	var txt := "%d m" % int(d)
-	marker.draw_string_outline(font, sp + Vector2(-30, 36), txt, HORIZONTAL_ALIGNMENT_CENTER, 60, 18, 5, Color(0, 0, 0, 0.7))
-	marker.draw_string(font, sp + Vector2(-30, 36), txt, HORIZONTAL_ALIGNMENT_CENTER, 60, 18, col)
+	var txt := ("%s  %d m" % [name, int(d)]) if name != "" else "%d m" % int(d)
+	marker.draw_string_outline(font, sp + Vector2(-160, 36), txt, HORIZONTAL_ALIGNMENT_CENTER, 320, 18, 5, Color(0, 0, 0, 0.7))
+	marker.draw_string(font, sp + Vector2(-160, 36), txt, HORIZONTAL_ALIGNMENT_CENTER, 320, 18, col)
 
 
 func set_quest(text: String) -> void:

@@ -38,7 +38,10 @@ func _ready() -> void:
 func _layout() -> void:
 	var s := get_viewport_rect().size
 	var u: float = s.y / 720.0
-	stick_center = Vector2(190 * u, s.y - 190 * u)
+	# Keep buttons clear of a camera cutout or rounded corners (landscape: left/right).
+	var ins := _safe_inset(s)
+	stick_center = Vector2(ins.x + 190 * u, s.y - 190 * u)
+	s.x -= ins.y
 	jump_btn = Rect2(Vector2(s.x - 210 * u, s.y - 210 * u), Vector2(150, 150) * u)
 	sprint_btn = Rect2(Vector2(s.x - 360 * u, s.y - 170 * u), Vector2(110, 110) * u)
 	attack_btn = Rect2(Vector2(s.x - 330 * u, s.y - 340 * u), Vector2(140, 140) * u)
@@ -58,6 +61,17 @@ func _layout() -> void:
 		gun_btn = _at(s, u, -400, -300, 110)      # kick
 		block_btn = _at(s, u, -230, -360, 110)
 		dodge_btn = _at(s, u, -80, -300, 110)
+
+
+## Left and right insets of the phone's safe area, in viewport units.
+func _safe_inset(s: Vector2) -> Vector2:
+	var win := DisplayServer.window_get_size()
+	var safe := DisplayServer.get_display_safe_area()
+	# The safe area is the screen's, so it only lines up with a full-screen phone window.
+	if not OS.has_feature("mobile") or win.x <= 0 or safe.size.x <= 0:
+		return Vector2.ZERO
+	var k := s.x / win.x
+	return Vector2(maxf(0.0, safe.position.x) * k, maxf(0.0, win.x - safe.end.x) * k)
 
 
 func _at(s: Vector2, u: float, cx: float, cy: float, size: float) -> Rect2:

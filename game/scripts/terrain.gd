@@ -172,6 +172,7 @@ func _build_collision() -> void:
 	col.shape = data.build_collision()
 	col.scale = Vector3(WorldData.STEP, 1, WorldData.STEP)
 	body.add_child(col)
+	body.set_meta("climbable", true)   # the island's rock faces (Player climbing)
 	add_child(body)
 
 

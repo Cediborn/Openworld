@@ -14,6 +14,7 @@ var player: Player
 var village: Village
 var church: Church
 var fortress: Fortress
+var chateau: Chateau
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -97,6 +98,10 @@ func build_landmarks(w: Node) -> void:
 				fortress = Fortress.new()
 				add_child(fortress)
 				fortress.setup(data, h)
+			"chateau":
+				chateau = Chateau.new()
+				add_child(chateau)
+				chateau.setup_chateau(data, h, village)
 
 
 ## Everything that needs the player, HUD, sound, quests and story.
@@ -130,6 +135,8 @@ func wire(w: Node) -> void:
 		Villager.places["tavern"] = b.root.to_global(b.door_local + Vector3(0, 0, 3.0)) * Vector3(1, 0, 1)
 	if church:
 		Villager.places["church"] = church.to_global(Vector3(0, 0, church.d * 0.5 + 7.0)) * Vector3(1, 0, 1)
+	if chateau:
+		chateau.player = player
 	if fortress:
 		fortress.player = player
 		fortress.state = w.state
@@ -255,6 +262,8 @@ func set_night(amount: float) -> void:
 		church.set_night(amount)
 	if fortress:
 		fortress.set_night(amount)
+	if chateau:
+		chateau.set_night(amount)
 	if lamps:
 		lamps.set_night(amount)
 	if fill:

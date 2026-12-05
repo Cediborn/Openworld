@@ -534,6 +534,22 @@
     "knock_min_speed": 3.5,
     "jump_boost": 0.4
   },
+  "climb": {
+    "_comment": "Climbing rock faces (Player). Push into rock too steep to walk (steeper than the walkable floor angle) to grab on: terrain only, never buildings or ice. Speeds m/s. Stamina drains while you climb (less holding still), comes back slowly resting still on a face gentler than rest_angle and fast on the ground. Out of stamina, you hold on for grip_grace seconds, then fall. Jump leaps up (jump_cost); roll / crouch lets go.",
+    "speed": 1.7,
+    "side_speed": 1.5,
+    "stamina": 100.0,
+    "cost": 7.0,
+    "idle_cost": 1.5,
+    "rest_angle": 66.0,
+    "rest_regen": 4.0,
+    "ground_regen": 30.0,
+    "jump_cost": 16.0,
+    "jump_speed": 4.2,
+    "min_start": 12.0,
+    "grip_grace": 0.9,
+    "reach": 0.85
+  },
   "swim": {
     "_comment": "Swimming and diving (Player). Depths in metres of water at your feet. swim_depth: deeper than this and you float; float_offset: how far your feet hang below the surface. Speeds m/s. Stamina drains while you swim (more at a sprint), comes back treading water and on land; at zero you slowly sink. Breath (s) runs down while your head is under; then drown_dps health a second (never all at once).",
     "swim_depth": 1.25,

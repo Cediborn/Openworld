@@ -2,7 +2,8 @@ extends SceneTree
 ## Saves screenshots of the real game for QA evidence (needs a display, not --headless):
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
 ##     -s res://tests/integration/screenshot_tool.gd -- <shot> [<shot> ...]
-## Shots: dialogue, pit, rest, siege, keep_room, fishing, festival, activities. Files go to ../production/qa/evidence/.
+## Shots: dialogue, pit, rest, siege, keep_room, fishing, festival, activities, mira_look, world_map, climb.
+## Files go to ../production/qa/evidence/.
 
 const OUT := "res://../production/qa/evidence/"
 
@@ -321,3 +322,83 @@ func _shot_activities() -> void:
 	await _save("journal_standing")
 	world.journal.visible = false
 	get_root().get_tree().paused = false
+
+
+## Mira Vale's new look: blonde with a red-tied side braid, rust tunic, dark trousers, belt, boots, satchel.
+func _shot_mira_look() -> void:
+	var mv: Villager = world.expansion.mira.v
+	var p: Player = world.player
+	world.sky.time_of_day = 11.0
+	var front := mv.body.global_basis.z
+	p.respawn(mv.global_position + front * 6.0 + Vector3(0, 0.3, 0))
+	await create_timer(1.0).timeout
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	cam.fov = 35.0
+	cam.global_position = mv.global_position + front * 2.6 + Vector3(0, 1.25, 0) + mv.body.global_basis.x * 0.6
+	cam.look_at(mv.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	cam.current = true
+	world.hud.visible = false
+	await create_timer(0.6).timeout
+	await _save("mira_vale_new_look")
+	cam.global_position = mv.global_position - front * 2.2 + Vector3(0, 1.5, 0) + mv.body.global_basis.x * 0.8
+	cam.look_at(mv.global_position + Vector3(0, 1.2, 0), Vector3.UP)
+	await create_timer(0.4).timeout
+	await _save("mira_vale_back_braid")
+	cam.queue_free()
+	world.hud.visible = true
+
+
+## The new world map: the whole island, then a search for Mira.
+func _shot_world_map() -> void:
+	var j: Journal = world.journal
+	world.features.discovered["d_lantern_pier"] = true
+	j.open_journal("map")
+	await create_timer(0.8).timeout
+	j.center_map_on(Vector2.ZERO, 1.0)
+	await create_timer(0.3).timeout
+	await _save("map_whole_island")
+	j.center_map_on(Vector2(-60, 140), 4.0)
+	await create_timer(0.3).timeout
+	await _save("map_lantern_bay_zoomed")
+	j.map_search.text = "mira"
+	j._on_search("mira")
+	await create_timer(0.3).timeout
+	await _save("map_search_mira")
+	j._pick_result(0)
+	j.toggle_waypoint()
+	await create_timer(0.4).timeout
+	await _save("map_mira_selected_waypoint")
+	j.close_journal()
+	await create_timer(0.5).timeout
+	await _save("hud_waypoint_to_mira")
+	world.state.flags.erase("waypoint")
+
+
+## Climbing a rock face (the first steep face the climbing test finds).
+func _shot_climb() -> void:
+	var p: Player = world.player
+	var d: WorldData = world.data
+	var spot := Vector3.INF
+	for r in range(300, 420, 4):
+		for k in 90:
+			var a := k * TAU / 90.0
+			var n := d.normal(cos(a) * r, sin(a) * r)
+			if rad_to_deg(acos(n.y)) > 66.0 and d.zone(cos(a) * r, sin(a) * r)[1] > 0.4:
+				spot = Vector3(cos(a) * r, d.height(cos(a) * r, sin(a) * r), sin(a) * r)
+				break
+		if spot != Vector3.INF:
+			break
+	var n := d.normal(spot.x, spot.z)
+	var flat := Vector3(n.x, 0, n.z).normalized()
+	p.respawn(Vector3(spot.x, d.height(spot.x + flat.x, spot.z + flat.z), spot.z) + flat * 0.9 + Vector3(0, 0.2, 0))
+	p.yaw = atan2(flat.x, flat.z)
+	world.sky.time_of_day = 12.0
+	p.move_input = Vector2(0, -1)
+	await create_timer(2.5).timeout
+	p.move_input = Vector2(0.4, -0.6)
+	await create_timer(0.6).timeout
+	await _save("climbing_rock_face")
+	p.move_input = Vector2.ZERO
+	await create_timer(0.5).timeout
+	await _save("climbing_rest_stamina")

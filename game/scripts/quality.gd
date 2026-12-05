@@ -115,3 +115,133 @@ func _set_lite_preset(preset: String) -> void:
 			target_fps = 45.0
 	scale = clampf(0.72, min_scale, max_scale)
 	get_viewport().scaling_3d_scale = scale
+
+
+## Graphics presets: what each sets (Settings > Graphics > Preset). "custom"
+## keeps the player's own choices; "auto" picks by the device (auto_preset).
+## fx_level: screen-space shade and bounce light and volumetric fog (PC Forward+ only).
+const PRESETS := {
+	"low": {"quality": "balanced", "shadows": "low", "foliage": 0.4, "view_distance": "near", "fx_level": "low"},
+	"medium": {"quality": "balanced", "shadows": "low", "foliage": 0.7, "view_distance": "normal", "fx_level": "medium"},
+	"high": {"quality": "sharp", "shadows": "high", "foliage": 1.0, "view_distance": "far", "fx_level": "high"},
+}
+
+
+## The preset a device starts on: phones with little memory Low, other phones
+## and laptop graphics Medium, a PC with its own graphics card High.
+static func auto_preset(is_mobile: bool, is_lite: bool) -> String:
+	if is_mobile:
+		var ram: float = float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
+		return "low" if ram > 0.0 and ram < 4.5 else "medium"
+	return "medium" if is_lite else "high"
+
+
+## Settings with a preset applied: the preset's values over the player's own,
+## unless the preset is "custom". Always returns "fx_level" too ("effects" is the sound volume).
+static func resolve_preset(s: Dictionary, is_mobile: bool, is_lite: bool) -> Dictionary:
+	var out := s.duplicate()
+	var name := str(s.get("graphics_preset", "auto"))
+	if name == "auto":
+		name = auto_preset(is_mobile, is_lite)
+	if PRESETS.has(name):
+		out.merge(PRESETS[name], true)
+	else:
+		out["fx_level"] = "medium" if is_lite else "high"
+	return out
+
+
+## Gives the built-in-code scenery (houses, furniture, props, the keep) a draw
+## distance by size: thousands of small boxes were drawn, and cast shadows, from
+## across the island (9,000+ draw calls in Brickton). Small things fade out close,
+## big walls and roofs stay. Only meshes that have no range of their own.
+## Returns how many meshes got one (tests).
+static func limit_draw_distance(root: Node, lite: bool) -> int:
+	var k := 0.65 if lite else 1.0
+	var n := 0
+	for gi: GeometryInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if gi.visibility_range_end > 0.0 or gi.mesh == null:
+			continue
+		var size := (gi.global_transform.basis * gi.get_aabb().size).abs()
+		var big := maxf(size.x, maxf(size.y, size.z))
+		if big < 0.5:
+			gi.visibility_range_end = 35.0 * k
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif big < 1.5:
+			gi.visibility_range_end = 70.0 * k
+			if lite:
+				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif big < 6.0:
+			gi.visibility_range_end = 180.0 * k
+		else:
+			continue
+		gi.visibility_range_end_margin = 4.0
+		n += 1
+	return n
+
+
+## Lamps and fires fade out with distance instead of being lit from across the map.
+static func fade_lights(root: Node, lite: bool) -> void:
+	for l: Light3D in root.find_children("*", "Light3D", true, false):
+		if l is DirectionalLight3D or l.distance_fade_enabled:
+			continue
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 40.0 if lite else 70.0
+		l.distance_fade_length = 10.0
+		l.distance_fade_shadow = 25.0
+
+
+## Joins the plain, static boxes, cylinders and slabs that the building code
+## places side by side (walls, beams, shelves, roof tiles) into one mesh per
+## material and 32 m cell: a house drew as ~50 separate objects, now a handful.
+## Only parts that are a bare MeshInstance3D straight under their builder node
+## with one surface, a material, no script, metadata, groups or children
+## (doors, lamps and anything code moves or looks up stay as they are).
+## Returns how many meshes were merged away (tests).
+static func merge_static(root: Node) -> int:
+	var removed := 0
+	var parents: Array[Node] = [root]
+	# Builder nodes only: the meshes themselves are freed as they are merged.
+	parents.append_array(root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return not n is GeometryInstance3D))
+	for parent in parents:
+		# Plain builder nodes only: a scripted node (an Interactable, a door) may move or tween its parts.
+		if not parent is Node3D or (parent != root and parent.get_script() != null):
+			continue
+		var groups := {}
+		for c in parent.get_children():
+			if not _mergeable(c):
+				continue
+			var mi: MeshInstance3D = c
+			var cell := Vector3i((mi.global_position / 32.0).floor())
+			var key := [mi.material_override, mi.cast_shadow, cell]
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append(mi)
+		for key in groups:
+			var list: Array = groups[key]
+			if list.size() < 3:
+				continue
+			var st := SurfaceTool.new()
+			var inv: Transform3D = (parent as Node3D).global_transform.affine_inverse()
+			for mi: MeshInstance3D in list:
+				st.append_from(mi.mesh, 0, inv * mi.global_transform)
+			var merged := MeshInstance3D.new()
+			merged.mesh = st.commit()
+			merged.material_override = key[0]
+			merged.cast_shadow = key[1]
+			parent.add_child(merged)
+			for mi: MeshInstance3D in list:
+				parent.remove_child(mi)
+				mi.free()
+			removed += list.size() - 1
+	return removed
+
+
+static func _mergeable(n: Node) -> bool:
+	# A part given a name of its own ("Sign", "DoorLeaf", "Keg") is looked up by it later.
+	if not n is MeshInstance3D or not str(n.name).begins_with("@") or n.get_script() != null or n.get_child_count() > 0 or not n.get_groups().is_empty():
+		return false
+	var mi: MeshInstance3D = n
+	var mat := mi.material_override as BaseMaterial3D   # shader materials may depend on their own node's origin
+	var tris: bool = mi.mesh is PrimitiveMesh or (mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_primitive_type(0) == Mesh.PRIMITIVE_TRIANGLES)
+	return mi.visible and tris and mi.mesh.get_surface_count() == 1 and mat != null and mat.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED \
+		and mi.skin == null and mi.get_meta_list().is_empty() and mi.visibility_range_end <= 0.0
