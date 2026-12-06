@@ -1,7 +1,8 @@
 extends SceneTree
 ## Valcourt Palace on foot (run: godot --headless --path game -s res://tests/integration/palace_walk_test.gd).
 ## From the ring road through the gate, round the fountain, up the steps into
-## the Grand Foyer, and from there through the doors into every room.
+## the Grand Foyer, and from there through the doors into every room; then
+## up the stairs and through every room of the upper storey.
 
 var world: Node
 var p: Player
@@ -96,5 +97,22 @@ func _init() -> void:
 		for step in path:
 			ok = ok and await through(step, false)
 		check(ok and await walk_to(pal.to_global(Vector3(0, 0, 2.0))), "and back to the foyer")
+	# Up the stairs: a side flight to the landing, the middle flight to the upper storey.
+	var back := -Palace.MD * 0.5 + Chateau.T * 0.5
+	var up := pal.isle + Palace.PH1
+	check(pal.upper_rooms.size() == 5, "the upper storey is furnished too (%d rooms)" % pal.upper_rooms.size())
+	var climbed: bool = await walk_to(pal.to_global(Vector3(4.4, 0, back + 6.6)), 15.0) and await walk_to(pal.to_global(Vector3(4.4, 0, back + 1.4)), 10.0)
+	check(climbed and p.global_position.y > pal.isle + 2.2, "up a side flight to the landing (%.2f at %s)" % [p.global_position.y - pal.isle, pal.to_local(p.global_position)])
+	climbed = await walk_to(pal.to_global(Vector3(0, 0, back + 1.4)), 8.0) and await walk_to(pal.to_global(Vector3(0, 0, -0.8)), 10.0)
+	check(climbed and absf(p.global_position.y - up) < 0.4, "up the middle flight to the upper storey (%.2f, floor %.2f)" % [p.global_position.y, up])
+	for e in [["King's Bedchamber", [Vector3(6, 0, 0), Vector3(12, 0, 0), Vector3(16.5, 0, 0)]], ["Royal Study", [Vector3(22, 0, 0), Vector3(26, 0, 0), Vector3(27, 0, 3.0)]],
+			["Queen's Bedchamber", [Vector3(26, 0, 0), Vector3(12, 0, 0), Vector3(0, 0, 2.0), Vector3(-6, 0, 0), Vector3(-12, 0, 0), Vector3(-16.5, 0, 0)]], ["Portrait Gallery", [Vector3(-22, 0, 0), Vector3(-27, 0, 0), Vector3(-29, 0, 0)]]]:
+		var ok := true
+		for q in e[1]:
+			ok = ok and await walk_to(pal.to_global(q), 15.0)
+		check(ok and absf(p.global_position.y - up) < 0.4, "upstairs into the %s (%.2f)" % [e[0], p.global_position.y])
+	var down: bool = await walk_to(pal.to_global(Vector3(-12, 0, 0)), 15.0) and await walk_to(pal.to_global(Vector3(0, 0, -0.8)), 15.0)
+	down = down and await walk_to(pal.to_global(Vector3(0, 0, back + 1.4)), 10.0) and await walk_to(pal.to_global(Vector3(-4.4, 0, back + 1.4)), 8.0) and await walk_to(pal.to_global(Vector3(-4.4, 0, back + 6.8)), 10.0)
+	check(down and absf(p.global_position.y - pal.isle) < 0.4, "and back down to the foyer (%.2f)" % (p.global_position.y - pal.isle))
 	print("RESULT: %s" % ("ALL PASSED" if fails == 0 else "%d FAILED" % fails))
 	quit(fails)

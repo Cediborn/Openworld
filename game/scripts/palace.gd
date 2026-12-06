@@ -8,11 +8,14 @@ extends Chateau
 ## service wing, a glass conservatory, a gazebo, lawns, hedges and lamps, all
 ## inside an iron fence with a gate on the road.
 ##
-## Every room on the ground floor is walk-in, lit and furnished: the Grand
+## Every room is walk-in, lit and furnished. On the ground floor: the Grand
 ## Foyer with its staircase, the Ballroom and Library one way and the Dining
 ## Room and Audience Chamber the other (doors in a line), the Kitchen and the
 ## Servants' Hall in the rear wing, and the Conservatory. Rooms are furnished
-## the first time you come near (Chateau.furnish), like Swanmere.
+## the first time you come near (Chateau.furnish), like Swanmere. From the
+## foyer's landing a third flight climbs to the upper storey: the Upper Hall
+## round the stairwell, the two royal bedchambers, the Portrait Gallery and
+## the Royal Study (doors in a line, as below).
 ##
 ## Local space: +z faces the gate and the road; the main block is centred on
 ## the origin. Reuses Chateau's walls with openings and Fortress's batching.
@@ -20,7 +23,9 @@ extends Chateau
 const MW := 68.0        ## main block width (x)
 const MD := 18.0        ## main block depth (z)
 const PH1 := 5.5        ## ground storey (the state rooms)
-const PH2 := 5.0        ## upper storey (closed)
+const PH2 := 5.0        ## upper storey
+## The stairwell over the foyer's landing (local x0, z0, w, d), open to the upper storey.
+const WELL := Rect2(-1.7, -MD * 0.5 + 0.35, 3.4, 6.75)
 const WING := Rect2(14.0, -49.0, 12.0, 40.0)   ## rear service wing (x, z, w, d)
 const WH1 := 4.5
 const CONS := Rect2(-52.0, -6.0, 18.0, 12.0)   ## conservatory
@@ -119,6 +124,18 @@ func _facade(a: Vector2, b: Vector2, y0: float, h: float, win: Vector2, skip := 
 		_box(Vector3(win.x + 0.5, 0.35, 0.3), _p(p.x + out.x * 0.35, y0 + win.y + 1.15, p.y + out.y * 0.35), m.dressed, Vector3(0, yaw, 0))
 
 
+## The parts of rect r around the hole (a rect inside it): up to four rects.
+static func _around(r: Rect2, hole: Rect2) -> Array:
+	var out := []
+	if hole.position.y > r.position.y:
+		out.append(Rect2(r.position.x, r.position.y, r.size.x, hole.position.y - r.position.y))
+	if hole.end.y < r.end.y:
+		out.append(Rect2(r.position.x, hole.end.y, r.size.x, r.end.y - hole.end.y))
+	out.append(Rect2(r.position.x, hole.position.y, hole.position.x - r.position.x, hole.size.y))
+	out.append(Rect2(hole.end.x, hole.position.y, r.end.x - hole.end.x, hole.size.y))
+	return out
+
+
 # ---------- The main block ----------
 
 func _main_block() -> void:
@@ -136,12 +153,24 @@ func _main_block() -> void:
 		_cwall(Vector2(x, -hd), Vector2(x, hd), [[hd, PDOOR.x, PDOOR.y]], PH1)
 	_facade(Vector2(hw, hd), Vector2(-hw, hd), 0.0, PH1, Vector2(1.5, 3.2), [hw])
 	_facade(Vector2(-hw, -hd), Vector2(hw, -hd), 0.0, PH1, Vector2(1.5, 3.2), [hw + 20.0])
-	# Upper storey (closed), cornices and the mansard roofs.
-	_box(Vector3(MW, PH2, MD), _p(0, PH1 + PH2 * 0.5, 0), m.stone, Vector3.ZERO, true)
+	# Upper storey: a floor (open over the stairwell), walls and doors as below,
+	# cornices and the mansard roofs.
+	for r in _around(Rect2(-hw, -hd, MW, MD), WELL):
+		var c: Vector2 = r.get_center()
+		_box(Vector3(r.size.x, 0.3, r.size.y), _p(c.x, PH1 - 0.13, c.y), m.planks, Vector3.ZERO, true)
+		_box(Vector3(r.size.x, 0.05, r.size.y), _p(c.x, PH1 - 0.3, c.y), m.stone)   # plaster ceilings
+	_cwall(Vector2(-hw, hd), Vector2(hw, hd), [], PH2, PH1)
+	_cwall(Vector2(-hw, -hd), Vector2(hw, -hd), [], PH2, PH1)
+	_cwall(Vector2(-hw, -hd), Vector2(-hw, hd), [], PH2, PH1)
+	_cwall(Vector2(hw, -hd), Vector2(hw, hd), [], PH2, PH1)
+	for x in [-24.0, -9.0, 9.0, 24.0]:
+		_cwall(Vector2(x, -hd), Vector2(x, hd), [[hd, PDOOR.x, 3.2]], PH2, PH1)
 	_facade(Vector2(hw, hd), Vector2(-hw, hd), PH1, PH2, Vector2(1.3, 2.4))
 	_facade(Vector2(-hw, -hd), Vector2(hw, -hd), PH1, PH2, Vector2(1.3, 2.4))
-	_box(Vector3(MW + 0.8, 0.4, MD + 0.8), _p(0, PH1 + 0.1, 0), m.dressed)
-	_box(Vector3(MW - 0.4, 0.05, MD - 0.4), _p(0, PH1 - 0.13, 0), m.stone)   # plaster ceilings
+	for z in [-hd, hd]:
+		_box(Vector3(MW + 0.8, 0.4, 0.9), _p(0, PH1 + 0.1, z), m.dressed)
+	for x in [-hw, hw]:
+		_box(Vector3(0.9, 0.4, MD + 0.8), _p(x, PH1 + 0.1, 0), m.dressed)
 	_box(Vector3(MW + 1.2, 0.6, MD + 1.2), _p(0, PH1 + PH2, 0), m.dressed)
 	var top := PH1 + PH2 + 0.3
 	_hip(MW + 0.6, MD + 0.6, 4.8, 2.2, _p(0, top, 0), m.mansard)
@@ -160,7 +189,8 @@ func _main_block() -> void:
 	for p in [[0.0, 16.0, 8.5], [-28.0, 12.0, 7.0], [28.0, 12.0, 7.0]]:
 		var x: float = p[0]
 		var w: float = p[1]
-		_box(Vector3(w, PH2, MD + 2.0), _p(x, PH1 + PH2 * 0.5, 0), m.stone)
+		for s in [-1.0, 1.0]:   # (forward of the walls only: the rooms run on behind)
+			_box(Vector3(w, PH2, 1.0), _p(x, PH1 + PH2 * 0.5, s * (hd + 0.5)), m.stone)
 		_box(Vector3(w + 0.8, 0.6, MD + 2.8), _p(x, PH1 + PH2, 0), m.dressed)
 		_hip(w + 0.4, MD + 2.4, p[2], w * 0.32, _p(x, top, 0), m.mansard)
 		_box(Vector3(maxf(w * 0.36, 1.0), 0.3, MD + 2.4 - w * 0.64), _p(x, top + p[2], 0), m.iron)
@@ -450,10 +480,14 @@ func furnish() -> void:
 				for s in [-1.0, 1.0]:
 					for k in 8:
 						_rbox(root, Vector3(1.8, 0.3 * (k + 1), 0.45), Vector3(s * 4.4, 0.15 * (k + 1), back + 6.0 - k * 0.45), m.marble)
-					var ramp := Structures.collider(self, Vector3(1.8, 0.1, 4.0), (root.transform * Vector3(s * 4.4, 1.2, back + 4.4)), Vector3(0, root.rotation.y, 0) + Vector3(atan2(2.4, 3.6), 0, 0))
+					# (Reaches 0.5 m on into the floor, so the foot has no lip to stop you.)
+					var a := atan2(2.4, 3.6)
+					var ramp := Structures.collider(self, Vector3(1.8, 0.1, 5.0), (root.transform * Vector3(s * 4.4, 1.2 - sin(a) * 0.5, back + 4.4 + cos(a) * 0.5)), Vector3(0, root.rotation.y, 0) + Vector3(a, 0, 0))
 					ramp.set_meta("walkable", true)
 					_rbox(root, Vector3(0.12, 0.9, 4.2), Vector3(s * 5.35, 1.8, back + 4.4), m.gold, false, Vector3(atan2(2.4, 3.6), 0, 0))
-				_rbox(root, Vector3(7.0, 0.12, 0.12), Vector3(0, 3.3, back + 2.35), m.gold)
+				for s in [-1.0, 1.0]:   # the landing's rail, open in the middle to the flight up
+					_rbox(root, Vector3(1.9, 0.12, 0.12), Vector3(s * 2.55, 3.3, back + 2.35), m.gold)
+				_upper_flight(root, back)
 				_rbox(root, Vector3(3.4, 2.4, 0.1), Vector3(0, 4.0, back + 0.06), m.gold)
 				_rbox(root, Vector3(3.0, 2.0, 0.12), Vector3(0, 4.0, back + 0.08), Structures.plain(Color(0.2, 0.26, 0.3), 0.6))
 				Furniture.rug(root, Vector3(0, 0, 3.0), Vector2(3.0, 9.0), red)
@@ -545,4 +579,82 @@ func furnish() -> void:
 				Furniture.usable(root, Vector3(bw * 0.5 - 0.8, 0, -bd * 0.5 + 0.8), 0.0, "Search the chest", "crate", 1.3)
 				Furniture.shelf(root, Vector3(bw * 0.5 - 0.35, 0, 0.0), -PI * 0.5, wood, _rng("ps"), "pots")
 				Furniture.candles(root, Vector3(-bw * 0.5 + 0.6, 0, 6.0), 1)
+	_furnish_palace_upper(wood, red, blue)
 	_commit()
+
+
+## Top of the flight to the upper storey (local xz), where you step off onto the upper floor.
+func upper_top() -> Vector3:
+	return _p(0, PH1, WELL.end.y + 0.6)
+
+
+## The flight from the foyer's landing (2.4 m) up through the stairwell to the
+## upper storey: open treads on gilt stringers, a hidden ramp to walk on, and
+## rails round the well upstairs.
+func _upper_flight(rr: Node3D, back: float) -> void:
+	var z0 := back + 2.4                 # front edge of the landing
+	var z1 := WELL.end.y                 # the upper floor's edge
+	var y0 := 2.4
+	var y1 := PH1 + 0.02
+	var run := z1 - z0
+	var rise := y1 - y0
+	var ang := atan2(rise, run)
+	var slope := sqrt(run * run + rise * rise)
+	var wide := 2.8
+	var n := 12
+	for k in n:
+		var t := (k + 0.5) / n
+		_rbox(rr, Vector3(wide, 0.08, run / n + 0.04), Vector3(0, y0 + rise * t - 0.02, z0 + run * t), m.marble)
+	for s in [-1.0, 1.0]:
+		_rbox(rr, Vector3(0.12, 0.35, slope), Vector3(s * (wide * 0.5 + 0.06), (y0 + y1) * 0.5 - 0.1, (z0 + z1) * 0.5), m.gold, false, Vector3(-ang, 0, 0))
+		_rbox(rr, Vector3(0.08, 0.08, slope), Vector3(s * (wide * 0.5 + 0.06), (y0 + y1) * 0.5 + 0.95, (z0 + z1) * 0.5), m.gold, true, Vector3(-ang, 0, 0))
+	var ramp := Structures.collider(self, Vector3(wide, 0.1, slope), rr.transform * Vector3(0, (y0 + y1) * 0.5 - 0.06, (z0 + z1) * 0.5), Vector3(-ang, 0, 0))
+	ramp.set_meta("walkable", true)
+	# Rails along the well's open sides upstairs (its back is the wall).
+	for s in [-1.0, 1.0]:
+		var x: float = WELL.get_center().x + s * (WELL.size.x * 0.5 + 0.05)
+		_rbox(rr, Vector3(0.1, 1.0, WELL.size.y), Vector3(x, PH1 + 0.5, WELL.get_center().y), m.gold, true)
+		_rbox(rr, Vector3(0.16, 0.08, WELL.size.y), Vector3(x, PH1 + 1.0, WELL.get_center().y), m.gold)
+
+
+## The upper storey's rooms over the state rooms: the Upper Hall round the
+## stairwell, the Queen's and King's Bedchambers, the Portrait Gallery and the
+## Royal Study.
+func _furnish_palace_upper(wood: Material, red: Color, blue: Color) -> void:
+	var g := _rng("pupper")
+	var hall := _upper_room("Upper Hall", Vector2(0, 0), 20.0, PH1, PH2)
+	Furniture.rug(hall, Vector3(0, 0, 4.5), Vector2(6.0, 3.0), red)
+	Furniture.chandelier(hall, Vector3(0, PH2 - 1.0, 3.0), 1.1)
+	for s in [-1.0, 1.0]:
+		Furniture.pew(hall, Vector3(s * 5.5, 0, -3.0), -s * PI * 0.5, 2.4, wood)
+		Furniture.banner(hall, Vector3(s * 5.0, 2.6, -MD * 0.5 + T * 0.5 + 0.06), blue)
+		_rball(hall, 0.35, Vector3(s * 7.4, 1.3, 6.8), m.marble, Vector3(0.8, 1.3, 0.8))
+		_rcyl(hall, 0.35, 0.4, 0.9, Vector3(s * 7.4, 0.45, 6.8), m.marble, 12)
+	for e in [["Queen's Bedchamber", -16.5, Color(0.3, 0.2, 0.45)], ["King's Bedchamber", 16.5, Color(0.12, 0.18, 0.42)]]:
+		var x: float = e[1]
+		var s := signf(x)
+		var b := _upper_room(e[0], Vector2(x, 0), 18.0, PH1, PH2)
+		Furniture.bed(b, Vector3(0, 0, -6.4), 0.0, e[2], wood, 1.4)
+		for dx in [-2.4, 2.4]:
+			Furniture.candles(b, Vector3(dx, 0, -7.6), 2)
+		Furniture.fireplace(b, Vector3(s * 6.6, 0, 3.5), -s * PI * 0.5, village)
+		Furniture.chest(b, Vector3(0, 0, -4.2), 0.0, wood)
+		Furniture.usable(b, Vector3(0, 0, -4.2), 0.0, "Search the chest", "crate", 1.3)
+		Furniture.shelf(b, Vector3(-s * 2.5, 0, 8.3), PI, wood, g, "cloth")
+		Furniture.table(b, Vector3(2.5 * s, 0, 4.0), 0.0, wood, 2)
+		Furniture.rug(b, Vector3(0, 0, -4.5), Vector2(4.0, 3.0), red)
+		Furniture.chandelier(b, Vector3(0, PH2 - 1.0, 0), 1.0)
+	var gal := _upper_room("Portrait Gallery", Vector2(-29, 0), 14.0, PH1, PH2)
+	for z in [-6.0, -2.0, 2.0, 6.0]:
+		Furniture.banner(gal, Vector3(-4.6, 2.4, z), [red, blue, Color(0.8, 0.66, 0.3), Color(0.2, 0.35, 0.25)][int(z + 6.0) / 4])
+	Furniture.pew(gal, Vector3(0.5, 0, -3.0), PI * 0.5, 2.4, wood)
+	Furniture.pew(gal, Vector3(0.5, 0, 3.0), PI * 0.5, 2.4, wood)
+	Furniture.rug(gal, Vector3(0, 0, 0), Vector2(3.0, 14.0), blue)
+	var st := _upper_room("Royal Study", Vector2(29, 0), 14.0, PH1, PH2)
+	for z in [-6.5, -5.2, -3.9, 3.9, 5.2, 6.5]:
+		Furniture.shelf(st, Vector3(4.55, 0, z), -PI * 0.5, wood, g, "books")
+	Furniture.table(st, Vector3(-0.5, 0, 0), PI * 0.5, wood, 2)
+	Furniture.chair(st, Vector3(1.4, 0, 0), -PI * 0.5, wood, 1.1)
+	_rcyl(st, 0.08, 0.25, 0.9, Vector3(-3.5, 0.45, 5.5), wood, 8)
+	_rball(st, 0.45, Vector3(-3.5, 1.35, 5.5), Structures.plain(Color(0.3, 0.45, 0.5), 0.6))
+	Furniture.rug(st, Vector3(0, 0, 0), Vector2(3.6, 4.0), red)

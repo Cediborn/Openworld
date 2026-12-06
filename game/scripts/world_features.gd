@@ -193,14 +193,15 @@ func _build_structure(st: Dictionary) -> void:
 		"sanctuary":
 			_sanctuary(root)
 		"mill":
-			Structures.ruin(root, Vector3.ZERO, 0.4, 7.0, 7)
+			Structures.ruin(root, Vector3.ZERO, 0.4, 7.0, 7, Color(0.72, 0.72, 0.68), 0)
+			# Sails high enough to clear the doorway below them.
 			var hub := Node3D.new()
-			hub.position = Vector3(0, 5.0, 3.6)
+			hub.position = Vector3(0, 7.6, 3.6)
 			root.add_child(hub)
 			Structures.cyl(hub, 0.25, 0.25, 0.6, Vector3.ZERO, Structures.wood(), Vector3(PI * 0.5, 0, 0))
 			for i in 4:
 				Structures.box(hub, Vector3(0.5, 4.5, 0.08), Vector3(0, 2.3, 0.3).rotated(Vector3.FORWARD, TAU * i / 4.0 + 0.4), Structures.wood(Color(0.5, 0.42, 0.32)), Vector3(0, 0, TAU * i / 4.0 + 0.4))
-			Structures.cyl(root, 3.2, 3.6, 4.5, Vector3(0, 2.25, 0), Structures.old_stone(), Vector3.ZERO, true, 14)
+			_mill_tower(root)
 		"stones":
 			for i in int(st.get("count", 2)):
 				Structures.standing_stone(root, Vector3(-2.2 + 4.4 * i, 0, 0), 3.6 + i * 0.4, 0.2 * i)
@@ -301,6 +302,33 @@ func _build_structure(st: Dictionary) -> void:
 
 ## Sanctuary: a ring of stone walls with a great sealed door facing south and
 ## an altar inside. The door sinks when the five fragments are set.
+## Radius of the old mill's tower (to the middle of its wall).
+const MILL_R := 3.4
+## Bearing of the mill's doorway (lines up with the ruin's own gap, see Structures.ruin).
+const MILL_DOOR := 0.4
+
+
+## The old mill's round tower: hollow, with a doorway, so the explorer can walk
+## in to where the Hidden Treasure map is tucked (the quest's "!" stands at its
+## centre; a solid tower kept it out of reach).
+func _mill_tower(root: Node3D) -> void:
+	var n := 16
+	var h := 7.0
+	var stone := Structures.old_stone()
+	for k in n:
+		var a := TAU * (k + 0.5) / n
+		var seg := TAU * MILL_R / n + 0.12
+		var p := Vector3(sin(a), 0, cos(a)) * MILL_R
+		var off := absf(wrapf(a - MILL_DOOR, -PI, PI))
+		if off < TAU / n:
+			# The doorway: only a lintel and the wall above it.
+			Structures.box(root, Vector3(seg, h - 2.6, 0.5), p + Vector3(0, 2.6 + (h - 2.6) * 0.5, 0), stone, Vector3(0, a, 0), true)
+		else:
+			Structures.box(root, Vector3(seg, h, 0.5), p + Vector3(0, h * 0.5, 0), stone, Vector3(0, a, 0), true)
+	# An old millstone against the back wall.
+	Structures.cyl(root, 0.9, 0.9, 0.35, Vector3(0, 0.18, -2.2), stone, Vector3(0.15, 0, 0), true, 14)
+
+
 func _sanctuary(root: Node3D) -> void:
 	var m := Structures.old_stone(Color(0.7, 0.7, 0.75))
 	var r := 16.0

@@ -154,7 +154,53 @@ func furnish(i: int) -> Node3D:
 		_:
 			_home(root, w, d, door_x, rng)
 	_light_room(root, w, d)
+	if int(b.floors) > 1:
+		_upstairs(root, w, d, rng, kinds[i])
 	return root
+
+
+## The upper floor of a two-storey building (reached by the back stair, see
+## Village._back_stair): bedrooms over homes and the inn, an archive over the
+## hall, the owner's room and stores over shops and workshops. The doorway is
+## at the back-left corner, so that corner stays clear. Lit by one lamp.
+func _upstairs(root: Node3D, w: float, d: float, rng: RandomNumberGenerator, kind: String) -> void:
+	var up := Node3D.new()
+	up.name = "Upstairs"
+	up.position.y = Village.UPPER_Y - Village.FLOOR_Y
+	root.add_child(up)
+	var back := -d * 0.5
+	var front := d * 0.5
+	var quilt: Color = [Color(0.5, 0.22, 0.2), Color(0.25, 0.34, 0.55), Color(0.35, 0.45, 0.28), Color(0.6, 0.48, 0.3)][rng.randi() % 4]
+	match kind:
+		"inn":
+			for k in 3:
+				Furniture.bed(up, Vector3(w * 0.5 - 1.1, 0, back + 1.2 + k * 2.3), 0.0 if k == 0 else -PI * 0.5, quilt if k % 2 == 0 else quilt.darkened(0.25), _wood(), 0.9)
+			Furniture.bed(up, Vector3(-w * 0.1, 0, front - 1.2), PI, quilt.lightened(0.1), _wood(), 0.9)
+			Furniture.chest(up, Vector3(-w * 0.5 + 0.6, 0, front - 1.0), PI * 0.5, _wood(Color(0.45, 0.3, 0.2)))
+			Structures.label(up, "Guest rooms", Vector3(0, 2.3, back + 0.05), 28)
+		"hall":
+			for x in [-w * 0.15, w * 0.15, w * 0.4]:
+				Furniture.shelf(up, Vector3(x, 0, front - 0.3), PI, _wood(), rng, "books")
+			Furniture.table(up, Vector3(w * 0.1, 0, 0), 0.0, _wood(Color(0.42, 0.28, 0.18)), 2)
+			Furniture.chest(up, Vector3(w * 0.5 - 0.6, 0, back + 0.8), -PI * 0.5, _wood(Color(0.45, 0.3, 0.2)))
+		"shop", "smithy", "workshop":
+			Furniture.bed(up, Vector3(w * 0.5 - 1.1, 0, back + 1.2), 0.0, quilt, _wood())
+			for k in 3:
+				_crate(up, Vector3(-w * 0.5 + 0.7, 0, front - 0.8 - k * 0.9), rng.randf())
+			_barrel(up, Vector3(w * 0.5 - 0.6, 0, front - 0.7))
+			Furniture.chest(up, Vector3(w * 0.1, 0, front - 0.6), PI, _wood(Color(0.45, 0.3, 0.2)))
+		_:
+			Furniture.bed(up, Vector3(w * 0.5 - 1.1, 0, back + 1.2), 0.0, quilt, _wood())
+			if w > 8.0:
+				Furniture.bed(up, Vector3(w * 0.5 - 1.1, 0, front - 1.2), PI, quilt.darkened(0.2), _wood(), 0.8)
+			Furniture.chest(up, Vector3(-w * 0.5 + 0.6, 0, front - 1.0), PI * 0.5, _wood(Color(0.45, 0.3, 0.2)))
+			Furniture.shelf(up, Vector3(-w * 0.5 + 0.3, 0, d * 0.05), PI * 0.5, _wood(), rng, ["cloth", "books"][rng.randi() % 2])
+			Furniture.candles(up, Vector3(w * 0.5 - 2.3, 0, back + 0.4), 1)
+	Furniture.rug(up, Vector3(w * 0.05, 0, d * 0.05), Vector2(2.2, 1.5), quilt.lightened(0.15))
+	var warm: Array = root.get_meta("warm", [])
+	warm.append(_omni(up, Vector3(0, 2.0, 0), maxf(w, d) * 0.95, WARM))
+	root.set_meta("warm", warm)
+	_light_levels(root)
 
 
 # Material shortcuts (cached by Structures/village).
