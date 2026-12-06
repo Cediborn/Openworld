@@ -124,6 +124,13 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/mill_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/fight_club_test.gd
 
+      - name: Run Kwaeso tests (the palm-forest village from Blender models; on foot into the round hall, every stall and every round house)
+        working-directory: game
+        timeout-minutes: 20
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/unit/kwaeso_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/kwaeso_walk_test.gd
+
       - name: Run world expansion tests (sitting and sleeping, Pit combat, the siege of the keep, fishing and boats, fast travel, the Lantern Festival, gear, reputation, road encounters, sparring, the tavern, horse recovery)
         working-directory: game
         timeout-minutes: 25

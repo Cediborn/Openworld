@@ -4,7 +4,7 @@ extends SceneTree
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
 ##     -s res://tests/integration/living_world_shots.gd -- [shot ...]
 ## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau, outer, palace,
-## hanakawa, upstairs, mill (default: all).
+## hanakawa, upstairs, mill, kwaeso (default: all).
 ## Files go to ../production/qa/evidence/.
 
 const OUT := "res://../production/qa/evidence/"
@@ -37,7 +37,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var shots := OS.get_cmdline_user_args()
 	if shots.is_empty():
-		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace", "hanakawa", "upstairs", "mill"]
+		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace", "hanakawa", "upstairs", "mill", "kwaeso"]
 	for shot in shots:
 		if has_method("_shot_" + shot):
 			await call("_shot_" + shot)
@@ -615,4 +615,47 @@ func _shot_mill() -> void:
 	free_cam(Vector3(60, g + 1.7, 62) + d * 2.6, Vector3(60, g + 1.2, 62) - d * 1.0)
 	await wait(1.0)
 	await _save("old_mill_inside")
+	player_cam()
+
+
+## Kwaeso, the palm-forest village, framed like the user's two reference pictures.
+func _shot_kwaeso() -> void:
+	var k: Kwaeso = world.expansion.kwaeso
+	var at := func(x: float, y: float, z: float) -> Vector3: return k.to_global(Vector3(x, k.base + y, z))
+	k.player = p
+	if world.weather:
+		world.weather.set_weather("clear", 6.0)
+	hour(16.0)
+	p.global_position = at.call(0, 0.2, 24)
+	# Glide up to the view: a camera that jumps far can leave a ground tile between its LODs.
+	for i in 31:
+		free_cam(at.call(0, 2, 24).lerp(at.call(8, 70, -52), i / 30.0), at.call(0, 0, 0))
+		await frames(2)
+	await wait(1.5)
+	await _save("kwaeso_aerial_like_reference")
+	free_cam(at.call(-5, 2.5, 24.5), at.call(0, 3.0, 0))
+	await wait(1.0)
+	await _save("kwaeso_hall_and_ring_path")
+	free_cam(at.call(0, 1.7, 11.5), at.call(6, 2.5, -4))
+	await wait(1.0)
+	await _save("kwaeso_hall_gallery")
+	var h: Dictionary = k.houses[0]
+	var xf: Transform3D = k.global_transform * (h.xf as Transform3D)
+	p.global_position = xf * Vector3(0, Kwaeso.FLOOR, 2.6)
+	free_cam(xf * Vector3(0, 1.5, -3.4), xf * Vector3(0, 1.3, 3.0))
+	await wait(1.0)
+	await _save("kwaeso_house_interior_like_reference")
+	free_cam(xf * Vector3(3.0, 1.6, 10.0), xf * Vector3(0, 2.2, 0))
+	await wait(1.0)
+	await _save("kwaeso_round_house")
+	var s: Dictionary = k.stalls[1]
+	var sx: Transform3D = k.global_transform * (s.xf as Transform3D)
+	free_cam(sx * Vector3(1.5, 1.7, 6.5), sx * Vector3(0, 1.2, 0))
+	await wait(1.0)
+	await _save("kwaeso_stall")
+	hour(21.0)
+	k.set_night(1.0)
+	free_cam(xf * Vector3(0, 1.5, -3.4), xf * Vector3(0, 1.3, 3.0))
+	await wait(1.5)
+	await _save("kwaeso_house_night")
 	player_cam()

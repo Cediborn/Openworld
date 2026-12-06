@@ -29,7 +29,7 @@ func _init() -> void:
 
 	var t0 := Time.get_ticks_msec()
 	var outward := _outer_trails()
-	trail_d = _distance_field(_trails() + outward, 60.0)
+	trail_d = _distance_field(_trails() + outward + _kwaeso_track(), 60.0)
 	pass_d = _distance_field(outward, 120.0)
 	var houses := _village_layout()
 	road_d = _distance_field(_village_roads(houses) + _town_streets(), 30.0)
@@ -133,6 +133,15 @@ func _outer_trails() -> Array:
 	lines.append(_polyline([HANAKAWA - HANA_DIR * 65.5, HANAKAWA + HANA_DIR * 53.0], 8.0))
 	lines.append(_polyline([HANAKAWA + HANA_DIR * 30.0, HANAKAWA + HANA_X * 44.0 + HANA_DIR * 44.0, HANAKAWA + HANA_X * 44.0 + HANA_DIR * 110.0], 8.0))
 	return lines
+
+
+## Kwaeso, the palm-forest village (scripts/kwaeso.gd): a track from its ring path out to
+## the ring road. A trail only (no pass: it must not reshape the hills or the old wall).
+func _kwaeso_track() -> Array:
+	return [_polyline([KWAESO * (1.0 + 27.0 / KWAESO.length()), KWAESO * (1.0 + 80.0 / KWAESO.length())], 8.0)]
+
+
+const KWAESO := Vector2(470.23, 470.23)
 
 
 ## Hanakawa, the Edo-style town on the south-west pass (Hanakawa, scripts/hanakawa.gd).
