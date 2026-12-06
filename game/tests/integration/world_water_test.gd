@@ -55,8 +55,7 @@ func _init() -> void:
 			if s.get("pos") is Array:
 				spots.append(Vector2(s.pos[0], s.pos[-1]))
 	for h in data.houses:
-		if not h.get("on_water", false):   # (Hanakawa: its centre is the bridge)
-			spots.append(Vector2(h.x, h.z))
+		spots.append(Vector2(h.x, h.z))
 	var flooded := []
 	for s in spots:
 		if data.is_water(s.x, s.y) or Water.depth_at(Vector3(s.x, data.height(s.x, s.y), s.y)) > 0.0:

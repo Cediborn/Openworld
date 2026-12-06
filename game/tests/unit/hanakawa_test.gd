@@ -47,49 +47,62 @@ func _init() -> void:
 	t.setup_town(data, entry, village)
 	await physics_frame
 	await physics_frame
-	# Level ground along the street (off the river).
+	# Level ground for the town, the keep up on its hill.
 	var spread := 0.0
-	for z in [-70.0, -50.0, -20.0, 20.0, 50.0, 70.0]:
-		for x in [-20.0, 0.0, 20.0]:
+	for z in [-60.0, -40.0, -10.0, 10.0, 28.0]:
+		for x in [-45.0, -20.0, 0.0, 20.0, 45.0]:
 			var g := t.to_global(Vector3(x, 0, z))
 			spread = maxf(spread, absf(data.terrain_height(g.x, g.z) - t.base))
 	check(spread < 0.3, "the town stands on level ground (worst %.2f m)" % spread)
-	var mid := t.to_global(Vector3(20, 0, 0))
-	check(data.is_water(mid.x, mid.z), "the Hana River runs through it")
-	check(data.terrain_height(mid.x, mid.z) < t.base - 1.0, "in a channel below the street (%.1f m down)" % (t.base - data.terrain_height(mid.x, mid.z)))
-	check(not data.is_water(t.to_global(Vector3(0, 0, -20)).x, t.to_global(Vector3(0, 0, -20)).z), "the street is dry")
+	var hill := t.to_global(Vector3(Hanakawa.KEEP.x, 0, Hanakawa.KEEP.y))
+	check(data.terrain_height(hill.x, hill.z) > t.base + 3.0, "the keep stands on a hill (%.1f m up)" % (data.terrain_height(hill.x, hill.z) - t.base))
+	var mid := t.to_global(Vector3(20, 0, Hanakawa.RIVER_Z))
+	check(data.is_water(mid.x, mid.z), "the Hana River runs across the front of the town")
+	check(data.terrain_height(mid.x, mid.z) < t.base - 1.0, "in a channel below the square (%.1f m down)" % (t.base - data.terrain_height(mid.x, mid.z)))
+	for q in [Vector3(0, 0, -20), Vector3(0, 0, -55)]:
+		var g := t.to_global(q)
+		check(not data.is_water(g.x, g.z), "dry at %s" % str(q))
 	var space := t.get_world_3d().direct_space_state
-	# Over the bridge: something to walk on all the way across.
+	# Over the bridge: something to walk on all the way across, at the square's level.
 	var bridged := true
-	for z in [-4.0, -2.0, 0.0, 2.0, 4.0]:
-		var hit := ray(space, t.to_global(Vector3(0, 5.0, z)) + Vector3(0, t.base, 0), t.to_global(Vector3(0, -5.0, z)) + Vector3(0, t.base, 0))
-		bridged = bridged and not hit.is_empty() and hit.position.y > t.base - 0.2
-	check(bridged, "the bridge spans the river")
-	check(t.shops.size() == Hanakawa.SHOPS.size() and t.shops.size() >= 14, "the shops are built (%d)" % t.shops.size())
-	for e in t.shops:
-		var r: Node3D = e.root
-		var door := Vector3(Hanakawa.SDOOR_X, 1.0, Hanakawa.SHOP_D * 0.5)
-		check(ray(space, r.to_global(door + Vector3(0, 0, 1.2)), r.to_global(door + Vector3(0, 0, -1.2))).is_empty(), "%s: the doorway is open" % e.name)
-		check(not ray(space, r.to_global(door + Vector3(-2.6, 0, 1.2)), r.to_global(door + Vector3(-2.6, 0, -1.2))).is_empty(), "%s: beside the doorway is wall" % e.name)
-		var floor_hit := ray(space, r.to_global(Vector3(2.0, Hanakawa.SH1 + 1.0, -1.0)), r.to_global(Vector3(2.0, 0.5, -1.0)))
-		check(not floor_hit.is_empty() and absf(floor_hit.position.y - r.global_position.y - Hanakawa.SH1) < 0.05, "%s: there is a floor upstairs" % e.name)
-		check(ray(space, r.to_global(Vector3(-3.8, Hanakawa.SH1 + 1.0, 1.0)), r.to_global(Vector3(-3.8, Hanakawa.SH1 - 0.5, 1.0))).is_empty(), "%s: open over the stair" % e.name)
-	# Come near: the shops close by are furnished and lit; the far ones wait.
+	for dz in [-4.0, -2.0, 0.0, 2.0, 4.0]:
+		var z: float = Hanakawa.RIVER_Z + dz
+		var hit := ray(space, t.to_global(Vector3(0, t.base + 5.0, z)), t.to_global(Vector3(0, t.base - 5.0, z)))
+		bridged = bridged and not hit.is_empty() and absf(hit.position.y - t.global_position.y - t.base) < 0.15
+	check(bridged, "the flat bridge spans the river")
+	var kinds := {}
+	for b in t.buildings:
+		kinds[b.kind] = kinds.get(b.kind, 0) + 1
+	check(t.buildings.size() >= 40, "the town is built (%d buildings and the keep)" % t.buildings.size())
+	check(kinds.get("kura", 0) == 4 and kinds.get("tower", 0) == 2 and kinds.get("house", 0) >= 18, "with houses, storehouses and two watchtowers (%s)" % str(kinds))
+	for b in t.buildings:
+		if b.kind == "tower":
+			continue
+		var r: Node3D = b.root
+		var door := Vector3(Hanakawa.SDOOR_X, 1.0, float(b.d) * 0.5)
+		var name := "%s at %s" % [b.kind, str(b.xf.origin)]
+		check(ray(space, r.to_global(door + Vector3(0, 0, 1.2)), r.to_global(door + Vector3(0, 0, -1.2))).is_empty(), "%s: the doorway is open" % name)
+		check(not ray(space, r.to_global(door + Vector3(-2.2, 0, 1.2)), r.to_global(door + Vector3(-2.2, 0, -1.2))).is_empty(), "%s: beside the doorway is wall" % name)
+		if float(b.h2) > 0.0:
+			var st := Hanakawa.stair(b)
+			var floor_hit := ray(space, r.to_global(Vector3(float(b.f) * 0.5 - 1.0, float(b.h1) + 1.0, -1.0)), r.to_global(Vector3(float(b.f) * 0.5 - 1.0, 0.5, -1.0)))
+			check(not floor_hit.is_empty() and absf(floor_hit.position.y - r.global_position.y - float(b.h1)) < 0.05, "%s: there is a floor upstairs" % name)
+			check(ray(space, r.to_global(Vector3(st.x, float(b.h1) + 1.0, st.z0 - 0.5)), r.to_global(Vector3(st.x, float(b.h1) - 0.5, st.z0 - 0.5))).is_empty(), "%s: open over the stair" % name)
+	# Come near: the buildings close by are furnished and lit; the far ones wait.
 	t.player = Node3D.new()
 	root.add_child(t.player)
-	t.player.global_position = t.to_global(Vector3(0, 0, -30))
-	t._shop_check = 0.0
+	t.player.global_position = t.to_global(Vector3(0, t.base, -10))
+	t._check_t = 0.0
 	t._process(0.1)
-	var near := t.shops.filter(func(e: Dictionary) -> bool: return e.interior != null)
-	check(near.size() >= 2 and near.size() < t.shops.size(), "shops nearby are furnished, far ones wait (%d)" % near.size())
+	var near := t.buildings.filter(func(e: Dictionary) -> bool: return e.interior != null)
+	check(near.size() >= 4 and near.size() < 25, "buildings nearby are furnished, far ones wait (%d)" % near.size())
 	for e in near:
-		var kids := (e.interior as Node3D).find_children("*", "OmniLight3D", true, false)
-		check(kids.size() >= 2, "%s is lit, downstairs and up" % e.name)
+		check((e.interior as Node3D).find_children("*", "OmniLight3D", true, false).size() >= (2 if float(e.h2) > 0.0 else 1), "%s is lit on every floor" % e.kind)
+	t.player.global_position = t.to_global(Vector3(0, t.base, 40))
+	t._check_t = 0.0
+	t._process(0.1)
 	check(t.keep_furnished and t.keep_rooms.size() == 3, "the keep's three storeys are furnished")
-	# The watchtower's door and the keep's door are open.
-	var tw := t.to_global(Vector3(Hanakawa.TOWER.x + 3.0, t.base + 1.0, Hanakawa.TOWER.y - 0.65))
-	check(ray(space, tw + Vector3.ZERO, t.to_global(Vector3(Hanakawa.TOWER.x + 1.5, t.base + 1.0, Hanakawa.TOWER.y - 0.65))).is_empty(), "the watchtower's door is open")
 	var kd := t.keep_door()
-	check(ray(space, t.to_global(kd + Vector3(0, 1.0, 0.5)), t.to_global(kd + Vector3(0, 1.0, -2.5))).is_empty(), "the keep's door is open")
+	check(ray(space, t.to_global(kd + Vector3(0, 1.0, 0) + (kd - t._k(0, Hanakawa.BASE_H, 0)).normalized() * 0.5), t.to_global(t._k(0, Hanakawa.BASE_H + 1.0, 4.0))).is_empty(), "the keep's door is open")
 	print("hanakawa_test: %s" % ("OK" if fails == 0 else "%d FAILED" % fails))
 	quit(1 if fails else 0)

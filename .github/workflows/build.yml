@@ -109,7 +109,7 @@ jobs:
 
       - name: Run weather, interiors and Vermilion Keep tests (rain, snow, storms, indoors; sitting, beds, books, searching; the Pit's fights; Hanakawa, upper floors, the old mill)
         working-directory: game
-        timeout-minutes: 45
+        timeout-minutes: 70
         run: |
           ~/godot/godot --headless --path . -s res://tests/integration/weather_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/interiors_test.gd

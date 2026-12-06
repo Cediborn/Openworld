@@ -501,41 +501,60 @@ func _shot_settings() -> void:
 func _shot_hanakawa() -> void:
 	var t: Hanakawa = world.expansion.hanakawa
 	var at := func(x: float, y: float, z: float) -> Vector3: return t.to_global(Vector3(x, t.base + y, z))
-	p.global_position = at.call(0, 0.2, -30)
 	t.player = p
-	t._shop_check = 0.0
-	t._process(0.1)
-	hour(16.0)
-	free_cam(at.call(-70, 55, -110), at.call(5, 0, -5))
+	if world.weather:
+		world.weather.set_weather("clear", 6.0)
+	hour(15.5)
+	# As in the reference picture: high over the river, looking up the main street to the mountains.
+	p.global_position = at.call(0, 0.2, -60)
+	free_cam(at.call(0, 32, -96), at.call(0, 0, -10))
 	await wait(1.5)
+	await _save("hanakawa_like_reference")
+	free_cam(at.call(-70, 60, -110), at.call(5, 0, 0))
+	await wait(1.0)
 	await _save("hanakawa_overview")
-	free_cam(at.call(1.5, 1.8, -70), at.call(0, 2.5, -20))
+	free_cam(at.call(2.0, 1.8, -50), at.call(0, 4.0, 40))
 	await wait(1.0)
 	await _save("hanakawa_main_street")
-	free_cam(at.call(-14, 3.0, -9), at.call(0, 0.5, 2))
+	free_cam(at.call(-10, 2.5, -80), at.call(0, 0.5, -66))
 	await wait(1.0)
-	await _save("hanakawa_bridge_river")
-	free_cam(at.call(30, 3.0, -8), at.call(36, 9, -50))
+	await _save("hanakawa_bridge_square")
+	free_cam(at.call(Hanakawa.LANE_B, 1.8, -44), at.call(Hanakawa.LANE_B, 2.5, 0))
+	await wait(1.0)
+	await _save("hanakawa_back_lane")
+	free_cam(at.call(-14, 4.0, 22), at.call(0, 12, 74))
 	await wait(1.0)
 	await _save("hanakawa_kasumi_keep")
-	var e: Dictionary = t.shops[1]
+	var e: Dictionary = t.buildings[1]
 	var r: Node3D = e.root
-	p.global_position = r.to_global(Vector3(0.8, 0.2, 3.0))
-	free_cam(r.to_global(Vector3(2.5, 1.6, 4.4)), r.to_global(Vector3(-2.0, 1.0, -3.0)))
+	p.global_position = r.global_position
+	t._check_t = 0.0
+	await wait(1.0)
+	free_cam(r.to_global(Vector3(2.4, 1.6, 4.0)), r.to_global(Vector3(-2.0, 1.0, -3.0)))
 	await wait(1.0)
 	await _save("hanakawa_shop_ground_floor")
-	free_cam(r.to_global(Vector3(3.2, Hanakawa.SH1 + 1.6, 4.2)), r.to_global(Vector3(-1.5, Hanakawa.SH1 + 0.6, -3.0)))
+	free_cam(r.to_global(Vector3(2.6, float(e.h1) + 1.6, 3.6)), r.to_global(Vector3(-1.5, float(e.h1) + 0.6, -3.0)))
 	await wait(1.0)
 	await _save("hanakawa_shop_upper_floor")
-	free_cam(at.call(Hanakawa.TOWER.x + 1.0, Hanakawa.TOWER_STEP * 4.0 + 1.7, Hanakawa.TOWER.y + 2.0), at.call(10, 2, 20))
+	for b in t.buildings:
+		if b.kind == "kura":
+			p.global_position = (b.root as Node3D).global_position
+			await wait(1.0)
+			free_cam((b.root as Node3D).to_global(Vector3(1.0, 1.7, float(b.d) * 0.5 + 6.0)), (b.root as Node3D).to_global(Vector3(0, 2.5, 0)))
+			await wait(1.0)
+			await _save("hanakawa_storehouse")
+			break
+	var tw: Vector3 = t.towers[0].lookout
+	free_cam(t.to_global(tw + Vector3(0, 1.7, 0)), at.call(0, 2, 10))
 	await wait(1.0)
 	await _save("hanakawa_watchtower_lookout")
-	p.global_position = at.call(Hanakawa.KEEP.x, Hanakawa.BASE_H + 6.8, Hanakawa.KEEP.y)
-	free_cam(at.call(Hanakawa.KEEP.x + 3.0, Hanakawa.BASE_H + 6.6 + 1.7, Hanakawa.KEEP.y + 3.0), at.call(Hanakawa.KEEP.x - 2.0, Hanakawa.BASE_H + 6.8, Hanakawa.KEEP.y - 3.0))
+	var top := t._k(0, Hanakawa.BASE_H + 6.6, 0)
+	p.global_position = t.to_global(top)
+	free_cam(t.to_global(t._k(3.0, Hanakawa.BASE_H + 6.6 + 1.7, 3.0)), t.to_global(t._k(-2.0, Hanakawa.BASE_H + 6.8, -3.0)))
 	await wait(1.0)
 	await _save("hanakawa_keep_top_storey")
 	hour(21.5)
-	free_cam(at.call(-8, 6, -60), at.call(0, 2, -10))
+	free_cam(at.call(-4, 6, -62), at.call(0, 2, -10))
 	await wait(1.5)
 	await _save("hanakawa_night")
 	player_cam()

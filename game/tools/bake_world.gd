@@ -124,19 +124,21 @@ func _outer_trails() -> Array:
 	lines.append(ring)
 	# Spurs from the ring road to places out there: Valcourt Palace's gate.
 	lines.append([Vector2(-692, -112), Vector2(-716, -111), Vector2(-740, -109)])
-	# The south-west pass: from the Vermilion Keep's gate, round the keep and out
-	# through the old wall, down Hanakawa's main street to the ring road.
-	# (Broken where the Hana River crosses the street: there the bridge carries it.)
-	# (Clear of Lantern Bay's shore and round Glimmer Pool.)
+	# The south-west pass: from the Vermilion Keep's gate, round the keep and
+	# Glimmer Pool, out through the old wall to Hanakawa's bridge (broken over
+	# the river: the bridge carries it), up its main street to the keep's hill,
+	# and on round the hill to the ring road.
 	lines.append(_polyline([Vector2(-85, 146), Vector2(-88, 160), Vector2(-87, 178), Vector2(-96, 208), Vector2(-128, 232), Vector2(-190, 250), Vector2(-215, 290),
-		HANAKAWA - HANA_DIR * 75.0, HANAKAWA - HANA_DIR * 6.5], 8.0))
-	lines.append(_polyline([HANAKAWA + HANA_DIR * 6.5, HANAKAWA + HANA_DIR * 75.0, HANAKAWA + HANA_DIR * 95.0], 8.0))
+		HANAKAWA - HANA_DIR * 78.5], 8.0))
+	lines.append(_polyline([HANAKAWA - HANA_DIR * 65.5, HANAKAWA + HANA_DIR * 53.0], 8.0))
+	lines.append(_polyline([HANAKAWA + HANA_DIR * 30.0, HANAKAWA + HANA_X * 44.0 + HANA_DIR * 44.0, HANAKAWA + HANA_X * 44.0 + HANA_DIR * 110.0], 8.0))
 	return lines
 
 
 ## Hanakawa, the Edo-style town on the south-west pass (Hanakawa, scripts/hanakawa.gd).
-const HANAKAWA := Vector2(-459.6, 459.6)
-const HANA_DIR := Vector2(-0.70710678, 0.70710678)   ## its main street, running out (south-west)
+const HANAKAWA := Vector2(-452.55, 452.55)
+const HANA_DIR := Vector2(-0.70710678, 0.70710678)   ## up its main street (out, south-west)
+const HANA_X := Vector2(0.70710678, 0.70710678)      ## across it
 
 
 ## Points every `step` metres along a path through the corners.

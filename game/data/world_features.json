@@ -402,10 +402,18 @@
    "y": 9.0
   },
   {
-   "x": -459.6,
-   "z": 459.6,
-   "r": 88,
-   "blend": 26
+   "x": -452.55,
+   "z": 452.55,
+   "r": 100,
+   "blend": 26,
+   "y": 3.6
+  },
+  {
+   "x": -504.87,
+   "z": 504.87,
+   "r": 16,
+   "blend": 14,
+   "y": 7.6
   }
  ],
  "discoveries": [
@@ -801,14 +809,14 @@
    "id": "d_hanakawa",
    "name": "Hanakawa",
    "pos": [
-    -445.46,
-    445.46
+    -452.55,
+    452.55
    ],
    "radius": 70,
    "xp": 50,
    "coins": 15,
    "lines": [
-    "Grey tiled roofs along a wide street, indigo curtains in the doorways, a river under a wooden bridge. A fire watchtower over the shops, and a white castle tower on its stone base."
+    "Across a plank bridge, a sandy square and a broad street of grey and brown roofs running straight to the snowy mountains, poles and wires along it. Two fire watchtowers over the lanes, and a white castle tower on its hill at the far end."
    ]
   }
  ],
