@@ -118,7 +118,7 @@ func _island() -> void:
 
 
 ## A ground-storey wall from a to b (local xz) with openings: [[t along, width, height]].
-func _cwall(a: Vector2, b: Vector2, holes := [], h := H1) -> void:
+func _cwall(a: Vector2, b: Vector2, holes := [], h := H1, y0 := 0.0) -> void:
 	var len := a.distance_to(b)
 	var dir := (b - a) / len
 	var yaw := atan2(dir.x, dir.y) - PI * 0.5
@@ -130,12 +130,12 @@ func _cwall(a: Vector2, b: Vector2, holes := [], h := H1) -> void:
 		var s: float = cuts[k + 1] - cuts[k]
 		if s > 0.01:
 			var mid: Vector2 = a + dir * (cuts[k] + s * 0.5)
-			_box(Vector3(s, h, T), _p(mid.x, h * 0.5, mid.y), m.stone, Vector3(0, yaw, 0), true)
+			_box(Vector3(s, h, T), _p(mid.x, y0 + h * 0.5, mid.y), m.stone, Vector3(0, yaw, 0), true)
 	for hole in holes:
 		var mid: Vector2 = a + dir * float(hole[0])
 		var top := h - float(hole[2])
-		_box(Vector3(hole[1], top, T), _p(mid.x, hole[2] + top * 0.5, mid.y), m.stone, Vector3(0, yaw, 0), true)
-		_box(Vector3(hole[1] + 0.5, 0.35, T + 0.12), _p(mid.x, hole[2] + 0.17, mid.y), m.dressed, Vector3(0, yaw, 0))
+		_box(Vector3(hole[1], top, T), _p(mid.x, y0 + hole[2] + top * 0.5, mid.y), m.stone, Vector3(0, yaw, 0), true)
+		_box(Vector3(hole[1] + 0.5, 0.35, T + 0.12), _p(mid.x, y0 + hole[2] + 0.17, mid.y), m.dressed, Vector3(0, yaw, 0))
 
 
 ## Upper storey, windows and roof over a range centred at c (size sx by sz).

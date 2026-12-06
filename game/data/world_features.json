@@ -393,6 +393,13 @@
    "x": 0,
    "z": -362,
    "r": 6
+  },
+  {
+   "x": -632,
+   "z": -112,
+   "r": 72,
+   "blend": 22,
+   "y": 9.0
   }
  ],
  "discoveries": [
@@ -433,6 +440,19 @@
    "xp": 40,
    "lines": [
     "Grey towers under slate cones, a bridge over still water and lilies. The gate stands open; somebody keeps the fires lit in the hall."
+   ]
+  },
+  {
+   "id": "d_palace",
+   "name": "Valcourt Palace",
+   "pos": [
+    -632,
+    -112
+   ],
+   "radius": 60,
+   "xp": 50,
+   "lines": [
+    "Blue slate roofs over cream stone, a curved arcade round a fountain, an iron gate standing open on the road. Lamps are lit in the ballroom."
    ]
   },
   {

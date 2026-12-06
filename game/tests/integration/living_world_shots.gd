@@ -3,7 +3,7 @@ extends SceneTree
 ## evidence (needs a display, not --headless):
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
 ##     -s res://tests/integration/living_world_shots.gd -- [shot ...]
-## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau, outer (default: all).
+## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau, outer, palace (default: all).
 ## Files go to ../production/qa/evidence/.
 
 const OUT := "res://../production/qa/evidence/"
@@ -36,7 +36,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var shots := OS.get_cmdline_user_args()
 	if shots.is_empty():
-		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer"]
+		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace"]
 	for shot in shots:
 		if has_method("_shot_" + shot):
 			await call("_shot_" + shot)
@@ -263,6 +263,37 @@ func _shot_outer() -> void:
 	free_cam(at.call(720, -60, 6), at.call(500, 300, 10))
 	await wait(1.5)
 	await _save("outer_lands_ring_road")
+	player_cam()
+
+
+## Valcourt Palace: from the air, the gate and forecourt, the rooms, at night.
+func _shot_palace() -> void:
+	var c: Palace = world.expansion.palace
+	c.furnish()
+	var at := func(x: float, y: float, z: float) -> Vector3: return c.to_global(Vector3(x, c.isle + y, z))
+	hour(16.5)
+	free_cam(at.call(-80, 45, 110), at.call(0, 4, 0))
+	await wait(1.5)
+	await _save("palace_overview")
+	free_cam(at.call(6, 2.2, 66), at.call(0, 6, 10))
+	await wait(1.0)
+	await _save("palace_gate_forecourt")
+	free_cam(at.call(-14, 2.0, 22), at.call(4, 7, 0))
+	await wait(1.0)
+	await _save("palace_facade")
+	free_cam(at.call(40, 22, 40), at.call(0, 12, 0))
+	await wait(1.0)
+	await _save("palace_roofs")
+	for r in c.rooms:
+		var rr: Node3D = r.root
+		p.global_position = rr.to_global(Vector3(r.door.x, 0.2, 1.0))
+		free_cam(rr.to_global(Vector3(r.door.x, 1.7, r.door.z - 0.3)), rr.to_global(Vector3(0, 1.4, -2.0)))
+		await wait(1.0)
+		await _save("palace_room_" + str(r.name).to_lower().replace(" ", "_").replace("'", ""))
+	hour(21.5)
+	free_cam(at.call(-30, 10, 70), at.call(0, 5, 0))
+	await wait(1.5)
+	await _save("palace_night")
 	player_cam()
 
 

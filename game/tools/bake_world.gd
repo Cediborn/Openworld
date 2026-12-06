@@ -122,6 +122,8 @@ func _outer_trails() -> Array:
 		var a := TAU * s / 160.0
 		ring.append(Vector2(cos(a), sin(a)) * (760.0 + sin(a * 5.0) * 25.0))
 	lines.append(ring)
+	# Spurs from the ring road to places out there: Valcourt Palace's gate.
+	lines.append([Vector2(-692, -112), Vector2(-716, -111), Vector2(-740, -109)])
 	return lines
 
 
