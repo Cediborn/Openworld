@@ -80,6 +80,8 @@ func _init() -> void:
 		check(ok, "round the upper storey to %s" % str(q))
 	check(all_up, "and on the upper floor all the way (%.2f)" % p.global_position.y)
 	check(await walk_to(c.to_global(Vector3(-12.3, 0, 0.6)), 8.0) and await walk_to(c.to_global(Vector3(-12.3, 0, 8.1)), 12.0), "and back down the stair")
+	for i in 60:   # let any step or drop off the stair land before reading the height
+		await physics_frame
 	check(absf(p.global_position.y - c.isle) < 0.4, "to the courtyard (%.2f)" % p.global_position.y)
 	print("RESULT: %s" % ("ALL PASSED" if fails == 0 else "%d FAILED" % fails))
 	quit(fails)
