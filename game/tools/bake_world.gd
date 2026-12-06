@@ -124,7 +124,32 @@ func _outer_trails() -> Array:
 	lines.append(ring)
 	# Spurs from the ring road to places out there: Valcourt Palace's gate.
 	lines.append([Vector2(-692, -112), Vector2(-716, -111), Vector2(-740, -109)])
+	# The south-west pass: from the Vermilion Keep's gate, round the keep and out
+	# through the old wall, down Hanakawa's main street to the ring road.
+	# (Broken where the Hana River crosses the street: there the bridge carries it.)
+	# (Clear of Lantern Bay's shore and round Glimmer Pool.)
+	lines.append(_polyline([Vector2(-85, 146), Vector2(-88, 160), Vector2(-87, 178), Vector2(-96, 208), Vector2(-128, 232), Vector2(-190, 250), Vector2(-215, 290),
+		HANAKAWA - HANA_DIR * 75.0, HANAKAWA - HANA_DIR * 6.5], 8.0))
+	lines.append(_polyline([HANAKAWA + HANA_DIR * 6.5, HANAKAWA + HANA_DIR * 75.0, HANAKAWA + HANA_DIR * 95.0], 8.0))
 	return lines
+
+
+## Hanakawa, the Edo-style town on the south-west pass (Hanakawa, scripts/hanakawa.gd).
+const HANAKAWA := Vector2(-459.6, 459.6)
+const HANA_DIR := Vector2(-0.70710678, 0.70710678)   ## its main street, running out (south-west)
+
+
+## Points every `step` metres along a path through the corners.
+func _polyline(corners: Array, step: float) -> Array:
+	var pts := []
+	for k in corners.size() - 1:
+		var a: Vector2 = corners[k]
+		var b: Vector2 = corners[k + 1]
+		var n := maxi(int(ceil(a.distance_to(b) / step)), 1)
+		for s in n:
+			pts.append(a.lerp(b, float(s) / n))
+	pts.append(corners[-1])
+	return pts
 
 
 # ---------- Trails and roads ----------

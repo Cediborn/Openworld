@@ -400,6 +400,12 @@
    "r": 72,
    "blend": 22,
    "y": 9.0
+  },
+  {
+   "x": -459.6,
+   "z": 459.6,
+   "r": 88,
+   "blend": 26
   }
  ],
  "discoveries": [
@@ -790,6 +796,20 @@
     "Lanterns, burning under the lake. Fallen pillars, a hall of fitted stone, the names of boats cut in the walls. And a way up, through the roof, towards the light."
    ],
    "secret": true
+  },
+  {
+   "id": "d_hanakawa",
+   "name": "Hanakawa",
+   "pos": [
+    -445.46,
+    445.46
+   ],
+   "radius": 70,
+   "xp": 50,
+   "coins": 15,
+   "lines": [
+    "Grey tiled roofs along a wide street, indigo curtains in the doorways, a river under a wooden bridge. A fire watchtower over the shops, and a white castle tower on its stone base."
+   ]
   }
  ],
  "treasures": [

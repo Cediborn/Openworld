@@ -196,14 +196,17 @@ func _house(h: Dictionary) -> Node3D:
 		if sz < 0:
 			tri = [tri[1], tri[0], tri[2]]
 		for v in tri:
+			gable.set_uv(Vector2(v.x, -v.y) * 0.5)
 			gable.add_vertex(v)
-		if floors > 1:   # seen from the upper floor too
-			for v in [tri[1], tri[0], tri[2]]:
-				gable.add_vertex(v)
+	# UVs and tangents for the normal-mapped plaster, and seen from both sides
+	# (from the upper floor of a two-storey house too).
 	gable.generate_normals()
+	gable.generate_tangents()
+	var two_sided: StandardMaterial3D = plaster.duplicate()
+	two_sided.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var gm := MeshInstance3D.new()
 	gm.mesh = gable.commit()
-	gm.material_override = plaster
+	gm.material_override = two_sided
 	root.add_child(gm)
 	# Ridge beam and bargeboards along the gable edges.
 	_box(root, Vector3(0.3, 0.3, d + 1.25), Vector3(0, top + rise + 0.12, 0), timber)

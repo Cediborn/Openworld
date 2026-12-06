@@ -13,6 +13,9 @@
      "_moat": "The chateau's moat (Chateau, scripts/chateau.gd): a round pond dug round the island, added to the lakes like the keep's bay.",
      "moat": {"name": "Swanmere Moat", "center": [-90.0, -92.0], "radius": 38.0, "level": -0.35, "carve": {"floor": -9.0}, "isle": [25.0, 21.0, 1.0839], "glow": 0.0, "clarity": 2.2}},
     {"id": "palace", "kind": "palace", "name": "Valcourt Palace", "x": -632.0, "z": -112.0, "y": 9.0, "w": 150.0, "d": 170.0, "rot": -1.5708,
-     "_where": "The outer lands west of Brickton's ridge, facing the ring road; its ground is levelled by the pad of the same place in world_features.json (Palace, scripts/palace.gd)."}
+     "_where": "The outer lands west of Brickton's ridge, facing the ring road; its ground is levelled by the pad of the same place in world_features.json (Palace, scripts/palace.gd)."},
+    {"id": "hanakawa", "kind": "edo_town", "name": "Hanakawa", "x": -459.6, "z": 459.6, "w": 150.0, "d": 170.0, "rot": -0.7853982, "on_water": true,
+     "_on_water": "Its centre is the bridge over the Hana River, which runs through the town.",
+     "_where": "The outer lands south-west of the island, at the end of the pass from the Vermilion Keep; its ground is levelled by the pad of the same place in world_features.json (Hanakawa, scripts/hanakawa.gd)."}
   ]
 }
