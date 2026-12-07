@@ -29,7 +29,7 @@ func _init() -> void:
 
 	var t0 := Time.get_ticks_msec()
 	var outward := _outer_trails()
-	trail_d = _distance_field(_trails() + outward, 60.0)
+	trail_d = _distance_field(_trails() + outward + _kwaeso_track(), 60.0)
 	pass_d = _distance_field(outward, 120.0)
 	var houses := _village_layout()
 	road_d = _distance_field(_village_roads(houses) + _town_streets(), 30.0)
@@ -124,7 +124,43 @@ func _outer_trails() -> Array:
 	lines.append(ring)
 	# Spurs from the ring road to places out there: Valcourt Palace's gate.
 	lines.append([Vector2(-692, -112), Vector2(-716, -111), Vector2(-740, -109)])
+	# The south-west pass: from the Vermilion Keep's gate, round the keep and
+	# Glimmer Pool, out through the old wall to Hanakawa's bridge (broken over
+	# the river: the bridge carries it), up its main street to the keep's hill,
+	# and on round the hill to the ring road.
+	lines.append(_polyline([Vector2(-85, 146), Vector2(-88, 160), Vector2(-87, 178), Vector2(-96, 208), Vector2(-128, 232), Vector2(-190, 250), Vector2(-215, 290),
+		HANAKAWA - HANA_DIR * 78.5], 8.0))
+	lines.append(_polyline([HANAKAWA - HANA_DIR * 65.5, HANAKAWA + HANA_DIR * 53.0], 8.0))
+	lines.append(_polyline([HANAKAWA + HANA_DIR * 30.0, HANAKAWA + HANA_X * 44.0 + HANA_DIR * 44.0, HANAKAWA + HANA_X * 44.0 + HANA_DIR * 110.0], 8.0))
 	return lines
+
+
+## Kwaeso, the palm-forest village (scripts/kwaeso.gd): a track from its ring path out to
+## the ring road. A trail only (no pass: it must not reshape the hills or the old wall).
+func _kwaeso_track() -> Array:
+	return [_polyline([KWAESO * (1.0 + 27.0 / KWAESO.length()), KWAESO * (1.0 + 80.0 / KWAESO.length())], 8.0)]
+
+
+const KWAESO := Vector2(470.23, 470.23)
+
+
+## Hanakawa, the Edo-style town on the south-west pass (Hanakawa, scripts/hanakawa.gd).
+const HANAKAWA := Vector2(-452.55, 452.55)
+const HANA_DIR := Vector2(-0.70710678, 0.70710678)   ## up its main street (out, south-west)
+const HANA_X := Vector2(0.70710678, 0.70710678)      ## across it
+
+
+## Points every `step` metres along a path through the corners.
+func _polyline(corners: Array, step: float) -> Array:
+	var pts := []
+	for k in corners.size() - 1:
+		var a: Vector2 = corners[k]
+		var b: Vector2 = corners[k + 1]
+		var n := maxi(int(ceil(a.distance_to(b) / step)), 1)
+		for s in n:
+			pts.append(a.lerp(b, float(s) / n))
+	pts.append(corners[-1])
+	return pts
 
 
 # ---------- Trails and roads ----------

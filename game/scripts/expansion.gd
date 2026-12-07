@@ -16,6 +16,8 @@ var church: Church
 var fortress: Fortress
 var chateau: Chateau
 var palace: Palace
+var hanakawa: Hanakawa
+var kwaeso: Kwaeso
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -107,6 +109,14 @@ func build_landmarks(w: Node) -> void:
 				palace = Palace.new()
 				add_child(palace)
 				palace.setup_palace(data, h, village)
+			"edo_town":
+				hanakawa = Hanakawa.new()
+				add_child(hanakawa)
+				hanakawa.setup_town(data, h, village)
+			"african_village":
+				kwaeso = Kwaeso.new()
+				add_child(kwaeso)
+				kwaeso.setup_village(data, h, village)
 
 
 ## Everything that needs the player, HUD, sound, quests and story.
@@ -144,6 +154,12 @@ func wire(w: Node) -> void:
 		chateau.player = player
 	if palace:
 		palace.player = player
+	if kwaeso:
+		kwaeso.player = player
+	if hanakawa:
+		hanakawa.player = player
+		hanakawa.play_sfx = sfx
+		hanakawa.notify = func(t: String) -> void: hud.toast(t, "info")
 	if fortress:
 		fortress.player = player
 		fortress.state = w.state
@@ -273,6 +289,10 @@ func set_night(amount: float) -> void:
 		chateau.set_night(amount)
 	if palace:
 		palace.set_night(amount)
+	if hanakawa:
+		hanakawa.set_night(amount)
+	if kwaeso:
+		kwaeso.set_night(amount)
 	if lamps:
 		lamps.set_night(amount)
 	if fill:

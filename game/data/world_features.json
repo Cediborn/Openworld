@@ -400,6 +400,27 @@
    "r": 72,
    "blend": 22,
    "y": 9.0
+  },
+  {
+   "x": -452.55,
+   "z": 452.55,
+   "r": 100,
+   "blend": 26,
+   "y": 3.6
+  },
+  {
+   "x": -504.87,
+   "z": 504.87,
+   "r": 16,
+   "blend": 14,
+   "y": 7.6
+  },
+  {
+   "x": 470.23,
+   "z": 470.23,
+   "r": 58,
+   "blend": 16,
+   "y": 9.0
   }
  ],
  "discoveries": [
@@ -790,6 +811,34 @@
     "Lanterns, burning under the lake. Fallen pillars, a hall of fitted stone, the names of boats cut in the walls. And a way up, through the roof, towards the light."
    ],
    "secret": true
+  },
+  {
+   "id": "d_hanakawa",
+   "name": "Hanakawa",
+   "pos": [
+    -452.55,
+    452.55
+   ],
+   "radius": 70,
+   "xp": 50,
+   "coins": 15,
+   "lines": [
+    "Across a plank bridge, a sandy square and a broad street of grey and brown roofs running straight to the snowy mountains, poles and wires along it. Two fire watchtowers over the lanes, and a white castle tower on its hill at the far end."
+   ]
+  },
+  {
+   "id": "d_kwaeso",
+   "name": "Kwaeso",
+   "pos": [
+    470.23,
+    470.23
+   ],
+   "radius": 70,
+   "xp": 50,
+   "coins": 15,
+   "lines": [
+    "Palms close in round a village of thatched round houses. At its heart a round timber hall rises to an open ring over a pool, with stalls of weavers, potters and drum makers round it. Woodsmoke from the hearths."
+   ]
   }
  ],
  "treasures": [

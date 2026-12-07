@@ -299,19 +299,24 @@ func _attach(bone: String) -> BoneAttachment3D:
 	return ba
 
 
+static var _weave: NoiseTexture2D
+
+
 static func _fabric(c: Color, rough := 0.9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
 	m.normal_enabled = true
-	var nt := NoiseTexture2D.new()
-	var n := FastNoiseLite.new()
-	n.frequency = 0.25
-	nt.noise = n
-	nt.seamless = true
-	nt.as_normal_map = true
-	nt.bump_strength = 3.0
-	m.normal_texture = nt
+	if _weave == null:
+		# One weave for every person: a 512x512 normal map each cost ~1.4 MB per prop.
+		_weave = NoiseTexture2D.new()
+		var n := FastNoiseLite.new()
+		n.frequency = 0.25
+		_weave.noise = n
+		_weave.seamless = true
+		_weave.as_normal_map = true
+		_weave.bump_strength = 3.0
+	m.normal_texture = _weave
 	m.uv1_scale = Vector3(6, 6, 1)
 	return m
 

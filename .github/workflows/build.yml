@@ -107,9 +107,9 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/expansion_test.gd -- --mobile
           ~/godot/godot --headless --path . -s res://tests/integration/world_water_test.gd
 
-      - name: Run weather, interiors and Vermilion Keep tests (rain, snow, storms, indoors; sitting, beds, books, searching; the Pit's fights)
+      - name: Run weather, interiors and Vermilion Keep tests (rain, snow, storms, indoors; sitting, beds, books, searching; the Pit's fights; Hanakawa, upper floors, the old mill)
         working-directory: game
-        timeout-minutes: 25
+        timeout-minutes: 70
         run: |
           ~/godot/godot --headless --path . -s res://tests/integration/weather_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/interiors_test.gd
@@ -118,7 +118,18 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/chateau_walk_test.gd
           ~/godot/godot --headless --path . -s res://tests/unit/palace_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/palace_walk_test.gd
+          ~/godot/godot --headless --path . -s res://tests/unit/hanakawa_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/hanakawa_walk_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/house_upstairs_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/mill_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/fight_club_test.gd
+
+      - name: Run Kwaeso tests (the palm-forest village from Blender models; on foot into the round hall, every stall and every round house)
+        working-directory: game
+        timeout-minutes: 20
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/unit/kwaeso_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/kwaeso_walk_test.gd
 
       - name: Run world expansion tests (sitting and sleeping, Pit combat, the siege of the keep, fishing and boats, fast travel, the Lantern Festival, gear, reputation, road encounters, sparring, the tavern, horse recovery)
         working-directory: game

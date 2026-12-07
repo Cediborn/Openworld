@@ -300,7 +300,8 @@ static func ruin_wall(parent: Node3D, a: Vector3, b: Vector3, h: float, rng: Ran
 
 
 ## Square ruin with broken walls, fallen columns and a doorway facing +z.
-static func ruin(parent: Node3D, pos: Vector3, yaw: float, size: float, seed_value: int, tint := Color(0.72, 0.72, 0.68)) -> Node3D:
+## `columns`: how many fallen columns lie inside (none in the old mill: it stands in there).
+static func ruin(parent: Node3D, pos: Vector3, yaw: float, size: float, seed_value: int, tint := Color(0.72, 0.72, 0.68), columns := 3) -> Node3D:
 	var r := Node3D.new()
 	r.position = pos
 	r.rotation.y = yaw
@@ -315,7 +316,7 @@ static func ruin(parent: Node3D, pos: Vector3, yaw: float, size: float, seed_val
 	ruin_wall(r, Vector3(s, 0.4, -s), Vector3(s, 0.4, s), 2.5, rng, m)
 	ruin_wall(r, Vector3(-s, 0.4, s), Vector3(-1.5, 0.4, s), 2.8, rng, m)
 	ruin_wall(r, Vector3(1.5, 0.4, s), Vector3(s, 0.4, s), 2.2, rng, m)
-	for i in 3:
+	for i in columns:
 		var a := rng.randf() * TAU
 		cyl(r, 0.4, 0.42, rng.randf_range(2.0, 3.5), Vector3(rng.randf_range(-s, s) * 0.6, 0.75, rng.randf_range(-s, s) * 0.6), m, Vector3(PI * 0.5, a, 0), true, 10)
 	return r
