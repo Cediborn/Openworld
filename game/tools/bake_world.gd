@@ -16,6 +16,7 @@ var ridge := FastNoiseLite.new()
 var basalt := FastNoiseLite.new()
 var channel := FastNoiseLite.new()
 var trail_d := PackedFloat32Array()
+var pass_d := PackedFloat32Array()
 var road_d := PackedFloat32Array()
 
 
@@ -27,7 +28,9 @@ func _init() -> void:
 	channel.seed = 15; channel.frequency = 0.006; channel.fractal_octaves = 2
 
 	var t0 := Time.get_ticks_msec()
-	trail_d = _distance_field(_trails(), 60.0)
+	var outward := _outer_trails()
+	trail_d = _distance_field(_trails() + outward + _kwaeso_track(), 60.0)
+	pass_d = _distance_field(outward, 120.0)
 	var houses := _village_layout()
 	road_d = _distance_field(_village_roads(houses) + _town_streets(), 30.0)
 
@@ -84,8 +87,80 @@ func _height(x: float, z: float, w: Array, td: float) -> float:
 	var h: float = w[0] * meadow + w[1] * snow + w[2] * lava + w[3] * glow + w[4] * village
 	# Mountain wall around the edge of the island.
 	var edge := smoothstep(430.0, 505.0, r)
-	h += edge * edge * (90.0 + rid * 140.0)
+	# It falls away again past the old rim to the outer lands, and the roads out
+	# cut passes through it.
+	var fall := smoothstep(WorldData.RING_INNER - 50.0, WorldData.RING_INNER + 30.0, r)
+	var gap := 1.0 - smoothstep(30.0, 120.0, pass_d[_k(x, z)])
+	h += edge * edge * (90.0 + rid * 140.0) * (1.0 - fall) * (1.0 - gap * 0.97)
+	# The outer lands: long rolling hills, then the outer mountain wall.
+	var land := smoothstep(WorldData.RING_INNER - 40.0, WorldData.RING_INNER + 40.0, r)
+	h += land * (6.0 + hills.get_noise_2d(x * 0.45, z * 0.45) * 22.0) * (1.0 - gap * 0.6)
+	var wall := smoothstep(WorldData.RING_OUTER, WorldData.RING_OUTER + 140.0, r)
+	h += wall * wall * (110.0 + rid * 180.0)
 	return h
+
+
+func _k(x: float, z: float) -> int:
+	return int(round((z + SIZE * 0.5) / STEP)) * RES + int(round((x + SIZE * 0.5) / STEP))
+
+
+## Roads out of the island: on from the east, south and west trail ends through
+## passes in the mountain wall, and a ring road round the outer lands joining
+## them. (Not north: that trail ends at the Overlook, high in the peaks.)
+func _outer_trails() -> Array:
+	var lines := []
+	for e in [Vector2(360, 0), Vector2(0, 360), Vector2(-330, 0)]:
+		var dir: Vector2 = e.normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var pts := []
+		for s in 41:
+			var t := float(s) / 40.0
+			pts.append(e + dir * (760.0 - e.length()) * t + side * sin(t * PI) * 10.0 * sin(t * 5.0 + e.x * 0.01))
+		lines.append(pts)
+	var ring := []
+	for s in 161:
+		var a := TAU * s / 160.0
+		ring.append(Vector2(cos(a), sin(a)) * (760.0 + sin(a * 5.0) * 25.0))
+	lines.append(ring)
+	# Spurs from the ring road to places out there: Valcourt Palace's gate.
+	lines.append([Vector2(-692, -112), Vector2(-716, -111), Vector2(-740, -109)])
+	# The south-west pass: from the Vermilion Keep's gate, round the keep and
+	# Glimmer Pool, out through the old wall to Hanakawa's bridge (broken over
+	# the river: the bridge carries it), up its main street to the keep's hill,
+	# and on round the hill to the ring road.
+	lines.append(_polyline([Vector2(-85, 146), Vector2(-88, 160), Vector2(-87, 178), Vector2(-96, 208), Vector2(-128, 232), Vector2(-190, 250), Vector2(-215, 290),
+		HANAKAWA - HANA_DIR * 78.5], 8.0))
+	lines.append(_polyline([HANAKAWA - HANA_DIR * 65.5, HANAKAWA + HANA_DIR * 53.0], 8.0))
+	lines.append(_polyline([HANAKAWA + HANA_DIR * 30.0, HANAKAWA + HANA_X * 44.0 + HANA_DIR * 44.0, HANAKAWA + HANA_X * 44.0 + HANA_DIR * 110.0], 8.0))
+	return lines
+
+
+## Kwaeso, the palm-forest village (scripts/kwaeso.gd): a track from its ring path out to
+## the ring road. A trail only (no pass: it must not reshape the hills or the old wall).
+func _kwaeso_track() -> Array:
+	return [_polyline([KWAESO * (1.0 + 27.0 / KWAESO.length()), KWAESO * (1.0 + 80.0 / KWAESO.length())], 8.0)]
+
+
+const KWAESO := Vector2(470.23, 470.23)
+
+
+## Hanakawa, the Edo-style town on the south-west pass (Hanakawa, scripts/hanakawa.gd).
+const HANAKAWA := Vector2(-452.55, 452.55)
+const HANA_DIR := Vector2(-0.70710678, 0.70710678)   ## up its main street (out, south-west)
+const HANA_X := Vector2(0.70710678, 0.70710678)      ## across it
+
+
+## Points every `step` metres along a path through the corners.
+func _polyline(corners: Array, step: float) -> Array:
+	var pts := []
+	for k in corners.size() - 1:
+		var a: Vector2 = corners[k]
+		var b: Vector2 = corners[k + 1]
+		var n := maxi(int(ceil(a.distance_to(b) / step)), 1)
+		for s in n:
+			pts.append(a.lerp(b, float(s) / n))
+	pts.append(corners[-1])
+	return pts
 
 
 # ---------- Trails and roads ----------

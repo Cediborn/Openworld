@@ -8,7 +8,8 @@ extends Fortress
 ## an arched bridge. Every room on the ground floor is walk-in and furnished,
 ## after the floor plan: great hall, kitchen, chapel, armory, stores,
 ## guardroom and guest chambers; each corner tower opens off its room as a
-## round bay with a spiral stair.
+## round bay with a spiral stair. A stone stair in the courtyard climbs to the
+## upper storey: a long gallery and chambers all the way round, under the roofs.
 ##
 ## Local space: +z faces the bridge (the gate). Built with Fortress's batching
 ## (one mesh per material) and its room lights (on only while you are close).
@@ -33,6 +34,10 @@ var window_mat: StandardMaterial3D
 var village: Village
 ## Rooms are furnished the first time you come near (keeps memory down on phones).
 var furnished := false
+## The upper storey's rooms ({root, light, name}), furnished with the rest.
+var upper_rooms: Array = []
+## Top of the courtyard stair, outside the upper storey's door (local, at upper floor height).
+const UP_DOOR_Z := 0.8
 const FURNISH_AT := 120.0
 
 
@@ -49,6 +54,7 @@ func setup_chateau(world_data: WorldData, entry: Dictionary, v: Village) -> void
 	data.add_floor(c, rotation.y, Vector2(ISLE_W, ISLE_D), isle)
 	_island()
 	_ranges()
+	_upper_storey()
 	_towers_c()
 	_gatehouse_c()
 	_courtyard()
@@ -61,6 +67,9 @@ func _process(delta: float) -> void:
 	if not furnished and player and player.global_position.distance_to(global_position) < FURNISH_AT:
 		furnish()
 	super._process(delta)
+	if _check == 0.5:   # (Fortress just looked: the same check for the upper floor)
+		for e in upper_rooms:
+			e.light.visible = (e.root as Node3D).global_position.distance_to(player.global_position) < 30.0
 
 
 func set_night(amount: float) -> void:
@@ -118,7 +127,8 @@ func _island() -> void:
 
 
 ## A ground-storey wall from a to b (local xz) with openings: [[t along, width, height]].
-func _cwall(a: Vector2, b: Vector2, holes := [], h := H1) -> void:
+func _cwall(a: Vector2, b: Vector2, holes := [], h := H1, y0 := 0.0, mat: Material = null) -> void:
+	var wm: Material = mat if mat else m.stone
 	var len := a.distance_to(b)
 	var dir := (b - a) / len
 	var yaw := atan2(dir.x, dir.y) - PI * 0.5
@@ -130,24 +140,31 @@ func _cwall(a: Vector2, b: Vector2, holes := [], h := H1) -> void:
 		var s: float = cuts[k + 1] - cuts[k]
 		if s > 0.01:
 			var mid: Vector2 = a + dir * (cuts[k] + s * 0.5)
-			_box(Vector3(s, h, T), _p(mid.x, h * 0.5, mid.y), m.stone, Vector3(0, yaw, 0), true)
+			_box(Vector3(s, h, T), _p(mid.x, y0 + h * 0.5, mid.y), wm, Vector3(0, yaw, 0), true)
 	for hole in holes:
 		var mid: Vector2 = a + dir * float(hole[0])
 		var top := h - float(hole[2])
-		_box(Vector3(hole[1], top, T), _p(mid.x, hole[2] + top * 0.5, mid.y), m.stone, Vector3(0, yaw, 0), true)
-		_box(Vector3(hole[1] + 0.5, 0.35, T + 0.12), _p(mid.x, hole[2] + 0.17, mid.y), m.dressed, Vector3(0, yaw, 0))
+		_box(Vector3(hole[1], top, T), _p(mid.x, y0 + hole[2] + top * 0.5, mid.y), wm, Vector3(0, yaw, 0), true)
+		_box(Vector3(hole[1] + 0.5, 0.35, T + 0.12), _p(mid.x, y0 + hole[2] + 0.17, mid.y), m.dressed, Vector3(0, yaw, 0))
 
 
-## Upper storey, windows and roof over a range centred at c (size sx by sz).
-func _range_top(c: Vector2, sx: float, sz: float, along_x: bool) -> void:
-	_box(Vector3(sx, H2, sz), _p(c.x, H1 + H2 * 0.5, c.y), m.plaster, Vector3.ZERO, true)
+## Framing, windows and roof of the upper storey over a range centred at c
+## (size sx by sz); its walls and floor are _upper_storey's. `inner` is the side
+## (+1/-1 in z) facing the courtyard on a range along x: there the face runs
+## only along the courtyard (beyond it the side ranges join on).
+func _range_top(c: Vector2, sx: float, sz: float, along_x: bool, inner := 0.0) -> void:
 	_box(Vector3(sx + 0.3, 0.3, sz + 0.3), _p(c.x, H1 + 0.1, c.y), m.dressed)
 	# Timber framing and windows on the two long faces.
 	var long := sx if along_x else sz
 	var n := int(long / 1.6)
+	var ix := W * 0.5 - R
 	for side in [-1.0, 1.0]:
+		var span: float = ix if side == inner else INF
+		var inward := Vector2(0, -side) if along_x else Vector2(-side, 0)
 		for k in n + 1:
 			var s := -long * 0.5 + long * k / n
+			if absf(c.x + s) > span + 0.01:
+				continue
 			var off := Vector2(s, side * (sz * 0.5 + 0.04)) if along_x else Vector2(side * (sx * 0.5 + 0.04), s)
 			var post := Vector3(0.2, H2, 0.1) if along_x else Vector3(0.1, H2, 0.2)
 			_box(post, _p(c.x + off.x, H1 + H2 * 0.5, c.y + off.y), m.timber)
@@ -155,6 +172,8 @@ func _range_top(c: Vector2, sx: float, sz: float, along_x: bool) -> void:
 				var w := Vector3(0.9, 1.3, 0.1) if along_x else Vector3(0.1, 1.3, 0.9)
 				var wo := Vector2(long / n * 0.5, 0) if along_x else Vector2(0, long / n * 0.5)
 				_box(w, _p(c.x + off.x + wo.x, H1 + 1.9, c.y + off.y + wo.y), m.glass)
+				var q := off + wo + inward * (T + 0.08)   # the same window seen from inside
+				_box(w, _p(c.x + q.x, H1 + 1.9, c.y + q.y), m.glass)
 			elif k < n:
 				# A diagonal brace across the panel.
 				var mid := Vector2(long / n * 0.5, 0) if along_x else Vector2(0, long / n * 0.5)
@@ -162,7 +181,8 @@ func _range_top(c: Vector2, sx: float, sz: float, along_x: bool) -> void:
 				var rot := Vector3(0, 0, ang) if along_x else Vector3(ang, 0, 0)
 				var size := Vector3(sqrt(H2 * H2 + pow(long / n, 2)), 0.16, 0.08) if along_x else Vector3(0.08, 0.16, sqrt(H2 * H2 + pow(long / n, 2)))
 				_box(size, _p(c.x + off.x + mid.x, H1 + H2 * 0.5, c.y + off.y + mid.y), m.timber, rot)
-		var rail := Vector3(long, 0.18, 0.1) if along_x else Vector3(0.1, 0.18, long)
+		var rl: float = minf(long, span * 2.0)
+		var rail := Vector3(rl, 0.18, 0.1) if along_x else Vector3(0.1, 0.18, rl)
 		var ro := Vector2(0, side * (sz * 0.5 + 0.05)) if along_x else Vector2(side * (sx * 0.5 + 0.05), 0)
 		_box(rail, _p(c.x + ro.x, H1 + H2 * 0.5, c.y + ro.y), m.timber)
 	# Steep slate roof, ridge along the range.
@@ -210,13 +230,60 @@ func _ranges() -> void:
 	_cwall(Vector2(-5.0, -hd), Vector2(-5.0, -iz))
 	_cwall(Vector2(4.0, -hd), Vector2(4.0, -iz))
 	# Upper storeys and roofs.
-	_range_top(Vector2(0, -hd + R * 0.5), W, R, true)
-	_range_top(Vector2(0, hd - R * 0.5), W, R, true)
+	_range_top(Vector2(0, -hd + R * 0.5), W, R, true, 1.0)
+	_range_top(Vector2(0, hd - R * 0.5), W, R, true, -1.0)
 	_range_top(Vector2(-hw + R * 0.5, 0), R, iz * 2.0, false)
 	_range_top(Vector2(hw - R * 0.5, 0), R, iz * 2.0, false)
 	for p in [Vector2(-14, -hd + 1.5), Vector2(-1, -hd + 1.5), Vector2(12, hd - 1.5)]:
 		_box(Vector3(1.3, 3.6, 1.0), _p(p.x, H1 + H2 + RISE * 0.6, p.y), m.dressed)
 		_box(Vector3(1.5, 0.25, 1.2), _p(p.x, H1 + H2 + RISE * 0.6 + 1.9, p.y), m.dressed)
+
+
+## The upper storey: one ring of floor over all four ranges, plaster walls set
+## in under the timber framing (outside and to the courtyard), plaster ceilings
+## under the roofs, and the courtyard stair: a stone flight along the west
+## range up to a landing at the upper door (the ground-floor door is under it).
+func _upper_storey() -> void:
+	var hw := W * 0.5
+	var hd := D * 0.5
+	var ix := hw - R
+	var iz := hd - R
+	for r in [Rect2(-hw, -hd, W, R), Rect2(-hw, iz, W, R), Rect2(-hw, -iz, R, iz * 2.0), Rect2(ix, -iz, R, iz * 2.0)]:
+		var c: Vector2 = r.get_center()
+		_box(Vector3(r.size.x, 0.3, r.size.y), _p(c.x, H1 - 0.1, c.y), m.planks, Vector3.ZERO, true)
+		_box(Vector3(r.size.x, 0.06, r.size.y), _p(c.x, H1 + H2 - 0.03, c.y), m.plaster)
+	var o := T * 0.5
+	_cwall(Vector2(-hw + o, -hd), Vector2(-hw + o, hd), [], H2, H1, m.plaster)
+	_cwall(Vector2(hw - o, -hd), Vector2(hw - o, hd), [], H2, H1, m.plaster)
+	_cwall(Vector2(-hw, -hd + o), Vector2(hw, -hd + o), [], H2, H1, m.plaster)
+	_cwall(Vector2(-hw, hd - o), Vector2(hw, hd - o), [], H2, H1, m.plaster)
+	_cwall(Vector2(-ix - o, -iz - T), Vector2(-ix - o, iz + T), [[UP_DOOR_Z + iz + T, 1.4, 2.5]], H2, H1, m.plaster)
+	_cwall(Vector2(ix + o, -iz - T), Vector2(ix + o, iz + T), [], H2, H1, m.plaster)
+	_cwall(Vector2(-ix, -iz - o), Vector2(ix, -iz - o), [], H2, H1, m.plaster)
+	_cwall(Vector2(-ix, iz + o), Vector2(ix, iz + o), [], H2, H1, m.plaster)
+	# The courtyard stair: from the foot (south) up to the landing by the door.
+	var sw := 1.3
+	var x := -ix + sw * 0.5 + 0.05
+	var z_top := UP_DOOR_Z + 0.8
+	var z_foot := z_top + 5.8   # (leaves room to step on at the foot, before the south range)
+	var run := z_foot - z_top
+	var ang := atan2(H1, run)
+	var slope := sqrt(run * run + H1 * H1)
+	var n := 16
+	for k in n:
+		var y := H1 - (k + 0.5) * H1 / n
+		var hgt := y + 0.05
+		_box(Vector3(sw, hgt, run / n + 0.02), _p(x, hgt * 0.5, z_top + (k + 0.5) * run / n), m.dressed)
+	var ramp := Structures.collider(self, Vector3(sw, 0.1, slope + 1.0), _p(x, H1 * 0.5 - 0.06 - sin(ang) * 0.5, (z_top + z_foot) * 0.5 + cos(ang) * 0.5), Vector3(ang, 0, 0))
+	ramp.set_meta("walkable", true)
+	var lz := (UP_DOOR_Z - 0.9 + z_top) * 0.5
+	var ld := z_top - (UP_DOOR_Z - 0.9)
+	_box(Vector3(sw + 0.05, 0.3, ld), _p(x, H1 - 0.15, lz), m.dressed, Vector3.ZERO, true)
+	# A stone parapet on the open side; the landing's end is open to the door only.
+	var px := x + sw * 0.5 + 0.12
+	_box(Vector3(0.25, 0.9, slope), _p(px, H1 * 0.5 + 0.45, (z_top + z_foot) * 0.5), m.dressed, Vector3(ang, 0, 0), true)
+	_box(Vector3(0.25, 0.9, ld + 0.25), _p(px, H1 + 0.45, lz - 0.12), m.dressed, Vector3.ZERO, true)
+	_box(Vector3(sw + 0.3, 0.9, 0.25), _p(x + 0.12, H1 + 0.45, UP_DOOR_Z - 1.0), m.dressed, Vector3.ZERO, true)
 
 
 # ---------- Towers and gatehouse ----------
@@ -492,3 +559,56 @@ func furnish() -> void:
 				Furniture.chest(root, Vector3(-0.4, 0, -bd * 0.5 + 0.6), 0.0, wood)
 				Furniture.rug(root, Vector3(2.0, 0, 0.3), Vector2(3.0, 2.0), Color(0.2, 0.3, 0.5))
 				Furniture.shelf(root, Vector3(5.0, 0, -bd * 0.5 + 0.35), 0.0, wood, _rng("guest"), "books")
+	_furnish_upper(wood)
+
+
+## A room of the upper storey: a node at floor height over a range's centre, and its lamp.
+func _upper_room(name: String, c: Vector2, reach: float, y := H1, tall := H2) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Upper_" + name.replace(" ", "_").replace("'", "")
+	root.position = _p(c.x, y + 0.05, c.y)
+	add_child(root)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.8, 0.58)
+	l.omni_range = reach
+	l.omni_attenuation = 0.6
+	l.position = Vector3(0, tall - 1.0, 0)
+	l.visible = false
+	root.add_child(l)
+	upper_rooms.append({"root": root, "light": l, "name": name})
+	return root
+
+
+## The upper storey: the Long Gallery over the hall range, the bedchambers over
+## the gate range, a study in the west range (by the stair door) and the
+## wardrobe room in the east. Corners stay clear for the towers.
+func _furnish_upper(wood: Material) -> void:
+	var hd := D * 0.5
+	var hw := W * 0.5
+	var g := _rng("upper")
+	var n := _upper_room("Long Gallery", Vector2(0, -hd + R * 0.5), 22.0)
+	Furniture.rug(n, Vector3(0, 0, 0), Vector2(24.0, 1.6), Color(0.45, 0.1, 0.12))
+	for x in [-9.0, -3.0, 3.0, 9.0]:
+		Furniture.pew(n, Vector3(x, 0, 1.9), PI, 2.2, wood)
+		Furniture.banner(n, Vector3(x, 2.0, -2.75), Color(0.12, 0.2, 0.45) if int(x) % 2 != 0 else Color(0.8, 0.66, 0.3))
+	for x in [-8.0, 0.0, 8.0]:
+		Furniture.chandelier(n, Vector3(x, H2 - 0.7, 0), 0.7)
+	var b := _upper_room("Bedchambers", Vector2(0, hd - R * 0.5), 22.0)
+	for x in [-8.0, 8.0]:
+		Furniture.bed(b, Vector3(x, 0, 1.6), PI, Color(0.15, 0.25, 0.5) if x < 0 else Color(0.5, 0.16, 0.18), wood, 1.2)
+		Furniture.chest(b, Vector3(x, 0, -2.1), 0.0, wood)
+		Furniture.rug(b, Vector3(x, 0, 0.2), Vector2(2.6, 1.8), Color(0.3, 0.25, 0.45))
+	Furniture.fireplace(b, Vector3(0, 0, 2.4), PI, village)
+	Furniture.table(b, Vector3(-3.0, 0, -0.6), 0.0, wood, 2)
+	var st := _upper_room("Study", Vector2(-hw + R * 0.5, 0), 14.0)
+	for z in [-6.5, -4.8]:
+		Furniture.shelf(st, Vector3(-2.45, 0, z), PI * 0.5, wood, g, "books")
+	Furniture.table(st, Vector3(0, 0, -4.5), 0.0, wood, 2)
+	Furniture.chest(st, Vector3(-2.2, 0, 5.0), PI * 0.5, wood)
+	Furniture.candles(st, Vector3(-2.3, 0, 3.6), 3)
+	var wr := _upper_room("Wardrobe Room", Vector2(hw - R * 0.5, 0), 14.0)
+	Furniture.bed(wr, Vector3(1.8, 0, -5.0), -PI * 0.5, Color(0.35, 0.3, 0.22), wood, 0.9)
+	for z in [3.0, 5.0]:
+		Furniture.chest(wr, Vector3(2.3, 0, z), -PI * 0.5, wood)
+		Furniture.usable(wr, Vector3(2.3, 0, z), 0.0, "Search the chest", "crate", 1.3)
+	Furniture.shelf(wr, Vector3(2.45, 0, -1.5), -PI * 0.5, wood, g, "cloth")

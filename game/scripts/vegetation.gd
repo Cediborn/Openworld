@@ -11,6 +11,14 @@ var data: WorldData
 var mobile := false
 var rng := RandomNumberGenerator.new()
 var bodies := {}     # tile key -> StaticBody3D for trunks and rocks
+## The outer lands (past the island's mountain wall) are drawn from the start,
+## but their trunks and rocks only become solid near the camera, a tile at a
+## time (memory on phones).
+const RING_SOLID := 200.0
+var ring_rng := RandomNumberGenerator.new()
+var ring_cols := {}  # tile key -> [[list, item], ...] waiting to become solid
+var ring_bodies := {}  # tile key -> StaticBody3D while near
+var _ring_tick := 0.0
 
 
 var cfg: Dictionary = {}
@@ -18,6 +26,7 @@ var cfg: Dictionary = {}
 
 func begin() -> void:
 	rng.seed = 4242
+	ring_rng.seed = 4343
 	cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/vegetation.json"))
 
 
@@ -35,6 +44,7 @@ func add_kinds(groups: Array) -> void:
 			continue
 		var xforms := _scatter(item, scale_mul)
 		_emit(item, parts, xforms)
+		_emit(item, parts, _scatter_ring(item, scale_mul), true)
 
 
 static func _group_of(item: Dictionary) -> String:
@@ -128,10 +138,11 @@ static func _with_lods(mesh: ArrayMesh) -> ArrayMesh:
 
 func _scatter(item: Dictionary, scale_mul: float) -> Array:
 	var zones: Array = item.zones
-	var area_ha := WorldData.SIZE * WorldData.SIZE / 10000.0
+	# The island keeps exactly the trees it always had (same area, same seed).
+	var area_ha := WorldData.ISLAND_SIZE * WorldData.ISLAND_SIZE / 10000.0
 	var tries := int(item.per_ha * area_ha * scale_mul)
 	var out := []
-	var half := WorldData.SIZE * 0.5 - 40.0
+	var half := WorldData.ISLAND_SIZE * 0.5 - 40.0
 	for t in tries:
 		var x := rng.randf_range(-half, half)
 		var z := rng.randf_range(-half, half)
@@ -158,6 +169,47 @@ func _scatter(item: Dictionary, scale_mul: float) -> Array:
 	return out
 
 
+## The same item over the outer lands (a ring between the two mountain walls).
+func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
+	var r0 := WorldData.RING_INNER - 20.0
+	var r1 := WorldData.RING_OUTER - 10.0
+	var tries := int(item.per_ha * PI * (r1 * r1 - r0 * r0) / 10000.0 * scale_mul)
+	var out := []
+	for t in tries:
+		var r := sqrt(ring_rng.randf_range(r0 * r0, r1 * r1))
+		var a := ring_rng.randf() * TAU
+		var x := cos(a) * r
+		var z := sin(a) * r
+		var w := data.zone(x, z)
+		var p := 0.0
+		for i in 5:
+			p += w[i] * float(item.zones[i])
+		if ring_rng.randf() > p or 1.0 - data.normal(x, z).y > item.max_slope:
+			continue
+		if _near_path(x, z, item.path_clear) or _near_house(x, z) or data.is_water(x, z):
+			continue
+		var s := ring_rng.randf_range(item.scale[0], item.scale[1])
+		out.append(Transform3D(Basis(Vector3.UP, ring_rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, data.height(x, z) - 0.1 * s, z)))
+	return out
+
+
+func _process(delta: float) -> void:
+	_ring_tick -= delta
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if _ring_tick > 0.0 or cam == null or ring_cols.is_empty():
+		return
+	_ring_tick = 0.5
+	var at := cam.global_position * Vector3(1, 0, 1)
+	for key in ring_cols:
+		var d := at.distance_to(Vector3((key.x + 0.5) * TILE * 2.0, 0, (key.y + 0.5) * TILE * 2.0))
+		if d < RING_SOLID and not ring_bodies.has(key):
+			for e in ring_cols[key]:
+				_add_colliders(key, e[0], e[1], ring_bodies)
+		elif d > RING_SOLID + 100.0 and ring_bodies.has(key):
+			ring_bodies[key].queue_free()
+			ring_bodies.erase(key)
+
+
 func _near_path(x: float, z: float, clear: float) -> bool:
 	for o in [Vector2.ZERO, Vector2(clear, 0), Vector2(-clear, 0), Vector2(0, clear), Vector2(0, -clear)]:
 		if data.on_path(x + o.x, z + o.y) > 0.2:
@@ -174,10 +226,11 @@ func _near_house(x: float, z: float) -> bool:
 
 # ---------- Drawing ----------
 
-func _emit(item: Dictionary, parts: Dictionary, xforms: Array) -> void:
+func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) -> void:
+	var tile := TILE * (2.0 if ring else 1.0)   # the outer lands in bigger tiles: a quarter of the nodes
 	var tiles := {}
 	for xf in xforms:
-		var key := Vector2i(floori(xf.origin.x / TILE), floori(xf.origin.z / TILE))
+		var key := Vector2i(floori(xf.origin.x / tile), floori(xf.origin.z / tile))
 		if not tiles.has(key):
 			tiles[key] = []
 		tiles[key].append(xf)
@@ -186,14 +239,18 @@ func _emit(item: Dictionary, parts: Dictionary, xforms: Array) -> void:
 	var collide: bool = item.kind in ["oak", "pine", "mushroom"] or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal"]
 	for key in tiles:
 		var list: Array = tiles[key]
-		var centre := Vector3((key.x + 0.5) * TILE, 0, (key.y + 0.5) * TILE)
+		var centre := Vector3((key.x + 0.5) * tile, 0, (key.y + 0.5) * tile)
 		var has_far: bool = far_d > 0.0 and not parts.far.is_empty()
 		for part in parts.near:
-			_tile_multimesh(part, list, centre, 0.0, near_d + TILE * 0.5, item.kind != "model" or item.id.begins_with("rock") or item.id.begins_with("basalt") or item.id == "boulder")
+			_tile_multimesh(part, list, centre, 0.0, near_d + tile * 0.5, item.kind != "model" or item.id.begins_with("rock") or item.id.begins_with("basalt") or item.id == "boulder")
 		if has_far:
 			for part in parts.far:
-				_tile_multimesh(part, list, centre, near_d + TILE * 0.5, far_d, false)
-		if collide:
+				_tile_multimesh(part, list, centre, near_d + tile * 0.5, far_d, false)
+		if collide and ring:
+			if not ring_cols.has(key):
+				ring_cols[key] = []
+			ring_cols[key].append([list, item])
+		elif collide:
 			_add_colliders(key, list, item)
 
 
@@ -215,12 +272,12 @@ func _tile_multimesh(part: Array, list: Array, centre: Vector3, begin: float, en
 	add_child(mmi)
 
 
-func _add_colliders(key: Vector2i, list: Array, item: Dictionary) -> void:
-	if not bodies.has(key):
+func _add_colliders(key: Vector2i, list: Array, item: Dictionary, store := bodies) -> void:
+	if not store.has(key):
 		var b := StaticBody3D.new()
 		add_child(b)
-		bodies[key] = b
-	var body: StaticBody3D = bodies[key]
+		store[key] = b
+	var body: StaticBody3D = store[key]
 	for xf in list:
 		var s: float = xf.basis.get_scale().x
 		var col := CollisionShape3D.new()

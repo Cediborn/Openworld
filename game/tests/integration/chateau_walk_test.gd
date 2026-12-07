@@ -1,7 +1,8 @@
 extends SceneTree
 ## Swanmere Castle on foot (run: godot --headless --path game -s res://tests/integration/chateau_walk_test.gd).
 ## Walk from the road over the bridge, through the gate into the courtyard,
-## and through each doorway into every room of the ground floor.
+## through each doorway into every room of the ground floor, then up the
+## courtyard stair and right round the upper storey.
 
 var world: Node
 var p: Player
@@ -64,5 +65,23 @@ func _init() -> void:
 		var ok: bool = await walk_to(outside) and await walk_to(inside, 8.0)
 		check(ok, "into the %s" % r.name)
 		check(await walk_to(outside, 8.0), "and back out")
+	# Up the courtyard stair and round the upper storey.
+	var up := c.isle + Chateau.H1
+	check(c.upper_rooms.size() == 4, "the upper storey is furnished too (%d rooms)" % c.upper_rooms.size())
+	check(await walk_to(c.to_global(Vector3(-12.3, 0, 8.1))), "to the foot of the courtyard stair")
+	check(await walk_to(c.to_global(Vector3(-12.3, 0, 0.6)), 12.0), "up the stair to the landing")
+	check(p.global_position.y > up - 0.3, "on the landing, a storey up (%.2f, floor %.2f)" % [p.global_position.y, up])
+	check(await walk_to(c.to_global(Vector3(-16.5, 0, 0.8)), 8.0), "through the door into the upper storey")
+	var route := [Vector3(-15.5, 0, -11.5), Vector3(0, 0, -12.5), Vector3(15.5, 0, -11.5), Vector3(16.5, 0, 0), Vector3(15.5, 0, 11.5), Vector3(0, 0, 12.5), Vector3(-15.5, 0, 11.5), Vector3(-16.5, 0, 0.8)]
+	var all_up := true
+	for q in route:
+		var ok: bool = await walk_to(c.to_global(q), 15.0)
+		all_up = all_up and ok and absf(p.global_position.y - up) < 0.4
+		check(ok, "round the upper storey to %s" % str(q))
+	check(all_up, "and on the upper floor all the way (%.2f)" % p.global_position.y)
+	check(await walk_to(c.to_global(Vector3(-12.3, 0, 0.6)), 8.0) and await walk_to(c.to_global(Vector3(-12.3, 0, 8.1)), 12.0), "and back down the stair")
+	for i in 60:   # let any step or drop off the stair land before reading the height
+		await physics_frame
+	check(absf(p.global_position.y - c.isle) < 0.4, "to the courtyard (%.2f)" % p.global_position.y)
 	print("RESULT: %s" % ("ALL PASSED" if fails == 0 else "%d FAILED" % fails))
 	quit(fails)

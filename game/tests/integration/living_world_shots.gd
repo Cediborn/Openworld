@@ -3,7 +3,8 @@ extends SceneTree
 ## evidence (needs a display, not --headless):
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
 ##     -s res://tests/integration/living_world_shots.gd -- [shot ...]
-## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau (default: all).
+## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau, outer, palace,
+## hanakawa, upstairs, mill, kwaeso (default: all).
 ## Files go to ../production/qa/evidence/.
 
 const OUT := "res://../production/qa/evidence/"
@@ -36,7 +37,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var shots := OS.get_cmdline_user_args()
 	if shots.is_empty():
-		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau"]
+		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace", "hanakawa", "upstairs", "mill", "kwaeso"]
 	for shot in shots:
 		if has_method("_shot_" + shot):
 			await call("_shot_" + shot)
@@ -249,6 +250,54 @@ func _shot_chateau() -> void:
 	player_cam()
 
 
+## The 2 km world: the east pass and the outer lands beyond it.
+func _shot_outer() -> void:
+	hour(15.0)
+	var d: WorldData = world.data
+	var at := func(x: float, z: float, up: float) -> Vector3: return Vector3(x, d.height(x, z) + up, z)
+	free_cam(at.call(-200, 0, 260), at.call(700, 0, 0))
+	await wait(2.0)
+	await _save("outer_from_above")
+	free_cam(at.call(430, 6, 3), at.call(700, 0, 2))
+	await wait(1.5)
+	await _save("outer_east_pass")
+	free_cam(at.call(720, -60, 6), at.call(500, 300, 10))
+	await wait(1.5)
+	await _save("outer_lands_ring_road")
+	player_cam()
+
+
+## Valcourt Palace: from the air, the gate and forecourt, the rooms, at night.
+func _shot_palace() -> void:
+	var c: Palace = world.expansion.palace
+	c.furnish()
+	var at := func(x: float, y: float, z: float) -> Vector3: return c.to_global(Vector3(x, c.isle + y, z))
+	hour(16.5)
+	free_cam(at.call(-80, 45, 110), at.call(0, 4, 0))
+	await wait(1.5)
+	await _save("palace_overview")
+	free_cam(at.call(6, 2.2, 66), at.call(0, 6, 10))
+	await wait(1.0)
+	await _save("palace_gate_forecourt")
+	free_cam(at.call(-14, 2.0, 22), at.call(4, 7, 0))
+	await wait(1.0)
+	await _save("palace_facade")
+	free_cam(at.call(40, 22, 40), at.call(0, 12, 0))
+	await wait(1.0)
+	await _save("palace_roofs")
+	for r in c.rooms:
+		var rr: Node3D = r.root
+		p.global_position = rr.to_global(Vector3(r.door.x, 0.2, 1.0))
+		free_cam(rr.to_global(Vector3(r.door.x, 1.7, r.door.z - 0.3)), rr.to_global(Vector3(0, 1.4, -2.0)))
+		await wait(1.0)
+		await _save("palace_room_" + str(r.name).to_lower().replace(" ", "_").replace("'", ""))
+	hour(21.5)
+	free_cam(at.call(-30, 10, 70), at.call(0, 5, 0))
+	await wait(1.5)
+	await _save("palace_night")
+	player_cam()
+
+
 func _shot_grotto() -> void:
 	var lake: VermilionLake = world.expansion.lake
 	var gc: Vector3 = lake.grotto_center
@@ -447,3 +496,166 @@ func _shot_settings() -> void:
 	await frames(10)
 	await _save("settings_event_frequency")
 	world._resume()
+
+
+func _shot_hanakawa() -> void:
+	var t: Hanakawa = world.expansion.hanakawa
+	var at := func(x: float, y: float, z: float) -> Vector3: return t.to_global(Vector3(x, t.base + y, z))
+	t.player = p
+	if world.weather:
+		world.weather.set_weather("clear", 6.0)
+	hour(15.5)
+	# As in the reference picture: high over the river, looking up the main street to the mountains.
+	p.global_position = at.call(0, 0.2, -60)
+	free_cam(at.call(0, 32, -96), at.call(0, 0, -10))
+	await wait(1.5)
+	await _save("hanakawa_like_reference")
+	free_cam(at.call(-70, 60, -110), at.call(5, 0, 0))
+	await wait(1.0)
+	await _save("hanakawa_overview")
+	free_cam(at.call(2.0, 1.8, -50), at.call(0, 4.0, 40))
+	await wait(1.0)
+	await _save("hanakawa_main_street")
+	free_cam(at.call(-10, 2.5, -80), at.call(0, 0.5, -66))
+	await wait(1.0)
+	await _save("hanakawa_bridge_square")
+	free_cam(at.call(Hanakawa.LANE_B, 1.8, -44), at.call(Hanakawa.LANE_B, 2.5, 0))
+	await wait(1.0)
+	await _save("hanakawa_back_lane")
+	free_cam(at.call(-14, 4.0, 22), at.call(0, 12, 74))
+	await wait(1.0)
+	await _save("hanakawa_kasumi_keep")
+	var e: Dictionary = t.buildings[1]
+	var r: Node3D = e.root
+	p.global_position = r.global_position
+	t._check_t = 0.0
+	await wait(1.0)
+	free_cam(r.to_global(Vector3(2.4, 1.6, 4.0)), r.to_global(Vector3(-2.0, 1.0, -3.0)))
+	await wait(1.0)
+	await _save("hanakawa_shop_ground_floor")
+	free_cam(r.to_global(Vector3(2.6, float(e.h1) + 1.6, 3.6)), r.to_global(Vector3(-1.5, float(e.h1) + 0.6, -3.0)))
+	await wait(1.0)
+	await _save("hanakawa_shop_upper_floor")
+	for b in t.buildings:
+		if b.kind == "kura":
+			p.global_position = (b.root as Node3D).global_position
+			await wait(1.0)
+			free_cam((b.root as Node3D).to_global(Vector3(1.0, 1.7, float(b.d) * 0.5 + 6.0)), (b.root as Node3D).to_global(Vector3(0, 2.5, 0)))
+			await wait(1.0)
+			await _save("hanakawa_storehouse")
+			break
+	var tw: Vector3 = t.towers[0].lookout
+	free_cam(t.to_global(tw + Vector3(0, 1.7, 0)), at.call(0, 2, 10))
+	await wait(1.0)
+	await _save("hanakawa_watchtower_lookout")
+	var top := t._k(0, Hanakawa.BASE_H + 6.6, 0)
+	p.global_position = t.to_global(top)
+	free_cam(t.to_global(t._k(3.0, Hanakawa.BASE_H + 6.6 + 1.7, 3.0)), t.to_global(t._k(-2.0, Hanakawa.BASE_H + 6.8, -3.0)))
+	await wait(1.0)
+	await _save("hanakawa_keep_top_storey")
+	hour(21.5)
+	free_cam(at.call(-4, 6, -62), at.call(0, 2, -10))
+	await wait(1.5)
+	await _save("hanakawa_night")
+	player_cam()
+
+
+## The new upper floors: a Brickton home, Swanmere's gallery, Valcourt's upper hall.
+func _shot_upstairs() -> void:
+	hour(15.0)
+	var ins: Interiors = world.expansion.interiors
+	for i in world.village.buildings.size():
+		var b: Dictionary = world.village.buildings[i]
+		if int(b.floors) > 1 and not b.h.has("name"):
+			var r: Node3D = b.root
+			p.global_position = r.to_global(Village.stair_foot(b.w, b.d))
+			free_cam(r.to_global(Village.stair_foot(b.w, b.d) + Vector3(2.5, 2.2, -3.5)), r.to_global(Village.stair_landing(b.w, b.d)))
+			await wait(1.2)
+			await _save("brickton_back_stair")
+			p.global_position = r.to_global(Vector3(0, Village.UPPER_Y, 0))
+			ins._check = 0.0
+			await wait(1.0)
+			free_cam(r.to_global(Vector3(-b.w * 0.5 + 1.0, Village.UPPER_Y + 1.6, -b.d * 0.5 + 0.8)), r.to_global(Vector3(b.w * 0.3, Village.UPPER_Y + 0.6, b.d * 0.3)))
+			await wait(1.0)
+			await _save("brickton_upper_floor")
+			break
+	var c: Chateau = world.expansion.chateau
+	c.furnish()
+	p.global_position = c.to_global(Vector3(0, c.isle + Chateau.H1, -12.5))
+	free_cam(c.to_global(Vector3(-11, c.isle + 1.8, 9.0)), c.to_global(Vector3(-12.3, c.isle + 3.0, 1.0)))
+	await wait(1.0)
+	await _save("swanmere_courtyard_stair")
+	free_cam(c.to_global(Vector3(-12, c.isle + Chateau.H1 + 1.7, -12.5)), c.to_global(Vector3(10, c.isle + Chateau.H1 + 1.0, -12.5)))
+	await wait(1.0)
+	await _save("swanmere_long_gallery")
+	var pal: Palace = world.expansion.palace
+	pal.furnish()
+	p.global_position = pal.to_global(Vector3(0, pal.isle + Palace.PH1, 2.0))
+	free_cam(pal.to_global(Vector3(0, pal.isle + 1.7, 3.0)), pal.to_global(Vector3(0, pal.isle + 4.0, -7.0)))
+	await wait(1.0)
+	await _save("valcourt_foyer_stairs")
+	free_cam(pal.to_global(Vector3(-6, pal.isle + Palace.PH1 + 1.7, 6.0)), pal.to_global(Vector3(2, pal.isle + Palace.PH1 + 0.5, -5.0)))
+	await wait(1.0)
+	await _save("valcourt_upper_hall")
+	free_cam(pal.to_global(Vector3(12, pal.isle + Palace.PH1 + 1.7, 6.0)), pal.to_global(Vector3(18, pal.isle + Palace.PH1 + 0.6, -6.0)))
+	await wait(1.0)
+	await _save("valcourt_kings_bedchamber")
+	player_cam()
+
+
+## The old mill: its doorway, and the "!" inside.
+func _shot_mill() -> void:
+	hour(11.0)
+	var g: float = world.data.height(60, 62)
+	var d := Vector3(sin(WorldFeatures.MILL_DOOR), 0, cos(WorldFeatures.MILL_DOOR))
+	p.global_position = Vector3(60, g, 62) + d * 9.0
+	free_cam(Vector3(60, g + 2.0, 62) + d * 11.0 + Vector3(2, 0, 0), Vector3(60, g + 2.0, 62))
+	await wait(1.2)
+	await _save("old_mill_doorway")
+	free_cam(Vector3(60, g + 1.7, 62) + d * 2.6, Vector3(60, g + 1.2, 62) - d * 1.0)
+	await wait(1.0)
+	await _save("old_mill_inside")
+	player_cam()
+
+
+## Kwaeso, the palm-forest village, framed like the user's two reference pictures.
+func _shot_kwaeso() -> void:
+	var k: Kwaeso = world.expansion.kwaeso
+	var at := func(x: float, y: float, z: float) -> Vector3: return k.to_global(Vector3(x, k.base + y, z))
+	k.player = p
+	if world.weather:
+		world.weather.set_weather("clear", 6.0)
+	hour(16.0)
+	p.global_position = at.call(0, 0.2, 24)
+	# Glide up to the view: a camera that jumps far can leave a ground tile between its LODs.
+	for i in 31:
+		free_cam(at.call(0, 2, 24).lerp(at.call(8, 70, -52), i / 30.0), at.call(0, 0, 0))
+		await frames(2)
+	await wait(1.5)
+	await _save("kwaeso_aerial_like_reference")
+	free_cam(at.call(-5, 2.5, 24.5), at.call(0, 3.0, 0))
+	await wait(1.0)
+	await _save("kwaeso_hall_and_ring_path")
+	free_cam(at.call(0, 1.7, 11.5), at.call(6, 2.5, -4))
+	await wait(1.0)
+	await _save("kwaeso_hall_gallery")
+	var h: Dictionary = k.houses[0]
+	var xf: Transform3D = k.global_transform * (h.xf as Transform3D)
+	p.global_position = xf * Vector3(0, Kwaeso.FLOOR, 2.6)
+	free_cam(xf * Vector3(0, 1.5, -3.4), xf * Vector3(0, 1.3, 3.0))
+	await wait(1.0)
+	await _save("kwaeso_house_interior_like_reference")
+	free_cam(xf * Vector3(3.0, 1.6, 10.0), xf * Vector3(0, 2.2, 0))
+	await wait(1.0)
+	await _save("kwaeso_round_house")
+	var s: Dictionary = k.stalls[1]
+	var sx: Transform3D = k.global_transform * (s.xf as Transform3D)
+	free_cam(sx * Vector3(1.5, 1.7, 6.5), sx * Vector3(0, 1.2, 0))
+	await wait(1.0)
+	await _save("kwaeso_stall")
+	hour(21.0)
+	k.set_night(1.0)
+	free_cam(xf * Vector3(0, 1.5, -3.4), xf * Vector3(0, 1.3, 3.0))
+	await wait(1.5)
+	await _save("kwaeso_house_night")
+	player_cam()

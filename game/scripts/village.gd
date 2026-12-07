@@ -29,6 +29,8 @@ const DOOR_W := 1.25        ## doorway width (m)
 const DOOR_H := 2.25        ## doorway height (m)
 const FLOOR_Y := 0.5        ## floor level above the house origin (top of the stone base)
 const GRASS_CLEAR := 0.45   ## floor height above the highest ground under it (grass is ~0.4 m)
+const UPPER_Y := FLOOR_Y + 3.2  ## upper floor of a two-storey house (top of the ground floor's ceiling)
+const UP_DOOR := Vector2(1.1, 2.1)  ## the upper floor's doorway in the back wall (width, height)
 
 
 func setup(world_data: WorldData) -> void:
@@ -194,11 +196,17 @@ func _house(h: Dictionary) -> Node3D:
 		if sz < 0:
 			tri = [tri[1], tri[0], tri[2]]
 		for v in tri:
+			gable.set_uv(Vector2(v.x, -v.y) * 0.5)
 			gable.add_vertex(v)
+	# UVs and tangents for the normal-mapped plaster, and seen from both sides
+	# (from the upper floor of a two-storey house too).
 	gable.generate_normals()
+	gable.generate_tangents()
+	var two_sided: StandardMaterial3D = plaster.duplicate()
+	two_sided.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var gm := MeshInstance3D.new()
 	gm.mesh = gable.commit()
-	gm.material_override = plaster
+	gm.material_override = two_sided
 	root.add_child(gm)
 	# Ridge beam and bargeboards along the gable edges.
 	_box(root, Vector3(0.3, 0.3, d + 1.25), Vector3(0, top + rise + 0.12, 0), timber)
@@ -214,6 +222,8 @@ func _house(h: Dictionary) -> Node3D:
 	var door := _tex_mat("weathered_brown_planks", Color(0.4, 0.28, 0.2), 1.2)
 	var hinge := _door(root, door_x, d, door, timber)
 	_steps(root, h, door_x, d, stone)
+	if floors > 1:
+		_back_stair(root, h, w, d, timber)
 	for f in floors:
 		for wx in [-0.35, 0.2, 0.38]:
 			if f == 0 and wx < -0.2:
@@ -324,8 +334,19 @@ func _hollow_walls(root: Node3D, w: float, d: float, wall_h: float, floors: int,
 	var y0 := FLOOR_Y
 	var hw := w * 0.5 - WALL * 0.5
 	var hd := d * 0.5 - WALL * 0.5
-	# Back, left and right walls.
-	Structures.box(root, Vector3(w, wall_h, WALL), Vector3(0, y0 + wall_h * 0.5, -hd), plaster, Vector3.ZERO, true)
+	# Back, left and right walls (two storeys: a doorway upstairs to the back stair).
+	if floors > 1:
+		var lo := UPPER_Y - y0
+		var up := wall_h - lo
+		var xu := upper_door_x(w)
+		var l_w := xu - UP_DOOR.x * 0.5 + w * 0.5
+		var r_w := w * 0.5 - xu - UP_DOOR.x * 0.5
+		Structures.box(root, Vector3(w, lo, WALL), Vector3(0, y0 + lo * 0.5, -hd), plaster, Vector3.ZERO, true)
+		Structures.box(root, Vector3(l_w, up, WALL), Vector3(-w * 0.5 + l_w * 0.5, UPPER_Y + up * 0.5, -hd), plaster, Vector3.ZERO, true)
+		Structures.box(root, Vector3(r_w, up, WALL), Vector3(w * 0.5 - r_w * 0.5, UPPER_Y + up * 0.5, -hd), plaster, Vector3.ZERO, true)
+		Structures.box(root, Vector3(UP_DOOR.x, up - UP_DOOR.y, WALL), Vector3(xu, UPPER_Y + UP_DOOR.y + (up - UP_DOOR.y) * 0.5, -hd), plaster, Vector3.ZERO, true)
+	else:
+		Structures.box(root, Vector3(w, wall_h, WALL), Vector3(0, y0 + wall_h * 0.5, -hd), plaster, Vector3.ZERO, true)
 	Structures.box(root, Vector3(WALL, wall_h, d - WALL * 2.0), Vector3(-hw, y0 + wall_h * 0.5, 0), plaster, Vector3.ZERO, true)
 	Structures.box(root, Vector3(WALL, wall_h, d - WALL * 2.0), Vector3(hw, y0 + wall_h * 0.5, 0), plaster, Vector3.ZERO, true)
 	# Front wall in three pieces around the doorway.
@@ -335,14 +356,15 @@ func _hollow_walls(root: Node3D, w: float, d: float, wall_h: float, floors: int,
 	Structures.box(root, Vector3(right_w, wall_h, WALL), Vector3(w * 0.5 - right_w * 0.5, y0 + wall_h * 0.5, hd), plaster, Vector3.ZERO, true)
 	Structures.box(root, Vector3(DOOR_W, wall_h - DOOR_H, WALL), Vector3(door_x, y0 + DOOR_H + (wall_h - DOOR_H) * 0.5, hd), plaster, Vector3.ZERO, true)
 	# Occluders: houses hide what's behind them (used when occlusion culling is on, PC).
-	for o in [[Vector3(w, wall_h, WALL), Vector3(0, y0 + wall_h * 0.5, -hd)], [Vector3(WALL, wall_h, d), Vector3(-hw, y0 + wall_h * 0.5, 0)], [Vector3(WALL, wall_h, d), Vector3(hw, y0 + wall_h * 0.5, 0)]]:
+	var back_h := UPPER_Y - y0 if floors > 1 else wall_h   # (not over the upstairs doorway)
+	for o in [[Vector3(w, back_h, WALL), Vector3(0, y0 + back_h * 0.5, -hd)], [Vector3(WALL, wall_h, d), Vector3(-hw, y0 + wall_h * 0.5, 0)], [Vector3(WALL, wall_h, d), Vector3(hw, y0 + wall_h * 0.5, 0)]]:
 		var oi := OccluderInstance3D.new()
 		var bo := BoxOccluder3D.new()
 		bo.size = o[0]
 		oi.occluder = bo
 		oi.position = o[1]
 		root.add_child(oi)
-	# Floor boards and the ceiling of the ground floor (upper floors are private).
+	# Floor boards, and the ceiling of the ground floor (the upper floor's boards).
 	var boards := _tex_mat("weathered_brown_planks", Color(0.62, 0.5, 0.4), 0.9)
 	Structures.box(root, Vector3(w - WALL * 2.0, 0.04, d - WALL * 2.0), Vector3(0, y0 + 0.02, 0), boards)
 	var ceil_y := y0 + 3.0 if floors > 1 else y0 + wall_h
@@ -400,6 +422,84 @@ func _steps(root: Node3D, h: Dictionary, door_x: float, d: float, stone: Materia
 	var ramp_len := sqrt(run * run + drop * drop)
 	var ramp := Structures.collider(root, Vector3(DOOR_W + 0.4, 0.1, ramp_len), Vector3(door_x, FLOOR_Y - drop * 0.5 - 0.05, d * 0.5 + 0.2 + run * 0.5), Vector3(ang, 0, 0))
 	ramp.set_meta("walkable", true)
+
+
+## Local x of a two-storey house's upstairs doorway (back wall, left end).
+static func upper_door_x(w: float) -> float:
+	return -w * 0.5 + 1.15
+
+
+## Local point at the foot of a two-storey house's back stair (ground level, for tests).
+static func stair_foot(w: float, d: float) -> Vector3:
+	return Vector3(w * 0.5 + 0.6, 0.0, -d * 0.5 - 0.8)
+
+
+## Local point on the landing outside the upstairs doorway.
+static func stair_landing(w: float, d: float) -> Vector3:
+	return Vector3(upper_door_x(w), UPPER_Y, -d * 0.5 - 0.8)
+
+
+## A timber stair up the back wall of a two-storey house to its upstairs
+## doorway: a landing on posts, open treads on stringers, a rail on the open
+## side, and a hidden ramp you walk up (it reaches below the ground at the foot).
+func _back_stair(root: Node3D, h: Dictionary, w: float, d: float, timber: Material) -> void:
+	var xu := upper_door_x(w)
+	var sw := 1.1                          # width of the flight
+	var z_in := -d * 0.5 - 0.25            # clear of the stone base
+	var zc := z_in - sw * 0.5
+	var z_out := z_in - sw
+	var x_land := xu + UP_DOOR.x * 0.5 + 0.35
+	var x_foot := w * 0.5 - 0.1
+	var top := UPPER_Y
+	var at := func(l: Vector3) -> Vector3: return Vector3(h.x, h.get("y", 0.0), h.z) + Basis(Vector3.UP, float(h.rot)) * l
+	var ground := func(l: Vector3) -> float:
+		if data == null:
+			return 0.0
+		var gp: Vector3 = at.call(l)
+		return data.terrain_height(gp.x, gp.z) - float(h.get("y", 0.0))
+	var g: float = minf(ground.call(Vector3(x_foot, 0, zc)), top - 1.5)
+	var run := x_foot - x_land
+	var rise := top - g
+	var n := maxi(ceili(rise / 0.22), 2)
+	var ang := atan2(rise, run)
+	var slope := sqrt(run * run + rise * rise)
+	var mid := Vector3(x_land + run * 0.5, (top + g) * 0.5, zc)
+	var dir := Vector3(run, -rise, 0) / slope
+	for k in n:
+		var y := top - (k + 0.5) * rise / n + 0.03
+		_box(root, Vector3(run / n + 0.03, 0.07, sw), Vector3(x_land + (k + 0.5) * run / n, y - 0.035, zc), timber)
+	for z in [z_in + 0.04, z_out - 0.04]:
+		_box(root, Vector3(slope, 0.28, 0.07), mid + Vector3(0, -0.14, z - zc), timber, Vector3(0, 0, -ang))
+	var ramp := Structures.collider(root, Vector3(slope + 1.6, 0.1, sw), mid + dir * 0.8 + Vector3(0, -0.06, 0), Vector3(0, 0, -ang))
+	ramp.set_meta("walkable", true)
+	# Landing on posts, the doorway frame, and rails.
+	var lx0 := xu - UP_DOOR.x * 0.5 - 0.3
+	var land := Vector3(x_land - lx0, 0.12, -d * 0.5 - z_out)
+	var lc := Vector3((lx0 + x_land) * 0.5, top - 0.06, (-d * 0.5 + z_out) * 0.5)
+	_box(root, land, lc, timber)
+	Structures.collider(root, land, lc)
+	for x in [lx0 + 0.08, x_land - 0.08]:
+		var gy: float = ground.call(Vector3(x, 0, z_out + 0.08))
+		var ph := top - gy + 0.3
+		_box(root, Vector3(0.14, ph, 0.14), Vector3(x, top - 0.1 - ph * 0.5, z_out + 0.08), timber)
+	for sx in [-1.0, 1.0]:
+		_box(root, Vector3(0.12, UP_DOOR.y + 0.05, WALL + 0.12), Vector3(xu + sx * (UP_DOOR.x * 0.5 + 0.06), top + UP_DOOR.y * 0.5, -d * 0.5 + WALL * 0.5), timber)
+	_box(root, Vector3(UP_DOOR.x + 0.36, 0.14, WALL + 0.12), Vector3(xu, top + UP_DOOR.y + 0.07, -d * 0.5 + WALL * 0.5), timber)
+	var rail_h := 0.95
+	_box(root, Vector3(slope, 0.08, 0.08), mid + Vector3(0, rail_h, z_out - zc), timber, Vector3(0, 0, -ang))
+	Structures.collider(root, Vector3(slope, 1.0, 0.08), mid + Vector3(0, 0.5, z_out - zc), Vector3(0, 0, -ang))
+	for k in 4:
+		var p := mid + dir * slope * (k / 3.0 - 0.5)
+		_box(root, Vector3(0.07, rail_h, 0.07), Vector3(p.x, p.y + rail_h * 0.5, z_out), timber)
+	# Rails round the open sides of the landing.
+	var lw := x_land - lx0
+	_box(root, Vector3(lw, 0.08, 0.08), Vector3(lc.x, top + rail_h, z_out), timber)
+	Structures.collider(root, Vector3(lw, 1.0, 0.08), Vector3(lc.x, top + 0.5, z_out))
+	var ld := -d * 0.5 - z_out
+	_box(root, Vector3(0.08, 0.08, ld), Vector3(lx0, top + rail_h, lc.z), timber)
+	Structures.collider(root, Vector3(0.08, 1.0, ld), Vector3(lx0, top + 0.5, lc.z))
+	for p in [Vector3(lx0, 0, z_out), Vector3(x_land, 0, z_out), Vector3(lx0, 0, -d * 0.5 - 0.1)]:
+		_box(root, Vector3(0.08, rail_h, 0.08), Vector3(p.x, top + rail_h * 0.5, p.z), timber)
 
 
 ## Highest terrain under a house's footprint.

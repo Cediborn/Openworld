@@ -342,6 +342,7 @@ func _init() -> void:
 	var mira: Mira = ex.mira
 	var mv: Villager = mira.v
 	check(mv != null and mv.display_name == "Mira Vale" and mira.stage() == "", "Mira Vale, the lantern-maker")
+	world.weather.set_weather("clear")   # a random storm keeps her home all evening
 	hour(10.0)
 	await wait(1.2)
 	check(mira.place == "stall", "by day she's at her lantern stall (%s)" % mira.place)

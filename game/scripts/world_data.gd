@@ -3,9 +3,13 @@ extends RefCounted
 ## The baked world: heights, zone weights and trail masks, loaded from data/.
 ## Everything that needs the ground height or "which zone am I in" asks here.
 
-const SIZE := 1024.0                 ## metres, square, centred on the origin
+const SIZE := 2048.0                 ## metres, square, centred on the origin
 const STEP := 2.0                    ## metres between samples
-const RES := 513                     ## samples per side
+const RES := 1025                    ## samples per side
+## The first island (inside its mountain wall) and the outer lands beyond the passes.
+const ISLAND_SIZE := 1024.0
+const RING_INNER := 560.0            ## where the outer lands start (past the old wall)
+const RING_OUTER := 930.0            ## where the outer mountain wall starts
 const LAVA_LEVEL := 1.0              ## height of the molten lava surface
 const VILLAGE_CENTER := Vector2(-300, 0)
 const ZONE_NAMES := ["Hub Meadow", "Frost Peaks", "Ember Wastes", "Glow Hollow", "Brickton"]
@@ -23,7 +27,8 @@ const FLOOR_CELL := 16.0
 ## Zone weights [meadow, snow, lava, glow, village] for a point. Sums to 1.
 static func biome_weights(x: float, z: float) -> Array:
 	var r := Vector2(x, z).length()
-	var outer := smoothstep(140.0, 250.0, r)
+	# The four zones fill the island; the outer lands beyond its wall are meadow.
+	var outer := smoothstep(140.0, 250.0, r) * (1.0 - smoothstep(RING_INNER - 40.0, RING_INNER + 40.0, r))
 	var dir := Vector2(x, z) / maxf(r, 0.001)
 	var w := [0.0, 0.0, 0.0, 0.0]
 	var total := 0.0
@@ -252,16 +257,26 @@ func on_path(x: float, z: float) -> float:
 	return maxf(mask[k], mask[k + 1]) / 255.0
 
 
+## The ground, zone and path maps as textures (made once; the terrain and the grass share them).
+var _tex := {}
+
+
 func height_texture() -> ImageTexture:
-	return ImageTexture.create_from_image(Image.create_from_data(RES, RES, false, Image.FORMAT_RF, heights.to_byte_array()))
+	if not _tex.has("h"):
+		_tex.h = ImageTexture.create_from_image(Image.create_from_data(RES, RES, false, Image.FORMAT_RF, heights.to_byte_array()))
+	return _tex.h
 
 
 func biome_texture() -> ImageTexture:
-	return ImageTexture.create_from_image(Image.create_from_data(RES, RES, false, Image.FORMAT_RGBA8, biome))
+	if not _tex.has("b"):
+		_tex.b = ImageTexture.create_from_image(Image.create_from_data(RES, RES, false, Image.FORMAT_RGBA8, biome))
+	return _tex.b
 
 
 func mask_texture() -> ImageTexture:
-	return ImageTexture.create_from_image(Image.create_from_data(RES, RES, false, Image.FORMAT_RG8, mask))
+	if not _tex.has("m"):
+		_tex.m = ImageTexture.create_from_image(Image.create_from_data(RES, RES, false, Image.FORMAT_RG8, mask))
+	return _tex.m
 
 
 func build_collision() -> HeightMapShape3D:
