@@ -1,6 +1,7 @@
 class_name Townsfolk
 extends Node
-## The people of Hanakawa, Kwaeso and Lantern Bay (data/townsfolk.json):
+## The people of Hanakawa, Kwaeso, Lantern Bay and the two castles,
+## Swanmere and Valcourt (data/townsfolk.json):
 ## shopkeepers behind their counters, neighbours talking in the street,
 ## people walking the main street, a watchman, fisherfolk on the shore. Each
 ## lives somewhere real: at night they walk to their own door by the town's
@@ -12,7 +13,7 @@ extends Node
 ## Placement is computed from the towns' own layouts (Hanakawa.buildings,
 ## Kwaeso.stalls / houses), so it follows them if they change.
 
-## Spawned people by town ("hanakawa", "kwaeso", "lantern_bay").
+## Spawned people by town ("hanakawa", "kwaeso", "lantern_bay", "swanmere", "valcourt").
 var people := {}
 ## Lantern Bay's fishers' cottages.
 var cottages: Array[Cottage] = []
@@ -29,6 +30,10 @@ func populate(ex: Expansion) -> void:
 		people.kwaeso = _kwaeso(ex, cfg.get("kwaeso", []))
 	if ex.mira:
 		people.lantern_bay = _lantern_bay(ex, cfg.get("lantern_bay", []))
+	if ex.chateau:
+		people.swanmere = _castle(ex, ex.chateau, cfg.get("swanmere", []))
+	if ex.palace:
+		people.valcourt = _castle(ex, ex.palace, cfg.get("valcourt", []))
 
 
 ## A door for someone to live behind: its outside point, a spot inside, the
@@ -106,6 +111,25 @@ func _hanakawa(ex: Expansion, list: Array) -> Array:
 				# At the foot of the bridge, looking across the river.
 				var at: Vector3 = w.call(Vector3(3.0, 0, Hanakawa.SQUARE.position.y + 1.2))
 				out.append(_spawn(ex, p, at, face_along(h.global_transform.basis * Vector3(0, 0, -1)), "work", {"idle_anim": "Idle"}))
+	return out
+
+
+# ---------- Swanmere and Valcourt ----------
+
+## Castle staff at work in their rooms (room-local spots, off the doorway
+## lines), and the gate guards (castle-local). They live in, so no night walk.
+func _castle(ex: Expansion, c: Chateau, list: Array) -> Array:
+	var defs := {}
+	for d: Array in c._room_defs():
+		defs[d[0]] = Transform3D(Basis(Vector3.UP, float(d[3])), Vector3(d[2].x, 0, d[2].y))
+	var out: Array = []
+	for p: Dictionary in list:
+		if p.has("room") and not defs.has(p.room):
+			push_error("townsfolk: %s has no room %s" % [c.name, p.room])
+		var xf: Transform3D = defs.get(p.get("room", ""), Transform3D.IDENTITY)
+		var l := xf * Vector3(p.at[0], 0, p.at[1])
+		var dir := c.global_transform.basis * (xf.basis * Vector3(p.face[0], 0, p.face[1]))
+		out.append(_spawn(ex, p, c.to_global(c._p(l.x, 0.06, l.z)), face_along(dir), "work", {"idle_anim": "Idle"}))
 	return out
 
 

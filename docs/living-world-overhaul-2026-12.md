@@ -206,3 +206,19 @@ Results are in the PR description (run here with Godot 4.5.1 headless).
   buildings, terrain/vegetation work, LODs beyond what exists, a full lighting
   review. These were judged second to the living-world bugs.
 - Nothing was tested on a phone.
+
+## Swanmere and Valcourt: refurnished, retextured, staffed
+
+- **Furniture modelled in Blender** (`game/tools/blender/castle_furniture.py` → `game/assets/furniture/*.glb`,
+  source `tools/blender_source/castle_furniture.blend`): a carved four-poster with canopy, curtains and
+  bolster; a turned high-back chair with a velvet seat and panel; a moulded trestle table with a runner;
+  a two-hoop wrought-iron chandelier. Same sizes as the old box furniture, so sitting and lying are unchanged.
+  `Furniture.grand` switches to them while a castle furnishes; other towns keep their own furniture.
+- **Textures**: Swanmere's walls are coursed ashlar (`medieval_blocks_03`, `castle_wall_slates`) instead of
+  cliff rock, slate roofs (`roof_slates_02`), parquet floors (`herringbone_parquet`), dark oak timber.
+  Valcourt: fine cream render (`white_plaster_rough_01`), pale ashlar dressings, slate mansards,
+  `marble_01` floors, velvet (`velour_velvet`) quilts and cushions. Sets not installed yet fall back to the
+  nearest installed one (`Structures.tex_mat_any`) until the fetch-assets workflow runs on main.
+- **People** (`data/townsfolk.json` "swanmere" / "valcourt", `Townsfolk._castle`): gate guards, and staff at
+  work in their rooms (steward, cook, chaplain, armourer, quartermaster, maid; butler, musician, librarian,
+  gardener, footman, herald, cook, maid), placed off the doorway lines. Tested in `townsfolk_test.gd`.

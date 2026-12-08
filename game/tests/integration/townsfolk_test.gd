@@ -1,6 +1,6 @@
 extends SceneTree
 ## The other towns' people (run: godot --headless --path game -s res://tests/integration/townsfolk_test.gd).
-## Hanakawa, Kwaeso and Lantern Bay have their people (data/townsfolk.json),
+## Hanakawa, Kwaeso, Lantern Bay, Swanmere and Valcourt have their people (data/townsfolk.json),
 ## each standing somewhere clear (not inside a wall or a counter); the
 ## shopkeepers are inside their shops; Lantern Bay has its two fishers'
 ## cottages, walk-in. At night the residents of each town walk to their own
@@ -77,11 +77,11 @@ func _init() -> void:
 	hour(11.0)
 	var tf: Townsfolk = ex.townsfolk
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/townsfolk.json"))
-	for town in ["hanakawa", "kwaeso", "lantern_bay"]:
+	for town in ["hanakawa", "kwaeso", "lantern_bay", "swanmere", "valcourt"]:
 		check(tf.people.get(town, []).size() == cfg[town].size(), "%s has its %d people (%d)" % [town, cfg[town].size(), tf.people.get(town, []).size()])
 
 	# Everyone stands somewhere clear, and the shopkeepers are in their shops.
-	for town in ["hanakawa", "kwaeso", "lantern_bay"]:
+	for town in ["hanakawa", "kwaeso", "lantern_bay", "swanmere", "valcourt"]:
 		var centre: Vector3 = tf.people[town][0].global_position
 		put(centre)
 		await wait(1.0)
@@ -95,6 +95,21 @@ func _init() -> void:
 	var shop: Dictionary = h.buildings.filter(func(b: Dictionary) -> bool: return not str(b.kind) in ["house", "kura", "tower"])[0]
 	var local: Vector3 = (shop.xf as Transform3D).affine_inverse() * h.to_local(oharu.global_position)
 	check(absf(local.x) < float(shop.f) * 0.5 and absf(local.z) < float(shop.d) * 0.5, "Oharu is inside %s" % shop.name)
+	# The castle staff stand on the floor of their own room, off its doorway line (the gate guards outside).
+	for pair in [["swanmere", ex.chateau], ["valcourt", ex.palace]]:
+		var c: Chateau = pair[1]
+		var wrong: Array = []
+		for k in cfg[pair[0]].size():
+			var e: Dictionary = cfg[pair[0]][k]
+			var v: Villager = tf.people[pair[0]][k]
+			var ok := true
+			var room: Array = c.rooms.filter(func(r: Dictionary) -> bool: return r.name == e.get("room", ""))
+			if e.has("room"):
+				var l: Vector3 = (room[0].root as Node3D).to_local(v.global_position) if room.size() == 1 else Vector3.INF
+				ok = absf(l.y) < 0.25 and absf(l.z) < absf(room[0].door.z) and absf(l.x - room[0].door.x) > 1.0
+			if not ok:
+				wrong.append(v.display_name)
+		check(c.furnished and wrong.is_empty(), "%s's people are at their posts, off the doorways %s" % [pair[0], wrong])
 	check(tf.cottages.size() == 2, "Lantern Bay has two fishers' cottages")
 	if tf.cottages.size() > 0:
 		var c: Cottage = tf.cottages[0]

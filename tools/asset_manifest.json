@@ -264,6 +264,21 @@
       "id": "medieval_red_brick",
       "type": "textures",
       "res": "1k"
+    },
+    {
+      "id": "marble_01",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "herringbone_parquet",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "velour_velvet",
+      "type": "textures",
+      "res": "1k"
     }
   ],
   "zips": [
