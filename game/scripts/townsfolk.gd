@@ -141,13 +141,14 @@ func _kwaeso(ex: Expansion, list: Array) -> Array:
 					var start: Vector3 = w.call(k.at(0.0, 24.5))
 					out.append(_spawn(ex, p, start, 0.0, "patrol", {"route": route, "house": di}))
 				else:
-					# Pairs on the paved ring by the hall; one alone by the hall's door.
+					# Pairs on the grass between the hall and the ring path; one alone
+					# by the hall, off the doorway axes (people walk in along those).
 					var pk := int(p.get("pair", 0))
 					var bearing := 10.0 + 120.0 * pk
 					var side := -1.0 if not pairs.has(pk) else 1.0
 					pairs[pk] = true
-					var at: Vector3 = w.call(k.at(bearing + side * 1.7, 23.5)) if pk > 0 else w.call(k.at(0.0, 16.0))
-					var other: Vector3 = w.call(k.at(bearing - side * 1.7, 23.5)) if pk > 0 else w.call(k.at(0.0, 10.0))
+					var at: Vector3 = w.call(k.at(bearing + side * 2.2, 19.0)) if pk > 0 else w.call(k.at(45.0, 17.5))
+					var other: Vector3 = w.call(k.at(bearing - side * 2.2, 19.0)) if pk > 0 else w.call(k.at(45.0, 10.0))
 					out.append(_spawn(ex, p, at, face_along(other - at), "chat", {"house": di}))
 	return out
 
