@@ -34,6 +34,13 @@ var _bark_t := 4.0
 var _sound_t := 0.0
 var _stolen := 0
 var set_pieces: EventSetPieces
+## Where the event is in its life: "initialising", "active", "resolving",
+## "completed", "failed" (could not start), "cleaned_up".
+var phase := "initialising"
+## Why begin() refused (a set piece found no fitting place), for the director and tests.
+var fail_reason := ""
+## The amber marker stays until you've reached the event (or talked to it).
+var reached := false
 
 
 func w() -> Node:
@@ -59,10 +66,6 @@ func begin() -> bool:
 		var c: Dictionary = def.critters
 		for i in int(c.get("count", 1)):
 			_critter(str(c.type), spot(c.get("at", [0, 1])) + Vector3(i * 0.6, 0, 0), c.get("still", true), 0.0)
-	if def.get("intro", "") != "":
-		director.hud.toast(def.intro, "warn" if def.get("category", "") == "combat" else "quest")
-	if def.has("sound"):
-		director.sfx(def.sound, -6.0)
 	match str(def.get("kind", "talk")):
 		"flee":
 			_flee_begin()
@@ -79,9 +82,73 @@ func begin() -> bool:
 	if def.has("handler"):
 		if not set_pieces.begin(str(def.handler)):
 			return false
+	# Nobody required may be missing (an actor cap, a failed spawn).
+	for a in def.get("actors", []):
+		if not actors.has(a.id) and not a.get("optional", false):
+			fail_reason = "actor %s didn't spawn" % a.id
+			return false
 	if int(def.get("crowd", 0)) > 0:
 		_gather_crowd(int(def.crowd))
+	phase = "active"
+	# Only now that it really exists: say what and where.
+	if def.get("intro", "") != "":
+		director.hud.toast("%s  (%s)" % [def.intro, where_text()], "warn" if def.get("category", "") == "combat" else "quest")
+		director.hud.event_name = str(def.get("name", ""))
+	if def.has("sound"):
+		director.sfx(def.sound, -6.0)
 	return true
+
+
+## The spot to look for: the set piece's own focus, else the first person, else the anchor.
+func focus() -> Vector3:
+	if set_pieces and set_pieces.s.has("focus"):
+		var f = set_pieces.s.focus
+		if f is Node3D and is_instance_valid(f):
+			return f.global_position
+		if f is Vector3:
+			return f
+	for k in actors:
+		if is_instance_valid(actors[k]):
+			return actors[k].global_position
+	return anchor
+
+
+## "ahead, 14 m" / "to the north-east, 40 m": where the event is from you.
+func where_text() -> String:
+	var to := focus() - director.player.global_position
+	var d := Vector2(to.x, to.z).length()
+	if d < 25.0:
+		return "close by, %d m" % int(d)
+	var names := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+	var a := fposmod(atan2(to.x, -to.z), TAU)
+	return "to the %s, %d m" % [names[int(round(a / (TAU / 8.0))) % 8], int(d)]
+
+
+## The marker and the debug report: what this event is and how it stands.
+func report() -> Dictionary:
+	var people := []
+	for k in actors:
+		if is_instance_valid(actors[k]):
+			people.append(actors[k].display_name)
+	return {"id": def.get("id", ""), "name": def.get("name", ""), "phase": phase, "variant": variant, "outcome": outcome,
+		"anchor": anchor, "focus": focus(), "people": people, "props": props.size(), "critters": critters.size(),
+		"creatures": creatures.size(), "time": t, "fail": fail_reason}
+
+
+## Clears an event that never really began (nothing is remembered, no notice was shown).
+func abort() -> void:
+	done = true
+	phase = "failed"
+	if set_pieces:
+		set_pieces.end()
+	for k in actors:
+		if is_instance_valid(actors[k]):
+			director.story.remove_villager(actors[k].id)
+	actors.clear()
+	for c in creatures:
+		if is_instance_valid(c):
+			c.queue_free()
+	queue_free()
 
 
 # ---------- People ----------
@@ -145,10 +212,13 @@ func leave(ids: Array) -> void:
 		v.walking = true
 		v.cfg.walk_speed = 1.6
 		actors.erase(id)
-		var vid: String = v.id
-		get_tree().create_timer(12.0).timeout.connect(func() -> void:
-			if is_instance_valid(director) and director.story.by_id.get(vid) == v:
-				director.story.remove_villager(vid))
+		_remove_when_gone(v)
+
+
+## Takes a departing person (or animal, prop) away once you can't see it
+## happen (WorldDirector.retire: it outlives this event).
+func _remove_when_gone(n: Node3D) -> void:
+	director.retire(n)
 
 
 func _gather_crowd(n: int) -> void:
@@ -241,6 +311,7 @@ func _process(delta: float) -> void:
 	t += delta
 	var p: Player = director.player
 	var far := p.global_position.distance_to(anchor) > float(director.cfg.get("leave_distance", 90.0))
+	_update_marker()
 	# Timeline steps.
 	var tl: Array = def.get("timeline", [])
 	while _step < tl.size() and t >= float(tl[_step].t):
@@ -316,12 +387,27 @@ func _timeline(s: Dictionary) -> void:
 		finish(str(s.outcome))
 
 
+func _update_marker() -> void:
+	if reached or def.get("intro", "") == "" or phase != "active":
+		return
+	var f := focus()
+	if director.player.global_position.distance_to(f) < 7.0 or talked:
+		reached = true
+		if director.hud.event_pos != Vector3.INF:
+			director.hud.event_pos = Vector3.INF
+		return
+	director.hud.event_pos = f
+
+
 ## Ends the event: remembers how it went, then clears everything away.
 func finish(how: String, result: Dictionary = {}) -> void:
 	if done:
 		return
 	done = true
+	phase = "completed"
 	outcome = how
+	if director.hud.event_pos != Vector3.INF:
+		director.hud.event_pos = Vector3.INF
 	if not result.is_empty():
 		apply(result, null)
 	var tally: Dictionary = def.get("tally", {})
@@ -332,12 +418,28 @@ func finish(how: String, result: Dictionary = {}) -> void:
 		leave([a])
 	for f in foes:
 		if is_instance_valid(f):
-			f.queue_free()
+			_remove_when_gone(f)
+	# Animals go on their way (a live deer runs off, a carcass stays a while);
+	# none blink out in front of you.
 	for c in creatures:
-		if is_instance_valid(c) and c.alive():
-			c.queue_free()
+		if is_instance_valid(c):
+			if c.alive() and c.temper == "flee":
+				c.scared = 20.0
+				c.state = Creature.State.FLEE
+			_remove_when_gone(c)
+	# Props and small animals are this node's children: they go with it, once you're away.
 	finished.emit(how)
-	get_tree().create_timer(14.0).timeout.connect(queue_free)
+	get_tree().create_timer(3.0).timeout.connect(_free_when_tidy)
+
+
+func _free_when_tidy() -> void:
+	# The event node goes once its last visible pieces have gone.
+	if not is_instance_valid(director) or director.player.global_position.distance_to(anchor) > 45.0 or t > 600.0:
+		phase = "cleaned_up"
+		queue_free()
+		return
+	t += 3.0
+	get_tree().create_timer(3.0).timeout.connect(_free_when_tidy)
 
 
 # ---------- Conversation ----------
@@ -443,6 +545,17 @@ func apply(r: Dictionary, v: Villager) -> Dictionary:
 		director.player.body.play_once("Cheer", 0.1)
 	if r.get("repair", false):
 		set_pieces.repair()
+	if r.has("mend"):
+		# The fence is mended in front of you; the thanks come when it's done.
+		set_pieces.mend(r.mend, r)
+		return {}
+	if r.get("pockets", false):
+		set_pieces.turn_out_pockets()
+	if r.get("hen_choose", false):
+		set_pieces.hen_choose()
+	if r.has("hen_to"):
+		set_pieces.s["paid"] = true
+		set_pieces.hen_to(str(r.hen_to))
 	if r.has("leave"):
 		leave(r.leave)
 	if r.get("critters_leave", false):
@@ -480,6 +593,10 @@ func apply(r: Dictionary, v: Villager) -> Dictionary:
 	var out := str(r.get("outcome", ""))
 	if out != "":
 		outcome = out
+	if r.has("hen_to"):
+		# The set piece finishes it once what was chosen has really happened.
+		var reply0: Array = r.get("reply", r.get("lines", []))
+		return {"lines": reply0} if not reply0.is_empty() else {}
 	var reply: Array = r.get("reply", r.get("lines", []))
 	var next: Dictionary = {"lines": reply} if not reply.is_empty() else {}
 	if r.get("end", true) and out != "" and not r.has("follow") and not r.has("duel") and not r.has("job") and not r.has("escort") and not r.has("hostile") and not r.has("wrestle") and not r.has("contest"):
@@ -880,6 +997,7 @@ func _creatures_begin() -> void:
 					c.home = c.target
 					c.state = Creature.State.WALK
 				"hunt", "shy":
+					c.keep_body = mode == "hunt"
 					c.temper = "flee"
 					c.cfg.aggro_radius = 0.0
 					c.cfg.flee_radius = 9.0 if mode == "hunt" else 1.5
@@ -918,18 +1036,7 @@ func _creatures_update(_delta: float) -> void:
 					c.state = Creature.State.CHASE
 					c.timer = 8.0
 		"hunt":
-			var deer: Array = data.sides[0] if data.has("sides") else []
-			if not deer.is_empty() and is_instance_valid(deer[0]) and not deer[0].alive() and not data.has("hunted"):
-				data["hunted"] = true
-				_won(def.get("won", {}))
-				return
-			for k in actors:
-				var v: Villager = actors[k]
-				if not deer.is_empty() and is_instance_valid(deer[0]) and deer[0].alive():
-					v.path = [deer[0].global_position]
-					v.walking = true
-					v.cfg.walk_speed = 3.0
-					v.cfg.walk_anim = "Jog_Fwd"
+			_hunt_update(_delta)
 		"shy":
 			# Walk up slowly (no sprinting, weapons away) and it lets you close.
 			for c in alive:
@@ -951,6 +1058,98 @@ func _creatures_update(_delta: float) -> void:
 		finish("cleared")
 
 
+# ---------- The hunt ----------
+# The deer outruns the hunters (9 m/s against their 4) but only in bursts: it
+# bolts when a hunter is within its flee radius, then stops to watch once
+# it's 40 m clear. The hunters track it at a jog; inside bow range with a
+# clear line they loose an arrow (a hit fells it). A deer that gets 70 m
+# clear is gone, and a hunt that drags on past "give_up" seconds ends with
+# the trail lost. Killing it yourself counts as helping. Whatever happens,
+# the carcass stays where it fell and the hunters walk off afterwards.
+const HUNT_BOW_RANGE := 24.0
+
+func _hunt_update(delta: float) -> void:
+	var deer: Creature = data.sides[0][0] if data.has("sides") and not data.sides[0].is_empty() else null
+	if deer == null or not is_instance_valid(deer) or data.has("hunt_over"):
+		return
+	var hunters: Array = actors.values().filter(func(v) -> bool: return is_instance_valid(v))
+	if not deer.alive():
+		data["hunt_over"] = true
+		var by_me: bool = data.get("arrow_kill", false) == false
+		for v in hunters:
+			v.path = [deer.global_position + (v.global_position - deer.global_position).normalized() * 1.2]
+			v.walking = true
+			v.cfg.walk_anim = "Walk"
+			v.cfg.walk_speed = 1.6
+		if by_me:
+			_won(def.get("won", {}))   # you brought it down: they share
+		else:
+			var lead: Villager = hunters[0] if not hunters.is_empty() else null
+			director.hud.toast(str(def.get("caught_toast", "The hunters bring the deer down.")), "")
+			if lead:
+				data["say_next_" + str(lead.get_meta("actor", ""))] = {"lines": def.get("caught_lines", ["Got her. Clean shot."])}
+			outcome = "caught"
+			var hold_t := get_tree().create_timer(12.0)
+			hold_t.timeout.connect(func() -> void: finish("caught"))
+		return
+	# The deer runs from whichever hunter is nearest (or from you if you're closer).
+	var near: Node3D = director.player
+	var nd := deer.global_position.distance_to(director.player.global_position)
+	for v in hunters:
+		var dd: float = deer.global_position.distance_to(v.global_position)
+		if dd < nd:
+			nd = dd
+			near = v
+	deer.threat = near
+	data["hunt_cd"] = float(data.get("hunt_cd", 2.0)) - delta
+	if nd > 70.0:
+		data["hunt_over"] = true
+		director.hud.toast(str(def.get("escaped_toast", "The deer gets clean away into the trees.")), "")
+		finish("escaped")
+		return
+	if t > float(def.get("give_up", 110.0)):
+		data["hunt_over"] = true
+		director.hud.toast(str(def.get("lost_toast", "The hunters have lost the trail.")), "")
+		finish("lost_trail")
+		return
+	for v in hunters:
+		var d: float = v.global_position.distance_to(deer.global_position)
+		if d < HUNT_BOW_RANGE and data.hunt_cd <= 0.0 and _clear_shot(v, deer):
+			data.hunt_cd = director.rng.randf_range(2.5, 4.0)
+			v.walking = false
+			v.path = []
+			v.look_at_target = deer
+			v.body.play_once("Bow_Aim", 0.1)
+			if director.player.global_position.distance_to(v.global_position) < 40.0:
+				director.sfx("arrow_loose", -8.0)
+			var hit: bool = director.rng.randf() < clampf(0.75 - d / 40.0, 0.2, 0.7)
+			var who: Villager = v
+			get_tree().create_timer(0.25 + d / 45.0).timeout.connect(func() -> void:
+				if not is_instance_valid(deer) or not deer.alive():
+					return
+				if hit:
+					data["arrow_kill"] = true
+					deer.take_hit(999.0, who.global_position)
+					if director.player.global_position.distance_to(deer.global_position) < 40.0:
+						director.sfx("arrow_hit", -6.0)
+				else:
+					deer.hear_gunshot(who.global_position, true, false))
+			continue
+		if d > 6.0:
+			v.look_at_target = null
+			var lead_pt: Vector3 = deer.global_position + (v.global_position - deer.global_position).normalized() * 10.0
+			v.path = [lead_pt]
+			v.walking = true
+			v.cfg.walk_speed = 4.0
+			v.cfg.walk_anim = "Jog_Fwd"
+
+
+func _clear_shot(from: Node3D, to: Node3D) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from.global_position + Vector3(0, 1.5, 0), to.global_position + Vector3(0, 1.0, 0))
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or hit.collider == to or (hit.collider as Node).get_parent() is Villager
+
+
 ## A small animal made from simple shapes: hens, a goat, a dog, a donkey, a horse, otters.
 class EventCritter:
 	extends Node3D
@@ -965,6 +1164,11 @@ class EventCritter:
 	var following := false
 	var caught := false
 	var fled := false
+	## In your arms (follows you, doesn't wander).
+	var carried := false
+	## Walks to this spot or person and stays by them (Vector3.INF / null for none).
+	var goal := Vector3.INF
+	var goal_node: Node3D
 	var _t := 0.0
 	var _dir := Vector3.FORWARD
 	var _wander := 0.0
@@ -1021,7 +1225,23 @@ class EventCritter:
 		var p := ev.director.player.global_position
 		var d := global_position.distance_to(p)
 		var move := 0.0
-		if lead:
+		if carried:
+			var pb: Node3D = ev.director.player.body
+			global_position = pb.global_position + pb.global_transform.basis.z * 0.38 + Vector3(0, 1.0, 0)
+			rotation.y = pb.global_rotation.y
+			return
+		if goal_node and is_instance_valid(goal_node):
+			goal = goal_node.global_position
+		elif goal_node != null:
+			goal_node = null
+			queue_free()   # the owner has gone; so has she
+			return
+		if goal != Vector3.INF:
+			var to := (goal - global_position) * Vector3(1, 0, 1)
+			if to.length() > 0.7:
+				_dir = to.normalized()
+				move = minf(speed * (2.2 if to.length() > 4.0 else 1.0), to.length())
+		elif lead:
 			if d < 3.0:
 				following = true
 			if following and d > 2.2:

@@ -58,14 +58,18 @@ func setup_palace(world_data: WorldData, entry: Dictionary, v: Village) -> void:
 
 
 func _palace_materials() -> void:
-	m.stone = Structures.tex_mat("plastered_stone_wall", Color.WHITE, 0.3).duplicate()   # (shared: copy before changing)
-	m.stone.albedo_texture = null   # smooth cream render; the normal map keeps the plaster's relief
-	m.stone.albedo_color = Color(0.92, 0.89, 0.8)
-	m.dressed = Structures.tex_mat("rock_face_03", Color(1.2, 1.18, 1.12), 1.2)
-	m.slate = Structures.tex_mat("clay_roof_tiles_02", Color(0.15, 0.23, 0.5), 0.6, 0.5)
+	if ResourceLoader.exists(Structures.TEX + "white_plaster_rough_01/albedo.jpg"):
+		m.stone = Structures.tex_mat("white_plaster_rough_01", Color(1.0, 0.96, 0.88), 0.3)   # fine cream render
+	else:
+		m.stone = Structures.tex_mat("plastered_stone_wall", Color.WHITE, 0.3).duplicate()   # (shared: copy before changing)
+		m.stone.albedo_texture = null   # smooth cream render; the normal map keeps the plaster's relief
+		m.stone.albedo_color = Color(0.92, 0.89, 0.8)
+	# Pale dressed ashlar for quoins, cornices and stairs; a slate mansard.
+	m.dressed = Structures.tex_mat_any(["medieval_blocks_03", "castle_brick_07"], Color(1.25, 1.22, 1.15), 0.8)
+	m.slate = Chateau.slate_mat(Color(0.15, 0.23, 0.5))
 	m.mansard = (m.slate as StandardMaterial3D).duplicate()
 	m.mansard.cull_mode = BaseMaterial3D.CULL_DISABLED   # the hipped roofs are built by hand: lit from either side
-	m.marble = Structures.plain(Color(0.9, 0.88, 0.84), 0.25)
+	m.marble = Structures.tex_mat("marble_01", Color(0.95, 0.93, 0.9), 0.4, 0.25)   # plain polished stone until marble_01 arrives
 	m.iron = Structures.plain(Color(0.07, 0.07, 0.08), 0.5, 0.7)
 	m.gold = Structures.plain(Color(0.78, 0.6, 0.25), 0.35, 0.8)
 	m.gravel = Structures.tex_mat("cobblestone_floor_05", Color(0.95, 0.92, 0.85), 0.8)
@@ -452,7 +456,8 @@ func furnish() -> void:
 	if furnished:
 		return
 	furnished = true
-	var wood := Structures.wood(Color(0.36, 0.2, 0.12))
+	Furniture.grand = true
+	var wood := Structures.tex_mat_any(["dark_wooden_planks", "weathered_brown_planks"], Color(0.5, 0.3, 0.2), 0.9)
 	var red := Color(0.5, 0.08, 0.1)
 	var blue := Color(0.12, 0.18, 0.42)
 	for d in _room_defs():
@@ -580,6 +585,7 @@ func furnish() -> void:
 				Furniture.shelf(root, Vector3(bw * 0.5 - 0.35, 0, 0.0), -PI * 0.5, wood, _rng("ps"), "pots")
 				Furniture.candles(root, Vector3(-bw * 0.5 + 0.6, 0, 6.0), 1)
 	_furnish_palace_upper(wood, red, blue)
+	Furniture.grand = false
 	_commit()
 
 

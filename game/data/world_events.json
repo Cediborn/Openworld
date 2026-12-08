@@ -734,7 +734,12 @@
     }
    ],
    "crowd": 3,
-   "duration": 150,
+   "duration": 240,
+   "handler": "buckle",
+   "resolved": [
+    "caught",
+    "cleared"
+   ],
    "intro": "Shouting at a stall: \"Thief! She's got my silver buckle!\"",
    "talk": {
     "lines": [
@@ -743,32 +748,20 @@
     "choices": [
      {
       "text": "Ask her to turn out her pockets",
+      "pockets": true,
+      "end": false,
       "by_variant": {
        "guilty": {
         "reply": [
-         "*a silver buckle clatters onto the cobbles* ...I was going to pay.",
-         "Bertram: Ha! Thank you, friend. Here, have a discount on me."
-        ],
-        "reward": {
-         "coins": 10
-        },
-        "rep": {
-         "brickton": 1
-        },
-        "tally": {
-         "helped": 1
-        },
-        "outcome": "caught"
+         "*she turns out her pockets; something silver drops onto the cobbles* ...I was going to pay.",
+         "Bertram: There! Pick it up, would you? I'm not letting her near it."
+        ]
        },
        "innocent": {
         "reply": [
          "*nothing but a few coppers and a hair ribbon*",
-         "Bertram: ...Ah. It must have fallen. *it's under his own stall* Sorry, miss."
-        ],
-        "rep": {
-         "brickton": 1
-        },
-        "outcome": "cleared"
+         "Bertram: ...Then where is it? It was right THERE."
+        ]
        }
       }
      },
@@ -1336,7 +1329,7 @@
      "name": "Farmer Tull",
      "outfit": "peasant",
      "at": [
-      -0.9,
+      -1.4,
       0
      ],
      "anim": "Idle_Talking"
@@ -1346,7 +1339,7 @@
      "name": "Widow Ames",
      "outfit": "peasant_f",
      "at": [
-      0.9,
+      1.4,
       0
      ],
      "anim": "Taunt"
@@ -1357,11 +1350,21 @@
     "count": 1,
     "at": [
      0,
-     1.0
+     2.2
     ],
-    "still": true
+    "still": false
    },
-   "duration": 100,
+   "duration": 240,
+   "handler": "hen",
+   "resolved": [
+    "hen_chose",
+    "paid"
+   ],
+   "zones": [
+    "village",
+    "meadow"
+   ],
+   "intro": "Two neighbours are squabbling over a hen.",
    "talk": {
     "lines": [
      "This hen is MINE. She's got a brown spot on her—",
@@ -1370,20 +1373,18 @@
     "choices": [
      {
       "text": "Let the hen choose",
+      "hen_choose": true,
+      "end": false,
       "reply": [
-       "*you set her down between them; she walks straight to Widow Ames and pecks her boot*",
-       "Tull: ...Traitor."
-      ],
-      "outcome": "hen_chose",
-      "tally": {
-       "helped": 1
-      }
+       "Tull: Fine! Pick her up, set her down between us, and we'll see who she walks to."
+      ]
      },
      {
       "text": "Give Tull 5 coins for a new hen",
       "cost": 5,
+      "hen_to": "b",
       "reply": [
-       "Tull: Well. A man can't argue with coin."
+       "Tull: Well. A man can't argue with coin. Go on then, Ames, take her."
       ],
       "outcome": "paid",
       "tally": {
@@ -1894,9 +1895,18 @@
    "name": "The broken fence",
    "tier": "ordinary",
    "category": "funny",
-   "where": "anywhere",
+   "where": "wild",
    "kind": "brawl",
    "verbal": true,
+   "zones": [
+    "meadow",
+    "village"
+   ],
+   "open_ground": 6.0,
+   "handler": "fence",
+   "resolved": [
+    "mended"
+   ],
    "actors": [
     {
      "id": "a",
@@ -1925,17 +1935,12 @@
      "b"
     ]
    ],
-   "props": [
-    {
-     "type": "fence",
-     "at": [
-      0,
-      1.6
-     ]
-    }
-   ],
-   "duration": 80,
+   "duration": 150,
    "intro": "Two farmers are shouting over a broken fence.",
+   "inspect": [
+    "The middle post has snapped clean off at the knee and two rails lie in the grass.",
+    "Big cloven hoofprints go straight through the gap. And the wood is grey and soft. They're both right."
+   ],
    "talk": {
     "lines": [
      "His bull did that! His bull!",
@@ -1944,21 +1949,36 @@
     "choices": [
      {
       "text": "Help them mend it together",
-      "reply": [
-       "*an hour of hammering; by the end they're sharing a pipe*"
+      "mend": [
+       "Ruddock: ...Well. That's a better fence than it was.",
+       "Hask: Come on, Ruddock. There's a pipe and a jug at my place."
       ],
       "tally": {
        "helped": 1
       },
       "rep": {
        "brickton": 1
+      }
+     },
+     {
+      "text": "Pay Ruddock for the damage (6 coins)",
+      "cost": 6,
+      "reply": [
+       "Ruddock: *pockets it* Fair's fair. I'll mend it myself tomorrow.",
+       "Hask: Not with MY timber you won't."
+      ],
+      "tally": {
+       "generous": 1
       },
-      "outcome": "mended",
+      "outcome": "paid",
       "end_brawl": true
      },
      {
       "text": "Stay out of it",
-      "outcome": "ignored"
+      "reply": [
+       "*they go straight back to shouting*"
+      ],
+      "end": false
      }
     ]
    }
@@ -2894,7 +2914,20 @@
      "anim": "Bow_Aim"
     }
    ],
-   "duration": 90,
+   "duration": 130,
+   "give_up": 110,
+   "zones": [
+    "meadow",
+    "glow"
+   ],
+   "open_ground": 18.0,
+   "caught_toast": "An arrow finds its mark: the hunters have their deer.",
+   "caught_lines": [
+    "Got her. Clean shot, she didn't suffer.",
+    "Ada: We'll dress her here. There's a haunch in it if you're passing our way."
+   ],
+   "escaped_toast": "The deer bounds away into the trees and is gone. The hunters curse.",
+   "lost_toast": "The hunters stand about, scanning the ground. They've lost the trail.",
    "intro": "A deer bursts past, two hunters close behind it.",
    "won": {
     "talk_to": "h1",

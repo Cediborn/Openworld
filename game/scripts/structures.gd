@@ -23,11 +23,37 @@ static func tex_mat(name: String, tint := Color.WHITE, scale := 0.5, rough := 0.
 	m.roughness = rough
 	if ResourceLoader.exists(TEX + name + "/albedo.jpg"):
 		m.albedo_texture = load(TEX + name + "/albedo.jpg")
-		if ResourceLoader.exists(TEX + name + "/normal.jpg"):
-			m.normal_enabled = true
-			m.normal_texture = load(TEX + name + "/normal.jpg")
+		surface_maps(m, TEX + name)
 	_mats[key] = m
 	return m
+
+
+## The first texture set of `names` that is installed (newer sets arrive with
+## the assets branch; until then the older one stands in), as tex_mat.
+static func tex_mat_any(names: Array, tint := Color.WHITE, scale := 0.5, rough := 0.9) -> StandardMaterial3D:
+	for n in names:
+		if ResourceLoader.exists(TEX + str(n) + "/albedo.jpg"):
+			return tex_mat(str(n), tint, scale, rough)
+	return tex_mat(str(names[-1]), tint, scale, rough)
+
+
+## Normal map, and on PC the packed AO/roughness/metal map (Poly Haven "arm":
+## R = ambient occlusion, G = roughness), so stone, wood and tile catch the
+## light as the real surface would. Phones skip the extra map (one sampler
+## fewer per pixel on triplanar materials).
+static func surface_maps(m: StandardMaterial3D, dir: String) -> void:
+	if ResourceLoader.exists(dir + "/normal.jpg"):
+		m.normal_enabled = true
+		m.normal_texture = load(dir + "/normal.jpg")
+	if not OS.has_feature("mobile") and ResourceLoader.exists(dir + "/arm.jpg"):
+		var arm: Texture2D = load(dir + "/arm.jpg")
+		m.roughness_texture = arm
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		m.roughness = minf(1.0, m.roughness + 0.1)
+		m.ao_enabled = true
+		m.ao_texture = arm
+		m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		m.ao_light_affect = 0.35
 
 
 static func plain(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:

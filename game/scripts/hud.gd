@@ -552,6 +552,9 @@ func set_objective(pos: Vector3, text := "") -> void:
 ## The map waypoint (Vector3.INF for none) and its name, drawn like the objective in teal.
 var waypoint_pos := Vector3.INF
 var waypoint_name := ""
+## A world event you've been told about but not reached yet (Vector3.INF for none), drawn in amber.
+var event_pos := Vector3.INF
+var event_name := ""
 
 
 func _draw_marker() -> void:
@@ -564,6 +567,8 @@ func _draw_marker() -> void:
 		_draw_target(cam, objective_pos, Color(1.0, 0.85, 0.3, 0.95), "")
 	if waypoint_pos != Vector3.INF:
 		_draw_target(cam, waypoint_pos, Color(0.35, 0.95, 0.85, 0.95), waypoint_name)
+	if event_pos != Vector3.INF:
+		_draw_target(cam, event_pos, Color(1.0, 0.55, 0.2, 0.95), event_name)
 
 
 ## One on-screen marker: a diamond over the place, or an arrow at the screen edge, with the distance.

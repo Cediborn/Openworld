@@ -262,7 +262,10 @@ func _cull_villagers() -> void:
 		v.visible = on or (v.hiding and v.visible) or beacon
 		if v.body:
 			v.body.visible = on or v.hiding
-		v.process_mode = Node.PROCESS_MODE_INHERIT if (on or v.hiding) else Node.PROCESS_MODE_DISABLED
+		var awake := on or v.hiding
+		if awake and v.process_mode == Node.PROCESS_MODE_DISABLED:
+			v.catch_up()   # back in range: where their day has taken them meanwhile
+		v.process_mode = Node.PROCESS_MODE_INHERIT if awake else Node.PROCESS_MODE_DISABLED
 		v.set_marker(mark if (on or beacon) else "")
 		var cam := get_viewport().get_camera_3d()
 		Villager.fit_marker(v.marker, v.marker.global_position.distance_to(cam.global_position) if cam else d)

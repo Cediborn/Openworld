@@ -37,6 +37,23 @@ func put(p: Player, at: Vector3) -> void:
 	p.cam_pivot.global_position = at + Vector3(0, 1.6, 0)
 
 
+## Steers the player with the stick towards `to` for up to `limit` seconds: true once within 0.7 m.
+func walk_to(p: Player, to: Vector3, limit: float) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < limit * 1000.0:
+		var d := (to - p.global_position) * Vector3(1, 0, 1)
+		if d.length() < 0.7:
+			p.move_input = Vector2.ZERO
+			return true
+		p.yaw = atan2(-d.x, -d.z)
+		p.move_input = Vector2(0, -1)
+		while world.story.in_dialogue():
+			world.story._finish({})
+		await physics_frame
+	p.move_input = Vector2.ZERO
+	return false
+
+
 func hour(h: float) -> void:
 	world.sky.time_of_day = h
 	Villager.hour = h
@@ -184,8 +201,12 @@ func _init() -> void:
 	check(st.coins >= before and ev.done and ev.outcome == "caught", "caught: every coin back (%d)" % st.coins)
 	check(mem.last_outcome("pickpocket") == "caught" and mem.tally("thieves_caught") == 1, "the world remembers how it went")
 	check(not dir.eligible(dir.events.pickpocket, dir.places(p.global_position)), "and the same thing won't happen again today")
-	await wait(15.5)
-	check(not world.story.by_id.has("ev_pickpocket_thief") and not is_instance_valid(ev), "and everything it brought is cleared away")
+	await wait(2.0)
+	check(world.story.by_id.has("ev_pickpocket_thief"), "the thief slinks off on foot, not into thin air")
+	var away := p.global_position + Vector3(0, 0, 150)   # once you're well away...
+	put(p, Vector3(away.x, world.data.height(away.x, away.z) + 0.3, away.z))
+	await wait(7.0)
+	check(not world.story.by_id.has("ev_pickpocket_thief") and not is_instance_valid(ev), "...everything it brought is cleared away")
 
 	# A begging veteran: a choice with consequences (genuine or not).
 	dir._last = ""
@@ -348,10 +369,27 @@ func _init() -> void:
 	check(mira.place == "stall", "by day she's at her lantern stall (%s)" % mira.place)
 	hour(18.5)
 	await wait(1.2)
-	check(mira.place == "pier", "at sunset, on the pier (%s)" % mira.place)
+	check(mira.place == "pier", "at sunset, on the pier (%s; weather %s, event %s)" % [mira.place, world.weather.kind, str(dir.active.def.id) if dir.active and is_instance_valid(dir.active) else "-"])
 	hour(23.0)
 	await wait(1.2)
-	check(mira.place == "home" and mv.hiding, "at night, home")
+	check(mira.place == "home" and not mv.hiding, "at night she goes home (and doesn't vanish)")
+	# Her own front door, then her chair by the fire: you can call on her there.
+	put(p, mira.door_out + Vector3(2.5, 0.3, 2.5))
+	var waited := 0.0
+	while waited < 45.0 and not (mira._inside and mv.mode == "sit"):
+		await wait(1.0)
+		waited += 1.0
+	await wait(1.5)   # (if she was out of range she's already home; give the town a moment to wake her)
+	check(mira._inside and mv.global_position.distance_to(mira.fireside) < 1.5, "she lets herself into her cottage and sits by the fire (%.1f m)" % mv.global_position.distance_to(mira.fireside))
+	check(mv.visible and mv.mode == "sit", "and she's there, visible, when you come in (visible %s, mode %s, seated %s)" % [mv.visible, mv.mode, mv._seated])
+	check(not mira.cottage.is_open, "she shuts the door behind her")
+	put(p, mira.door_out + Vector3(0, 0.3, 0))
+	mira.set_door(true, true)
+	var walked := await walk_to(p, mira.door_in + Vector3(0, 0.3, 0), 8.0)
+	check(walked, "you can walk in through her open door")
+	var los := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 1.4, 0), mv.global_position + Vector3(0, 1.0, 0), 0xFFFFFFFF, [p.get_rid()]))
+	check(los.is_empty() or (los.collider as Node).get_parent() is Villager, "and see her across the room")
+	mira.set_door(false, true)
 	hour(10.0)
 	await wait(1.5)
 	put(p, mv.global_position + Vector3(1.5, 0.3, 0))

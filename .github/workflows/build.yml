@@ -17,7 +17,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
 
@@ -150,6 +150,16 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/combo_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/movement_water_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/living_world_test.gd
+
+      - name: Run townsfolk tests (Hanakawa, Kwaeso and Lantern Bay's people, at home at night)
+        working-directory: game
+        timeout-minutes: 20
+        run: ~/godot/godot --headless --path . -s res://tests/integration/townsfolk_test.gd
+
+      - name: Run physical world event tests (the broken fence, the hunt, the stolen buckle, the hen, a call for help, zones, saves)
+        working-directory: game
+        timeout-minutes: 20
+        run: ~/godot/godot --headless --path . -s res://tests/integration/world_events_physical_test.gd
 
       - name: Run stability, climbing and map tests (the Pit crash path and memory, rock climbing and no slide-back, map search, labels, waypoint, Mira at Lantern Bay)
         working-directory: game

@@ -46,6 +46,43 @@ static func seat_near(tree: SceneTree, pos: Vector3, radius := 1.5) -> Interacta
 ## Called as handler.call(kind, interactable). Unset: furniture is scenery only.
 static var handler: Callable = Callable()
 
+## Set while a castle furnishes its rooms: beds, chairs, tables and chandeliers
+## are then the carved Blender pieces in assets/furniture/ (same sizes, same use).
+static var grand := false
+const GRAND := "res://assets/furniture/"
+
+
+## A Blender piece from assets/furniture/ under `n`, its material slots given
+## the game's materials (`mats` by slot name; anything else from grand_material).
+static func _grand(n: Node3D, file: String, mats := {}, scale := Vector3.ONE) -> Node3D:
+	var model: Node3D = (load(GRAND + file + ".glb") as PackedScene).instantiate()
+	model.scale = scale
+	n.add_child(model)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		for i in m.get_surface_count():
+			var slot := m.surface_get_material(i).resource_name if m.surface_get_material(i) else ""
+			(mi as MeshInstance3D).set_surface_override_material(i, mats[slot] if mats.has(slot) else grand_material(slot))
+	return model
+
+
+static func grand_material(slot: String) -> Material:
+	match slot:
+		"Linen":
+			return Structures.plain(Color(0.9, 0.88, 0.82), 0.95)
+		"Gold":
+			return Structures.plain(Color(0.75, 0.56, 0.24), 0.35, 0.9)
+		"Iron":
+			return _iron()
+		"Cushion", "Runner":
+			return Structures.tex_mat("velour_velvet", Color(0.5, 0.08, 0.1), 1.5, 0.8)
+		"Wax":
+			return Structures.plain(Color(0.95, 0.92, 0.82), 0.6)
+		"Flame":
+			return Structures.glow_mat(Color(1.0, 0.75, 0.35), 5.0)
+	return Structures.plain(Color(0.3, 0.18, 0.1), 0.8)
+
+
 static func _iron() -> Material:
 	return Structures.plain(Color(0.16, 0.15, 0.14), 0.45, 0.8)
 
@@ -75,11 +112,12 @@ static func _xf(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 static func bed(parent: Node3D, pos: Vector3, yaw: float, quilt: Color, wood: Material, scale := 1.0, access := "rest") -> Node3D:
 	var n := _xf(parent, pos, yaw)
 	var w := 1.3 * scale
-	Structures.box(n, Vector3(w, 0.35, 2.1), Vector3(0, 0.25, 0), wood, Vector3.ZERO, true)
-	Structures.box(n, Vector3(w - 0.1, 0.18, 2.0), Vector3(0, 0.5, 0), Structures.plain(Color(0.85, 0.8, 0.7), 0.95))
-	Structures.box(n, Vector3(w - 0.05, 0.08, 1.45), Vector3(0, 0.62, 0.28), Structures.plain(quilt, 0.95))
-	Structures.box(n, Vector3(w * 0.7, 0.14, 0.4), Vector3(0, 0.65, -0.75), Structures.plain(Color(0.92, 0.9, 0.85), 0.95))
-	Structures.box(n, Vector3(w + 0.1, 1.0, 0.1), Vector3(0, 0.55, -1.05), wood)
+	if grand:
+		var q := Structures.tex_mat("velour_velvet", quilt, 1.5, 0.8)
+		_grand(n, "grand_bed", {"Wood": wood, "Quilt": q, "Canopy": Structures.tex_mat("velour_velvet", quilt.darkened(0.35), 1.5, 0.8)}, Vector3(scale, 1, 1))
+		Structures.collider(n, Vector3(w, 0.43, 2.1), Vector3(0, 0.215, 0))
+	else:
+		_plain_bed(n, w, quilt, wood)
 	# Lie on your back, feet at the foot end, head on the pillow (Player.lie_on).
 	var label: String = {"own": "Use your bed", "rest": "Lie down", "private": "Lie down"}[access]
 	var it := usable(n, Vector3(0, 0.78, 0.85), 0.0, label, "lie", 1.7)
@@ -91,13 +129,25 @@ static func bed(parent: Node3D, pos: Vector3, yaw: float, quilt: Color, wood: Ma
 	return n
 
 
+static func _plain_bed(n: Node3D, w: float, quilt: Color, wood: Material) -> void:
+	Structures.box(n, Vector3(w, 0.35, 2.1), Vector3(0, 0.25, 0), wood, Vector3.ZERO, true)
+	Structures.box(n, Vector3(w - 0.1, 0.18, 2.0), Vector3(0, 0.5, 0), Structures.plain(Color(0.85, 0.8, 0.7), 0.95))
+	Structures.box(n, Vector3(w - 0.05, 0.08, 1.45), Vector3(0, 0.62, 0.28), Structures.plain(quilt, 0.95))
+	Structures.box(n, Vector3(w * 0.7, 0.14, 0.4), Vector3(0, 0.65, -0.75), Structures.plain(Color(0.92, 0.9, 0.85), 0.95))
+	Structures.box(n, Vector3(w + 0.1, 1.0, 0.1), Vector3(0, 0.55, -1.05), wood)
+
+
 static func chair(parent: Node3D, pos: Vector3, yaw: float, wood: Material, back_h := 0.55) -> void:
 	var n := _xf(parent, pos, yaw)
-	Structures.box(n, Vector3(0.45, 0.06, 0.45), Vector3(0, 0.46, 0), wood)
-	for sx in [-0.19, 0.19]:
-		for sz in [-0.19, 0.19]:
-			Structures.box(n, Vector3(0.05, 0.46, 0.05), Vector3(sx, 0.23, sz), wood)
-	Structures.box(n, Vector3(0.45, back_h, 0.05), Vector3(0, 0.49 + back_h * 0.5, -0.2), wood)
+	if grand:
+		_grand(n, "grand_chair_seat", {"Wood": wood})
+		_grand(n, "grand_chair_back", {"Wood": wood}, Vector3(1, back_h, 1)).position.y = 0.46
+	else:
+		Structures.box(n, Vector3(0.45, 0.06, 0.45), Vector3(0, 0.46, 0), wood)
+		for sx in [-0.19, 0.19]:
+			for sz in [-0.19, 0.19]:
+				Structures.box(n, Vector3(0.05, 0.46, 0.05), Vector3(sx, 0.23, sz), wood)
+		Structures.box(n, Vector3(0.45, back_h, 0.05), Vector3(0, 0.49 + back_h * 0.5, -0.2), wood)
 	_seat(usable(n, Vector3.ZERO, 0.0, "Sit down", "sit", 1.0), 0.49, 0.175)
 
 
@@ -115,9 +165,13 @@ static func _seat(it: Interactable, seat_h: float, back: float, span := 0.0, cen
 static func table(parent: Node3D, pos: Vector3, yaw: float, wood: Material, seats := 4, benches := false, scale := 1.0) -> void:
 	var n := _xf(parent, pos, yaw)
 	var lx := 1.6 * scale
-	Structures.box(n, Vector3(lx, 0.08, 0.9), Vector3(0, 0.76, 0), wood, Vector3.ZERO, true)
-	for sx in [-1, 1]:
-		Structures.box(n, Vector3(0.1, 0.72, 0.7), Vector3(sx * (lx * 0.5 - 0.15), 0.36, 0), wood)
+	if grand:
+		_grand(n, "grand_table", {"Wood": wood}, Vector3(scale, 1, 1))
+		Structures.collider(n, Vector3(lx, 0.08, 0.9), Vector3(0, 0.8, 0))
+	else:
+		Structures.box(n, Vector3(lx, 0.08, 0.9), Vector3(0, 0.76, 0), wood, Vector3.ZERO, true)
+		for sx in [-1, 1]:
+			Structures.box(n, Vector3(0.1, 0.72, 0.7), Vector3(sx * (lx * 0.5 - 0.15), 0.36, 0), wood)
 	# A candle and a jug or plates.
 	Structures.cyl(n, 0.03, 0.03, 0.15, Vector3(0.1, 0.87, 0), Structures.plain(Color(0.95, 0.92, 0.8)))
 	Structures.cyl(n, 0.07, 0.09, 0.22, Vector3(-0.35, 0.91, 0.1), Structures.plain(Color(0.6, 0.45, 0.32), 0.6))
@@ -330,6 +384,9 @@ static func candles(parent: Node3D, pos: Vector3, n := 3) -> void:
 
 ## A ring chandelier of candles hanging on a chain.
 static func chandelier(parent: Node3D, pos: Vector3, r := 0.8) -> void:
+	if grand:
+		_grand(_xf(parent, pos, 0.0), "chandelier", {}, Vector3.ONE * r)
+		return
 	Structures.cyl(parent, 0.015, 0.015, 3.0, pos + Vector3(0, 1.5, 0), _iron())
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
