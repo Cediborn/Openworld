@@ -4,7 +4,7 @@ extends SceneTree
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
 ##     -s res://tests/integration/living_world_shots.gd -- [shot ...]
 ## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau, outer, palace,
-## hanakawa, upstairs, mill, kwaeso (default: all).
+## hanakawa, upstairs, mill, kwaeso, physical, cottage, brickton_night (default: all).
 ## Files go to ../production/qa/evidence/.
 
 const OUT := "res://../production/qa/evidence/"
@@ -37,7 +37,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var shots := OS.get_cmdline_user_args()
 	if shots.is_empty():
-		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace", "hanakawa", "upstairs", "mill", "kwaeso"]
+		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace", "hanakawa", "upstairs", "mill", "kwaeso", "physical", "cottage", "brickton_night"]
 	for shot in shots:
 		if has_method("_shot_" + shot):
 			await call("_shot_" + shot)
@@ -393,6 +393,124 @@ func _shot_events() -> void:
 	ev = await _event_shot("sinking_boat", Vector3(-18, 0, 150), "event_sinking_boat", 2.0)
 	if ev:
 		ev.finish("shot")
+
+
+## The rebuilt events, as they look in the world: the broken fence and the
+## mended one, the hen carried and choosing, the buckle under the stall, the hunt.
+func _shot_physical() -> void:
+	var dir: WorldDirector = world.expansion.director
+	var ev: WorldEvent = await _event_shot("farmers_fence", Vector3(80, 0, 0), "event_fence_broken", 1.5)
+	if ev:
+		var f: Node3D = ev.set_pieces.s.fence
+		put(f.global_position + f.global_transform.basis.z * 5.5 + f.global_transform.basis.x * 1.5, 0.0, -0.25)
+		p.yaw = yaw_to(p.global_position, f.global_position)
+		await wait(0.5)
+		await _save("event_fence_broken")
+		ev.choose(ev.def.talk.choices[0], ev.actors.a)
+		await wait(2.5)
+		await _save("event_fence_mending")
+		await wait(4.0)
+		_clear_dialogue()
+		await wait(0.5)
+		await _save("event_fence_mended")
+	var sq := Vector3(-300, 0, 4)
+	ev = await _event_shot("chicken_dispute", sq + Vector3(6, 0, 0), "event_hen_dispute", 1.0)
+	if ev:
+		ev.choose(ev.def.talk.choices[0], ev.actors.a)
+		_clear_dialogue()
+		var hen = ev.set_pieces.s.hen
+		put(hen.global_position + Vector3(0, 0, 1.0))
+		ev.set_pieces.s.hen_prompt.action.call(ev.set_pieces.s.hen_prompt)
+		var mid: Vector3 = (ev.actors.a.global_position + ev.actors.b.global_position) * 0.5
+		put(mid + (mid - ev.anchor).normalized() * 2.5, 0.0, -0.3)
+		p.yaw = yaw_to(p.global_position, mid)
+		await wait(0.6)
+		await _save("event_hen_carried")
+		put(mid + (mid - ev.anchor).normalized() * 0.8, 0.0, -0.3)
+		p.yaw = yaw_to(p.global_position, mid)
+		await frames(3)
+		ev.set_pieces.s.hen_prompt.action.call(ev.set_pieces.s.hen_prompt)
+		put(mid + (mid - ev.anchor).normalized() * 4.0, 0.0, -0.3)
+		p.yaw = yaw_to(p.global_position, mid)
+		await wait(4.0)
+		await _save("event_hen_chose")
+	dir.events.stolen_goods.variants = [{"weight": 1, "id": "innocent"}]
+	ev = await _event_shot("stolen_goods", sq + Vector3(-6, 0, 8), "event_buckle", 1.0)
+	if ev:
+		var b: Node3D = ev.set_pieces.s.buckle
+		put(b.global_position + Vector3(1.6, 0, 1.6), 0.0, -0.55)
+		p.yaw = yaw_to(p.global_position, b.global_position)
+		await wait(0.5)
+		await _save("event_buckle_under_stall")
+	ev = await _event_shot("hunters_deer", Vector3(80, 0, 0), "event_hunt", 3.0)
+	if ev:
+		ev.finish("shot")
+
+
+## Mira's cottage on the Lantern Bay shore: outside by day, and inside by
+## night with her by the fire.
+func _shot_cottage() -> void:
+	var mira: Mira = world.expansion.mira
+	var c: Node3D = mira.cottage
+	hour(10.5)
+	var front := c.global_transform.basis.z
+	put(c.global_position + front * 11.0 + c.global_transform.basis.x * 4.0, 0.0, -0.08)
+	p.yaw = yaw_to(p.global_position, c.global_position)
+	await wait(1.5)
+	await _save("mira_cottage_day")
+	hour(22.5)
+	await wait(1.5)
+	mira.v.global_position = mira.fireside
+	mira.v.home = mira.fireside
+	mira._inside = true
+	mira.v.mode = "sit"
+	mira.set_door(true, true)
+	put(mira.door_in + front * -0.4, 0.0, -0.12)
+	p.yaw = yaw_to(p.global_position, mira.fireside) - 0.35
+	await wait(2.0)
+	await _save("mira_cottage_night_inside")
+	put(c.global_position + front * 9.0 - c.global_transform.basis.x * 3.0, 0.0, -0.05)
+	p.yaw = yaw_to(p.global_position, c.global_position)
+	await wait(1.0)
+	await _save("mira_cottage_night")
+
+
+## Before the cottage (run with the old scripts/mira.gd): the same view of the old solid hut.
+func _shot_cottage_before() -> void:
+	var mira: Mira = world.expansion.mira
+	var c := Vector3(mira.cfg.cottage[0], 0, mira.cfg.cottage[1])
+	var b := Basis(Vector3.UP, deg_to_rad(float(mira.cfg.stall_yaw)))
+	hour(10.5)
+	put(c + b.z * 11.0 + b.x * 4.0, 0.0, -0.08)
+	p.yaw = yaw_to(p.global_position, c)
+	await wait(1.5)
+	await _save("mira_cottage_before")
+
+
+## Brickton at night: townsfolk at home behind lit windows, one seen through an open door.
+func _shot_brickton_night() -> void:
+	hour(10.0)
+	put(Vector3(-300, 0, 12), 0.0, -0.1)
+	p.yaw = yaw_to(p.global_position, Vector3(-300, 0, -10))
+	await wait(1.5)
+	await _save("brickton_day_materials")
+	hour(23.0)
+	await wait(25.0)
+	var ex: Expansion = world.expansion
+	var who: Villager = null
+	for v in world.story.villagers:
+		if v.indoors and v.visible:
+			who = v
+			break
+	if who:
+		var di: int = who._home_door_index()
+		Villager.door_use.call(di, true)
+		var door: Vector3 = Villager.doors[di]
+		var out: Vector3 = (door - (Villager.insides[di] as Vector3)).normalized()
+		put(door + out * 2.2, 0.0, -0.1)
+		p.yaw = yaw_to(p.global_position, who.global_position)
+		await wait(1.0)
+		await _save("brickton_night_villager_home")
 
 
 func _shot_legendary() -> void:

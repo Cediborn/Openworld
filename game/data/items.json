@@ -936,6 +936,13 @@
    "kind": "collectible",
    "value": 0,
    "desc": "Made the night she couldn't sleep. The best lantern in Lantern Bay, she says, and it isn't modesty."
+  },
+  "silver_buckle": {
+   "name": "Silver Buckle",
+   "kind": "quest",
+   "price": 0,
+   "value": 3,
+   "desc": "A silver belt buckle from Bertram's stall in Brickton. It isn't yours."
   }
  },
  "shop": {

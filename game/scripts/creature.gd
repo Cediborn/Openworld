@@ -72,6 +72,9 @@ signal attack_landed(hit: bool, move: String)
 var quest_tag := ""
 ## Never respawns once killed (quest and boss spawns).
 var unique := false
+## The body stays where it fell instead of sinking away (an event's hunted deer);
+## the event takes it away once you can't see it.
+var keep_body := false
 signal killed(c: Creature)
 
 
@@ -234,6 +237,8 @@ func _dead_update(delta: float) -> void:
 	model.rotation.z = lerpf(0.0, PI * 0.5 if body != "float" else 0.0, fall * fall)
 	if body == "float":
 		model.scale = Vector3.ONE * size_scale * maxf(0.01, 1.0 - dead_time * 0.6)
+	if keep_body:
+		return
 	if dead_time > 3.0:
 		model.position.y = -(dead_time - 3.0) * 0.8
 	if dead_time > 5.0:

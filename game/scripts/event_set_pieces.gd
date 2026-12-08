@@ -1223,3 +1223,285 @@ func _u_ghost_ship(_delta: float) -> void:
 		s.hold = false
 		d().hud.toast("The fog lifts, and the ship goes with it.", "quest")
 		ev.finish("faded")
+
+
+# ---------------------------------------------------------------- farm and market disputes
+
+## A post-and-rail fence 6 m long (three bays) centred on `at`, turned by
+## `yaw`. Broken: the middle post snapped and leaning, its rails down in the
+## grass, splinters about. Whole: every rail in place, the new wood paler.
+## Posts are solid (box colliders); `data` gives the ground height.
+static func fence_run(parent: Node3D, at: Vector3, yaw: float, broken: bool, data: WorldData) -> Node3D:
+	var root := Node3D.new()
+	parent.add_child(root)
+	root.global_position = at
+	root.rotation.y = yaw
+	var old := Structures.wood(Color(0.5, 0.4, 0.3))
+	var fresh := Structures.wood(Color(0.72, 0.58, 0.4))
+	var gy := func(lx: float) -> float:
+		var w := root.to_global(Vector3(lx, 0, 0))
+		return data.height(w.x, w.z) - at.y
+	for i in 4:
+		var x := -3.0 + i * 2.0
+		var snapped := broken and i == 2
+		if snapped:
+			# The post snapped at knee height; the top half leans into the next bay.
+			Structures.cyl(root, 0.07, 0.08, 0.45, Vector3(x, gy.call(x) + 0.22, 0), old, Vector3.ZERO, false, 7)
+			Structures.cyl(root, 0.06, 0.07, 0.7, Vector3(x - 0.25, gy.call(x) + 0.55, 0.1), old, Vector3(0.2, 0, 0.75), false, 7)
+		else:
+			Structures.cyl(root, 0.07, 0.08, 1.15, Vector3(x, gy.call(x) + 0.57, 0), fresh if (not broken and i == 2) else old, Vector3.ZERO, false, 7)
+		Structures.collider(root, Vector3(0.16, 1.1, 0.16), Vector3(x, gy.call(x) + 0.55, 0))
+	for b in 3:
+		var cx := -2.0 + b * 2.0
+		for hy in [0.45, 0.88]:
+			if broken and b >= 1 and b <= 2 and not (b == 2 and hy < 0.5):
+				continue
+			Structures.box(root, Vector3(2.05, 0.09, 0.06), Vector3(cx, gy.call(cx) + hy, 0.07), fresh if (not broken and b >= 1) else old)
+	if broken:
+		# Rails down in the grass and splinters where the bull went through.
+		Structures.box(root, Vector3(2.05, 0.09, 0.06), Vector3(-0.1, gy.call(0.0) + 0.06, 0.55), old, Vector3(0, 0.35, 0.05))
+		Structures.box(root, Vector3(2.05, 0.09, 0.06), Vector3(0.5, gy.call(0.5) + 0.06, 0.95), old, Vector3(0, -0.2, 0))
+		Structures.box(root, Vector3(1.1, 0.09, 0.06), Vector3(1.6, gy.call(1.6) + 0.42, 0.25), old, Vector3(0, 0.5, -0.45))
+		for k in 5:
+			Structures.box(root, Vector3(0.25, 0.03, 0.04), Vector3(0.6 + k * 0.17, gy.call(0.6) + 0.02, 0.4 + (k % 2) * 0.2), old, Vector3(0, k * 0.9, 0))
+	root.set_meta("broken", broken)
+	return root
+
+
+func _b_fence() -> bool:
+	var at := ev.spot([0, 1.9])
+	var yaw := ev.facing.get_euler().y
+	s.yaw = yaw
+	s.fence = fence_run(self, at, yaw, true, d().data)
+	_nodes.append(s.fence)
+	s.focus = s.fence
+	# The two farmers stand either side of the gap, facing each other.
+	var gap: Vector3 = (s.fence as Node3D).to_global(Vector3(1.0, 0, 0.9))
+	for k in ["a", "b"]:
+		var v: Villager = ev.actors.get(k)
+		if v:
+			var p := gap + ev.facing * Vector3(-1.0 if k == "a" else 1.0, 0, 0)
+			v.global_position = Vector3(p.x, d().data.height(p.x, p.z), p.z)
+			v.home = v.global_position
+	var it := pickup((s.fence as Node3D).to_global(Vector3(1.0, 0.6, 0.4)), "Inspect the broken fence", null, func(_n: Interactable) -> void:
+		narrate(ev.def.get("inspect", ["The middle post has snapped clean off at the knee, and two rails lie in the grass. Hoofprints go straight through the gap."])))
+	s.inspect = it
+	return true
+
+
+## The player and both farmers fix the fence (a few seconds of hammering),
+## then it stands whole and stays whole (saved). `lines` are said after.
+func mend(lines: Array, r: Dictionary) -> void:
+	if not s.has("fence") or s.has("mending"):
+		return
+	s.mending = true
+	s.hold = true
+	ev.phase = "resolving"
+	ev.data["brawl_over"] = true
+	var p := d().player
+	var gap: Vector3 = (s.fence as Node3D).to_global(Vector3(1.0, 0, 0.7))
+	for k in ["a", "b"]:
+		var v: Villager = ev.actors.get(k)
+		if v:
+			v.look_at_target = s.fence
+			v.path = [gap + ev.facing * Vector3(-0.9 if k == "a" else 0.9, 0, 0)]
+			v.walking = true
+	for i in 7:
+		get_tree().create_timer(0.8 + i * 0.6).timeout.connect(func() -> void:
+			if not is_instance_valid(ev) or ev.done:
+				return
+			p.body.play_once("Interact", 0.1)
+			for k in ["a", "b"]:
+				var v: Villager = ev.actors.get(k)
+				if v and is_instance_valid(v):
+					v.body.play_once("Interact", 0.1)
+			if p.global_position.distance_to(gap) < 30.0:
+				d().sfx("hammer", -6.0))
+	get_tree().create_timer(5.2).timeout.connect(func() -> void:
+		if not is_instance_valid(ev) or ev.done:
+			return
+		var f: Node3D = s.fence
+		var at := f.global_position
+		f.queue_free()
+		# The mended fence belongs to the world now, not to the event.
+		var mended: Array = d().state.flags.get("mended_fences", [])
+		mended.append([snappedf(at.x, 0.01), snappedf(at.z, 0.01), snappedf(float(s.yaw), 0.001)])
+		d().state.flags["mended_fences"] = mended
+		d().rebuild_mended()
+		if s.has("inspect") and is_instance_valid(s.inspect):
+			s.inspect.queue_free()
+		var who: Villager = ev.actors.get("a")
+		for k in ["a", "b"]:
+			var v: Villager = ev.actors.get(k)
+			if v and is_instance_valid(v):
+				v.look_at_target = ev.actors.get("b" if k == "a" else "a")
+				v.body.play_once("Cheer", 0.2)
+		d().story.open({"speaker": who.display_name if who else "", "lines": lines}, who)
+		ev.apply({"tally": r.get("tally", {}), "rep": r.get("rep", {}), "reward": r.get("reward", {})}, who)
+		s.hold = false
+		ev.finish("mended"))
+
+
+## Bertram's stall, and his silver buckle: in the young woman's pocket (guilty)
+## or fallen under his own stall (innocent). It is a real thing you can pick
+## up (item "silver_buckle") and hand back.
+func _b_buckle() -> bool:
+	var m: Villager = ev.actors.get("merchant")
+	if m == null:
+		return false
+	var root := Node3D.new()
+	_add(root)
+	root.global_position = m.global_position + ev.facing * Vector3(0, 0, 1.3)
+	root.rotation.y = ev.facing.get_euler().y + PI
+	Structures.market_stall(root, Vector3.ZERO, 0.0, Color(0.25, 0.35, 0.55), [Color(0.75, 0.75, 0.8), Color(0.6, 0.45, 0.25), Color(0.4, 0.3, 0.2)])
+	s.stall = root
+	s.focus = m
+	if ev.variant == "innocent":
+		_buckle_at(root.to_global(Vector3(0.6, 0.03, 0.2)), "Something glints under the stall")
+	else:
+		s.pocket = "customer"   # where the buckle really is
+	return true
+
+
+func _buckle_mesh() -> Node3D:
+	var n := Node3D.new()
+	var silver := Structures.plain(Color(0.85, 0.86, 0.9), 0.25, 0.9)
+	Structures.box(n, Vector3(0.09, 0.015, 0.07), Vector3.ZERO, silver)
+	Structures.box(n, Vector3(0.012, 0.02, 0.06), Vector3(0.0, 0.01, 0.0), silver)
+	var glint := Structures.sphere(n, 0.02, Vector3(0.03, 0.02, 0.02), Structures.glow_mat(Color(1, 1, 0.9), 3.0))
+	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+
+func _buckle_at(at: Vector3, label: String) -> void:
+	s.buckle = pickup(at, label, _buckle_mesh(), func(n: Interactable) -> void:
+		d().state.add_item("silver_buckle", 1)
+		d().hud.toast("Picked up: Silver Buckle", "item")
+		s.erase("pocket")
+		s.found = true
+		n.queue_free()
+		s["talk_merchant"] = _merchant_buckle_talk(), 1.8)
+	s.focus = s.buckle
+
+
+## The young woman turns out her pockets: the buckle (if she has it) drops at her feet.
+func turn_out_pockets() -> void:
+	var c: Villager = ev.actors.get("customer")
+	if c == null:
+		return
+	c.body.play_once("Interact", 0.1)
+	if s.get("pocket", "") == "customer":
+		s.erase("pocket")
+		var at := c.global_position + c.global_transform.basis.z * 0.45
+		_buckle_at(Vector3(at.x, d().data.height(at.x, at.z) + 0.03, at.z), "Pick up the silver buckle")
+
+
+func _merchant_buckle_talk() -> Dictionary:
+	return {"lines": ["My buckle! You found it?"], "choices": ["Hand back the buckle", "Keep it"], "on_choice": func(i: int) -> Dictionary:
+		s.erase("talk_merchant")
+		if i != 0:
+			ev.apply({"tally": {"stole": 1}, "outcome": "kept"}, null)
+			return {"lines": ["Bertram: ...You what? THIEF!"]}
+		d().state.remove_item("silver_buckle")
+		var guilty := ev.variant == "guilty"
+		var r := {"reward": {"coins": 10 if guilty else 4}, "rep": {"brickton": 1}, "tally": {"helped": 1}, "outcome": "caught" if guilty else "cleared"}
+		var c: Villager = ev.actors.get("customer")
+		if c:
+			c.body.play_once("Taunt" if guilty else "Cheer", 0.2)
+		ev.apply(r, ev.actors.get("merchant"))
+		return {"lines": ["Bertram: Ha! Thank you, friend. Here, have a discount on me.", "*the young woman slinks off*"] if guilty
+			else ["Bertram: Under my own stall. Of course it was.", "Bertram: Miss, I... I'm sorry. Have a ribbon, on the house."]}}
+
+
+## The hen: picked up and carried by you, set down where you like; while the
+## dispute waits for her ("hen_choose"), wherever you set her she walks to
+## whichever of the two is nearer (a coin toss if it's close), and that
+## settles it.
+func _b_hen() -> bool:
+	if ev.critters.is_empty():
+		return false
+	var hen: WorldEvent.EventCritter = ev.critters[0]
+	hen.still = true   # pecks about where she is; walks only when she chooses
+	hen.speed = 1.1
+	s.hen = hen
+	s.focus = hen
+	var it := Interactable.new("Pick up the hen", 1.6)
+	hen.add_child(it)
+	it.position = Vector3(0, 0.3, 0)
+	it.action = func(n: Interactable) -> void:
+		if hen.carried:
+			_set_hen_down(hen, n)
+		else:
+			hen.carried = true
+			hen.goal = Vector3.INF
+			n.label = "Set the hen down"
+			d().player.body.play_once("Interact", 0.1)
+			d().sfx("chicken", -8.0)
+	s.hen_prompt = it
+	return true
+
+
+func _set_hen_down(hen: WorldEvent.EventCritter, n: Interactable) -> void:
+	var p := d().player
+	var at := p.global_position + p.body.global_transform.basis.z * 0.7
+	hen.carried = false
+	hen.global_position = Vector3(at.x, d().data.height(at.x, at.z), at.z)
+	n.label = "Pick up the hen"
+	p.body.play_once("Interact", 0.1)
+	if s.get("choosing", false) and not s.has("chosen"):
+		var a: Villager = ev.actors.get("a")
+		var b: Villager = ev.actors.get("b")
+		var mid := (a.global_position + b.global_position) * 0.5
+		if hen.global_position.distance_to(mid) > 4.0:
+			d().hud.toast("Set her down between Tull and Ames.", "")
+			return
+		var da := hen.global_position.distance_to(a.global_position)
+		var db := hen.global_position.distance_to(b.global_position)
+		var to: String = "a" if da < db - 0.4 else ("b" if db < da - 0.4 else ["a", "b"][d().rng.randi() % 2])
+		s.chosen = to
+		s.hold = true
+		n.enabled = false
+		# She scratches about for a moment, then goes.
+		get_tree().create_timer(2.0).timeout.connect(func() -> void:
+			if is_instance_valid(hen):
+				hen.goal_node = ev.actors.get(to))
+
+
+func hen_choose() -> void:
+	s.choosing = true
+	if s.has("hen_prompt"):
+		s.hen_prompt.enabled = true
+
+
+## The hen goes to `who` (paid off: to Widow Ames) without being set down by you.
+func hen_to(who: String) -> void:
+	var hen: WorldEvent.EventCritter = s.get("hen")
+	if hen and is_instance_valid(hen):
+		hen.carried = false
+		s.chosen = who
+		s.hold = true
+		hen.goal_node = ev.actors.get(who)
+
+
+func _u_hen(_delta: float) -> void:
+	var hen: WorldEvent.EventCritter = s.get("hen")
+	if hen == null or not is_instance_valid(hen) or not s.has("chosen") or s.has("arrived"):
+		return
+	var who: Villager = ev.actors.get(s.chosen)
+	if who and hen.global_position.distance_to(who.global_position) < 0.9:
+		s.arrived = true
+		var other: Villager = ev.actors.get("b" if s.chosen == "a" else "a")
+		who.body.play_once("Cheer", 0.2)
+		if other:
+			other.body.play_once("Idle_Talking", 0.2)
+		d().state.flags["hen_owner"] = who.display_name
+		var lines: Array = ["*she pecks at %s's boot and settles there*" % who.display_name]
+		lines.append("Ames: Ha! Told you." if s.chosen == "b" else "Tull: That's my girl! Ames, you owe me an apology.")
+		lines.append("Tull: ...Traitor." if s.chosen == "b" else "Ames: ...Hmph. Keep the scrawny thing.")
+		if not s.has("paid"):
+			d().story.open({"speaker": "", "lines": lines}, who)
+			ev.apply({"tally": {"helped": 1}}, who)
+		s.hold = false
+		ev.data["brawl_over"] = true
+		ev.leave(["a", "b"])
+		ev.finish("paid" if s.has("paid") else "hen_chose")

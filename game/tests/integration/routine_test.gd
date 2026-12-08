@@ -1,8 +1,10 @@
 extends SceneTree
 ## Townsfolk daily routine (run: godot --headless --path game -s res://tests/integration/routine_test.gd).
-## At night a strolling villager walks to a door and goes indoors (no invisible
-## body left in the doorway), comes out after dawn, and evening tavern-goers
-## walk to the tavern. Shopkeepers and quest people keep their posts.
+## At night a strolling villager walks to their door, opens it, goes in and
+## stays in the room (still there, visible, for you to find), and comes back
+## out of the same door after dawn; where a door has no room behind it they
+## go out of sight there instead (no invisible body left in the doorway).
+## Evening tavern-goers walk to the tavern. Shopkeepers and quest people keep their posts.
 
 var fails := 0
 
@@ -12,9 +14,9 @@ func check(ok: bool, msg: String) -> void:
 		fails += 1
 
 
-func make(mode: String, role: String, seed_value: int) -> Villager:
+func make(mode: String, role: String, seed_value: int, home := [0, 0]) -> Villager:
 	var v := Villager.new()
-	v.setup({"id": "v%d" % seed_value, "name": "V", "role": role, "mode": mode, "outfit": {}, "home": [0, 0]}, seed_value)
+	v.setup({"id": "v%d" % seed_value, "name": "V", "role": role, "mode": mode, "outfit": {}, "home": home}, seed_value)
 	root.add_child(v)
 	return v
 
@@ -27,22 +29,34 @@ func run(v: Villager, seconds: float) -> void:
 func _init() -> void:
 	await process_frame
 	Villager.doors = [Vector3(8, 0, 0), Vector3(-40, 0, 0)]
+	Villager.insides = [Vector3(8, 0, -3), Vector3.INF]   # the second door has no room behind it
+	var door_log: Array = []
+	Villager.door_use = func(i: int, open: bool) -> void: door_log.append([i, open])
 	Villager.places = {"tavern": Vector3(0, 0, 25), "church": Vector3(0, 0, -25)}
 	var walker := make("stroll", "villager", 1)
+	var shed := make("stroll", "villager", 9, [-38, 0])
 	var smith := make("work", "smith", 2)
 
 	Villager.hour = 23.0
-	run(walker, 20.0)
-	check(walker.routine == "home" and walker.hiding and not walker.visible, "at 23:00 a townsperson has gone indoors")
-	check(walker.global_position.distance_to(Vector3(8, 0, 0)) < 1.0, "through their own (nearest) door")
+	run(walker, 25.0)
+	check(walker.routine == "home" and walker.indoors and walker.visible and not walker.hiding, "at 23:00 a townsperson has gone in, and is still there to be found")
+	check(walker.global_position.distance_to(Vector3(8, 0, -3)) < 1.6, "in the room behind their own (nearest) door (%.1f m)" % walker.global_position.distance_to(Vector3(8, 0, -3)))
+	check(door_log.has([0, true]), "they opened the door to go in")
+	await create_timer(3.0).timeout
+	check(door_log.has([0, false]), "and shut it behind them")
+	run(shed, 70.0)
+	check(shed.routine == "home" and shed.hiding and not shed.visible, "where there's no room behind the door, they go out of sight there")
 	await physics_frame
-	check(walker._col.disabled, "and leaves no invisible body in the doorway")
+	check(shed._col.disabled, "and leave no invisible body in the doorway")
 	run(smith, 2.0)
 	check(smith.visible and smith.routine == "", "the smith keeps his post")
 
 	Villager.hour = 7.0
-	run(walker, 2.0)
-	check(walker.visible and not walker.hiding and walker.routine == "", "after dawn they come back out")
+	door_log.clear()
+	run(walker, 20.0)
+	check(walker.visible and not walker.indoors and walker.routine == "", "after dawn they come back out")
+	check(door_log.has([0, true]), "through the same door")
+	check(walker.global_position.distance_to(Vector3(8, 0, -3)) > 3.0, "and are out of the house")
 
 	# Find a tavern-goer and send them at dusk.
 	var goer: Villager = null
@@ -60,5 +74,6 @@ func _init() -> void:
 	Villager.hour = 23.0
 	run(goer, 3.0)
 	check(goer.routine == "" and goer.visible, "a villager with a mission for you stays out")
+	Villager.door_use = Callable()   # a lambda left in a static outlives the script at exit
 	print("RESULT: %s" % ("ALL PASSED" if fails == 0 else "%d FAILED" % fails))
 	quit(fails)
