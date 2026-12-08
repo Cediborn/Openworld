@@ -118,150 +118,30 @@ func _build_stall() -> void:
 
 
 # ---------- Her cottage ----------
-# Modelled in Blender (tools/blender/mira_cottage.py); sizes here follow it.
-# Local frame: +z is the front (the door), x across, y up from the floor stone.
-const COTTAGE := "res://assets/village/mira_cottage.glb"
-const C_W := 6.4
-const C_D := 5.0
-const C_T := 0.24
-const C_FLOOR := 0.15
-const C_TOP := 2.85
-const C_DOOR_X := -1.3
-const C_DOOR_W := 1.1
-## Her cottage (Node3D at its centre, door facing local +z) and its door.
-var cottage: Node3D
-var _door_hinge: Node3D
-var _door_open := false
-var _door_prompt: Interactable
-## Outside the door, just inside it, and her chair by the fire (world points).
+## Her cottage (a Cottage: modelled in Blender, door facing its local +z).
+var cottage: Cottage
+## Outside her door, just inside it, and her chair by the fire (world points).
 var door_out := Vector3.ZERO
 var door_in := Vector3.ZERO
 var fireside := Vector3.ZERO
 var _inside := false
 
 
-## Shared photo materials for the model's slots (one material per slot for every instance).
-static func cottage_material(slot: String) -> Material:
-	match slot:
-		"Plaster":
-			return Structures.tex_mat_any(["white_plaster_rough_01", "plastered_stone_wall"], Color(1.3, 1.25, 1.12) if not ResourceLoader.exists(Structures.TEX + "white_plaster_rough_01/albedo.jpg") else Color(1.05, 1.0, 0.92), 0.5)
-		"Timber":
-			return Structures.tex_mat_any(["dark_wooden_planks", "weathered_brown_planks"], Color(0.5, 0.38, 0.28), 0.9)
-		"Stone":
-			return Structures.tex_mat_any(["castle_wall_slates", "castle_brick_07"], Color(0.82, 0.8, 0.76), 0.6)
-		"Roof":
-			return Structures.tex_mat("clay_roof_tiles_02", Color(0.95, 0.72, 0.6), 0.55)
-		"Floor":
-			return Structures.tex_mat_any(["wood_planks", "weathered_brown_planks"], Color(0.7, 0.55, 0.4), 0.8)
-		"Glass":
-			return Structures.glow_mat(Color(1.0, 0.78, 0.45), 0.6)
-		"Iron":
-			return Structures.plain(Color(0.1, 0.1, 0.11), 0.5, 0.6)
-		"Flowers":
-			return Structures.plain(Color(0.85, 0.3, 0.35), 0.8)
-		"Leaves":
-			return Structures.plain(Color(0.25, 0.45, 0.2), 0.9)
-	return Structures.plain(Color(0.6, 0.6, 0.6))
-
-
 func _build_cottage() -> void:
-	var data: WorldData = world.data
-	var c := Vector3(cfg.cottage[0], 0, cfg.cottage[1])
-	var yaw := deg_to_rad(float(cfg.stall_yaw))
-	var basis := Basis(Vector3.UP, yaw)
-	# Stand it on the highest ground under it, with as many steps at the door as that takes.
-	var top := -INF
-	for sx in [-0.5, 0.0, 0.5]:
-		for sz in [-0.5, 0.0, 0.5]:
-			var q := c + basis * Vector3(sx * C_W, 0, sz * C_D)
-			top = maxf(top, data.terrain_height(q.x, q.z))
-	c.y = top - C_FLOOR + 0.12
-	cottage = Node3D.new()
+	cottage = Cottage.new()
 	world.add_child(cottage)
-	cottage.global_transform = Transform3D(basis, c)
-	var model: Node3D = (load(COTTAGE) as PackedScene).instantiate()
-	cottage.add_child(model)
-	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		var m: Mesh = (mi as MeshInstance3D).mesh
-		for i in m.get_surface_count():
-			var slot := m.surface_get_material(i).resource_name if m.surface_get_material(i) else ""
-			(mi as MeshInstance3D).set_surface_override_material(i, cottage_material(slot))
-	var front := C_D * 0.5
-	var door_ground := data.terrain_height((c + basis * Vector3(C_DOOR_X, 0, front + 0.9)).x, (c + basis * Vector3(C_DOOR_X, 0, front + 0.9)).z)
-	# Evenly spaced steps from the ground up to the floor, none higher than 0.12 m (you can walk up them).
-	var rise := c.y + C_FLOOR - door_ground
-	var steps := clampi(ceili(rise / 0.12) - 1, 0, 10)
-	var stone := cottage_material("Stone")
-	for k in steps:
-		var h := C_FLOOR - rise * (k + 1) / (steps + 1)
-		Structures.box(cottage, Vector3(1.5, h + 1.0, 0.36), Vector3(C_DOOR_X, (h - 1.0) * 0.5, front + 0.3 + k * 0.36), stone, Vector3.ZERO, true)
-	# Solid walls (a gap for the door), the chimney, the floor and the plinth.
-	var wall_h := C_TOP - C_FLOOR
-	var wy := C_FLOOR + wall_h * 0.5
-	var dl := C_DOOR_X - C_DOOR_W * 0.5
-	var dr := C_DOOR_X + C_DOOR_W * 0.5
-	Structures.collider(cottage, Vector3(dl + C_W * 0.5, wall_h, C_T), Vector3((dl - C_W * 0.5) * 0.5, wy, front - C_T * 0.5))
-	Structures.collider(cottage, Vector3(C_W * 0.5 - dr, wall_h, C_T), Vector3((dr + C_W * 0.5) * 0.5, wy, front - C_T * 0.5))
-	Structures.collider(cottage, Vector3(dr - dl, C_TOP - 2.25, C_T), Vector3(C_DOOR_X, (2.25 + C_TOP) * 0.5, front - C_T * 0.5))
-	Structures.collider(cottage, Vector3(C_W, wall_h, C_T), Vector3(0, wy, -front + C_T * 0.5))
-	for sx in [-1.0, 1.0]:
-		Structures.collider(cottage, Vector3(C_T, wall_h, C_D), Vector3(sx * (C_W * 0.5 - C_T * 0.5), wy, 0))
-	Structures.collider(cottage, Vector3(0.9, 7.0, 1.1), Vector3(C_W * 0.5 + 0.35, 2.6, -0.9))
-	Structures.collider(cottage, Vector3(0.45, 1.3, 1.5), Vector3(C_W * 0.5 - C_T - 0.22, C_FLOOR + 0.65, -0.9))   # hearth
-	Structures.collider(cottage, Vector3(C_W + 0.24, 1.0, C_D + 0.24), Vector3(0, C_FLOOR - 0.5, 0))
-	data.add_floor(Vector2(c.x, c.z), yaw, Vector2(C_W, C_D), c.y + C_FLOOR)
-	# The door: a plank leaf on a hinge at the left of the doorway, swinging in.
-	_door_hinge = Node3D.new()
-	cottage.add_child(_door_hinge)
-	_door_hinge.position = Vector3(dl + 0.04, C_FLOOR, front - C_T * 0.5)
-	var leaf := Structures.box(_door_hinge, Vector3(C_DOOR_W - 0.1, 2.05, 0.07), Vector3((C_DOOR_W - 0.1) * 0.5, 1.03, 0), Structures.wood(Color(0.42, 0.28, 0.18)))
-	Structures.box(leaf, Vector3(0.9, 0.08, 0.02), Vector3(0, 0.6, 0.045), cottage_material("Iron"))
-	Structures.box(leaf, Vector3(0.9, 0.08, 0.02), Vector3(0, -0.6, 0.045), cottage_material("Iron"))
-	Structures.collider(_door_hinge, Vector3(C_DOOR_W - 0.1, 2.05, 0.07), Vector3((C_DOOR_W - 0.1) * 0.5, 1.03, 0))
-	_door_prompt = Interactable.new("Open the door", 2.0, func(_n: Interactable) -> void: set_door(not _door_open))
-	cottage.add_child(_door_prompt)
-	_door_prompt.position = Vector3(C_DOOR_X, C_FLOOR + 1.0, front + 0.35)
-	var inner := Interactable.new("Close the door", 1.6, func(_n: Interactable) -> void: set_door(not _door_open))
-	cottage.add_child(inner)
-	inner.position = Vector3(C_DOOR_X, C_FLOOR + 1.0, front - 0.7)
-	_door_prompt.set_meta("twin", inner)
-	set_door(false, true)
-	# Inside: her bed, a table, the hearth and her chair by it, her workbench of lanterns.
-	var room := Node3D.new()
-	cottage.add_child(room)
-	room.position.y = C_FLOOR
-	var wood := Structures.wood(Color(0.55, 0.4, 0.28))
-	Furniture.bed(room, Vector3(-2.25, 0, -1.15), 0.0, Color(0.62, 0.14, 0.1), wood, 1.0, "private")
-	Furniture.chest(room, Vector3(-2.25, 0, 0.3), 0.0, wood)
-	Furniture.table(room, Vector3(-0.2, 0, -1.35), 0.0, wood, 2)
-	Furniture.rug(room, Vector3(0.6, 0, 0.3), Vector2(2.2, 1.6), Color(0.6, 0.22, 0.12))
-	Furniture.chair(room, Vector3(1.75, 0, 0.35), -PI * 0.5 + 0.5, wood)
-	Furniture.workbench(room, Vector3(1.4, 0, 1.75), PI, wood)
-	var lcols := [Color(1.0, 0.45, 0.2), Color(1.0, 0.8, 0.3), Color(0.5, 0.8, 1.0), Color(0.9, 0.35, 0.55)]
-	for k in 4:
-		var g := Structures.sphere(room, 0.1, Vector3(0.75 + k * 0.42, 1.02, 1.7), Structures.glow_mat(lcols[k], 1.2), Vector3(1, 1.3, 1))
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Furniture.shelf(room, Vector3(-2.8, 0, 1.4), PI * 0.5, wood, RandomNumberGenerator.new(), "jars")
-	Furniture.fire(room, Vector3(C_W * 0.5 - C_T - 0.25, 0.2, -0.9), 0.75)
-	Structures.flame_light(room, Vector3(0.6, 2.3, 0.2), Color(1.0, 0.72, 0.42), 0.7, 5.5)
-	door_out = cottage.to_global(Vector3(C_DOOR_X, 0, front + 1.0 + steps * 0.36))
-	door_in = cottage.to_global(Vector3(C_DOOR_X, C_FLOOR, front - 1.0))
-	fireside = cottage.to_global(Vector3(1.75, C_FLOOR, 0.35))
+	cottage.play_sfx = func(n: String, db: float) -> void:
+		if world.audio and player and player.global_position.distance_to(cottage.global_position) < 18.0:
+			world.audio.sfx(n, db)
+	cottage.build(world.data, Vector2(cfg.cottage[0], cfg.cottage[1]), deg_to_rad(float(cfg.stall_yaw)), "lanterns")
+	door_out = cottage.door_out
+	door_in = cottage.door_in
+	fireside = cottage.seat
 
 
 ## Opens (true) or shuts her front door (it swings into the room).
 func set_door(open: bool, instant := false) -> void:
-	_door_open = open
-	var angle := deg_to_rad(-100.0) if open else 0.0
-	if instant:
-		_door_hinge.rotation.y = angle
-	else:
-		var tw := create_tween()
-		tw.tween_property(_door_hinge, "rotation:y", angle, 0.6).set_trans(Tween.TRANS_SINE)
-		if world.audio and player and player.global_position.distance_to(cottage.global_position) < 18.0:
-			world.audio.sfx("door", -8.0)
-	_door_prompt.label = "Close the door" if open else "Open the door"
-	(_door_prompt.get_meta("twin") as Interactable).label = "Close the door" if open else "Open the door"
+	cottage.set_door(open, instant)
 
 
 ## Through her own front door: opened, walked through, shut behind her.
@@ -342,7 +222,7 @@ func _home_update() -> void:
 			v.mode = "sit"
 			if has_meta("going_home"):
 				remove_meta("going_home")
-			if _door_open:
+			if cottage.is_open:
 				set_door(false, true)
 		elif place in ["stall", "pier"] and (_inside or v.global_position.distance_to(v.home) > 2.0):
 			_inside = false

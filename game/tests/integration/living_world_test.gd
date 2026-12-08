@@ -382,7 +382,7 @@ func _init() -> void:
 	await wait(1.5)   # (if she was out of range she's already home; give the town a moment to wake her)
 	check(mira._inside and mv.global_position.distance_to(mira.fireside) < 1.5, "she lets herself into her cottage and sits by the fire (%.1f m)" % mv.global_position.distance_to(mira.fireside))
 	check(mv.visible and mv.mode == "sit", "and she's there, visible, when you come in (visible %s, mode %s, seated %s)" % [mv.visible, mv.mode, mv._seated])
-	check(not mira._door_open, "she shuts the door behind her")
+	check(not mira.cottage.is_open, "she shuts the door behind her")
 	put(p, mira.door_out + Vector3(0, 0.3, 0))
 	mira.set_door(true, true)
 	var walked := await walk_to(p, mira.door_in + Vector3(0, 0.3, 0), 8.0)

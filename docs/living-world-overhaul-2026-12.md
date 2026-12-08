@@ -104,6 +104,45 @@ by `tools/content/event_catalogue.py`. At the start of this pass:
   has her. Relationship, story flags and saves are untouched (an old save
   that had her "hidden" at the door finds her by the fire).
 
+## 4b. The other towns' people (second batch)
+
+Brickton was the only town with townsfolk who lived anywhere. Now
+(`data/townsfolk.json`, placed by `scripts/townsfolk.gd` from each town's own
+layout):
+
+- **Hanakawa** (12): five shopkeepers behind their counters (sake, tea,
+  kimono cloth, fish, noodles), two pairs of neighbours talking in the main
+  street and the square, two people walking the street, a watchman at the
+  bridge. The six residents each have a house: at night they walk to it by
+  the street, cross street and back lane (the town's own approach paths, not
+  through the houses), go in, and are just inside when you look in; out again
+  in the morning.
+- **Kwaeso** (12): five stall keepers (weaver, potter, drum maker, spice
+  seller, smith), Nana Osei the chief and Elder Ama, Esi and Kofi, Adwoa the
+  healer, Kwabena the hunter and Efua the storyteller walking the ring path.
+  Each of the seven lives in the round house with their name; at night they
+  walk out along the path, in through the doorway, and sit by the fire pit.
+- **Lantern Bay** (3): Bram and Wren and Old Tam, fishers, mending nets at
+  racks beside their own cottages. Two **fishers' cottages** (the same
+  Blender cottage as Mira's, furnished for fishers: nets on the wall, rods,
+  a salt-fish barrel, floats), whose doors they open and shut; fish crates, a
+  barrel, an upturned boat on trestles, and **shore lanterns** lit at dusk
+  (the bay's name). All placed on free, dry, level shore ground found at
+  start-up (the same spots every time).
+- Fix found on the way: a townsperson's home door must be within 80 m of
+  where they live (a keep wanderer would have walked to Brickton at night),
+  and Brickton's tavern and church are only for people who live near them.
+- People far from you are still not simulated; when you come back into range
+  they are where their day has them.
+- Test: `tests/integration/townsfolk_test.gd` (CI step): every town has its
+  people, nobody stands inside a wall or counter, shopkeepers are in their
+  shops, the cottages stand apart on dry land, at night every resident of
+  each town is home and visible, in the morning they're out, doors shut
+  behind them, and no home door is far from its owner.
+- Not done: Swanmere and Valcourt are still empty; no new street props in
+  Hanakawa or Kwaeso (they already had theirs); Lantern Bay's fishers don't
+  go out in boats.
+
 ## 5. Visual foundation
 
 - **Material response (PC)**: every photo material now also uses the texture

@@ -28,6 +28,16 @@ static var doors: Array = []
 static var insides: Array = []
 ## Opens (true) or closes (false) door i: set by the town (Interiors.set_door).
 static var door_use: Callable = Callable()
+## For each door (same index): the way to it from its town's main street,
+## ending at the door, for townsfolk with no street graph (Hanakawa, Kwaeso,
+## Lantern Bay); empty for Brickton's doors (Town.route finds those).
+static var approaches: Array = []
+## For each door (same index): its own opener (a method taking open: bool,
+## e.g. Cottage.set_door), or an empty Callable to use door_use / no door.
+static var door_hooks: Array = []
+## A home door further than this from someone's home isn't theirs (a keep
+## wanderer mustn't walk to Brickton at night).
+const HOME_REACH := 80.0
 
 var cfg: Dictionary = {}
 var id := ""
@@ -527,6 +537,8 @@ func _pick_wander() -> void:
 func _walk(delta: float) -> void:
 	if path.is_empty():
 		walking = false
+		if routine == "home" and not indoors and _home_door() != Vector3.INF and (global_position * Vector3(1, 0, 1)).distance_to(_home_door()) > 2.5:
+			return   # held up short of the door (water, a wall): _follow_routine sets off again
 		if routine == "home" and not indoors:
 			var di := _home_door_index()
 			var inside: Vector3 = insides[di] if di >= 0 and di < insides.size() else Vector3.INF
@@ -756,11 +768,17 @@ func catch_up() -> void:
 
 ## Opens door i, steps through, and shuts it again a moment later.
 func _use_door(i: int) -> void:
-	if not door_use.is_valid():
+	var hook: Callable = door_hooks[i] if i >= 0 and i < door_hooks.size() else Callable()
+	if hook.is_valid():
+		hook.call(true)
+	elif door_use.is_valid():
+		door_use.call(i, true)
+	else:
 		return
-	door_use.call(i, true)
 	get_tree().create_timer(2.6).timeout.connect(func() -> void:
-		if door_use.is_valid():
+		if hook.is_valid():
+			hook.call(false)
+		elif door_use.is_valid():
 			door_use.call(i, false))
 
 
@@ -774,17 +792,22 @@ func _go_indoors() -> void:
 
 ## What the clock asks of this person now ("" = their usual habit).
 func wanted_routine() -> String:
-	if role != "villager" or cfg.get("keep", false) or not _base_mode in ["stroll", "wander"] \
-			or (marker and marker.visible) or doors.is_empty():
+	if role != "villager" or cfg.get("keep", false) or not (_base_mode in ["stroll", "wander"] or cfg.has("house")) \
+			or (marker and marker.visible) or _home_door_index() < 0:
 		return ""
 	var h := fposmod(hour + _shift, 24.0)
 	if h >= 21.5 or h < 6.0:
 		return "home"
-	if h >= 17.5 and _likes.tavern and places.has("tavern"):
+	if h >= 17.5 and _likes.tavern and places.has("tavern") and _near_home(places.tavern):
 		return "tavern"
-	if h >= 7.5 and h < 9.5 and _likes.church and places.has("church"):
+	if h >= 7.5 and h < 9.5 and _likes.church and places.has("church") and _near_home(places.church):
 		return "church"
 	return ""
+
+
+## Brickton's tavern and church are for people who live within a walk of them.
+func _near_home(p: Vector3) -> bool:
+	return p.distance_to(home * Vector3(1, 0, 1)) < HOME_REACH * 2.0
 
 
 func _follow_routine() -> void:
@@ -811,7 +834,12 @@ func _follow_routine() -> void:
 		var dest: Vector3 = home if want == "" else places.get(want, home)
 		if want == "":
 			mode = _base_mode
-		path.append_array(town.route(_home_door(), dest) if town else [])
+		if town:
+			path.append_array(town.route(_home_door(), dest))
+		else:
+			var back: Array = _approach().duplicate()
+			back.reverse()
+			path.append_array(back.slice(1))   # back out to the street the way they came
 		path.append(dest)
 		return
 	match want:
@@ -829,8 +857,16 @@ func _walk_to(spot: Vector3) -> void:
 	if routine != "":
 		mode = "visit"
 	path = town.route(global_position, spot) if town else []
+	if not town and spot == _home_door():
+		path = _approach().slice(0, -1)   # by the street and lanes, not through the houses
 	path.append(spot)
 	walking = true
+
+
+## The way to this person's front door from their town's main street (world points), or [].
+func _approach() -> Array:
+	var i := _home_door_index()
+	return approaches[i] if i >= 0 and i < approaches.size() else []
 
 
 func _home_door() -> Vector3:
@@ -839,8 +875,12 @@ func _home_door() -> Vector3:
 
 
 func _home_door_index() -> int:
+	if cfg.has("house"):
+		return int(cfg.house) if int(cfg.house) < doors.size() else -1
 	var best := -1
 	for i in doors.size():
 		if best < 0 or (doors[i] as Vector3).distance_to(home) < (doors[best] as Vector3).distance_to(home):
 			best = i
+	if best >= 0 and (doors[best] as Vector3).distance_to(home * Vector3(1, 0, 1)) > HOME_REACH:
+		return -1
 	return best

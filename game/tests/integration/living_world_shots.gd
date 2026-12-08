@@ -37,7 +37,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var shots := OS.get_cmdline_user_args()
 	if shots.is_empty():
-		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace", "hanakawa", "upstairs", "mill", "kwaeso", "physical", "cottage", "brickton_night"]
+		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace", "hanakawa", "upstairs", "mill", "kwaeso", "physical", "cottage", "brickton_night", "towns"]
 	for shot in shots:
 		if has_method("_shot_" + shot):
 			await call("_shot_" + shot)
@@ -485,6 +485,61 @@ func _shot_cottage_before() -> void:
 	p.yaw = yaw_to(p.global_position, c)
 	await wait(1.5)
 	await _save("mira_cottage_before")
+
+
+## The other towns with their people: Hanakawa's street, Kwaeso's ring path,
+## Lantern Bay's fishers' cottages and net racks, by day; and a Hanakawa
+## resident at home at night, seen from the street.
+func _shot_towns() -> void:
+	var tf: Townsfolk = world.expansion.townsfolk
+	if world.weather:
+		world.weather.set_weather("clear", 6.0)
+	hour(11.0)
+	var h: Hanakawa = world.expansion.hanakawa
+	var at := func(x: float, y: float, z: float) -> Vector3: return h.to_global(Vector3(x, h.base + y, z))
+	p.global_position = at.call(0, 0.2, -20)
+	await wait(1.5)
+	free_cam(at.call(2.5, 1.9, -46), at.call(-1.0, 1.6, 0))
+	await wait(1.5)
+	await _save("hanakawa_street_people")
+	var k: Kwaeso = world.expansion.kwaeso
+	var ak := func(phi: float, r: float, y: float) -> Vector3: return k.to_global(k.at(phi, r, y))
+	p.global_position = ak.call(10.0, 24.0, 0.2)
+	for i in 31:
+		free_cam(ak.call(10.0, 24.0, 2).lerp(ak.call(-14.0, 31.0, 2.2), i / 30.0), ak.call(22.0, 20.0, 1.4))
+		await frames(2)
+	await wait(1.5)
+	await _save("kwaeso_people")
+	if tf.cottages.size() > 0:
+		var c: Cottage = tf.cottages[0]
+		var front := c.global_transform.basis.z
+		p.global_position = c.door_out + Vector3(0, 0.3, 0)
+		for i in 31:
+			free_cam((c.door_out + Vector3(0, 2, 0)).lerp(c.door_out + front * 9.0 + c.global_transform.basis.x * 5.0 + Vector3(0, 2.2, 0), i / 30.0), c.global_position + Vector3(0, 1.5, 0))
+			await frames(2)
+		await wait(1.5)
+		await _save("lantern_bay_fishers")
+		hour(22.0)
+		await wait(2.0)
+		await _save("lantern_bay_fishers_night")
+	# Night in Hanakawa: one of the residents at home, just inside the entrance.
+	hour(23.0)
+	var res: Array = tf.people.hanakawa.filter(func(v: Villager) -> bool: return v.cfg.has("house"))
+	if not res.is_empty():
+		var v: Villager = res[0]
+		var di: int = v._home_door_index()
+		p.global_position = Villager.doors[di] + Vector3(0, h.base + 0.3, 0)
+		var t := 0.0
+		while not v.indoors and t < 60.0:
+			await wait(1.0)
+			t += 1.0
+		await wait(6.0)
+		var door: Vector3 = Villager.doors[di] + Vector3(0, v.global_position.y, 0)
+		p.global_position = door + (door - v.global_position).normalized().cross(Vector3.UP) * 3.0 + Vector3(0, 0.3, 0)   # out of the doorway
+		await wait(0.5)
+		free_cam(door + (door - v.global_position).normalized() * 1.5 + Vector3(0, 1.7, 0), v.global_position + Vector3(0, 1.2, 0))
+		await wait(1.0)
+		await _save("hanakawa_resident_home_night")
 
 
 ## Brickton at night: townsfolk at home behind lit windows, one seen through an open door.

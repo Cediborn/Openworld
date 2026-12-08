@@ -18,6 +18,8 @@ var chateau: Chateau
 var palace: Palace
 var hanakawa: Hanakawa
 var kwaeso: Kwaeso
+## The people of the other towns (Hanakawa, Kwaeso, Lantern Bay).
+var townsfolk: Townsfolk
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -141,6 +143,8 @@ func wire(w: Node) -> void:
 	# Townsfolk routines: home doors (not yours), the tavern front, the church steps.
 	Villager.doors.clear()
 	Villager.insides.clear()
+	Villager.approaches.clear()
+	Villager.door_hooks.clear()
 	interiors.villager_doors.clear()
 	for i in village.buildings.size():
 		if i != house_index:
@@ -222,6 +226,10 @@ func wire(w: Node) -> void:
 	mira = Mira.new()
 	add_child(mira)
 	mira.setup(w)
+	# The people of Hanakawa, Kwaeso and Lantern Bay, each with a home (after Mira's cottage stands).
+	townsfolk = Townsfolk.new()
+	add_child(townsfolk)
+	townsfolk.populate(self)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep
