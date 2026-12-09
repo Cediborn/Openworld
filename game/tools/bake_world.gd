@@ -29,7 +29,7 @@ func _init() -> void:
 
 	var t0 := Time.get_ticks_msec()
 	var outward := _outer_trails()
-	trail_d = _distance_field(_trails() + outward + _kwaeso_track(), 60.0)
+	trail_d = _distance_field(_trails() + outward + _kwaeso_track() + _site_roads(), 60.0)
 	pass_d = _distance_field(outward, 120.0)
 	var houses := _village_layout()
 	road_d = _distance_field(_village_roads(houses) + _town_streets(), 30.0)
@@ -142,6 +142,15 @@ func _kwaeso_track() -> Array:
 
 
 const KWAESO := Vector2(470.23, 470.23)
+
+
+## Roads to the Blender-built sites (BlenderSite). Trails only, like Kwaeso's: no pass is cut.
+## Kesargarh, the red fort: its main gate down to the east pass, its rear gate out to the ring road.
+## Whitecrest Castle: a road winding down its hill from the gate to the ring road.
+func _site_roads() -> Array:
+	return [_polyline([Vector2(665.0, 114.0), Vector2(676.0, 70.0), Vector2(690.0, 30.0), Vector2(700.0, 2.0)], 8.0),
+		_polyline([Vector2(605.0, 299.0), Vector2(640.0, 322.0), Vector2(690.0, 340.0)], 8.0),
+		_polyline([Vector2(-430.0, -592.0), Vector2(-448.0, -598.0), Vector2(-436.0, -612.0), Vector2(-455.0, -622.0), Vector2(-462.0, -636.0)], 4.0)]
 
 
 ## Hanakawa, the Edo-style town on the south-west pass (Hanakawa, scripts/hanakawa.gd).
@@ -327,24 +336,31 @@ func _flatten_pads(heights: PackedFloat32Array) -> void:
 	if feats != "":
 		var d: Dictionary = JSON.parse_string(feats)
 		for p in d.get("pads", []):
-			_flatten_rect(heights, Vector2(p.x, p.z), Vector2(p.r, p.r), float(p.get("blend", 8.0)), p.get("y", null), float(p.get("dig", 0.0)))
+			var half := Vector2(float(p.get("rx", p.get("r", 0.0))), float(p.get("rz", p.get("r", 0.0))))
+			_flatten_rect(heights, Vector2(p.x, p.z), half, float(p.get("blend", 8.0)), p.get("y", null), float(p.get("dig", 0.0)), float(p.get("rot", 0.0)))
 
 
 ## Sets a rectangle to the height at its centre (or y), blending out over `blend` metres.
-## dig lowers the inside further (a pit), still blended at the edges.
-func _flatten_rect(heights: PackedFloat32Array, c: Vector2, half: Vector2, blend: float, y = null, dig := 0.0) -> void:
+## dig lowers the inside further (a pit), still blended at the edges. rot turns the
+## rectangle like a node's rotation.y (half.x along its local x, half.y along its local z).
+func _flatten_rect(heights: PackedFloat32Array, c: Vector2, half: Vector2, blend: float, y = null, dig := 0.0, rot := 0.0) -> void:
 	var ci := int((c.x + SIZE * 0.5) / STEP)
 	var cj := int((c.y + SIZE * 0.5) / STEP)
 	var base: float = heights[cj * RES + ci] if y == null else float(y)
 	base -= dig
-	var rx := int(ceil((half.x + blend) / STEP)) + 1
-	var rz := int(ceil((half.y + blend) / STEP)) + 1
+	var reach := half if rot == 0.0 else Vector2.ONE * half.length()
+	var rx := int(ceil((reach.x + blend) / STEP)) + 1
+	var rz := int(ceil((reach.y + blend) / STEP)) + 1
+	var cr := cos(rot)
+	var sr := sin(rot)
 	for j in range(cj - rz, cj + rz + 1):
 		for i in range(ci - rx, ci + rx + 1):
 			if i < 0 or j < 0 or i >= RES or j >= RES:
 				continue
-			var dx := maxf(absf((i - ci) * STEP) - half.x, 0.0)
-			var dz := maxf(absf((j - cj) * STEP) - half.y, 0.0)
+			var wx := (i - ci) * STEP
+			var wz := (j - cj) * STEP
+			var dx := maxf(absf(wx * cr - wz * sr) - half.x, 0.0)
+			var dz := maxf(absf(wx * sr + wz * cr) - half.y, 0.0)
 			var t := 1.0 - smoothstep(0.0, blend, Vector2(dx, dz).length())
 			var k := j * RES + i
 			heights[k] = lerpf(heights[k], base, t)
