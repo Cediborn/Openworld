@@ -4,7 +4,7 @@ extends SceneTree
 ##   xvfb-run -s "-screen 0 1600x900x24" godot --path game --rendering-method gl_compatibility \
 ##     -s res://tests/integration/living_world_shots.gd -- [shot ...]
 ## Shots: drinking, slide, swim, lake, grotto, combat, events, legendary, mira, settings, chateau, outer, palace,
-## hanakawa, upstairs, mill, kwaeso, physical, cottage, brickton_night (default: all).
+## hanakawa, upstairs, mill, kwaeso, physical, cottage, brickton_night, sites (default: all).
 ## Files go to ../production/qa/evidence/.
 
 const OUT := "res://../production/qa/evidence/"
@@ -37,7 +37,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var shots := OS.get_cmdline_user_args()
 	if shots.is_empty():
-		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace", "hanakawa", "upstairs", "mill", "kwaeso", "physical", "cottage", "brickton_night", "towns"]
+		shots = ["drinking", "slide", "swim", "lake", "grotto", "combat", "events", "legendary", "mira", "settings", "chateau", "outer", "palace", "hanakawa", "upstairs", "mill", "kwaeso", "physical", "cottage", "brickton_night", "towns", "sites"]
 	for shot in shots:
 		if has_method("_shot_" + shot):
 			await call("_shot_" + shot)
@@ -831,4 +831,40 @@ func _shot_kwaeso() -> void:
 	free_cam(xf * Vector3(0, 1.5, -3.4), xf * Vector3(0, 1.3, 3.0))
 	await wait(1.5)
 	await _save("kwaeso_house_night")
+	player_cam()
+
+
+## Kesargarh and Whitecrest Castle (BlenderSite): aerial views like the reference pictures, then inside.
+func _shot_sites() -> void:
+	if world.weather:
+		world.weather.set_weather("clear", 6.0)
+	hour(15.5)
+	for site: BlenderSite in world.expansion.sites:
+		site.player = p
+		var B := func(x: float, y: float, z: float) -> Vector3: return site.to_global(Vector3(x, z, -y))
+		var tag := str(site.name)
+		var front: Vector3 = B.call(0, -60, 0)
+		p.global_position = front + Vector3(0, 0.2, 0)
+		var aerial: Vector3 = B.call(0, -200, 140) if tag == "red_fort" else B.call(70, -150, 95)
+		for i in 41:   # glide out: a camera that jumps far can leave a ground tile between its LODs
+			free_cam(front.lerp(aerial, i / 40.0) + Vector3(0, 2, 0), B.call(0, -5, 0))
+			await frames(2)
+		await wait(2.0)
+		await _save(tag + "_aerial_like_reference")
+		var views: Array = [[[-25, -120, 12], [0, -80, 7], "gate"], [[30, -62, 10], [0, -30, 0], "charbagh"], [[0, 10, 3.4], [0, 32, 2.6], "throne_hall"], [[-12.5, 10.5, 2.9], [-12.5, 20, 1.2], "bedchamber"]] \
+			if tag == "red_fort" else [[[12, -80, 6], [0, -58, 7], "gate"], [[0, -36, 12], [0, 0, 14], "keep"], [[34.3, -12.5, 6.6], [33.7, 10, 5.5], "great_hall"], [[-34, -12, 6.5], [-34, 13, 5], "chapel"]]
+		for v in views:
+			p.global_position = B.call(v[1][0], v[1][1], v[1][2])
+			free_cam(B.call(v[0][0], v[0][1], v[0][2]), B.call(v[1][0], v[1][1], v[1][2]))
+			await wait(1.5)
+			await _save(tag + "_" + v[2])
+	hour(21.5)
+	for site: BlenderSite in world.expansion.sites:
+		site.set_night(1.0)
+		var B := func(x: float, y: float, z: float) -> Vector3: return site.to_global(Vector3(x, z, -y))
+		p.global_position = B.call(0, 20, 1.2) if site.name == "red_fort" else B.call(33, -2, 4.7)
+		await wait(1.0)
+		free_cam(B.call(0, 10, 3.4) if site.name == "red_fort" else B.call(34.3, -12.5, 6.6), B.call(0, 32, 2.6) if site.name == "red_fort" else B.call(33.7, 10, 5.5))
+		await wait(1.5)
+		await _save(str(site.name) + "_night")
 	player_cam()

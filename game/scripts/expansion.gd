@@ -18,6 +18,8 @@ var chateau: Chateau
 var palace: Palace
 var hanakawa: Hanakawa
 var kwaeso: Kwaeso
+## Places modelled whole in Blender (Kesargarh, Whitecrest Castle).
+var sites: Array[BlenderSite] = []
 ## The people of the other towns (Hanakawa, Kwaeso, Lantern Bay).
 var townsfolk: Townsfolk
 var interiors: Interiors
@@ -119,6 +121,11 @@ func build_landmarks(w: Node) -> void:
 				kwaeso = Kwaeso.new()
 				add_child(kwaeso)
 				kwaeso.setup_village(data, h, village)
+			"blender_site":
+				var s := BlenderSite.new()
+				add_child(s)
+				s.setup(data, h)
+				sites.append(s)
 
 
 ## Everything that needs the player, HUD, sound, quests and story.
@@ -167,6 +174,8 @@ func wire(w: Node) -> void:
 		palace.player = player
 	if kwaeso:
 		kwaeso.player = player
+	for s in sites:
+		s.player = player
 	if hanakawa:
 		hanakawa.player = player
 		hanakawa.play_sfx = sfx
@@ -308,6 +317,8 @@ func set_night(amount: float) -> void:
 		hanakawa.set_night(amount)
 	if kwaeso:
 		kwaeso.set_night(amount)
+	for s in sites:
+		s.set_night(amount)
 	if lamps:
 		lamps.set_night(amount)
 	if fill:

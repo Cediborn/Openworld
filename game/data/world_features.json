@@ -421,6 +421,24 @@
    "r": 58,
    "blend": 16,
    "y": 9.0
+  },
+  {
+   "x": 635.31,
+   "z": 206.42,
+   "rx": 60,
+   "rz": 100,
+   "rot": 2.82743,
+   "blend": 16,
+   "y": 9.0
+  },
+  {
+   "x": -392.05,
+   "z": -539.61,
+   "rx": 69,
+   "rz": 70,
+   "rot": -2.51327,
+   "blend": 30,
+   "y": 18.0
   }
  ],
  "discoveries": [
@@ -838,6 +856,34 @@
    "coins": 15,
    "lines": [
     "Palms close in round a village of thatched round houses. At its heart a round timber hall rises to an open ring over a pool, with stalls of weavers, potters and drum makers round it. Woodsmoke from the hearths."
+   ]
+  },
+  {
+   "id": "d_kesargarh",
+   "name": "Kesargarh",
+   "pos": [
+    635.31,
+    206.42
+   ],
+   "radius": 90,
+   "xp": 60,
+   "coins": 20,
+   "lines": [
+    "Red sandstone walls on a dry plain, round bastions under ribbed domes. Through the drum house a great garden of four lawns and a pool, and beyond a second gate the white dome of the Rang Mahal."
+   ]
+  },
+  {
+   "id": "d_whitecrest",
+   "name": "Whitecrest Castle",
+   "pos": [
+    -387.94,
+    -533.95
+   ],
+   "radius": 85,
+   "xp": 60,
+   "coins": 20,
+   "lines": [
+    "White walls climb the hill in three rings, square towers at every corner. Clipped gardens in the wards, and on the summit the keep, its tall tower flying a blue banner."
    ]
   }
  ],
