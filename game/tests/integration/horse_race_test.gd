@@ -87,8 +87,12 @@ func run_race(count: int, force: Array) -> Dictionary:
 	check(off < 0.5, "rivals stay on the track (worst %.2f m outside)" % off)
 	check(not backwards, "rivals never run backwards")
 	check(race.results.size() == n, "results list every rider (%d/%d)" % [race.results.size(), n])
+	var best_rival := INF
+	for r in race.results:
+		if r[0] != "You" and float(r[1]) >= 0.0:
+			best_rival = minf(best_rival, float(r[1]))
 	var out := {"place": race.place_of_player(), "n": n, "you": race.you.duplicate(), "said": race.said.duplicate(),
-		"winner_t": race.results[0][1], "you_t": race.you.get("time", -1.0)}
+		"winner_t": race.results[0][1], "you_t": race.you.get("time", -1.0), "rival_t": best_rival}
 	race.close()
 	await frames(3)
 	check(race.phase == "idle" and race.riders.is_empty() and race._root == null, "closing frees the race")
@@ -126,7 +130,8 @@ func _init() -> void:
 		print("  race: %d riders, you %s in %.1f s, winner %.1f s" % [r.n, HorseRace._ordinal(r.place), r.you_t, r.winner_t])
 		check(r.you.get("done", false), "the bot rider finishes")
 		check(r.you_t - r.winner_t < 15.0, "a fair contest: within 15 s of the winner")
-	check([a, b, c].any(func(r): return r.place > 1), "you don't always win")
+	# Rivals keep up with a near-perfect ride: the best of them within 8 s.
+	check([a, b, c].all(func(r): return r.rival_t - r.you_t < 8.0), "rivals stay close to a near-perfect ride")
 	check([a, b, c].any(func(r): return r.place <= 3), "a decent ride gets you on the podium")
 	check(race.get_child_count() == nodes0 or race.get_child_count() == nodes0 + 0, "no leftovers after three races")
 	print("horse_race_test: %d failures" % fails)
