@@ -151,7 +151,8 @@
         "skin": 3,
         "accessories": [
           "beard"
-        ]
+        ],
+        "photo_face": "rook"
       },
       "style": "Aggressive brawler: walks you down and swings",
       "range": 1.1,
@@ -204,7 +205,8 @@
           0.03
         ],
         "skin": 1,
-        "hair_style": "buzzed"
+        "hair_style": "buzzed",
+        "photo_face": "varo"
       },
       "style": "Defensive: shells up, blocks and counters",
       "range": 1.45,
@@ -258,7 +260,8 @@
         "skin": 0,
         "accessories": [
           "bun"
-        ]
+        ],
+        "photo_face": "mei_lin"
       },
       "style": "Fast: long combinations and kicks from range",
       "range": 1.5,
@@ -316,7 +319,8 @@
         "skin": 4,
         "accessories": [
           "beard"
-        ]
+        ],
+        "photo_face": "haldor"
       }
     },
     {
@@ -369,7 +373,8 @@
         "skin": 2,
         "accessories": [
           "beard"
-        ]
+        ],
+        "photo_face": "brannoc"
       },
       "style": "Veteran: keeps his distance and punishes every miss",
       "range": 1.45,
@@ -427,7 +432,8 @@
           0.03
         ],
         "skin": 1,
-        "hair_style": "long"
+        "hair_style": "long",
+        "photo_face": "iron_lotus"
       },
       "style": "Champion: does everything well",
       "range": 1.35,
@@ -490,7 +496,8 @@
         "skin": 1,
         "accessories": [
           "bun"
-        ]
+        ],
+        "photo_face": "kessa"
       }
     }
   ],
