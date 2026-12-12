@@ -75,6 +75,12 @@ var unique := false
 ## The body stays where it fell instead of sinking away (an event's hunted deer);
 ## the event takes it away once you can't see it.
 var keep_body := false
+## Secondary motion of a hanging tail (Tail2, Tail3): a damped spring pushed
+## by turning and by changes of speed, so the tail swings and settles.
+var tail_swing := Vector2.ZERO      # x: side sway (radians), y: lift
+var _tail_vel := Vector2.ZERO
+var _last_yaw := 0.0
+var _last_speed := 0.0
 signal killed(c: Creature)
 
 
@@ -109,6 +115,12 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 	mat.set_shader_parameter("base_roughness", float(cfg.get("roughness", 0.85)))
 	mat.set_shader_parameter("pulse_offset", rng.randf() * TAU)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		# Photo-textured models carry their texture in the model's own material.
+		var own := mi.mesh.surface_get_material(0) as BaseMaterial3D if mi.mesh and mi.mesh.get_surface_count() > 0 else null
+		if own and own.albedo_texture:
+			mat.set_shader_parameter("albedo_tex", own.albedo_texture)
+			mat.set_shader_parameter("use_tex", true)
+			mat.set_shader_parameter("sheen", 0.18)
 		mi.material_override = mat
 		if spirit:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -643,6 +655,19 @@ func _unsafe(from: Vector3, step: Vector3, ahead: Vector3) -> bool:
 
 # ---------- Procedural animation ----------
 
+func _tail_spring() -> void:
+	var dt := clampf(get_process_delta_time(), 0.001, 0.05)
+	var yaw_rate := wrapf(global_rotation.y - _last_yaw, -PI, PI) / dt
+	var accel := (speed - _last_speed) / dt
+	_last_yaw = global_rotation.y
+	_last_speed = speed
+	# Turning flings the tail outwards; speeding up lifts it back, braking swings it forward.
+	var force := Vector2(clampf(yaw_rate, -3.0, 3.0) * 0.5, clampf(accel, -6.0, 6.0) * 0.03)
+	_tail_vel += (force - tail_swing * 18.0 - _tail_vel * 4.5) * dt
+	tail_swing += _tail_vel * dt
+	tail_swing = tail_swing.clamp(Vector2(-0.8, -0.5), Vector2(0.8, 0.5))
+
+
 func _rot(name: String, euler: Vector3) -> void:
 	if bone.has(name):
 		skeleton.set_bone_pose_rotation(bone[name], Quaternion.from_euler(euler + atk_off.get(name, Vector3.ZERO)))
@@ -851,6 +876,13 @@ func _pose_legs(moving: float) -> void:
 	_rot("Head", Vector3(-0.45 * graze_mix + 0.1 * run_mix + 0.35 * roar_mix, look * 0.5, 0))
 	_rot("Spine", Vector3.ZERO)
 	_rot("Tail", Vector3(0.3 * run_mix, 0.25 * sin(t * 2.3) + wiggle * 2.0, 0))
+	if bone.has("Tail2"):
+		_tail_spring()
+		var sway := tail_swing.x + 0.08 * sin(t * 1.7) * (1.0 - moving)
+		# A galloping tail streams out behind; each lower bone lags the one above.
+		_rot("Tail", Vector3(-0.3 * run_mix * moving - tail_swing.y * 0.5, 0.25 * sin(t * 2.3) + wiggle * 2.0 + sway * 0.5, 0))
+		_rot("Tail2", Vector3(-0.35 * run_mix * moving - tail_swing.y, sway, 0))
+		_rot("Tail3", Vector3(-0.25 * run_mix * moving - tail_swing.y * 1.3, sway * 1.4 + 0.1 * sin(t * 3.1 + 1.0) * moving, 0))
 
 
 ## Two legs, two arms. Roar: chest back, both arms thrown up and out.

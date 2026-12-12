@@ -131,6 +131,8 @@ var _aim_blend := 0.0
 const AIM_CAMERA_DISTANCE := 2.1
 ## Emitted when getting on (true) or off (false) a horse.
 signal ridden(on: bool)
+## A short message for the screen (e.g. no room to get off the horse).
+signal said(text: String)
 
 # ---------- Unarmed fighting (the Pit, see FightClub) ----------
 ## Fight rules while in the ring (data/fight_club.json); empty outside a match.
@@ -303,6 +305,16 @@ func _physics_process(delta: float) -> void:
 		jump_pressed = false
 		kick_pressed = false
 		heavy_pressed = false
+		return
+
+	if not mount_anim.is_empty():
+		# Getting on or off a horse: nothing else happens until it's done.
+		attack_pressed = false
+		dodge_pressed = false
+		jump_pressed = false
+		kick_pressed = false
+		heavy_pressed = false
+		_update_mount(delta)
 		return
 
 	# Arrow keys move; W sprints (Shift still works too).
@@ -1843,9 +1855,11 @@ func whistle() -> void:
 
 ## Climbs onto a horse: the explorer sits in the saddle and the stick now
 ## steers the horse (walk, trot; sprint to gallop).
-func mount(h: Horse) -> void:
+func mount(h: Horse, from_anim := false) -> void:
 	if horse != null or dead:
 		return
+	if not mount_anim.is_empty() and not from_anim:
+		mount_anim = {}
 	horse = h
 	if gun and gun.drawn:
 		gun.set_drawn(false)
@@ -1860,15 +1874,200 @@ func mount(h: Horse) -> void:
 	velocity = Vector3.ZERO
 	body.rotation.y = ride_yaw + PI
 	body.position.y = float(ride.get("saddle_height", 1.56)) - float(ride.get("rider_hips", 0.62))
-	body.play("Ride", 0.25)
+	body.play("Ride", 0.0 if from_anim else 0.25)
 	spring.spring_length = float(ride.get("camera_distance", 6.0))
 	_horse_shape.disabled = false
 	h.set_ridden(self)
 	ridden.emit(true)
 
 
+## Getting on or off with animation: {kind: "mount"|"dismount", phase:
+## "walk"|"turn"|"brake"|"play", horse, spot, side (1 left, -1 right), t, ...}.
+var mount_anim: Dictionary = {}
+
+const MOUNT_SIDE := 0.75   # metres from the horse's centre line (tools/bake_anims.gd)
+
+
+## True while the explorer is climbing on or off a horse.
+func is_mounting() -> bool:
+	return not mount_anim.is_empty()
+
+
+## Walks to the horse's left side (or right, if the left is blocked), puts a
+## foot in the stirrup and climbs into the saddle. The horse stands still.
+func begin_mount(h: Horse) -> void:
+	if horse != null or dead or is_mounting() or h.rider != null:
+		return
+	var side := _free_side(h)
+	if side == 0:
+		said.emit("There's no room to get on here.")
+		return
+	if gun and gun.drawn:
+		gun.set_drawn(false)
+	_end_swing()
+	blocking = false
+	dodge_t = -1.0
+	body.cancel_action()
+	body.set_sword_drawn(false)
+	h.speed = 0.0
+	h.set_ridden(self)   # holds the horse still while you get on
+	mount_anim = {"kind": "mount", "phase": "walk", "horse": h, "side": side, "t": 0.0, "yaw": h.rotation.y,
+		"via": _round_the_horse(h, side)}
+
+
+## Waypoints that lead round the horse's head or tail when you start on the
+## far side (walking straight would bump into the horse).
+func _round_the_horse(h: Horse, side: int) -> Array:
+	var yaw := h.rotation.y
+	var left := Vector3(-cos(yaw), 0, sin(yaw))
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
+	var rel := global_position - h.global_position
+	if rel.dot(left) * side > 0.3:
+		return []   # already on the right side
+	var end := 1.0 if rel.dot(fwd) > 0.0 else -1.0
+	var ends := 1.7 if end > 0.0 else 1.9   # the tail end is longer
+	var tip := h.global_position + fwd * ends * end
+	return [tip - left * side * 0.9, tip + left * side * 0.9]
+
+
+## Stops the horse, then climbs down on its left side (or right).
+func begin_dismount() -> void:
+	if horse == null or is_mounting():
+		return
+	mount_anim = {"kind": "dismount", "phase": "brake", "horse": horse, "side": 0, "t": 0.0, "yaw": ride_yaw}
+
+
+## Which side of the horse has room to stand: 1 left, -1 right, 0 neither.
+func _free_side(h: Horse) -> int:
+	var space := get_world_3d().direct_space_state
+	for side in [1, -1]:
+		var spot := _mount_spot(h, h.rotation.y, side)
+		var ray := PhysicsRayQueryParameters3D.create(h.global_position + Vector3.UP * 1.0, spot + Vector3.UP * 1.0)
+		ray.exclude = [get_rid()]
+		if space.intersect_ray(ray).is_empty():
+			return side
+	return 0
+
+
+func _mount_spot(h: Horse, yaw: float, side: int) -> Vector3:
+	var left := Vector3(-cos(yaw), 0, sin(yaw))
+	return h.global_position + left * MOUNT_SIDE * side
+
+
+func _update_mount(delta: float) -> void:
+	var m := mount_anim
+	var h: Horse = m.horse
+	if not is_instance_valid(h):
+		mount_anim = {}
+		return
+	m.t += delta
+	var follow := global_position + Vector3(0, 1.6 if m.phase != "play" else 2.2, 0)
+	cam_pivot.global_position = cam_pivot.global_position.lerp(follow, 1.0 - exp(-10.0 * delta))
+	cam_pivot.rotation = Vector3(pitch, yaw, 0)
+	var anim := ("Mount" if m.kind == "mount" else "Dismount") + ("" if m.side == 1 else "_R")
+	match m.phase:
+		"walk":
+			# Walk round to the stirrup (never a jump): steer, step, re-check.
+			var spot := _mount_spot(h, m.yaw, m.side)
+			var via: Array = m.via
+			if not via.is_empty():
+				spot = via[0]
+				var d := spot - global_position
+				d.y = 0.0
+				if d.length() < 0.35:
+					via.pop_front()
+					m.t = 0.0
+					return
+			var to := spot - global_position
+			to.y = 0.0
+			if via.is_empty() and (to.length() < 0.12 or m.t > 3.0) or m.t > 4.0:
+				if to.length() > 0.6:   # couldn't get there: give up rather than snap
+					_cancel_mount("Something's in the way.")
+					return
+				m.phase = "turn"
+				m.t = 0.0
+				m.from = global_position
+				m.from_yaw = body.rotation.y
+				return
+			var v := to.normalized() * minf(walk_speed, to.length() / delta)
+			velocity = Vector3(v.x, velocity.y - gravity * delta, v.z)
+			move_and_slide()
+			body.rotation.y = lerp_angle(body.rotation.y, atan2(to.x, to.z), clampf(delta * 10.0, 0.0, 1.0))
+			body.play("Walk", 0.2)
+		"turn":
+			# Last step into place, facing the way the horse faces.
+			var k := clampf(m.t / 0.25, 0.0, 1.0)
+			var spot := _mount_spot(h, m.yaw, m.side)
+			spot.y = h.global_position.y
+			global_position = (m.from as Vector3).lerp(spot, k)
+			body.rotation.y = lerp_angle(m.from_yaw, m.yaw + PI, k)
+			body.play("Idle", 0.2)
+			if k >= 1.0:
+				m.phase = "play"
+				m.t = 0.0
+				velocity = Vector3.ZERO
+				m.dur = body.play_once(anim, 0.15)
+		"brake":
+			# Rein in first; the horse slows to a stand before you climb down.
+			_ride(delta, Vector2.ZERO, Vector3.ZERO, false, false, false)
+			if ride_speed < 0.3 or m.t > 3.0:
+				var side := _free_side(h)
+				if side == 0:
+					_cancel_mount("There's no room to get off here.")
+					return
+				m.side = side
+				m.yaw = ride_yaw
+				anim = "Dismount" + ("" if side == 1 else "_R")
+				# From here the body stands on the ground beside the horse, in the
+				# saddle pose the animation starts with (the same pose as Ride).
+				horse = null
+				_horse_shape.disabled = true
+				ride_speed = 0.0
+				h.speed = 0.0
+				spring.spring_length = camera_distance
+				var spot := _mount_spot(h, ride_yaw, side)
+				spot.y = h.global_position.y
+				global_position = spot
+				velocity = Vector3.ZERO
+				body.position = Vector3.ZERO
+				body.rotation.y = ride_yaw + PI
+				m.phase = "play"
+				m.t = 0.0
+				m.dur = body.play_once(anim, 0.0)
+		"play":
+			# The horse and the explorer hold still while the animation plays.
+			h.speed = 0.0
+			h.rotation.y = m.yaw
+			if m.t >= float(m.get("dur", 1.4)) - 0.02:
+				mount_anim = {}
+				body.cancel_action()   # the last frame is the Ride / standing pose
+				if m.kind == "mount":
+					h.rider = null
+					mount(h, true)
+				else:
+					h.set_ridden(null)
+					body.play("Idle", 0.15)
+					ridden.emit(false)
+
+
+func _cancel_mount(msg: String) -> void:
+	var h: Horse = mount_anim.horse
+	var kind: String = mount_anim.kind
+	mount_anim = {}
+	if kind == "mount" and is_instance_valid(h):
+		h.set_ridden(null)
+	said.emit(msg)
+
+
 ## Gets off beside the horse, which stays where it is.
 func dismount() -> void:
+	if not mount_anim.is_empty():
+		var h: Horse = mount_anim.horse
+		mount_anim = {}
+		if is_instance_valid(h) and h.rider == self and horse == null:
+			h.set_ridden(null)
+			body.position = Vector3.ZERO
+			return
 	if horse == null:
 		return
 	var h := horse
