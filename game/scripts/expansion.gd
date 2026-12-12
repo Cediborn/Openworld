@@ -35,6 +35,8 @@ var fill: OmniLight3D
 var siege: Siege
 var fishing: Fishing
 var festival: Festival
+## Whitecrest Downs, the racecourse below Whitecrest Castle.
+var race: HorseRace
 var rep: Reputation
 var gear: Gear
 var encounters: Encounters
@@ -126,6 +128,10 @@ func build_landmarks(w: Node) -> void:
 				add_child(s)
 				s.setup(data, h)
 				sites.append(s)
+	if FileAccess.file_exists("res://data/horse_race.json"):
+		race = HorseRace.new()
+		add_child(race)
+		race.setup(data)
 
 
 ## Everything that needs the player, HUD, sound, quests and story.
@@ -176,6 +182,11 @@ func wire(w: Node) -> void:
 		kwaeso.player = player
 	for s in sites:
 		s.player = player
+	if race:
+		race.player = player
+		race.state = w.state
+		race.hud = hud
+		race.sfx = sfx
 	if hanakawa:
 		hanakawa.player = player
 		hanakawa.play_sfx = sfx

@@ -124,6 +124,7 @@ var horse: Horse
 var ride: Dictionary = {}
 var ride_speed := 0.0
 var ride_yaw := 0.0
+var _turn_rate := 0.0   # smoothed turning speed while riding (rad/s)
 var _foot_shape: CollisionShape3D
 var _horse_shape: CollisionShape3D
 ## 0..1: how far the camera has moved in to the aiming position.
@@ -2109,9 +2110,17 @@ func _ride(delta: float, stick: Vector2, wish: Vector3, running: bool, walking: 
 		var goal := atan2(-wish.x, -wish.z)
 		var diff := wrapf(goal - ride_yaw, -PI, PI)
 		var rate: float = float(ride.get("turn_rate", 3.2)) * lerpf(1.4, 0.8, clampf(ride_speed / 13.0, 0.0, 1.0))
-		ride_yaw += clampf(diff, -rate * delta, rate * delta)
+		var step := clampf(diff, -rate * delta, rate * delta)
+		ride_yaw += step
+		_turn_rate = lerpf(_turn_rate, absf(step) / maxf(delta, 0.001), 1.0 - exp(-4.0 * delta))
 		# Pulling hard round slows the horse down instead of skidding.
 		want *= clampf(1.0 - absf(diff) / PI * 0.8, 0.25, 1.0)
+		# A horse can only lean so far: a bend taken at speed needs grip
+		# (speed x turn rate, smoothed over the last quarter second or so).
+		if _turn_rate > 0.05:
+			want = minf(want, maxf(float(ride.get("grip", 4.6)) / _turn_rate, float(ride.get("trot_speed", 6.5))))
+	else:
+		_turn_rate = lerpf(_turn_rate, 0.0, 1.0 - exp(-4.0 * delta))
 	if in_conversation or dead:
 		want = 0.0
 	if _in_lava():

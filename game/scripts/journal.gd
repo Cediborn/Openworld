@@ -897,6 +897,12 @@ func map_locations() -> Array:
 		var ring := FightClub.instance.ring_world()
 		add.call({"name": "The Pit", "pos": Vector2(ring.x, ring.z), "cat": "activity", "tier": 3, "icon": "trophy",
 			"info": "Fighting ring in the Vermilion Keep; fights nightly. Ask for Master Gao.", "search": "fight club fighting pit gao ring"})
+	var exp_node = get_parent().get("expansion") if get_parent() else null
+	if exp_node and exp_node.get("race"):
+		var rc: HorseRace = exp_node.race
+		var g: Vector3 = rc.board.global_position
+		add.call({"name": rc.cfg.name, "pos": Vector2(g.x, g.z), "cat": "activity", "tier": 2, "icon": "horse",
+			"info": "Horse racing below Whitecrest Castle: read the board, then ride into the starting gate.", "search": "horse race racing derby track downs"})
 	var st = get_parent().get("stable") if get_parent() else null
 	if st:
 		add.call({"name": "Hitching rail", "pos": st.get("_rail_spot"), "cat": "service", "tier": 3, "icon": "horse",

@@ -1,0 +1,105 @@
+{
+ "_comment": "Whitecrest Downs: the horse racing track below Whitecrest Castle (HorseRace). Distances m, speeds m/s, times s. Oval: straights of 'straight' metres along heading 'yaw' (radians, x = cos, z = sin), bends of radius 'radius', track 'width' wide; the start/finish line is in the middle of the home straight (the side at +offset). riders: total 3..7 with you. Each AI rider: top speed, bend grip (the most sideways acceleration, m/s2: bend speed = sqrt(grip x radius); your horse's is ride.grip in horses.json), start (multiplier for the first part), finish (multiplier for the last part), lane (preferred offset from the centre line). events: chance per race and the most per race; weights pick which. purse: coins for 1st, 2nd, 3rd.",
+ "name": "Whitecrest Downs",
+ "centre": [
+  -223.9,
+  -698.0
+ ],
+ "yaw": 0.785,
+ "straight": 120.0,
+ "radius": 32.0,
+ "width": 16.0,
+ "laps": 2,
+ "countdown": 3.0,
+ "off_track_warn": 8.0,
+ "off_track_dnf": 30.0,
+ "dnf_time": 6.0,
+ "accel": 4.6,
+ "brake": 8.0,
+ "after_finish": 20.0,
+ "riders": [
+  3,
+  7
+ ],
+ "purse": [
+  150,
+  70,
+  30
+ ],
+ "rivals": [
+  {
+   "name": "Edric Thorne",
+   "horse": "HorseBlack",
+   "top": 12.9,
+   "grip": 4.4,
+   "start": 1.0,
+   "finish": 1.04,
+   "lane": -2.0,
+   "style": "closer: saves the horse, then flies home"
+  },
+  {
+   "name": "Sabine Wolde",
+   "horse": "HorseWhite",
+   "top": 12.4,
+   "grip": 5.0,
+   "start": 1.02,
+   "finish": 1.0,
+   "lane": -4.0,
+   "style": "takes the bends tight and fast"
+  },
+  {
+   "name": "Old Gerrit",
+   "horse": "HorseBrown",
+   "top": 12.2,
+   "grip": 4.7,
+   "start": 1.0,
+   "finish": 1.02,
+   "lane": 0.0,
+   "style": "steady, rarely puts a foot wrong"
+  },
+  {
+   "name": "Juno Pell",
+   "horse": "HorseBrown",
+   "top": 13.1,
+   "grip": 4.0,
+   "start": 1.07,
+   "finish": 0.97,
+   "lane": 2.0,
+   "style": "flies out of the gate, fades late"
+  },
+  {
+   "name": "Captain Rhys",
+   "horse": "HorseBlack",
+   "top": 12.7,
+   "grip": 4.5,
+   "start": 1.03,
+   "finish": 1.01,
+   "lane": -1.0,
+   "style": "aggressive: barges past",
+   "aggressive": true
+  },
+  {
+   "name": "Marisol Vey",
+   "horse": "HorseWhite",
+   "top": 13.0,
+   "grip": 4.2,
+   "start": 0.98,
+   "finish": 1.05,
+   "lane": 3.0,
+   "style": "fastest on the straights"
+  }
+ ],
+ "events": {
+  "chance": 0.6,
+  "max": 2,
+  "weights": {
+   "surge": 1.0,
+   "stumble": 1.2,
+   "refusal": 0.8,
+   "barge": 1.0,
+   "goat": 0.7,
+   "wave": 0.8
+  }
+ },
+ "spectators": 7
+}

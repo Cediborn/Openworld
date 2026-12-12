@@ -82,8 +82,16 @@ func setup(is_mobile: bool, config: Dictionary) -> void:
 	env.fog_aerial_perspective = 0.8
 	env.fog_sky_affect = 0.2
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = SAT
+	env.adjustment_contrast = 1.1
+	# Film grade: cool shade, warm light,
+	# gently lifted blacks, so the world reads like a photograph, not a toy.
+	env.adjustment_color_correction = grade_lut(mobile)
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.1
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.fog_aerial_perspective = 0.9
+	env.fog_sky_affect = 0.3
 	if not mobile:
 		# Soft bounce light in corners and under eaves (half resolution).
 		env.ssil_enabled = true
@@ -272,7 +280,7 @@ func _apply() -> void:
 		env.volumetric_fog_density = 0.004 + zone_w[3] * 0.01 + zone_w[2] * 0.008
 		env.volumetric_fog_albedo = Color(0.95, 0.92, 0.85).lerp(Color(0.6, 0.4, 1.0), zone_w[3]).lerp(Color(1.0, 0.5, 0.25), zone_w[2])
 		env.volumetric_fog_emission = Color(0.05, 0.02, 0.08) * zone_w[3] + Color(0.12, 0.03, 0.0) * zone_w[2]
-	env.adjustment_saturation = 1.08 - night * 0.3 - overcast * 0.2
+	env.adjustment_saturation = SAT - night * 0.3 - overcast * 0.2
 	# Clouds: white tops and blue-grey bellies by day, sunset pink at golden hour, dark at night.
 	var lit := Color(1.0, 0.98, 0.95).lerp(Color(1.0, 0.72, 0.52), golden).lerp(Color(0.12, 0.13, 0.18), night)
 	var shade := Color(0.6, 0.64, 0.72).lerp(Color(0.62, 0.45, 0.5), golden).lerp(Color(0.05, 0.06, 0.09), night)
@@ -286,6 +294,35 @@ func _apply() -> void:
 	aurora_mat.set_shader_parameter("strength", night * (0.6 + zone_w[1] * 0.8))
 	aurora.visible = night > 0.02
 	night_changed.emit(night)
+
+
+## Day saturation after the grade (the grade already warms the light).
+const SAT := 0.96
+
+
+## A 3D colour lookup for the film grade (17^3; 9^3 when small). Shadows lean
+## teal, highlights warm, a soft S-curve on brightness, blacks lifted a touch.
+static func grade_lut(small := false) -> ImageTexture3D:
+	var n := 9 if small else 17
+	var imgs: Array[Image] = []
+	for bz in n:
+		var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+		for gy in n:
+			for rx in n:
+				var c := Vector3(rx, gy, bz) / float(n - 1)
+				var l := c.dot(Vector3(0.2126, 0.7152, 0.0722))
+				var curve := l + 0.12 * l * (1.0 - l) * (2.0 * l - 1.0) * 2.0   # gentle S
+				var k := curve / maxf(l, 0.0001) if l > 0.0001 else 1.0
+				var o := c * k
+				var shade := pow(1.0 - l, 2.0)
+				var light := l * l
+				o += Vector3(-0.02, 0.01, 0.035) * shade + Vector3(0.03, 0.012, -0.025) * light
+				o = o * 0.97 + Vector3.ONE * 0.025
+				img.set_pixel(rx, gy, Color(clampf(o.x, 0, 1), clampf(o.y, 0, 1), clampf(o.z, 0, 1)))
+		imgs.append(img)
+	var t := ImageTexture3D.new()
+	t.create(Image.FORMAT_RGB8, n, n, n, false, imgs)
+	return t
 
 
 ## "HH:MM" for the clock in the corner.

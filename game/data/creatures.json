@@ -669,8 +669,8 @@
    "lift": 0.8,
    "bob": 0.025,
    "sounds": {
-    "call": "wolf_howl",
-    "volume_db": -6.0
+    "call": "troll_grunt",
+    "volume_db": -4.0
    },
    "health": 140,
    "radius": 0.55,
@@ -817,8 +817,8 @@
    "lift": 0.8,
    "bob": 0.025,
    "sounds": {
-    "call": "wolf_howl",
-    "volume_db": -2.0
+    "call": "dog_bark",
+    "volume_db": -6.0
    },
    "health": 40,
    "radius": 0.4,
@@ -884,10 +884,7 @@
    "swing": 0.5,
    "lift": 0.8,
    "bob": 0.025,
-   "sounds": {
-    "call": "wolf_howl",
-    "volume_db": -2.0
-   },
+   "sounds": {},
    "health": 25,
    "radius": 0.25,
    "respawn_time": 90,
@@ -953,8 +950,8 @@
    "lift": 0.9,
    "bob": 0.03,
    "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
+    "call": "goat",
+    "volume_db": -6.0
    },
    "health": 35,
    "radius": 0.45,
@@ -990,10 +987,7 @@
    "swing": 0.42,
    "lift": 0.9,
    "bob": 0.03,
-   "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
-   },
+   "sounds": {},
    "health": 80,
    "radius": 0.45,
    "respawn_time": 90,
@@ -1025,7 +1019,7 @@
    "bob": 0.02,
    "sounds": {
     "call": "boar_grunt",
-    "volume_db": -3.0
+    "volume_db": -2.0
    },
    "health": 200,
    "radius": 0.7,
@@ -1115,7 +1109,6 @@
    "roughness": 0.5,
    "sounds": {
     "call": "salamander_hiss",
-    "roar": "salamander_hiss",
     "volume_db": -6.0
    },
    "health": 150,
@@ -1182,10 +1175,7 @@
    "swing": 0.42,
    "lift": 0.9,
    "bob": 0.03,
-   "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
-   },
+   "sounds": {},
    "health": 25,
    "radius": 0.45,
    "respawn_time": 90,
@@ -1215,10 +1205,7 @@
    "swing": 0.42,
    "lift": 0.9,
    "bob": 0.03,
-   "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
-   },
+   "sounds": {},
    "health": 25,
    "radius": 0.45,
    "respawn_time": 90,
@@ -1281,10 +1268,7 @@
    "swing": 0.42,
    "lift": 0.9,
    "bob": 0.02,
-   "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
-   },
+   "sounds": {},
    "health": 8,
    "radius": 0.15,
    "respawn_time": 90,
@@ -1314,10 +1298,7 @@
    "swing": 0.42,
    "lift": 0.9,
    "bob": 0.02,
-   "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
-   },
+   "sounds": {},
    "health": 6,
    "radius": 0.15,
    "respawn_time": 90,
@@ -1347,10 +1328,7 @@
    "swing": 0.42,
    "lift": 0.9,
    "bob": 0.02,
-   "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
-   },
+   "sounds": {},
    "health": 20,
    "radius": 0.25,
    "respawn_time": 90,
@@ -1380,10 +1358,7 @@
    "swing": 0.42,
    "lift": 0.9,
    "bob": 0.02,
-   "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
-   },
+   "sounds": {},
    "health": 15,
    "radius": 0.25,
    "respawn_time": 90,
@@ -1413,10 +1388,7 @@
    "swing": 0.42,
    "lift": 0.9,
    "bob": 0.01,
-   "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
-   },
+   "sounds": {},
    "health": 15,
    "radius": 0.4,
    "respawn_time": 90,
@@ -1447,8 +1419,8 @@
    "lift": 0.9,
    "bob": 0.0,
    "sounds": {
-    "call": "deer_call",
-    "volume_db": -4.0
+    "call": "salamander_hiss",
+    "volume_db": -8.0
    },
    "health": 20,
    "radius": 0.2,

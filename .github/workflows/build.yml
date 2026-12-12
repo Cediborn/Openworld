@@ -138,6 +138,13 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/unit/blender_sites_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/sites_walk_test.gd
 
+      - name: Run riding tests (animated mounting and dismounting from every side; Whitecrest Downs horse racing, three races with events)
+        working-directory: game
+        timeout-minutes: 25
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/integration/mount_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/horse_race_test.gd
+
       - name: Run world expansion tests (sitting and sleeping, Pit combat, the siege of the keep, fishing and boats, fast travel, the Lantern Festival, gear, reputation, road encounters, sparring, the tavern, horse recovery)
         working-directory: game
         timeout-minutes: 25

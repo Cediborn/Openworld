@@ -154,7 +154,7 @@ func _scatter(item: Dictionary, scale_mul: float) -> Array:
 			continue
 		if 1.0 - data.normal(x, z).y > item.max_slope:
 			continue
-		if _near_path(x, z, item.path_clear):
+		if _near_path(x, z, item.path_clear) or data.in_floor(x, z):
 			continue
 		var y := data.height(x, z)
 		if w[2] > 0.3 and y < WorldData.LAVA_LEVEL + 0.5:
@@ -186,7 +186,7 @@ func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
 			p += w[i] * float(item.zones[i])
 		if ring_rng.randf() > p or 1.0 - data.normal(x, z).y > item.max_slope:
 			continue
-		if _near_path(x, z, item.path_clear) or _near_house(x, z) or data.is_water(x, z):
+		if _near_path(x, z, item.path_clear) or _near_house(x, z) or data.is_water(x, z) or data.in_floor(x, z):
 			continue
 		var s := ring_rng.randf_range(item.scale[0], item.scale[1])
 		out.append(Transform3D(Basis(Vector3.UP, ring_rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, data.height(x, z) - 0.1 * s, z)))

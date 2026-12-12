@@ -113,7 +113,10 @@ func attach_creature(c: Creature) -> void:
 
 func _creature_stream(name: String) -> AudioStream:
 	if not creature_sounds.has(name):
-		creature_sounds[name] = load("res://assets/audio/creatures/%s.ogg" % name)
+		var path := "res://assets/audio/creatures/%s.ogg" % name
+		if not ResourceLoader.exists(path):
+			path = "res://assets/audio/sfx/%s.ogg" % name   # farm animals share the event sounds
+		creature_sounds[name] = load(path) if ResourceLoader.exists(path) else null
 	return creature_sounds[name]
 
 
