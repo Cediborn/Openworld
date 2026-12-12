@@ -12,6 +12,8 @@ uniform float edge_power = 2.0;      // higher = thinner bright rim
 uniform float body_alpha = 0.6;      // how solid the centre of the body looks
 uniform float drift_speed = 0.12;    // how fast the mist pattern rises (UV per second)
 uniform float tint = 1.0;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool use_tex = false;
 uniform float base_roughness = 1.0;  // unused; keeps one parameter set for all creatures
 uniform float pulse_offset = 0.0;
 uniform float hit_flash = 0.0;       // 1 when struck, fades to 0
@@ -31,7 +33,7 @@ void fragment() {
 	float mist = m1 * 0.6 + m2 * 0.4;
 	// The trailing tail (low in the model) fades out entirely.
 	float fade = smoothstep(0.1, 0.9, obj_pos.y);
-	vec3 col = COLOR.rgb * tint;
+	vec3 col = (use_tex ? texture(albedo_tex, UV).rgb : COLOR.rgb) * tint;
 	ALBEDO = mix(mix(col, glow_color, rim) * glow_energy * (0.8 + 0.4 * mist), vec3(1.0, 0.5, 0.5), hit_flash);
 	ALPHA = clamp((body_alpha + rim * 0.8) * (0.55 + 0.6 * mist) * fade + 0.1 * sin(TIME + pulse_offset), 0.0, 1.0);
 }

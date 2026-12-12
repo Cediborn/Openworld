@@ -49,6 +49,14 @@ void fragment() {
 	float nz = texture(fur_noise, vec2(obj_pos.x * 4.0, obj_pos.y * 2.0) * streak_scale * 0.25).r;
 	float n = nx * w.x + ny * w.y + nz * w.z;
 	float glow = 1.0 - COLOR.a;
+	if (use_tex && glow_energy > 0.0) {
+		// Photo-textured monsters: the bright, coloured parts of the photo glow
+		// (magma seams, ice crystals, glowing mushrooms).
+		vec3 c = texture(albedo_tex, UV).rgb;
+		float hi = max(c.r, max(c.g, c.b));
+		float sat = hi - min(c.r, min(c.g, c.b));
+		glow = max(glow, smoothstep(0.45, 0.8, hi) * smoothstep(0.18, 0.45, sat));
+	}
 	float gloss = clamp(use_tex ? UV2.x : UV.x, 0.0, 1.0);
 	vec3 base = use_tex ? texture(albedo_tex, UV).rgb * tint : pow(COLOR.rgb, vec3(GAMMA_DECODE)) * tint;
 	float streaks = use_tex ? streak_strength * 0.35 : streak_strength;

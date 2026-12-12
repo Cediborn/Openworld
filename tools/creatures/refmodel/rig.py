@@ -86,6 +86,19 @@ def _pl(x, src, dst):
     return float(np.interp(x, src, dst))
 
 
+def fit_affine(old_bones, old_verts, new_verts):
+    """For bipeds, floaters and six-legged things: per-axis box-to-box map."""
+    lo_a, hi_a = old_verts.min(0), old_verts.max(0)
+    lo_b, hi_b = new_verts.min(0), new_verts.max(0)
+    s = (hi_b - lo_b) / np.maximum(hi_a - lo_a, 1e-6)
+    out = []
+    for name, parent, hd in old_bones:
+        p = lo_b + (np.asarray(hd) - lo_a) * s
+        p[0] = hd[0] * s[0]   # keep the centre line on x = 0
+        out.append((name, parent, p))
+    return out
+
+
 def fit_bones(old_bones, old_verts, new_verts, extra_tail=0):
     a = landmarks(old_verts)
     b = landmarks(new_verts)
@@ -129,7 +142,7 @@ def _seg_dist(p, a, b):
     return np.linalg.norm(p - (a + t[:, None] * ab), axis=1)
 
 
-def skin(verts, bones, sigma=None):
+def skin(verts, bones, sigma=None, quad=True):
     names = [b[0] for b in bones]
     heads = {b[0]: b[2] for b in bones}
     children = {n: [c[0] for c in bones if c[1] == n] for n in names}
@@ -144,6 +157,14 @@ def skin(verts, bones, sigma=None):
         else:
             tip = hd + (hd - heads[p]) * 0.6 if p else hd
             D[:, j] = _seg_dist(verts, hd, tip)
+    if not quad:
+        # Limbs (names ending _L/_R) keep to their own side of the body.
+        for j, n in enumerate(names):
+            if n.endswith("_L"):
+                D[verts[:, 0] < -0.02 * h, j] += 1.0
+            elif n.endswith("_R"):
+                D[verts[:, 0] > 0.02 * h, j] += 1.0
+        return _weights(D, sigma)
     # Gates: legs only move leg vertices of their own side and end.
     lm = landmarks(verts)
     zsplit = 0.5 * (lm["zf"] + lm["zh"])
@@ -165,6 +186,10 @@ def skin(verts, bones, sigma=None):
         elif verts is not None:
             # Body bones do not reach down the legs.
             D[verts[:, 1] < lm["belly"] - 0.12 * h, j] += 1.0
+    return _weights(D, sigma)
+
+
+def _weights(D, sigma):
     dmin = D.min(1, keepdims=True)
     W = np.exp(-(D - dmin) / sigma)
     idx = np.argsort(-W, 1)[:, :4]

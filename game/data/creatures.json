@@ -1,5 +1,5 @@
 {
- "_comment": "Island creatures. Speeds m/s, distances m, times s. stride = metres per full step cycle. min_height keeps a species out of lava. temper: flee (runs from the player) or threaten (roars, chases for chase_time, then returns home). zone: 0 meadow, 1 frost, 2 ember, 3 glow. sounds name files in assets/audio/creatures. Combat: health (hit points), damage per hit, attack_range m, attack_rate s between attacks, radius m (body size for sword reach), respawn_time s, fights_back (a fleeing animal turns on you once hit). drops: item -> [min, max] given when the explorer brings it down (hunting).",
+ "_comment": "Island creatures. Speeds m/s, distances m, times s. stride = metres per full step cycle. min_height keeps a species out of lava. temper: flee (runs from the player) or threaten (roars, chases for chase_time, then returns home). zone: 0 meadow, 1 frost, 2 ember, 3 glow. sounds name files in assets/audio/creatures. Combat: health (hit points), damage per hit, attack_range m, attack_rate s between attacks, radius m (body size for sword reach), respawn_time s, fights_back (a fleeing animal turns on you once hit). drops: item -> [min, max] given when the explorer brings it down (hunting). zone -1: any ground that is not lava (animals placed by the towns).",
  "species": {
   "deer": {
    "model": "res://assets/creatures/RedDeer.glb",
@@ -644,6 +644,821 @@
      1
     ]
    }
+  },
+  "tiger": {
+   "model": "res://assets/creatures/BengalTiger.glb",
+   "zone": -1,
+   "temper": "threaten",
+   "walk_speed": 1.5,
+   "run_speed": 10.0,
+   "walk_stride": 1.5,
+   "run_stride": 3.4,
+   "flee_radius": 12.0,
+   "calm_radius": 30.0,
+   "wander_radius": 45.0,
+   "idle_time": [
+    2.0,
+    6.0
+   ],
+   "graze_chance": 0.25,
+   "scale": [
+    0.95,
+    1.05
+   ],
+   "swing": 0.5,
+   "lift": 0.8,
+   "bob": 0.025,
+   "sounds": {
+    "call": "wolf_howl",
+    "volume_db": -6.0
+   },
+   "health": 140,
+   "radius": 0.55,
+   "respawn_time": 90,
+   "fights_back": true,
+   "damage": 16,
+   "attack_range": 1.6,
+   "attack_rate": 1.1,
+   "attack_time": 0.6,
+   "chase_time": 8.0,
+   "leash": 50.0,
+   "cooldown": 10.0,
+   "aggro_radius": 14.0,
+   "mass": 0.8,
+   "attacks": [
+    {
+     "name": "pounce",
+     "windup": 0.4,
+     "strike": 0.32,
+     "recover": 0.45,
+     "reach": 1.3,
+     "arc": 70,
+     "damage": 1.2,
+     "lunge": 2.2,
+     "max_range": 3.6,
+     "min_range": 1.4,
+     "weight": 1.0
+    },
+    {
+     "name": "bite",
+     "windup": 0.25,
+     "strike": 0.15,
+     "recover": 0.35,
+     "reach": 1.7,
+     "arc": 70,
+     "damage": 0.9,
+     "max_range": 1.9,
+     "weight": 1.4
+    }
+   ],
+   "drops": {
+    "wolf_pelt": [
+     1,
+     1
+    ]
+   },
+   "stop_distance": 3.0,
+   "roar_time": 1.4
+  },
+  "hyena": {
+   "model": "res://assets/creatures/SpottedHyena.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 1.5,
+   "run_speed": 8.0,
+   "walk_stride": 1.1,
+   "run_stride": 2.6,
+   "flee_radius": 12.0,
+   "calm_radius": 30.0,
+   "wander_radius": 45.0,
+   "idle_time": [
+    2.0,
+    6.0
+   ],
+   "graze_chance": 0.25,
+   "scale": [
+    0.95,
+    1.05
+   ],
+   "swing": 0.5,
+   "lift": 0.8,
+   "bob": 0.025,
+   "sounds": {
+    "call": "wolf_howl",
+    "volume_db": -2.0
+   },
+   "health": 60,
+   "radius": 0.4,
+   "respawn_time": 90,
+   "fights_back": true,
+   "damage": 10,
+   "attack_range": 1.6,
+   "attack_rate": 1.1,
+   "attack_time": 0.6,
+   "chase_time": 8.0,
+   "leash": 50.0,
+   "cooldown": 10.0,
+   "aggro_radius": 0.0,
+   "mass": 0.8,
+   "attacks": [
+    {
+     "name": "pounce",
+     "windup": 0.4,
+     "strike": 0.32,
+     "recover": 0.45,
+     "reach": 1.3,
+     "arc": 70,
+     "damage": 1.2,
+     "lunge": 2.2,
+     "max_range": 3.6,
+     "min_range": 1.4,
+     "weight": 1.0
+    },
+    {
+     "name": "bite",
+     "windup": 0.25,
+     "strike": 0.15,
+     "recover": 0.35,
+     "reach": 1.7,
+     "arc": 70,
+     "damage": 0.9,
+     "max_range": 1.9,
+     "weight": 1.4
+    }
+   ],
+   "drops": {
+    "wolf_pelt": [
+     1,
+     1
+    ]
+   }
+  },
+  "dog": {
+   "model": "res://assets/creatures/VillageDog.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 1.5,
+   "run_speed": 8.0,
+   "walk_stride": 1.1,
+   "run_stride": 2.6,
+   "flee_radius": 3.0,
+   "calm_radius": 8.0,
+   "wander_radius": 45.0,
+   "idle_time": [
+    2.0,
+    6.0
+   ],
+   "graze_chance": 0.25,
+   "scale": [
+    0.95,
+    1.05
+   ],
+   "swing": 0.5,
+   "lift": 0.8,
+   "bob": 0.025,
+   "sounds": {
+    "call": "wolf_howl",
+    "volume_db": -2.0
+   },
+   "health": 40,
+   "radius": 0.4,
+   "respawn_time": 90,
+   "fights_back": false,
+   "damage": 10,
+   "attack_range": 1.6,
+   "attack_rate": 1.1,
+   "attack_time": 0.6,
+   "chase_time": 8.0,
+   "leash": 50.0,
+   "cooldown": 10.0,
+   "aggro_radius": 0.0,
+   "mass": 0.8,
+   "attacks": [
+    {
+     "name": "pounce",
+     "windup": 0.4,
+     "strike": 0.32,
+     "recover": 0.45,
+     "reach": 1.3,
+     "arc": 70,
+     "damage": 1.2,
+     "lunge": 2.2,
+     "max_range": 3.6,
+     "min_range": 1.4,
+     "weight": 1.0
+    },
+    {
+     "name": "bite",
+     "windup": 0.25,
+     "strike": 0.15,
+     "recover": 0.35,
+     "reach": 1.7,
+     "arc": 70,
+     "damage": 0.9,
+     "max_range": 1.9,
+     "weight": 1.4
+    }
+   ],
+   "drops": {}
+  },
+  "otter": {
+   "model": "res://assets/creatures/RiverOtter.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 0.8,
+   "run_speed": 4.0,
+   "walk_stride": 0.5,
+   "run_stride": 1.0,
+   "flee_radius": 6.0,
+   "calm_radius": 30.0,
+   "wander_radius": 45.0,
+   "idle_time": [
+    2.0,
+    6.0
+   ],
+   "graze_chance": 0.25,
+   "scale": [
+    0.95,
+    1.05
+   ],
+   "swing": 0.5,
+   "lift": 0.8,
+   "bob": 0.025,
+   "sounds": {
+    "call": "wolf_howl",
+    "volume_db": -2.0
+   },
+   "health": 25,
+   "radius": 0.25,
+   "respawn_time": 90,
+   "fights_back": false,
+   "damage": 10,
+   "attack_range": 1.6,
+   "attack_rate": 1.1,
+   "attack_time": 0.6,
+   "chase_time": 8.0,
+   "leash": 50.0,
+   "cooldown": 10.0,
+   "aggro_radius": 0.0,
+   "mass": 0.8,
+   "attacks": [
+    {
+     "name": "pounce",
+     "windup": 0.4,
+     "strike": 0.32,
+     "recover": 0.45,
+     "reach": 1.3,
+     "arc": 70,
+     "damage": 1.2,
+     "lunge": 2.2,
+     "max_range": 3.6,
+     "min_range": 1.4,
+     "weight": 1.0
+    },
+    {
+     "name": "bite",
+     "windup": 0.25,
+     "strike": 0.15,
+     "recover": 0.35,
+     "reach": 1.7,
+     "arc": 70,
+     "damage": 0.9,
+     "max_range": 1.9,
+     "weight": 1.4
+    }
+   ],
+   "drops": {}
+  },
+  "goat": {
+   "model": "res://assets/creatures/DomesticGoat.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 1.3,
+   "run_speed": 6.0,
+   "walk_stride": 0.9,
+   "run_stride": 2.0,
+   "flee_radius": 7.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.03,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 35,
+   "radius": 0.45,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {
+    "venison": [
+     1,
+     1
+    ]
+   }
+  },
+  "donkey": {
+   "model": "res://assets/creatures/GreyDonkey.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 1.3,
+   "run_speed": 5.5,
+   "walk_stride": 1.3,
+   "run_stride": 2.6,
+   "flee_radius": 4.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.03,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 80,
+   "radius": 0.45,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {}
+  },
+  "bull": {
+   "model": "res://assets/creatures/BlackBull.glb",
+   "zone": -1,
+   "temper": "threaten",
+   "walk_speed": 1.0,
+   "run_speed": 8.0,
+   "walk_stride": 1.4,
+   "run_stride": 3.0,
+   "flee_radius": 10.0,
+   "calm_radius": 25.0,
+   "wander_radius": 20.0,
+   "idle_time": [
+    2.0,
+    7.0
+   ],
+   "graze_chance": 0.8,
+   "scale": [
+    0.9,
+    1.12
+   ],
+   "swing": 0.45,
+   "lift": 0.7,
+   "bob": 0.02,
+   "sounds": {
+    "call": "boar_grunt",
+    "volume_db": -3.0
+   },
+   "health": 200,
+   "radius": 0.7,
+   "respawn_time": 90,
+   "fights_back": true,
+   "damage": 20,
+   "attack_range": 1.6,
+   "attack_rate": 1.4,
+   "attack_time": 0.7,
+   "chase_time": 5.0,
+   "leash": 40.0,
+   "cooldown": 10.0,
+   "aggro_radius": 9.0,
+   "mass": 1.2,
+   "attacks": [
+    {
+     "name": "tusk_charge",
+     "windup": 0.45,
+     "strike": 0.35,
+     "recover": 0.5,
+     "reach": 1.3,
+     "arc": 60,
+     "damage": 1.15,
+     "lunge": 2.6,
+     "max_range": 4.0,
+     "min_range": 1.4,
+     "weight": 1.0
+    },
+    {
+     "name": "gore",
+     "windup": 0.3,
+     "strike": 0.2,
+     "recover": 0.4,
+     "reach": 1.7,
+     "arc": 70,
+     "damage": 0.9,
+     "max_range": 1.9,
+     "weight": 1.2
+    }
+   ],
+   "drops": {
+    "boar_meat": [
+     2,
+     3
+    ]
+   },
+   "stop_distance": 3.5,
+   "roar_time": 1.2
+  },
+  "crocodile": {
+   "model": "res://assets/creatures/NileCrocodile.glb",
+   "zone": -1,
+   "min_height": -100,
+   "body": "quad",
+   "temper": "threaten",
+   "walk_speed": 0.8,
+   "run_speed": 4.5,
+   "walk_stride": 0.35,
+   "run_stride": 0.6,
+   "aggro_radius": 7.0,
+   "stop_distance": 1.6,
+   "chase_time": 3.0,
+   "leash": 20.0,
+   "cooldown": 8.0,
+   "roar_time": 0.9,
+   "wander_radius": 12.0,
+   "idle_time": [
+    1.0,
+    5.0
+   ],
+   "graze_chance": 0.0,
+   "scale": [
+    1.3,
+    1.6
+   ],
+   "swing": 0.55,
+   "lift": 0.6,
+   "bob": 0.0,
+   "splay": 0.8,
+   "wiggle": 0.28,
+   "glow_color": [
+    1.0,
+    0.45,
+    0.08
+   ],
+   "glow_energy": 0.0,
+   "roughness": 0.5,
+   "sounds": {
+    "call": "salamander_hiss",
+    "roar": "salamander_hiss",
+    "volume_db": -6.0
+   },
+   "health": 150,
+   "radius": 0.3,
+   "respawn_time": 60,
+   "damage": 18,
+   "attack_range": 1.3,
+   "attack_rate": 1.0,
+   "attack_time": 0.5,
+   "element": "fire",
+   "mass": 0.6,
+   "attacks": [
+    {
+     "name": "lunge_bite",
+     "windup": 0.3,
+     "strike": 0.2,
+     "recover": 0.4,
+     "reach": 1.0,
+     "arc": 70,
+     "damage": 1.0,
+     "lunge": 1.0,
+     "max_range": 2.2,
+     "weight": 1.4
+    },
+    {
+     "name": "tail_whip",
+     "windup": 0.35,
+     "strike": 0.25,
+     "recover": 0.4,
+     "reach": 1.4,
+     "aoe": 1.3,
+     "damage": 0.9,
+     "max_range": 1.3,
+     "weight": 0.8
+    }
+   ],
+   "drops": {
+    "ember_shard": [
+     1,
+     1
+    ]
+   }
+  },
+  "langur": {
+   "model": "res://assets/creatures/GreyLangur.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 1.3,
+   "run_speed": 5.0,
+   "walk_stride": 0.6,
+   "run_stride": 1.2,
+   "flee_radius": 6.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.03,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 25,
+   "radius": 0.45,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {}
+  },
+  "snow_monkey": {
+   "model": "res://assets/creatures/SnowMonkey.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 1.3,
+   "run_speed": 5.0,
+   "walk_stride": 0.5,
+   "run_stride": 1.1,
+   "flee_radius": 6.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.03,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 25,
+   "radius": 0.45,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {}
+  },
+  "hen": {
+   "model": "res://assets/creatures/DomesticHen.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 0.5,
+   "run_speed": 3.0,
+   "walk_stride": 0.3,
+   "run_stride": 0.6,
+   "flee_radius": 3.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.02,
+   "sounds": {
+    "call": "chicken",
+    "volume_db": -10.0
+   },
+   "health": 8,
+   "radius": 0.15,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {}
+  },
+  "guineafowl": {
+   "model": "res://assets/creatures/Guineafowl.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 0.6,
+   "run_speed": 3.5,
+   "walk_stride": 0.3,
+   "run_stride": 0.6,
+   "flee_radius": 4.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.02,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 8,
+   "radius": 0.15,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {}
+  },
+  "gull": {
+   "model": "res://assets/creatures/HerringGull.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 0.4,
+   "run_speed": 3.0,
+   "walk_stride": 0.3,
+   "run_stride": 0.6,
+   "flee_radius": 4.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.02,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 6,
+   "radius": 0.15,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {}
+  },
+  "crane": {
+   "model": "res://assets/creatures/RedCrownedCrane.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 0.6,
+   "run_speed": 4.0,
+   "walk_stride": 0.6,
+   "run_stride": 1.2,
+   "flee_radius": 8.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.02,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 20,
+   "radius": 0.25,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {}
+  },
+  "peacock": {
+   "model": "res://assets/creatures/PeacockFolded.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 0.5,
+   "run_speed": 3.5,
+   "walk_stride": 0.4,
+   "run_stride": 0.8,
+   "flee_radius": 4.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.02,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 15,
+   "radius": 0.25,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {}
+  },
+  "peacock_display": {
+   "model": "res://assets/creatures/PeacockFanned.glb",
+   "zone": -1,
+   "temper": "flee",
+   "walk_speed": 0.3,
+   "run_speed": 3.0,
+   "walk_stride": 0.4,
+   "run_stride": 0.8,
+   "flee_radius": 5.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.01,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 15,
+   "radius": 0.4,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {}
+  },
+  "cobra": {
+   "model": "res://assets/creatures/IndianCobra.glb",
+   "zone": -1,
+   "temper": "threaten",
+   "walk_speed": 0.4,
+   "run_speed": 2.0,
+   "walk_stride": 0.4,
+   "run_stride": 0.8,
+   "flee_radius": 18.0,
+   "calm_radius": 40.0,
+   "wander_radius": 30.0,
+   "idle_time": [
+    3.0,
+    9.0
+   ],
+   "graze_chance": 0.6,
+   "scale": [
+    0.92,
+    1.08
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.0,
+   "sounds": {
+    "call": "deer_call",
+    "volume_db": -4.0
+   },
+   "health": 20,
+   "radius": 0.2,
+   "respawn_time": 90,
+   "mass": 0.8,
+   "drops": {},
+   "aggro_radius": 4.0,
+   "stop_distance": 1.5,
+   "chase_time": 2.0,
+   "roar_time": 1.0
   }
  },
  "spawns": [
@@ -790,6 +1605,168 @@
     319
    ],
    "radius": 12
+  },
+  {
+   "species": "tiger",
+   "count": 2,
+   "center": [
+    700,
+    265
+   ],
+   "radius": 30
+  },
+  {
+   "species": "peacock",
+   "count": 4,
+   "center": [
+    600,
+    160
+   ],
+   "radius": 22
+  },
+  {
+   "species": "peacock_display",
+   "count": 2,
+   "center": [
+    600,
+    160
+   ],
+   "radius": 18
+  },
+  {
+   "species": "langur",
+   "count": 4,
+   "center": [
+    665,
+    150
+   ],
+   "radius": 25
+  },
+  {
+   "species": "cobra",
+   "count": 2,
+   "center": [
+    585,
+    255
+   ],
+   "radius": 20
+  },
+  {
+   "species": "hyena",
+   "count": 4,
+   "center": [
+    545,
+    525
+   ],
+   "radius": 30
+  },
+  {
+   "species": "guineafowl",
+   "count": 6,
+   "center": [
+    425,
+    425
+   ],
+   "radius": 20
+  },
+  {
+   "species": "crocodile",
+   "count": 2,
+   "center": [
+    505,
+    415
+   ],
+   "radius": 15
+  },
+  {
+   "species": "snow_monkey",
+   "count": 5,
+   "center": [
+    -515,
+    515
+   ],
+   "radius": 25
+  },
+  {
+   "species": "crane",
+   "count": 4,
+   "center": [
+    -395,
+    415
+   ],
+   "radius": 20
+  },
+  {
+   "species": "goat",
+   "count": 5,
+   "center": [
+    -330,
+    -605
+   ],
+   "radius": 30
+  },
+  {
+   "species": "gull",
+   "count": 5,
+   "center": [
+    -45,
+    152
+   ],
+   "radius": 14
+  },
+  {
+   "species": "otter",
+   "count": 2,
+   "center": [
+    -62,
+    160
+   ],
+   "radius": 12
+  },
+  {
+   "species": "hen",
+   "count": 8,
+   "center": [
+    -262,
+    58
+   ],
+   "radius": 16
+  },
+  {
+   "species": "dog",
+   "count": 3,
+   "center": [
+    -280,
+    40
+   ],
+   "radius": 20
+  },
+  {
+   "species": "goat",
+   "count": 3,
+   "center": [
+    -240,
+    70
+   ],
+   "radius": 16
+  },
+  {
+   "species": "donkey",
+   "count": 2,
+   "center": [
+    -250,
+    48
+   ],
+   "radius": 12
+  },
+  {
+   "species": "bull",
+   "count": 2,
+   "center": [
+    -215,
+    90
+   ],
+   "radius": 14
   }
  ],
  "max_active_mobile": 10,
