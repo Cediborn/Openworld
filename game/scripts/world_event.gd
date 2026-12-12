@@ -1174,8 +1174,22 @@ class EventCritter:
 	var _wander := 0.0
 	var _legs: Array[Node3D] = []
 
+	## Photo-modelled animals (tools/creatures/refmodel) for the event critters.
+	const MODELS := {"chicken": "DomesticHen", "goat": "DomesticGoat", "dog": "VillageDog", "donkey": "GreyDonkey",
+		"horse": "HorseBrown", "otter": "RiverOtter"}
+	var _model: Node3D
+	var _skel: Skeleton3D
+
 	func build(k: String) -> void:
 		kind = k
+		var path := "res://assets/creatures/%s.glb" % MODELS.get(k, "")
+		if MODELS.has(k) and ResourceLoader.exists(path):
+			_model = load(path).instantiate()
+			add_child(_model)
+			_model.rotation.y = PI   # the models face -Z, critters face +Z
+			var sks := _model.find_children("*", "Skeleton3D", true, false)
+			_skel = sks[0] if not sks.is_empty() else null
+			return
 		var col: Color = {"chicken": Color(0.95, 0.9, 0.82), "goat": Color(0.85, 0.8, 0.7), "dog": Color(0.55, 0.4, 0.25), "donkey": Color(0.5, 0.47, 0.44),
 			"horse": Color(0.45, 0.3, 0.18), "otter": Color(0.35, 0.25, 0.16)}.get(k, Color(0.6, 0.5, 0.4))
 		var size: Vector3 = {"chicken": Vector3(0.25, 0.28, 0.38), "goat": Vector3(0.38, 0.5, 0.9), "dog": Vector3(0.3, 0.38, 0.75), "donkey": Vector3(0.5, 0.7, 1.3),
@@ -1204,6 +1218,17 @@ class EventCritter:
 			Structures.box(leg, Vector3(0.05 if k == "chicken" else size.x * 0.22, leg_h, 0.05 if k == "chicken" else size.x * 0.22), Vector3(0, -leg_h * 0.5, 0),
 				Structures.plain(Color(0.9, 0.7, 0.2)) if k == "chicken" else mat)
 			_legs.append(leg)
+
+	## Diagonal-pair leg swing on the creature skeleton, and a bob for the legless.
+	func _step(m: float) -> void:
+		var ph := _t * (16.0 if kind == "chicken" else 9.0)
+		if _skel:
+			for leg: String in ["F1_L", "H1_R", "F1_R", "H1_L"]:
+				var b := _skel.find_bone(leg)
+				if b >= 0:
+					var sg := 1.0 if leg in ["F1_L", "H1_R"] else -1.0
+					_skel.set_bone_pose_rotation(b, Quaternion(Vector3.RIGHT, sin(ph) * 0.45 * m * sg))
+		_model.position.y = absf(sin(ph)) * 0.04 * m
 
 	func catch_it() -> void:
 		caught = true
@@ -1271,5 +1296,7 @@ class EventCritter:
 		global_position.y = (Player.surface_y(global_position) - 0.15 if swim and Player.surface_y(global_position) != -INF else g) + perch
 		for i in _legs.size():
 			_legs[i].rotation.x = sin(_t * 14.0 + i * PI) * 0.6 * clampf(move, 0.0, 1.0)
+		if _model:
+			_step(clampf(move, 0.0, 1.0))
 		if fled and d > 40.0:
 			queue_free()

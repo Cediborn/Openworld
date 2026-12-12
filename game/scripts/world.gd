@@ -237,6 +237,7 @@ func _boot() -> void:
 	add_child(state)
 	state.player = player
 	state.notify.connect(func(t: String, kind: String) -> void: hud.toast(t, kind))
+	player.said.connect(func(t: String) -> void: hud.toast(t))
 	state.changed.connect(_update_stats)
 	player.use_potion = state.use_potion
 	state.load_state({})

@@ -230,6 +230,7 @@ func _specs() -> Array:
 	specs.append_array(_rest_specs())
 	specs.append_array(_living_world_specs(guard))
 	specs.append_array(_climb_specs())
+	specs.append_array(_mount_specs())
 	return specs
 
 
@@ -872,3 +873,96 @@ func _climb_specs() -> Array:
 		_k(0.85, "smooth", st),
 	]})
 	return specs
+
+
+# ---------- Getting on and off a horse (Player.begin_mount / begin_dismount) ----------
+# The rider stands at the horse's left side facing the way the horse faces, so
+# the horse's centre is at -X (his right), `side` metres away. Mount ends in
+# exactly the Ride pose moved by (-side, lift, 0), where lift is the height the
+# game raises the body while riding (saddle_height - rider_hips in
+# data/horses.json), so the switch to Ride doesn't jump. Dismount starts there.
+# The _R versions are mirrored, for getting on and off on the right side.
+
+const MOUNT_SIDE := 0.75
+const MOUNT_LIFT := 1.03
+
+func _ride_pose() -> Dictionary:
+	return _merge(_stand(), {"hips": [0, -0.30, -0.04], "hips_rot": [6, 0, 0], "spine": [4, 0, 0], "chest": [2, 0, 0], "head": [-6, 0, 0],
+		"r_upper": [-0.12, -0.88, 0.45], "r_fore": [0.2, -0.55, 0.81], "l_upper": [0.12, -0.88, 0.45], "l_fore": [-0.2, -0.55, 0.81],
+		"foot_l": [0.3, -0.09, 0.06], "foot_r": [-0.3, -0.09, 0.06]})
+
+
+func _in_saddle() -> Dictionary:
+	var r := _ride_pose()
+	for k in ["hips", "foot_l", "foot_r"]:
+		r[k] = [r[k][0] - MOUNT_SIDE, r[k][1] + MOUNT_LIFT, r[k][2]]
+	return r
+
+
+func _mount_specs() -> Array:
+	var st := _stand()
+	var seat := _in_saddle()
+	# Left foot in the stirrup, both hands on the saddle, eyes on the seat.
+	var stirrup := _merge(st, {"hips": [-0.05, -0.1, 0.0], "spine": [8, 0, 0], "head": [-12, -18, 0],
+		"l_upper": [-0.55, 0.55, 0.4], "l_fore": [-0.5, 0.75, 0.35], "r_upper": [-0.6, 0.45, -0.25], "r_fore": [-0.55, 0.75, -0.15],
+		"foot_l": [-0.18, 0.55, 0.05]})
+	# Spring up off the right foot, arms pressing down on the saddle.
+	var spring := _merge(stirrup, {"hips": [-0.3, 0.5, 0.0], "spine": [14, 0, 0], "chest": [6, 0, 0], "head": [-6, -10, 0],
+		"l_upper": [-0.55, -0.3, 0.35], "l_fore": [-0.45, -0.75, 0.25], "r_upper": [-0.55, -0.35, -0.2], "r_fore": [-0.45, -0.8, -0.1],
+		"foot_l": [-0.2, 0.55, 0.05], "foot_r": [-0.05, 0.3, -0.2]})
+	# Right leg swung high over the horse's back, behind the saddle.
+	var over := _merge(spring, {"hips": [-0.55, 0.82, 0.0], "hips_rot": [8, 0, -12], "spine": [18, 0, 0], "chest": [6, 0, 0],
+		"foot_l": [-0.3, 0.6, 0.05], "foot_r": [-1.1, 1.3, -0.35]})
+	var specs := []
+	specs.append({"name": "Mount", "keys": [
+		_k(0.0, "smooth", st),
+		_k(0.35, "smooth", stirrup),
+		_k(0.7, "out", spring),
+		_k(1.0, "smooth", over),
+		_k(1.35, "in", seat),
+	]})
+	# Off: lean forward, right leg back over the rump, down beside the horse,
+	# left foot out of the stirrup last.
+	var lean := _merge(seat, {"spine": [16, 0, 0], "chest": [6, 0, 0], "head": [-8, -10, 0],
+		"l_upper": [-0.55, -0.3, 0.35], "l_fore": [-0.45, -0.75, 0.25], "r_upper": [-0.55, -0.35, -0.2], "r_fore": [-0.45, -0.8, -0.1]})
+	var swing := _merge(over, {"foot_r": [-1.05, 1.35, -0.4]})
+	var hang := _merge(spring, {"hips": [-0.25, 0.4, 0.0], "foot_r": [-0.05, 0.12, -0.05]})
+	var down := _merge(st, {"hips": [0, -0.14, 0.0], "spine": [8, 0, 0], "head": [-8, -12, 0],
+		"l_upper": [-0.5, 0.35, 0.4], "l_fore": [-0.45, 0.6, 0.35], "foot_l": [-0.08, 0.35, 0.03]})
+	specs.append({"name": "Dismount", "keys": [
+		_k(0.0, "smooth", seat),
+		_k(0.3, "smooth", lean),
+		_k(0.65, "smooth", swing),
+		_k(0.95, "in", hang),
+		_k(1.15, "out", down),
+		_k(1.45, "smooth", st),
+	]})
+	var mirrored := []
+	for sp in specs:
+		var keys := []
+		for k in sp.keys:
+			keys.append({"t": k.t, "ease": k.ease, "pose": _mirror(k.pose)})
+		mirrored.append({"name": sp.name + "_R", "keys": keys})
+	specs.append_array(mirrored)
+	return specs
+
+
+## Left/right mirror of a pose (character space: +X is his left).
+func _mirror(p: Dictionary) -> Dictionary:
+	var m := {}
+	for k: String in p:
+		var v: Array = p[k]
+		var key := k
+		if k.begins_with("l_"):
+			key = "r_" + k.substr(2)
+		elif k.begins_with("r_"):
+			key = "l_" + k.substr(2)
+		elif k == "foot_l":
+			key = "foot_r"
+		elif k == "foot_r":
+			key = "foot_l"
+		if k in ["hips_rot", "spine", "chest", "upper", "neck", "head"]:
+			m[key] = [v[0], -v[1], -v[2]]   # degrees: yaw and roll flip
+		else:
+			m[key] = [-v[0], v[1], v[2]]    # positions and directions: x flips
+	return m

@@ -33,7 +33,9 @@ func setup(world_data: WorldData, p: Node3D, is_mobile: bool) -> void:
 				var a := rng.randf() * TAU
 				var r := sqrt(rng.randf()) * float(sp.radius)
 				var q := center + Vector3(cos(a) * r, 0, sin(a) * r)
-				if data.dominant_zone(q.x, q.z) == int(species.get("zone", 0)) and data.on_path(q.x, q.z) < 0.5 \
+				var zone := int(species.get("zone", 0))
+				var zone_ok := not data.is_lava(q.x, q.z) if zone < 0 else data.dominant_zone(q.x, q.z) == zone
+				if zone_ok and data.on_path(q.x, q.z) < 0.5 \
 						and data.height(q.x, q.z) > float(species.get("min_height", -INF)):
 					pos = q
 					break

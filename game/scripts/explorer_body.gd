@@ -18,13 +18,15 @@ const ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump_Start", "Jump", "Jump
 	"Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt", "Sit_Rest", "Sit_Bed", "Lie_Rest",
 	"Bow_Aim", "Bow_Shoot", "Fish_Wait", "Fish_Cast", "Fish_Reel", "Row", "Arm_Wrestle", "Drink",
 	"Sword_Slash4", "Sword_Thrust", "Sword_Lunge", "Sword_Heavy", "Sword_Break", "Sword_Spin", "Sword_Backstep", "Sword_Finisher",
-	"Slide", "Swim_Crawl", "Spill", "Wave", "Kiss", "Climb_Idle", "Climb_Up", "Climb_Side", "Climb_PullUp"]
+	"Slide", "Swim_Crawl", "Spill", "Wave", "Kiss", "Climb_Idle", "Climb_Up", "Climb_Side", "Climb_PullUp",
+	"Mount", "Dismount", "Mount_R", "Dismount_R"]
 ## Animations that play once and then hand control back to locomotion.
 const ONE_SHOTS := ["Climb_PullUp", "Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
 	"Whistle", "Pistol_Shoot", "Pistol_Reload",
 	"Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut", "Kick_Front", "Kick_Round", "Fight_Slip", "Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt",
 	"Bow_Shoot", "Fish_Cast", "Drink",
-	"Sword_Slash4", "Sword_Thrust", "Sword_Lunge", "Sword_Heavy", "Sword_Break", "Sword_Spin", "Sword_Backstep", "Sword_Finisher", "Spill"]
+	"Sword_Slash4", "Sword_Thrust", "Sword_Lunge", "Sword_Heavy", "Sword_Break", "Sword_Spin", "Sword_Backstep", "Sword_Finisher", "Spill",
+	"Mount", "Dismount", "Mount_R", "Dismount_R"]
 ## The explorer's look; villagers pass their own outfit before being added.
 ## kit: "ranger" or "peasant" (Quaternius modular outfits); hair: a style from
 ## HAIR_FILES; skin: index into SKIN_TONES. Colours tint the clothes (see
@@ -33,7 +35,7 @@ const EXPLORER := {
 	"model": "male", "kit": "ranger", "hair_style": "parted", "skin": 1, "face": 2,
 	"jacket": Color(0.30, 0.32, 0.19), "pants": Color(0.17, 0.16, 0.12),
 	"boots": Color(0.27, 0.17, 0.10), "hair": Color(0.07, 0.05, 0.035),
-	"accessories": ["explorer", "sword"],
+	"accessories": ["explorer", "sword"], "photo_face": "hero",
 }
 ## The hero's second outfit: an original long white open coat over a dark
 ## shirt, relaxed dark trousers, a wide sash and high boots with silver trim.
@@ -343,6 +345,12 @@ func _build_outfit() -> void:
 	var tone: Color = SKIN_TONES[skin_i]
 	_tone = tone
 	var face_i := int(outfit.get("face", rng.randi() % FACES))
+	# Photo face (tools/creatures/refmodel/faces.py): its own skin tone for the body.
+	var photo := _photo_face(g, outfit, rng)
+	if not photo.is_empty():
+		var t: Array = photo.skin_tint
+		tone = Color(minf(t[0], 1.3), minf(t[1], 1.3), minf(t[2], 1.3))
+		_tone = tone
 	var kit: String = outfit.get("kit", "ranger" if acc.any(func(a): return a in ["sword", "spear", "helmet"]) else "peasant")
 	var cloth_kit := "peasant" if kit == "coat" else kit
 	var armoured: bool = "helmet" in acc or "armor" in acc
@@ -370,7 +378,7 @@ func _build_outfit() -> void:
 		_add_coat(g)
 	# Head: face, eyes and ears from the base body; the neck tucks under the collar.
 	var head: Dictionary = _head(g, face_i)
-	_add_part({"mesh": head.mesh, "skin": head.skin}, {"skin_tone": tone})
+	_add_part({"mesh": head.mesh, "skin": head.skin}, {"skin_tone": tone, "photo": photo.get("id", "")})
 	_add_part({"mesh": head.eyes, "skin": head.skin}, {})
 	# Hair: style by gender and headwear, brows always, a beard on some men.
 	var hair_col: Color = outfit.get("hair", Color(0.15, 0.1, 0.06))
@@ -388,7 +396,7 @@ func _build_outfit() -> void:
 	var beard: bool = g == "male" and ("beard" in acc or outfit.get("beard", rng.randf() < 0.3 and not "explorer" in acc))
 	if beard:
 		_add_hair("beard", hair_col)
-	look = {"kit": kit, "face": face_i, "skin": skin_i, "hair": style, "beard": beard}
+	look = {"kit": kit, "face": face_i, "skin": skin_i, "hair": style, "beard": beard, "photo_face": photo.get("id", "")}
 	_add_villager_props(acc)
 
 
@@ -424,7 +432,9 @@ func _add_part(part: Dictionary, style: Dictionary) -> MeshInstance3D:
 		var src := mesh.surface_get_material(s)
 		var nm := src.resource_name if src else ""
 		var m: Material = src
-		if nm.contains("Regular") or nm.contains("Superhero"):
+		if (nm.contains("Regular") or nm.contains("Superhero")) and style.get("photo", "") != "":
+			m = _photo_material(src, style.photo)
+		elif nm.contains("Regular") or nm.contains("Superhero"):
 			m = _skin_material(src, style.get("skin_tone", _tone))
 		elif style.has("hair"):
 			m = _tinted(src, style.hair)
@@ -432,6 +442,49 @@ func _add_part(part: Dictionary, style: Dictionary) -> MeshInstance3D:
 			m = _cloth_material(src, style.tint, style.green_only, false, style.get("keep_dark", false))
 		mi.set_surface_override_material(s, m)
 	return mi
+
+
+const FACES_DIR := "res://assets/character/faces/"
+static var _faces: Dictionary = {}
+
+
+## The photo face for this outfit: outfit "photo_face" (an id in
+## faces/faces.json, or "" for none), else one picked by kit and seed.
+## Returns {id, skin_tint, hair, model} or {}.
+static func _photo_face(g: String, o: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	if _faces.is_empty() and FileAccess.file_exists(FACES_DIR + "faces.json"):
+		_faces = JSON.parse_string(FileAccess.get_file_as_string(FACES_DIR + "faces.json"))
+	var id: String = o.get("photo_face", "auto")
+	if id == "auto":
+		var acc: Array = o.get("accessories", [])
+		var kit: String = o.get("kit", "")
+		var pick := rng.randi()
+		if "helmet" in acc:
+			id = "kettle_guard" if g == "male" else ""
+		elif kit == "coat" and g == "male":
+			id = "noble"
+		elif kit == "ranger" and g == "male":
+			id = "red_guard"
+		elif g == "male":
+			id = ["villager_man", "male_lead"][pick % 2]
+		else:
+			id = ["villager_woman", "female_lead"][pick % 2]
+	if id == "" or not _faces.has(id) or _faces[id].get("model", "") != g:
+		return {}
+	var f: Dictionary = _faces[id].duplicate()
+	f.id = id
+	return f
+
+
+## The head's painted material with the photo face texture in place of the skin.
+static func _photo_material(src: Material, id: String) -> Material:
+	var key := "p:%s:%s" % [src.get_instance_id(), id]
+	if not _mat_cache.has(key):
+		var m: BaseMaterial3D = src.duplicate()
+		m.albedo_texture = load(FACES_DIR + id + ".jpg")
+		m.albedo_color = Color.WHITE
+		_mat_cache[key] = m
+	return _mat_cache[key]
 
 
 static func _key(c: Color) -> String:
