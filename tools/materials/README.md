@@ -1,4 +1,4 @@
-# Openworld material library (Material Maker sources)
+# NAMAROTH material library (Material Maker sources)
 
 Each `.ptex` here is a Material Maker graph. They started from Material
 Maker's own MIT-licensed examples and are the starting points of the

@@ -111,7 +111,7 @@ void fragment() {
 	# Health: heart, crimson bar in a thin gold frame, the number.
 	var bar_bg := PanelContainer.new()
 	bar_bg.position = Vector2(18, 72)
-	bar_bg.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.05, 0.035, 0.025, 0.62), Color(UiTheme.GOLD, 0.45), 1, 4))
+	bar_bg.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.024, 0.038, 0.044, 0.62), Color(UiTheme.GOLD, 0.45), 1, 4))
 	root.add_child(bar_bg)
 	var bar_row := HBoxContainer.new()
 	bar_row.add_theme_constant_override("separation", 10)
@@ -137,7 +137,7 @@ void fragment() {
 	# Coins, level, potions with drawn icons; experience as a thin gold line.
 	stat_bg = PanelContainer.new()
 	stat_bg.position = Vector2(18, 116)
-	stat_bg.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.05, 0.035, 0.025, 0.55), Color(UiTheme.GOLD, 0.3), 1, 4))
+	stat_bg.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.024, 0.038, 0.044, 0.55), Color(UiTheme.GOLD, 0.3), 1, 4))
 	root.add_child(stat_bg)
 	var stat_col := VBoxContainer.new()
 	stat_col.add_theme_constant_override("separation", 4)
@@ -155,7 +155,7 @@ void fragment() {
 	xp_bar = ProgressBar.new()
 	xp_bar.custom_minimum_size = Vector2(220, 5)
 	xp_bar.show_percentage = false
-	var xp_bg := UiTheme.flat(Color(0.05, 0.04, 0.03, 0.8), Color(0, 0, 0, 0), 0, 2)
+	var xp_bg := UiTheme.flat(Color(0.026, 0.041, 0.048, 0.8), Color(0, 0, 0, 0), 0, 2)
 	var xp_fill := UiTheme.flat(UiTheme.GOLD, Color(0, 0, 0, 0), 0, 2)
 	for b in [xp_bg, xp_fill]:
 		b.set_content_margin_all(0)   # a thin line, not a box
@@ -270,7 +270,7 @@ void fragment() {
 	prompt.position = Vector2(-210, -250)
 	prompt.size = Vector2(420, 66)
 	prompt.add_theme_font_size_override("font_size", 24)
-	prompt.add_theme_stylebox_override("normal", UiTheme.flat(Color(0.06, 0.045, 0.03, 0.78), Color(UiTheme.GOLD, 0.7), 1, 4))
+	prompt.add_theme_stylebox_override("normal", UiTheme.flat(Color(0.03, 0.046, 0.054, 0.78), Color(UiTheme.GOLD, 0.7), 1, 4))
 	prompt.add_theme_stylebox_override("hover", UiTheme.flat(Color(0.14, 0.1, 0.06, 0.85), UiTheme.GOLD_BRIGHT, 2, 4))
 	prompt.add_theme_stylebox_override("pressed", UiTheme.flat(Color(0.25, 0.18, 0.1, 0.9), UiTheme.GOLD_BRIGHT, 2, 4))
 	prompt.focus_mode = Control.FOCUS_NONE

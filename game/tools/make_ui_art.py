@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
-"""Generates Openworld's UI art (original, CC0): panel frame, parchment page,
+"""Generates NAMAROTH's UI art (original, CC0): panel frame, parchment page,
 wax seal, ornamental divider and the icon set. Deterministic (fixed seeds).
+The seal and the divider carry the game's mark (tools/brand/shapes.py, needs shapely).
 
     python3 game/tools/make_ui_art.py      # writes game/assets/ui/
 """
 import math
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "brand"))
+import shapes  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "ui")
 GOLD = (201, 163, 92, 255)
 GOLD_DIM = (150, 118, 64, 255)
 INK = (58, 40, 24)
+EMBER = (255, 190, 92, 255)
 
 
 def noise(w, h, seed, blur):
@@ -39,7 +45,7 @@ def frame():
     s = 160
     base = np.zeros((s, s, 4), np.float32)
     n = noise(s, s, 3, 1.2) * 0.6 + noise(s, s, 4, 6) * 0.4
-    for i, c in enumerate((22, 17, 13)):
+    for i, c in enumerate((11, 17, 20)):   # basalt
         base[..., i] = c + n * 9
     base[..., 3] = 240
     img = Image.fromarray(base.astype(np.uint8), "RGBA")
@@ -76,30 +82,29 @@ def parchment():
 
 
 def seal():
-    """Red wax seal with an embossed star, for completed quests."""
-    s = 96
+    """Red wax seal stamped with the five stones, for completed quests: an oath kept."""
+    s = 96 * 4
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     rng = np.random.default_rng(5)
     pts = []
     for i in range(36):
         a = i / 36 * math.tau
-        r = 42 + rng.uniform(-3, 3)
-        pts.append((48 + r * math.cos(a), 48 + r * math.sin(a)))
+        r = (42 + rng.uniform(-3, 3)) * 4
+        pts.append((s / 2 + r * math.cos(a), s / 2 + r * math.sin(a)))
     d.polygon(pts, fill=(128, 22, 20, 255))
-    d.ellipse([16, 16, 80, 80], fill=(150, 30, 26, 255), outline=(98, 14, 12, 255), width=3)
-    star = []
-    for i in range(10):
-        a = -math.pi / 2 + i * math.pi / 5
-        r = 22 if i % 2 == 0 else 9
-        star.append((48 + r * math.cos(a), 48 + r * math.sin(a)))
-    d.polygon(star, fill=(186, 58, 48, 255), outline=(96, 14, 12, 255))
-    img = img.filter(ImageFilter.SMOOTH)
-    img.save(os.path.join(OUT, "seal.png"))
+    d.ellipse([s / 6, s / 6, s * 5 / 6, s * 5 / 6], fill=(150, 30, 26, 255), outline=(98, 14, 12, 255), width=12)
+    k = s * 0.45 / (2 * shapes.TALL)
+    for off, col in ((5, (92, 12, 10, 255)), (0, (206, 84, 70, 255))):
+        for g in shapes.mark():
+            d.polygon([(s / 2 + x * k + off, s / 2 - y * k + off) for x, y in g.exterior.coords], fill=col)
+            for h in g.interiors:
+                d.polygon([(s / 2 + x * k + off, s / 2 - y * k + off) for x, y in h.coords], fill=(120, 18, 16, 255))
+    img.resize((96, 96), Image.LANCZOS).save(os.path.join(OUT, "seal.png"))
 
 
 def divider():
-    """Ornamental rule for under headings."""
+    """Ornamental rule for under headings: a line of light through the heart of the mark."""
     w, h = 512, 24
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -108,8 +113,8 @@ def divider():
         d.point((x, 12), fill=GOLD[:3] + (a,))
         d.point((x, 13), fill=GOLD_DIM[:3] + (a // 2,))
     c = w // 2
-    d.polygon([(c, 3), (c + 9, 12), (c, 21), (c - 9, 12)], fill=GOLD)
-    d.polygon([(c, 7), (c + 5, 12), (c, 17), (c - 5, 12)], fill=(40, 30, 20, 255))
+    d.polygon([(c, 0), (c + 7, 12), (c, 24), (c - 7, 12)], fill=GOLD)
+    d.polygon([(c, 5), (c + 4, 12), (c, 19), (c - 4, 12)], fill=EMBER)
     for sx in (-1, 1):
         d.ellipse([c + sx * 18 - 3, 9, c + sx * 18 + 3, 15], fill=GOLD)
     img.save(os.path.join(OUT, "divider.png"))

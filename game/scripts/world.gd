@@ -1,5 +1,5 @@
 extends Node3D
-## The open world: loads the baked island and builds the ground, plants,
+## NAMAROTH's world: loads the baked island and builds the ground, plants,
 ## village, sky, effects, creatures, sound, villagers, quest, player, HUD,
 ## menus and on-screen controls; saves progress.
 
@@ -62,7 +62,11 @@ const BOOT_FILE := "user://boot_step.txt"
 const SKIP_FILE := "user://skip_steps.json"
 const ESSENTIAL := ["world data", "quality settings", "sky and lighting", "ground", "player", "villagers", "quests", "world features", "first frame", "done"]
 var skip: Array = []
-var boot_label: Label
+## The same steps with the share of the loading time each takes (tenths of a second on a PC, measured), for the loading screen's bar.
+const STEPS := {"world data": 1, "quality settings": 1, "sky and lighting": 1, "ground photo textures": 1, "ground": 2, "water": 1, "trees": 1, "rocks": 8,
+	"plants": 4, "mushrooms and crystals": 1, "village": 2, "town streets": 1, "your house and the church": 46, "player": 3, "grass": 2, "wildlife": 1, "horses": 1,
+	"sound": 1, "weather": 1, "villagers": 9, "quests": 1, "world features": 2, "interiors, firearm and lights": 20, "weather effects": 4, "first frame": 8}
+var opening: Opening
 var crash_note := ""
 var booted := false
 
@@ -77,7 +81,9 @@ func _ready() -> void:
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/game_config.json"))
 	_read_last_boot()
 	lite = mobile or _wants_lite(SaveGame.load_settings())
-	_show_boot_label()
+	opening = Opening.new()
+	add_child(opening)
+	opening.note.text = crash_note
 	_boot()
 
 
@@ -143,23 +149,13 @@ func _mark(step: String) -> void:
 	var f := FileAccess.open(BOOT_FILE, FileAccess.WRITE)
 	f.store_string(step)
 	f.close()
-	if boot_label:
-		boot_label.text = ("%s\n\n" % crash_note if crash_note != "" else "") + "Loading: " + step + "..."
-
-
-func _show_boot_label() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 10
-	add_child(layer)
-	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.06, 0.08)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.name = "BootBg"
-	layer.add_child(bg)
-	boot_label = _label(Vector2(40, 40), 26)
-	boot_label.size = Vector2(1400, 400)
-	boot_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	layer.add_child(boot_label)
+	if opening and STEPS.has(step):
+		var done := 0.0
+		for k in STEPS:
+			if k == step:
+				break
+			done += STEPS[k]
+		opening.set_progress(done / STEPS.values().reduce(func(a, b): return a + b), "Loading " + step)
 
 
 func _step(name: String) -> bool:
@@ -172,7 +168,7 @@ func _step(name: String) -> bool:
 func _boot() -> void:
 	if await _step("world data"):
 		if not data.load_data():
-			boot_label.text = "World data missing."
+			opening.note.text = "World data missing."
 			return
 	if await _step("quality settings"):
 		var q := Quality.new()
@@ -351,12 +347,6 @@ func _boot() -> void:
 	await get_tree().process_frame
 	_mark("done")
 	booted = true
-	boot_label.get_parent().get_node("BootBg").queue_free()
-	if crash_note != "":
-		boot_label.text = crash_note
-		get_tree().create_timer(8.0).timeout.connect(func(): boot_label.text = "")
-	else:
-		boot_label.text = ""
 	if fly.size() == 5:
 		var cam := Camera3D.new()
 		cam.far = 5000.0
@@ -398,7 +388,12 @@ func _boot() -> void:
 		in_title = true
 		hud.visible = false
 		get_tree().paused = true
-		menu.show_title(SaveGame.has_save(), settings)
+		var played := SaveGame.has_save()
+		menu.show_title(played, settings)
+		menu.show_note(crash_note)
+		opening.play(menu.title_logo, not played)
+	else:
+		opening.end()
 
 
 # ---------- Menus, saving and respawning ----------
@@ -524,6 +519,8 @@ func _load_slot(id: String) -> void:
 
 func _resume() -> void:
 	in_title = false
+	if is_instance_valid(opening):
+		opening.end()
 	menu.hide_menu()
 	hud.visible = true
 	get_tree().paused = false
