@@ -101,10 +101,17 @@ static func broadleaf(rng: RandomNumberGenerator, height: float, cards: int) -> 
 			_branch(bark, mid, tip, height * 0.011, height * 0.004, 4)
 			tips.append(tip)
 	var radius := height * 0.3
+	# Smaller cards in clusters round each branch tip, plus a share filling the
+	# crown's volume, give a full rounded canopy instead of a few flat pads.
 	for c in cards:
-		var tip: Vector3 = tips[c % tips.size()]
-		var p := tip + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.8), rng.randf_range(-1, 1)) * radius * 0.55
-		_card(leaves, p, height * rng.randf_range(0.16, 0.24), rng, crown, 0.3)
+		var p: Vector3
+		if c % 4 == 3:
+			var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).limit_length(1.0)
+			p = crown + Vector3(d.x * radius * 0.9, d.y * radius * 0.65, d.z * radius * 0.9)
+		else:
+			var tip: Vector3 = tips[c % tips.size()]
+			p = tip + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.5, 0.9), rng.randf_range(-1, 1)) * radius * 0.5
+		_card(leaves, p, height * rng.randf_range(0.11, 0.17), rng, crown, 0.3)
 	bark.generate_tangents()
 	return [bark.commit(), leaves.commit()]
 

@@ -15,8 +15,8 @@ const LAYERS := [
 ]
 ## Colour grade applied to each photo layer.
 const TINTS := [
-	Vector3(0.95, 1.05, 0.8), Vector3(1.0, 1.0, 1.05), Vector3(0.45, 0.4, 0.42), Vector3(0.38, 0.3, 0.55),
-	Vector3(0.8, 0.95, 0.6), Vector3(0.85, 0.8, 0.75), Vector3(0.9, 0.9, 0.9), Vector3(0.85, 0.85, 0.88),
+	Vector3(0.8, 0.98, 0.58), Vector3(1.0, 1.0, 1.05), Vector3(0.45, 0.4, 0.42), Vector3(0.38, 0.3, 0.55),
+	Vector3(0.8, 0.95, 0.6), Vector3(0.85, 0.8, 0.75), Vector3(0.9, 0.9, 0.9), Vector3(0.66, 0.64, 0.63),
 ]
 const FALLBACK := [
 	Color(0.24, 0.36, 0.11), Color(0.9, 0.93, 0.97), Color(0.16, 0.13, 0.13), Color(0.16, 0.11, 0.2),

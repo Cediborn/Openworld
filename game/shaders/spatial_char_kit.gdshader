@@ -30,7 +30,10 @@ uniform float max_saturation : hint_range(0.0, 1.0) = 0.35;
 // 1 = very dark pixels (gloves, hands, shadows in the paint) keep their colour.
 uniform float keep_dark : hint_range(0.0, 1.0) = 0.0;
 // Grazing-angle sheen on cloth (0 = none).
-uniform float sheen : hint_range(0.0, 0.5) = 0.04;   // kept faint: a strong rim drew a bright outline round every figure
+uniform float sheen : hint_range(0.0, 0.5) = 0.04;
+// Fine woven-thread relief on cloth up close (0 = none); fades out with distance.
+uniform float weave : hint_range(0.0, 1.0) = 0.6;
+uniform float weave_density = 420.0;   // kept faint: a strong rim drew a bright outline round every figure
 
 // Pixels above this metallic value count as metal and are never recoloured.
 const float METAL_LO = 0.35;
@@ -77,8 +80,15 @@ void fragment() {
 	// White cloth: lifted brightness, a third of the tint's saturation.
 	vec3 white = hsv2rgb(vec3(t.x, t.y * 0.35, clamp(WHITE_BASE + src.z * WHITE_GAIN, 0.0, WHITE_CAP) * t.z));
 	c = mix(c, mix(dyed, white, whiten), m);
+	// Woven threads: a warp/weft relief and a little thread-to-thread colour
+	// grain, so cloth reads as fabric up close rather than painted plastic.
+	vec2 wv = UV * weave_density;
+	float fade = weave * cloth * (1.0 - smoothstep(0.25, 0.6, length(fwidth(wv))));
+	vec2 slope = vec2(cos(wv.x * 6.2832) * (0.5 + 0.5 * sin(wv.y * 3.1416)), cos(wv.y * 6.2832) * (0.5 + 0.5 * sin(wv.x * 3.1416 + 1.57)));
+	c *= 1.0 - fade * 0.06 * (0.5 + 0.5 * sin(wv.x * 6.2832) * sin(wv.y * 6.2832));
 	ALBEDO = c;
-	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	vec3 nm = texture(normal_tex, UV).rgb;
+	NORMAL_MAP = normalize(vec3(nm.xy * 2.0 - 1.0 + slope * 0.18 * fade, nm.z * 2.0 - 1.0)) * 0.5 + 0.5;
 	AO = orm.r;
 	AO_LIGHT_AFFECT = 0.4;
 	ROUGHNESS = orm.g;
