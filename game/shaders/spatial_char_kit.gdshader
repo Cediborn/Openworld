@@ -30,7 +30,7 @@ uniform float max_saturation : hint_range(0.0, 1.0) = 0.35;
 // 1 = very dark pixels (gloves, hands, shadows in the paint) keep their colour.
 uniform float keep_dark : hint_range(0.0, 1.0) = 0.0;
 // Grazing-angle sheen on cloth (0 = none).
-uniform float sheen : hint_range(0.0, 0.5) = 0.15;
+uniform float sheen : hint_range(0.0, 0.5) = 0.04;   // kept faint: a strong rim drew a bright outline round every figure
 
 // Pixels above this metallic value count as metal and are never recoloured.
 const float METAL_LO = 0.35;

@@ -335,6 +335,14 @@ func set_effects(level: String) -> void:
 	env.ssao_enabled = level != "low"
 	env.ssil_enabled = level == "high"
 	env.volumetric_fog_enabled = level == "high"
+	# High: real bounce light from the sun and sky (SDFGI) and screen-space
+	# reflections on water and wet stone. A graphics card's job, PC only.
+	env.sdfgi_enabled = level == "high"
+	env.sdfgi_use_occlusion = true
+	env.sdfgi_cascades = 4
+	env.sdfgi_energy = 0.9
+	env.ssr_enabled = level == "high"
+	env.ssr_max_steps = 48
 
 
 func set_shadow_quality(q: String) -> void:

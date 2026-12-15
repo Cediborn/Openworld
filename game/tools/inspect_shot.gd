@@ -14,7 +14,14 @@ func _init() -> void:
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(30, 30); g.mesh = pm; r.add_child(g)
 	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.35, 0.4, 0.28); g.material_override = gm
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/creatures.json"))
-	var cfg: Dictionary = data.species[args[0]].duplicate()
+	var cfg: Dictionary
+	if args[0].begins_with("Horse"):
+		var hc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/horses.json"))
+		cfg = hc.gait.duplicate()
+		cfg.model = "res://assets/creatures/%s.glb" % args[0]
+		cfg.walk_speed = 1.5
+	else:
+		cfg = data.species[args[0]].duplicate()
 	cfg.scale = [1.0, 1.0]; cfg.idle_time = [999.0, 999.0]; cfg.graze_chance = 0.0; cfg.temper = "flee"; cfg.flee_radius = -1.0; cfg.aggro_radius = 0.0
 	var c := Creature.new(); r.add_child(c); c.setup(cfg, 3)
 	var aabb := AABB()

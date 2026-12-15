@@ -124,7 +124,15 @@ def carve(views_imgs, height_m, voxel=0.012, quarter_tol=0.035, use_quarters=Fal
                 q.align(pts[occ])
                 occ &= q.inside(pts, tol_px=quarter_tol * q.h)
                 used.append(q)
-    occ &= _plan_ellipses(pts, front, back, side, power, min_run)
+    first = occ & _plan_ellipses(pts, front, back, side, power, min_run)
+    quarters = []
+    for k, ang in ((1, 45.0), (3, 135.0)):
+        for mir in (False, True):
+            q = View(views_imgs[k], ang, height_m, mirror=mir)
+            q.align(pts[first])
+            quarters.append(q)
+    tol = int(0.04 * front.h)
+    occ &= _plan_ellipses(pts, front, back, side, power, min_run, quarters, tol)
     vol = occ.reshape(gx.shape).astype(np.float32)
     return vol, (xs[0], ys[0], zs[0]), voxel, used
 
@@ -135,9 +143,15 @@ def _runs(row):
     return list(zip(np.where(d == 1)[0], np.where(d == -1)[0]))
 
 
-def _plan_ellipses(pts, front, back, side, power, min_run=0.03):
+def _plan_ellipses(pts, front, back, side, power, min_run=0.03, quarters=(), tol_px=0):
     """Rounds the box-like hull: in every horizontal slice, each block made by a
-    front-view run (x) and a side-view run (z) becomes a superellipse."""
+    front-view run (x) and a side-view run (z) becomes a superellipse.
+
+    Pairing every x run with every z run also makes blocks that are not there:
+    a leg seen from the front paired with the tail seen from the side gives a
+    'tail' beside each leg (the crocodile's three tails). When a slice has more
+    than one run either way, each block must also show up in the three-quarter
+    views (quarters), or it is dropped."""
     keep = np.zeros(len(pts), bool)
     ys = np.unique(pts[:, 1])
     for y in ys:
@@ -159,11 +173,20 @@ def _plan_ellipses(pts, front, back, side, power, min_run=0.03):
         xs_runs = [r for r in xs_runs if r[1] - r[0] >= min_run]
         zr = [r for r in zr if r[1] - r[0] >= min_run]
         inside = np.zeros(len(p), bool)
+        ambiguous = (len(xs_runs) > 1 or len(zr) > 1) and bool(quarters)
         for x0, x1 in xs_runs:
             cx, rx = 0.5 * (x0 + x1), max(0.5 * (x1 - x0), 1e-3)
             for z0, z1 in zr:
                 cz, rz = 0.5 * (z0 + z1), max(0.5 * (z1 - z0), 1e-3)
-                inside |= (np.abs((p[:, 0] - cx) / rx) ** power + np.abs((p[:, 2] - cz) / rz) ** power) <= 1.0
+                blk = (np.abs((p[:, 0] - cx) / rx) ** power + np.abs((p[:, 2] - cz) / rz) ** power) <= 1.0
+                # Only long blocks off the centre line can be ghosts (a leg's
+                # width stretched along a tail's length); legs and bodies pass.
+                off_centre = x0 > 0.0 or x1 < 0.0
+                if ambiguous and off_centre and (z1 - z0) > 2.5 * (x1 - x0) and blk.any():
+                    seen = min(q.inside(p[blk], tol_px).mean() for q in quarters)
+                    if seen < 0.55:
+                        continue   # a ghost: only the crossing of two silhouettes, not a body part
+                inside |= blk
         keep[sel] = inside
     return keep
 
@@ -178,7 +201,7 @@ def _intersect(a, b):
     return out
 
 
-def mesh_from(vol, origin, voxel, tris=16000, smooth=0.9, level=0.38):
+def mesh_from(vol, origin, voxel, tris=16000, smooth=0.9, level=0.38, min_piece=0.01):
     # A level under 0.5 keeps thin parts (pasterns, ankles) joined after smoothing.
     v = ndimage.gaussian_filter(vol, smooth)
     v = np.pad(v, 1)
@@ -194,10 +217,10 @@ def mesh_from(vol, origin, voxel, tris=16000, smooth=0.9, level=0.38):
     cen = verts[faces].mean(1) - verts.mean(0)
     if (fn * cen).sum() < 0:
         faces = faces[:, ::-1].copy()
-    # Drop floating crumbs (pieces under 1% of the mesh).
+    # Drop floating crumbs (pieces under min_piece of the mesh; raise it to drop loose feet).
     lab = _components(len(verts), faces)
     sizes = np.bincount(lab)
-    keepf = sizes[lab[faces[:, 0]]] > 0.01 * len(verts)
+    keepf = sizes[lab[faces[:, 0]]] > min_piece * len(verts)
     faces = faces[keepf]
     used = np.unique(faces)
     remap = -np.ones(len(verts), np.int64)
@@ -262,7 +285,12 @@ def texture(verts, faces, uv, views, size=2048, power=3.0):
         facing = np.clip(N @ v.toward, 0, 1)
         # Mirrored and 3/4 views are less trustworthy than the straight ones.
         trust = 1.0 if abs(v.angle) in (0.0, 90.0, 180.0) else 0.55
-        w = facing ** power * vis * trust * (v.img[vi, ui, 3] > 0.5)
+        # Stay off the cut-out's edge: the last few pixels mix in the backdrop
+        # and drew a pale outline round every part of the body.
+        if not hasattr(v, "edge"):
+            v.edge = ndimage.distance_transform_edt(v.mask)
+        feather = np.clip((v.edge[vi, ui] - 2.0) / 6.0, 0.0, 1.0)
+        w = facing ** power * vis * trust * feather
         col = _bilinear(v.img[:, :, :3], pu, pv)
         acc += col * w[:, None]
         wsum += w
@@ -287,6 +315,18 @@ def texture(verts, faces, uv, views, size=2048, power=3.0):
     return np.clip(img, 0, 1), norms
 
 
+def detail_normal(img, strength=2.5):
+    """Tangent-space normal map from the photo's fine detail (scales, fur
+    tufts, wrinkles): light and dark at small scale read as bumps, so the
+    surface catches the game's own light instead of only the studio's."""
+    lum = img @ np.array([0.299, 0.587, 0.114])
+    h = ndimage.gaussian_filter(lum, 1.0) - ndimage.gaussian_filter(lum, 10.0)
+    gy, gx = np.gradient(h)
+    n = np.dstack([-gx * strength * 4.0, gy * strength * 4.0, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    return (n * 0.5 + 0.5).astype(np.float32)
+
+
 def _bilinear(im, u, v):
     h, w = im.shape[:2]
     u = np.clip(u - 0.5, 0, w - 1.001)
@@ -297,13 +337,13 @@ def _bilinear(im, u, v):
             + im[v0 + 1, u0] * (1 - fu) * fv + im[v0 + 1, u0 + 1] * fu * fv)
 
 
-def build(view_dir, height_m, tris=16000, tex=2048, voxel=0.012, quarter_tol=0.035, use_quarters=False, power=3.0, min_run=0.03):
+def build(view_dir, height_m, tris=16000, tex=2048, voxel=0.012, quarter_tol=0.035, use_quarters=False, power=3.0, min_run=0.03, min_piece=0.01):
     imgs = load_views(view_dir)
     vol, origin, vx, views = carve(imgs, height_m, voxel, quarter_tol, use_quarters, power, min_run)
-    verts, faces = mesh_from(vol, origin, vx, tris)
+    verts, faces = mesh_from(vol, origin, vx, tris, min_piece=min_piece)
     v2, f2, uv, vmap = unwrap(verts, faces)
     img, norms = texture(v2, f2, uv, views, tex)
-    return dict(verts=v2, faces=f2, uv=uv, normals=norms, tex=img)
+    return dict(verts=v2, faces=f2, uv=uv, normals=norms, tex=img, normal_map=detail_normal(img))
 
 
 if __name__ == "__main__":

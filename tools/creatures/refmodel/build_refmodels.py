@@ -41,7 +41,7 @@ SPECIES = {
     "BengalTiger": ("Bengal Tiger", 1.15, "GreyWolf", Q),
     "SpottedHyena": ("Spotted Hyena", 0.95, "GreyWolf", Q),
     "VillageDog": ("Village Dog", 0.72, "GreyWolf", dict(Q, voxel=0.008)),
-    "RiverOtter": ("River Otter", 0.38, "GreyWolf", dict(Q, voxel=0.005)),
+    "RiverOtter": ("River Otter", 0.38, "GreyWolf", dict(Q, voxel=0.005, min_piece=0.05)),
     "DomesticGoat": ("Domestic Goat", 1.05, "RedDeer", dict(Q, voxel=0.009)),
     "GreyDonkey": ("Grey Donkey", 1.55, "HorseBrown", dict(Q, voxel=0.011)),
     "BlackBull": ("Black Bull", 1.75, "WildBoar", dict(Q, voxel=0.012)),
@@ -92,7 +92,7 @@ def build(name):
             bones = rig.fit_affine(old_bones, old_verts, m["verts"])
         joints, wts = rig.skin(m["verts"], bones, quad=kind == "quad")
     rig.write_glb(OUT / f"{name}.glb", name, m["verts"], m["normals"], m["uv"], m["faces"],
-                  joints, wts, bones, m["tex"])
+                  joints, wts, bones, m["tex"], normal_img=m["normal_map"])
     np.savez(work / "mesh.npz", verts=m["verts"], faces=m["faces"], uv=m["uv"])
     return len(m["verts"]), len(m["faces"]), [b[0] for b in bones]
 

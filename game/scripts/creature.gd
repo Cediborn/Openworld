@@ -120,7 +120,10 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 		if own and own.albedo_texture:
 			mat.set_shader_parameter("albedo_tex", own.albedo_texture)
 			mat.set_shader_parameter("use_tex", true)
-			mat.set_shader_parameter("sheen", 0.18)
+			if own.normal_texture:
+				mat.set_shader_parameter("normal_tex", own.normal_texture)
+				mat.set_shader_parameter("use_normal", true)
+			mat.set_shader_parameter("sheen", 0.03)   # no glowing outline round photo models
 		mi.material_override = mat
 		if spirit:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

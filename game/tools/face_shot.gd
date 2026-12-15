@@ -28,8 +28,8 @@ func _init() -> void:
 		b.position = Vector3((i - outfits.size() * 0.5) * (0.62 if not wide else 0.9), 0, 0)
 	var cam := Camera3D.new(); r.add_child(cam); cam.current = true
 	cam.fov = 30 if not wide else 45
-	cam.position = Vector3(-1.6, 1.62 if not wide else 1.1, 2.2 if not wide else 9.0)
-	cam.look_at(Vector3(-1.6, 1.58 if not wide else 1.0, 0))
+	cam.position = Vector3(-2.3, 1.64 if not wide else 1.1, 1.1 if not wide else 9.0)
+	cam.look_at(Vector3(-2.3, 1.6 if not wide else 1.0, 0))
 	for i in 20:
 		await process_frame
 	root.get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0])

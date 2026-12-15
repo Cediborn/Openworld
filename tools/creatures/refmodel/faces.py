@@ -256,6 +256,11 @@ def build(fid):
              (prof, proj_side, np.array([-fwd, 0, 0])),
              # The other cheek: the same profile on the mirrored head.
              (prof, lambda p: proj_side(p * mirror), np.array([fwd, 0, 0]))]
+    # Only trust pixels well inside each photo's cut-out: the rim of the head
+    # (hair, ears) mixed with the white backdrop and left a pale drawn outline.
+    from rembg import new_session, remove
+    fmask = np.asarray(remove(Image.fromarray(front), session=new_session("isnet-general-use")))[:, :, 3] > 128
+    edge = {id(front): ndimage.distance_transform_edt(fmask), id(prof): ndimage.distance_transform_edt(pmask)}
     for img, pr, axis in views:
         u, v, dz = pr(P)
         zb, _ = raster.zbuf(np.stack([u, v, dz], 1), hf, img.shape[1], img.shape[0])
@@ -263,7 +268,7 @@ def build(fid):
         ok = (pu >= 0) & (pu < img.shape[1] - 1) & (pv >= 0) & (pv < img.shape[0] - 1)
         ui, vi = np.clip(pu.astype(int), 0, img.shape[1] - 1), np.clip(pv.astype(int), 0, img.shape[0] - 1)
         vis = ok & (pd <= zb[vi, ui] + 0.004)
-        w = np.clip(Nt @ axis, 0, 1) ** 3 * vis
+        w = np.clip(Nt @ axis, 0, 1) ** 3 * vis * np.clip((edge[id(img)][vi, ui] - 3.0) / 8.0, 0.0, 1.0)
         col = img[vi, ui].astype(float) / 255
         acc += col * w[:, None]
         wsum += w
