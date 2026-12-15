@@ -355,6 +355,14 @@
     },
     {
       "slug": "samurai"
-    }
+    },
+    {"slug": "baobab-tree"},
+    {"slug": "spruce-tree"},
+    {"slug": "jungle-tree"},
+    {"slug": "mangrove-tree"},
+    {"slug": "berry-bush"},
+    {"slug": "reed"},
+    {"slug": "cattail"},
+    {"slug": "cliff-face"}
   ]
 }
