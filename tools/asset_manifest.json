@@ -297,5 +297,64 @@
       "keep_prefix": "",
       "skip_ext": []
     }
+  ],
+  "grab3d": [
+    {
+      "slug": "horse"
+    },
+    {
+      "slug": "donkey"
+    },
+    {
+      "slug": "goat"
+    },
+    {
+      "slug": "bull"
+    },
+    {
+      "slug": "tiger"
+    },
+    {
+      "slug": "cobra"
+    },
+    {
+      "slug": "german-shepherd"
+    },
+    {
+      "slug": "wolf"
+    },
+    {
+      "slug": "deer"
+    },
+    {
+      "slug": "crocodile"
+    },
+    {
+      "slug": "swan"
+    },
+    {
+      "slug": "crow"
+    },
+    {
+      "slug": "eagle"
+    },
+    {
+      "slug": "saddle"
+    },
+    {
+      "slug": "troll"
+    },
+    {
+      "slug": "boxer"
+    },
+    {
+      "slug": "barbarian"
+    },
+    {
+      "slug": "fisherman"
+    },
+    {
+      "slug": "samurai"
+    }
   ]
 }
