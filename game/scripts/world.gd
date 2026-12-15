@@ -44,6 +44,8 @@ var stable: Stable
 var expansion: Expansion
 var settings: Dictionary = {}
 var touch := false
+## The on-screen controls (phones only).
+var touch_controls: TouchControls
 var in_title := false
 var autosave := 30.0
 ## Seconds between automatic saves.
@@ -236,6 +238,7 @@ func _boot() -> void:
 	player.said.connect(func(t: String) -> void: hud.toast(t))
 	state.changed.connect(_update_stats)
 	player.use_potion = state.use_potion
+	player.healing_left = state.healing_left
 	state.load_state({})
 	if await _step("grass"):
 		grass = GrassField.new()
@@ -719,7 +722,10 @@ func _build_ui() -> void:
 		tc.on_pause = _pause
 		if journal:
 			tc.on_journal = journal.open_journal
+		tc.between_bouts = func() -> bool: return is_instance_valid(FightClub.instance) and FightClub.instance.in_tournament()
+		tc.on_layout = hud.make_room
 		layer.add_child(tc)
+		touch_controls = tc
 
 
 func _process(delta: float) -> void:
@@ -747,6 +753,7 @@ func _process(delta: float) -> void:
 	_update_waypoint()
 	# Climbing shares the stamina bar.
 	var climb_full := float(player.climb_cfg.get("stamina", 100.0))
+	hud.set_ring(not player.brawl.is_empty())
 	hud.set_swim(player.swim_state != "dry" or player.climbing or player.stamina_climb < climb_full - 0.5,
 		(player.stamina_climb / climb_full) if player.swim_state == "dry" else player.stamina_swim / float(player.swim_cfg.get("stamina", 100.0)),
 		player.breath / float(player.swim_cfg.get("breath", 28.0)), player.swim_state == "dive")

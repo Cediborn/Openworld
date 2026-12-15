@@ -86,6 +86,10 @@ jobs:
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/brand_test.gd
 
+      - name: Run on-screen controls test (real touches in every situation, the Pit, nothing overlapping or stuck; PC keys)
+        working-directory: game
+        run: ~/godot/godot --headless --path . -s res://tests/integration/touch_controls_test.gd -- --mobile
+
       - name: Run combat tests (every species attacks for real, sword hits only where the blade connects)
         working-directory: game
         run: |

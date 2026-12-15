@@ -63,6 +63,8 @@ and text.
 | Intro | light binds them, the mark becomes the N, the name is cut out of the dark, and it settles into the title screen; a three-line prologue before a first adventure | `scripts/opening.gd` |
 | Title, pause, credits, settings | the name in stone, its light breathing; version in settings | `scripts/menu.gd` |
 | Every heading | the heart on the ornamental rule | `tools/make_ui_art.py` |
+| Touch buttons | eight-sided cut stone, pale for the main one, basalt for the rest, lit when pressed or on | `tools/brand/render_buttons.py`, `design/ux/controls.md` |
+| Menu buttons | slabs with two opposite corners cut, like the mark | `UiTheme.slab` |
 | Finished quests | the mark pressed in wax | `tools/make_ui_art.py` |
 | In the world | a book, *The First Oath* | `data/items.json` `book_oath` |
 | Sound | a stone blow, then three horn notes, one a syllable (D, E flat, A) | `tools/audio/synth_namaroth.py` |
@@ -81,6 +83,7 @@ a second app beside the old one. `tests/integration/brand_test.gd` guards both.
 
     python tools/brand/render_logo.py build/brand      # with Blender's bpy module and shapely
     python tools/brand/render_keyart.py build/brand
+    python tools/brand/render_buttons.py build/brand
     python3 tools/brand/make_brand.py build/brand      # numpy, opencv, cairocffi, shapely, OpenEXR
     python3 game/tools/make_ui_art.py
     python3 tools/audio/synth_namaroth.py

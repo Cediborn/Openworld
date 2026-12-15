@@ -3,6 +3,7 @@
 
     python tools/brand/render_logo.py build/brand      # Blender module (bpy)
     python tools/brand/render_keyart.py build/brand    # Blender module (bpy)
+    python tools/brand/render_buttons.py build/brand   # Blender module (bpy)
     python3 tools/brand/make_brand.py build/brand      # numpy, opencv, cairocffi, shapely, OpenEXR
 
 Writes game/assets/ui/brand/, the app icons in game/ and docs/brand/. The rules
@@ -21,6 +22,7 @@ import shapes
 SRC = os.path.abspath(sys.argv[1])
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 BRAND = os.path.join(ROOT, "game", "assets", "ui", "brand")
+TOUCH = os.path.join(ROOT, "game", "assets", "ui", "touch")
 ICONS = os.path.join(ROOT, "game", "icons")
 DOCS = os.path.join(ROOT, "docs", "brand")
 
@@ -248,6 +250,31 @@ def write_ico(path, images):
         f.write(head + data)
 
 
+# ---------- Touch buttons ----------
+
+def buttons():
+    """render_buttons.py's rims round a see-through basalt face, plain and lit."""
+    n = 512
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n - 0.5
+    r = np.sqrt(xx ** 2 + yy ** 2) / 0.46
+    a = np.arctan2(yy, xx)
+    k = np.cos((a % (math.pi / 4)) - math.pi / 8)           # distance to the eight straight sides
+    inside = np.clip((0.83 - r * k / math.cos(math.pi / 8) * 0.924) * 60, 0, 1)
+    for name in ("rim_dark", "rim_dark_lit", "rim_pale", "rim_pale_lit"):
+        lit = name.endswith("_lit")
+        face = np.float32(BASALT) / 255 * (1.0 + 0.8 * (0.5 - yy[..., None]) * 0.5)
+        alpha = 0.58 * inside
+        if lit:
+            g = np.clip(r * 1.15, 0, 1)[..., None] ** 2.2
+            face = face * (1 - g * 0.85) + np.float32(EMBER) * g * 0.85
+            alpha = 0.74 * inside
+        top = grade(load(name), 1.15 if "dark" in name else 0.95)
+        img = over(top, np.concatenate([face, alpha[..., None]], -1).astype(np.float32))
+        sh = blur(img[..., 3], 12)                           # a soft dark edge, so it reads on snow and sky
+        out = over(img, np.concatenate([np.zeros((n, n, 3), np.float32), (sh * 0.45)[..., None]], -1))
+        save(os.path.join(TOUCH, name.replace("rim", "button") + ".png"), resize(out, 256, 256))
+
+
 # ---------- Key art ----------
 
 def keyart():
@@ -329,6 +356,7 @@ if __name__ == "__main__":
     bound, glow = marks()
     word, wglow = words()
     icons(bound, glow)
+    buttons()
     with open(os.path.join(DOCS, "mark.svg"), "w") as f:
         f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><path fill="#ffb648" d="%s"/><path fill="#ded3bc" fill-rule="evenodd" d="%s"/></svg>\n'
                 % (shapes.svg_path(shapes.light(), 1, 80, 80), "".join(shapes.svg_path(g, 1, 80, 80) for g in shapes.mark())))

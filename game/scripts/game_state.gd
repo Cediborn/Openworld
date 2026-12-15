@@ -182,14 +182,19 @@ func apply_stats() -> void:
 		stats_hook.call()
 
 
+## What heals you, in the order it is used: potions first, then food (tavern meals).
+func _healing() -> Array:
+	return ["potion", "elixir"] + items.keys().filter(func(id: String) -> bool: return item(id).get("kind", "") == "food")
+
+
+## How many of those you carry.
+func healing_left() -> int:
+	return _healing().reduce(func(n: int, id: String) -> int: return n + count(id), 0)
+
+
 ## Drinks the strongest potion carried. Returns true if one was used.
 func use_potion() -> bool:
-	# Potions first, then food (tavern meals).
-	var order: Array = ["potion", "elixir"]
-	for id in items:
-		if item(id).get("kind", "") == "food" and count(id) > 0:
-			order.append(id)
-	for id in order:
+	for id in _healing():
 		if count(id) > 0:
 			remove_item(id)
 			if player:

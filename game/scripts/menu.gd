@@ -106,7 +106,7 @@ func _build_title() -> void:
 	col.offset_left = 90
 	col.offset_right = 730
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 14)
+	col.add_theme_constant_override("separation", 12)
 	title_box.add_child(col)
 	title_logo = Brand.logo(640)
 	col.add_child(title_logo)
@@ -127,8 +127,8 @@ func _build_title() -> void:
 	col.add_child(_menu_button("Settings", "gear", func() -> void: _open_settings("title")))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-	row.add_child(_menu_button("Credits", "lore", func() -> void: _show("credits"), 313))
-	row.add_child(_menu_button("Quit", "quit", func() -> void: quit_game.emit(), 313))
+	row.add_child(_menu_button("Credits", "lore", func() -> void: _show("credits"), 223))
+	row.add_child(_menu_button("Quit", "quit", func() -> void: quit_game.emit(), 223))
 	col.add_child(row)
 	title_note = UiTheme.label("", 20, UiTheme.CREAM)
 	title_note.position = Vector2(40, 24)
@@ -205,7 +205,7 @@ func _build_pause() -> void:
 
 ## A square button with a big icon over its label (pause menu shortcuts).
 func _tile(text: String, icon_name: String, cb: Callable) -> Button:
-	var b := UiTheme.button(text, icon_name, cb, Vector2(160, 118))
+	var b := UiTheme.button(text, icon_name, cb, Vector2(160, 106))
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.add_theme_constant_override("icon_max_width", UiTheme.px(46))
@@ -391,12 +391,14 @@ func _slider(parent: Container, label: String, key: String, lo: float, hi: float
 ## Read-only key and touch reference (remapping isn't supported yet).
 func _controls_reference(parent: Container) -> void:
 	var pc := [["Move", "Arrow keys"], ["Sprint", "W (or Shift)"], ["Walk slowly", "Ctrl"], ["Jump", "Space"],
-		["Sword attack", "A (or left mouse)"], ["Shoot the shotgun", "S"], ["Defend (block)", "Hold D"],
-		["Aim the shotgun", "Right mouse"], ["Dodge roll", "Q"], ["Interact, talk", "E"], ["Drink a potion", "H"],
-		["Draw or put away the shotgun", "G"], ["Load shells", "R"], ["Whistle for your horse", "T"], ["Journal", "J"], ["Pause", "Esc / P"]]
-	var touch := [["Move", "Left thumb stick"], ["Look", "Drag the right side"], ["Attack, block, dodge", "Bottom-right buttons"],
-		["Interact", "Tap the prompt"], ["Journal, pause", "Top-right buttons"]]
-	for group in [["Keyboard and mouse", pc], ["Touch", touch]]:
+		["Sword attack", "A (or left mouse)"], ["Heavy attack", "X (or middle mouse)"], ["Shoot the shotgun", "S"], ["Defend (block)", "Hold D"],
+		["Aim the shotgun", "Right mouse"], ["Dodge roll", "Q"], ["Slide (sprinting downhill)", "C"], ["Interact, talk", "E"], ["Drink a potion", "H"],
+		["Draw or put away the shotgun", "G"], ["Load shells", "R"], ["Whistle for your horse", "T"], ["Journal", "J"], ["World map", "M"], ["Pause", "Esc / P"]]
+	var pit := [["Punch", "A (or left mouse)"], ["Kick", "S (or K)"], ["Heavy blow", "X (or middle mouse)"], ["Guard", "Hold D"], ["Slip a punch", "Q"]]
+	var phone := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	if phone:
+		_touch_reference(parent)
+	for group in [["Keyboard and mouse", pc], ["Keyboard and mouse: in the Pit's ring", pit]]:
 		var h := UiTheme.label(group[0], 26, UiTheme.GOLD_BRIGHT, UiTheme.title_font())
 		parent.add_child(h)
 		var grid := GridContainer.new()
@@ -406,6 +408,49 @@ func _controls_reference(parent: Container) -> void:
 		for e in group[1]:
 			grid.add_child(UiTheme.label(e[0], 22, UiTheme.CREAM))
 			grid.add_child(UiTheme.label(e[1], 22, UiTheme.GOLD, UiTheme.bold_font()))
+		parent.add_child(grid)
+		parent.add_child(_spacer(12))
+	if not phone:
+		_touch_reference(parent)
+
+
+## The touch buttons, as they look on screen, and what each does.
+func _touch_reference(parent: Container) -> void:
+	for group in [["Touch", [["sword", "Strike"], ["heavy", "Heavy strike"], ["block", "Guard: hold"], ["dodge", "Dodge roll; slide when sprinting downhill"], ["jump", "Jump"],
+			["sprint", "Sprint on or off"], ["potion", "Drink a healing draught (or eat); the number is how many you carry"], ["gun", "Draw the shotgun or put it away"],
+			["horse", "Whistle for your horse; gallop in the saddle"], ["journal", "Journal and map"], ["pause", "Pause"]]],
+			["Touch: shotgun drawn", [["fire", "Fire; the number is the shells loaded"], ["reload", "Load shells; the number is how many you carry"]]],
+			["Touch: in the Pit's ring", [["fist", "Punch"], ["fist_heavy", "Heavy blow"], ["kick", "Kick"], ["block", "Guard: hold"], ["slip", "Slip a punch"]]],
+			["Touch: water and rock", [["dive", "Dive"], ["surface", "Swim up"], ["hand", "Let go of the rock"]]]]:
+		parent.add_child(UiTheme.label(group[0], 26, UiTheme.GOLD_BRIGHT, UiTheme.title_font()))
+		if group[0] == "Touch":
+			parent.add_child(UiTheme.label("Left thumb: move (push a little to walk). Right side: drag to look. Tap the prompt to talk or use.", 21, UiTheme.CREAM, UiTheme.italic_font()))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 48)
+		grid.add_theme_constant_override("v_separation", 8)
+		for e in group[1]:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 14)
+			row.custom_minimum_size = Vector2(620, 0)
+			var face := Control.new()
+			face.custom_minimum_size = Vector2(54, 54)
+			face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var big: bool = e[0] in ["sword", "fire", "fist"]
+			face.add_child(Brand.picture(load("res://assets/ui/touch/button_%s.png" % ("pale" if big else "dark"))))
+			var ic := Brand.picture(load("res://assets/ui/touch/%s.svg" % e[0]))
+			ic.offset_left = 14
+			ic.offset_top = 14
+			ic.offset_right = -14
+			ic.offset_bottom = -14
+			ic.modulate = UiTheme.CREAM
+			face.add_child(ic)
+			row.add_child(face)
+			var l := UiTheme.label(e[1], 22, UiTheme.CREAM)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row.add_child(l)
+			grid.add_child(row)
 		parent.add_child(grid)
 		parent.add_child(_spacer(12))
 
@@ -795,10 +840,12 @@ func _process(delta: float) -> void:
 
 # ---------- Helpers ----------
 
-func _menu_button(t: String, icon_name: String, cb: Callable, width := 420) -> Button:
-	var b := UiTheme.button(t, icon_name, cb, Vector2(width, 70))
+func _menu_button(t: String, icon_name: String, cb: Callable, width := 460) -> Button:
+	var b := UiTheme.button(t, icon_name, cb, Vector2(width, 62))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", UiTheme.px(28))
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.clip_text = true   # a long adventure name never widens the menu
+	b.add_theme_font_size_override("font_size", UiTheme.px(25))
 	return b
 
 
