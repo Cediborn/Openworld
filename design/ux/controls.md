@@ -47,7 +47,7 @@ high, so 1 unit is about 0.09 mm).
 | Edge column | 60 (5.7 mm) | 70 | 76 |
 | Stick | 156 across | the left 40% of the screen | 180 |
 
-The right-hand group covers about half the area it did. On its ring the stick
+The right-hand group covers 55% of the area it did. On its ring the stick
 stays put; a thumb that lands elsewhere on the left brings the stick to it.
 
 ## States
