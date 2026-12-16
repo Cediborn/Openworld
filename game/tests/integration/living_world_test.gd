@@ -464,6 +464,7 @@ func _init() -> void:
 	check(p.controller == null and p.spring.spring_length > 2.0, "the scene fades and play goes on")
 	fest.end()
 	world.sky.day += 1   # the festival runs from 16:00 on its own day
+	world.weather.set_weather("clear")   # (a random storm would keep her home)
 	hour(18.5)
 	await wait(1.5)
 	mc = mira.talk(mv)

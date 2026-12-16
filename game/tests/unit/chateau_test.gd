@@ -30,6 +30,15 @@ func _init() -> void:
 	var c := Chateau.new()
 	root.add_child(c)
 	c.setup_chateau(data, entry, village)
+	var meshes := c.find_children("*_*_*", "MeshInstance3D", true, false)
+	var chunks := {}
+	for mi: MeshInstance3D in meshes:
+		var part := str(mi.name).split("_")
+		if part[1] in ["near", "far"]:
+			chunks.get_or_add(part[0], {})[part[1]] = true
+	check(meshes.all(func(mi: MeshInstance3D) -> bool: return mi.material_override != null), "every piece of the model has a material (%d pieces)" % meshes.size())
+	for n in ["RangeN", "RangeS", "RangeE", "RangeW", "TowerNE", "TowerNW", "TowerSE", "TowerSW", "Gate", "Bridge", "Court"]:
+		check(chunks.has(n) and chunks[n].size() == 2, "%s has its stones and its distant version" % n)
 	check(c.rooms.is_empty(), "the rooms wait until you come near")
 	c.player = Node3D.new()
 	root.add_child(c.player)
