@@ -77,20 +77,28 @@ func set_night(amount: float) -> void:
 	window_mat.emission_energy_multiplier = lerpf(0.0, 2.2, amount)
 
 
+## Real slates when installed; until then the clay tiles tinted `clay_tint`.
+static func slate_mat(clay_tint: Color) -> StandardMaterial3D:
+	if ResourceLoader.exists(Structures.TEX + "roof_slates_02/albedo.jpg"):
+		return Structures.tex_mat("roof_slates_02", Color(0.85, 0.9, 1.0), 0.7, 0.55)
+	return Structures.tex_mat("clay_roof_tiles_02", clay_tint, 0.7, 0.55)
+
+
 func _chateau_materials() -> void:
-	m.stone = Structures.tex_mat("rock_face_03", Color(0.74, 0.77, 0.8), 0.35)
-	m.dressed = Structures.tex_mat("rock_face_03", Color(0.92, 0.94, 0.96), 0.9)
+	# Coursed ashlar walls, slate-hung dressings (older brick until the new sets arrive).
+	m.stone = Structures.tex_mat_any(["medieval_blocks_03", "castle_brick_07"], Color(0.86, 0.86, 0.84), 0.35)
+	m.dressed = Structures.tex_mat_any(["castle_wall_slates", "castle_brick_07"], Color(0.98, 0.98, 0.97), 0.6)
 	m.pave = Structures.tex_mat("cobblestone_floor_05", Color(0.9, 0.87, 0.8), 0.4)
-	m.plaster = Structures.tex_mat("plastered_stone_wall", Color(1.05, 0.98, 0.86), 0.35)
-	m.slate = Structures.tex_mat("clay_roof_tiles_02", Color(0.22, 0.3, 0.42), 0.7, 0.55)
-	m.planks = Structures.tex_mat("weathered_brown_planks", Color(0.6, 0.45, 0.32), 0.6)
-	m.timber = Structures.plain(Color(0.2, 0.13, 0.08), 0.85)
+	m.plaster = Structures.tex_mat_any(["white_plaster_rough_01", "plastered_stone_wall"], Color(1.05, 0.98, 0.86), 0.35)
+	m.slate = slate_mat(Color(0.22, 0.3, 0.42))
+	m.planks = Structures.tex_mat_any(["herringbone_parquet", "wood_planks", "weathered_brown_planks"], Color(0.78, 0.6, 0.44), 0.6)
+	m.timber = Structures.tex_mat_any(["dark_wooden_planks", "weathered_brown_planks"], Color(0.42, 0.3, 0.2), 0.9)
 	m.copper = Structures.plain(Color(0.55, 0.38, 0.22), 0.4, 0.6)
 	m.water = Structures.plain(Color(0.18, 0.3, 0.32), 0.05)
 	m.leaf = Structures.plain(Color(0.2, 0.38, 0.16), 0.9)
 	m.lily = Structures.plain(Color(0.24, 0.44, 0.18), 0.8)
 	m.bloom = Structures.plain(Color(0.98, 0.86, 0.9), 0.7)
-	m.wood = Structures.plain(Color(0.25, 0.17, 0.1), 0.85)
+	m.wood = m.timber
 	m.gold = Structures.plain(Color(0.3, 0.28, 0.26), 0.4, 0.8)
 	window_mat = StandardMaterial3D.new()
 	window_mat.albedo_color = Color(0.5, 0.58, 0.62)
@@ -475,7 +483,8 @@ func furnish() -> void:
 	if furnished:
 		return
 	furnished = true
-	var wood := Structures.wood(Color(0.42, 0.28, 0.18))
+	Furniture.grand = true   # the carved Blender beds, chairs, tables and chandeliers
+	var wood := Structures.tex_mat_any(["dark_wooden_planks", "weathered_brown_planks"], Color(0.62, 0.44, 0.3), 0.9)
 	for d in _room_defs():
 		var root := Node3D.new()
 		root.name = "Room_" + str(d[1])
@@ -560,6 +569,7 @@ func furnish() -> void:
 				Furniture.rug(root, Vector3(2.0, 0, 0.3), Vector2(3.0, 2.0), Color(0.2, 0.3, 0.5))
 				Furniture.shelf(root, Vector3(5.0, 0, -bd * 0.5 + 0.35), 0.0, wood, _rng("guest"), "books")
 	_furnish_upper(wood)
+	Furniture.grand = false
 
 
 ## A room of the upper storey: a node at floor height over a range's centre, and its lamp.

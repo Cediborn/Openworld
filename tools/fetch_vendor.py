@@ -87,6 +87,18 @@ def main():
         except Exception as e:
             log.append(f"FAILED polyhaven {item}: {e}")
 
+    # Grab3D (grab3d.com, CC0): the "light" GLB of each model (about half the
+    # triangles, 1024 px textures); tools/creatures/refmodel/import_grab3d.py
+    # cuts them down further and fits the game's skeleton.
+    for item in manifest.get("grab3d", []):
+        slug = item["slug"]
+        try:
+            save(OUT / "grab3d" / f"{slug}.glb", fetch(f"https://grab3d.com/dl/{slug}/{slug}-light.glb", 600))
+            save(OUT / "grab3d" / f"{slug}.LICENSE.txt", fetch(f"https://grab3d.com/dl/{slug}/LICENSE.txt"))
+            log.append(f"grab3d {slug}")
+        except Exception as e:
+            log.append(f"FAILED grab3d {slug}: {e}")
+
     for item in manifest.get("zips", []):
         try:
             data = fetch(item["url"], 600)

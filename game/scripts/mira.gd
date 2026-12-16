@@ -114,10 +114,45 @@ func _build_stall() -> void:
 		Structures.cyl(stall, 0.005, 0.005, 0.3, p + Vector3(0, 0.2, 0), Structures.plain(Color(0.1, 0.1, 0.1)))
 		var l := Structures.sphere(stall, 0.14, p, Structures.glow_mat(cols[k], 1.6), Vector3(1, 1.3, 1))
 		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var c := Vector3(cfg.cottage[0], 0, cfg.cottage[1])
-	c.y = data.height(c.x, c.z)
-	Structures.hut(world, c, deg_to_rad(float(cfg.stall_yaw)), 4.0, 3.5, Color(0.55, 0.15, 0.1))
-	Structures.flame_light(world, c + Vector3(0, 2.2, 0), Color(1.0, 0.7, 0.35), 0.8, 6.0)
+	_build_cottage()
+
+
+# ---------- Her cottage ----------
+## Her cottage (a Cottage: modelled in Blender, door facing its local +z).
+var cottage: Cottage
+## Outside her door, just inside it, and her chair by the fire (world points).
+var door_out := Vector3.ZERO
+var door_in := Vector3.ZERO
+var fireside := Vector3.ZERO
+var _inside := false
+
+
+func _build_cottage() -> void:
+	cottage = Cottage.new()
+	world.add_child(cottage)
+	cottage.play_sfx = func(n: String, db: float) -> void:
+		if world.audio and player and player.global_position.distance_to(cottage.global_position) < 18.0:
+			world.audio.sfx(n, db)
+	cottage.build(world.data, Vector2(cfg.cottage[0], cfg.cottage[1]), deg_to_rad(float(cfg.stall_yaw)), "lanterns")
+	door_out = cottage.door_out
+	door_in = cottage.door_in
+	fireside = cottage.seat
+
+
+## Opens (true) or shuts her front door (it swings into the room).
+func set_door(open: bool, instant := false) -> void:
+	cottage.set_door(open, instant)
+
+
+## Through her own front door: opened, walked through, shut behind her.
+func _through_door(to_inside: bool, then: Vector3) -> void:
+	set_door(true)
+	v.path = [door_in, then] if to_inside else [door_in] + _around_stall(door_out, Vector3(then.x, 0, then.z))
+	v.walking = true
+	_inside = to_inside
+	get_tree().create_timer(5.0).timeout.connect(func() -> void:
+		if is_instance_valid(v) and v.global_position.distance_to(door_in) > 1.6 and v.global_position.distance_to(door_out) > 1.2:
+			set_door(false))
 
 
 func _build_lens() -> void:
@@ -171,6 +206,39 @@ func _process(delta: float) -> void:
 	var want := _wanted_place()
 	if want != place:
 		_go(want)
+	_home_update()
+
+
+## Her walk home: at the door she lets herself in; at her chair she sits down by the fire.
+## While she's too far from you to be simulated (the town sleeps far people),
+## she's simply where her day has her: no frozen walk to find her stuck in.
+func _home_update() -> void:
+	if v.process_mode == Node.PROCESS_MODE_DISABLED and not v.talking:
+		v.path = []
+		v.walking = false
+		if place == "home" and not _inside:
+			v.global_position = fireside
+			_inside = true
+			v.mode = "sit"
+			if has_meta("going_home"):
+				remove_meta("going_home")
+			if cottage.is_open:
+				set_door(false, true)
+		elif place in ["stall", "pier"] and (_inside or v.global_position.distance_to(v.home) > 2.0):
+			_inside = false
+			v.global_position = Vector3(v.home.x, world.data.height(v.home.x, v.home.z), v.home.z)
+		return
+	if place != "home":
+		if has_meta("going_home"):
+			remove_meta("going_home")
+		return
+	if has_meta("going_home") and v.global_position.distance_to(door_out) < 1.2:
+		remove_meta("going_home")
+		_through_door(true, fireside)
+	elif has_meta("going_home") and not v.walking:
+		_walk(door_out)   # held up on the way: on again
+	elif _inside and not v.walking and v.mode != "sit" and v.global_position.distance_to(fireside) < 1.5:
+		v.mode = "sit"   # takes the chair by the hearth (Villager._find_seat)
 
 
 func _wanted_place() -> String:
@@ -198,9 +266,12 @@ func _go(want: String) -> void:
 	place = want
 	var data: WorldData = world.data
 	if v.hiding:
-		var door := Vector3(cfg.cottage[0], 0, cfg.cottage[1])
-		v.set_hiding(false)
-		v.global_position = Vector3(door.x, data.height(door.x, door.z), door.z)
+		v.set_hiding(false)   # an older save had her vanish at the door: she's inside now
+		v.global_position = fireside
+		_inside = true
+	var leaving := _inside and want != "home"
+	if v.mode == "sit":
+		v.mode = "work"
 	v.cfg.idle_anim = "Idle"
 	match want:
 		"stall":
@@ -209,16 +280,25 @@ func _go(want: String) -> void:
 			v.cfg.idle_anim = "Interact"
 			v.cfg.face = float(cfg.stall_yaw)
 			_walk(st)
+			if leaving:
+				_through_door(false, st)
 		"pier":
 			var pp := Vector3(cfg.pier[0], 0, cfg.pier[1])
 			v.home = pp
 			v.cfg.face = 120.0   # out over the water, towards the sunset
 			_walk(pp)
+			if leaving:
+				_through_door(false, pp)
 		"home":
-			var door := Vector3(cfg.cottage[0], 0, cfg.cottage[1])
-			v.home = door
-			v.set_hiding(true, door + Vector3(0, 0, 0.8))
+			# Home through her own front door, to her chair by the fire (you can call on her).
+			v.home = fireside
+			if not _inside:
+				v.path = _around_stall(v.global_position, door_out)
+				v.walking = true
+				_inside = false
+				set_meta("going_home", true)
 		"keep":
+			_inside = false
 			var room: Node3D = world.expansion.fortress.hero_room if world.expansion and world.expansion.fortress else null
 			if room and player.global_position.distance_to(room.global_position) > 30.0:
 				v.global_position = room.global_position + Vector3(0.6, 0.1, 0.6)
@@ -231,6 +311,7 @@ func _go(want: String) -> void:
 			if was != "date":
 				hud.toast("Mira will be waiting for you at the Lantern Festival.", "quest")
 		"siege":
+			_inside = false
 			var gate := Vector3(-84.0, 0, 145.0)
 			v.global_position = Vector3(gate.x, data.height(gate.x, gate.z), gate.z)
 			v.home = v.global_position
@@ -239,8 +320,25 @@ func _go(want: String) -> void:
 
 
 func _walk(to: Vector3) -> void:
-	v.path = [Vector3(to.x, 0, to.z)]
+	v.path = _around_stall(v.global_position, Vector3(to.x, 0, to.z))
 	v.walking = true
+
+
+## The way from `from` to `to`, round the end of her stall's counter rather
+## than through it (she works behind it; it's solid).
+func _around_stall(from: Vector3, to: Vector3) -> Array:
+	var st := Vector3(cfg.stall[0], 0, cfg.stall[1])
+	var pts: Array = []
+	var side := func(near: Vector3) -> Vector3:
+		var a := stall.to_global(Vector3(1.9, 0, 0))
+		var b := stall.to_global(Vector3(-1.9, 0, 0))
+		return a if a.distance_to(near) < b.distance_to(near) else b
+	if Vector2(from.x - st.x, from.z - st.z).length() < 1.5:
+		pts.append(side.call(to))
+	if Vector2(to.x - st.x, to.z - st.z).length() < 1.5:
+		pts.append(side.call(from if pts.is_empty() else pts[-1]))
+	pts.append(to)
+	return pts
 
 
 ## On the date she walks with you (and waits by the keep's festival court until you come).

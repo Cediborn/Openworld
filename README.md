@@ -1,16 +1,25 @@
-# Openworld
+![NAMAROTH](docs/brand/banner.jpg)
 
-A realistic open-world exploration game for PC and phone (landscape), made with Godot 4.5.
+# NAMAROTH
+
+*The First Oath of the Old World.* Say it NAM-uh-roth.
+
+Five Wardens swore one oath, and bound it in a seal of five stones round a single light. They grew proud; the oath
+broke, and the land broke with it. NAMAROTH is a realistic open-world fantasy adventure for PC and phone (landscape),
+made with Godot 4.5.
+
+(The game was called Openworld until December 2026. The repository, the Android package id and the save folder keep
+the old name so links, updates and saves go on working.)
 
 ## Play the latest build
 
 1. Open the **Actions** tab on GitHub and tap the newest green **Build game** run.
 2. Scroll to **Artifacts**:
-   - **Openworld-Android-APK**: download, unzip, and open `Openworld.apk` on your phone. Allow "install unknown apps" if asked.
-   - **Openworld-Windows**: download, unzip, and run `Openworld.exe`.
+   - **NAMAROTH-Android-APK**: download, unzip, and open `NAMAROTH.apk` on your phone. Allow "install unknown apps" if asked.
+   - **NAMAROTH-Windows**: download, unzip, and run `NAMAROTH.exe`.
 
 A new build is not pushed to your phone automatically: install each new APK the same way.
-It replaces the old version in place.
+It replaces the old version in place, Openworld included, and keeps your saves.
 
 ## The island
 
@@ -30,30 +39,34 @@ A full day lasts 16 real minutes (`game/data/game_config.json`). The clock is to
 |---|---|---|
 | Move | Arrow keys (Ctrl to walk) | Left joystick (push a little to walk) |
 | Look | Mouse (click to lock, Esc to free) | Drag on the right side |
-| Sprint | W (or Shift) | Orange button |
-| Jump | Space | White button |
-| Light attack | A, left click or F | Red sword button |
-| Heavy attack | X or middle mouse | HEAVY button (broad blade, beside block) |
-| Slide (sprinting downhill) | C, or Q while sprinting downhill | Blue arrow button while sprinting downhill |
-| Climb a rock face | Push into rock too steep to walk; arrows climb up, down and sideways; Space leaps up; Q or C lets go | Push the stick into the rock; white button leaps up; LET GO button |
-| Dive (in deep water) | Q or C | Blue arrow button |
-| Swim up (under water) | Space | White button |
-| Dodge roll | Q | Blue arrow button |
-| Block (defend) | Hold D | Hold grey shield button |
-| Drink potion | H | Flask button (top right) |
+| Sprint | W (or Shift) | Runner (bottom right corner): on / off |
+| Jump | Space | Up arrow |
+| Light attack | A, left click or F | Sword (the big button) |
+| Heavy attack | X or middle mouse | Broad blade, left of the sword |
+| Slide (sprinting downhill) | C, or Q while sprinting downhill | Dodge button while sprinting downhill |
+| Climb a rock face | Push into rock too steep to walk; arrows climb up, down and sideways; Space leaps up; Q or C lets go | Push the stick into the rock; LEAP and LET GO buttons |
+| Dive (in deep water) | Q or C | DIVE button |
+| Swim up (under water) | Space | UP button |
+| Dodge roll | Q | Tumbling figure, above the sword |
+| Block (defend) | Hold D | Hold the shield |
+| Drink potion | H | Red flask under pause (the number is how many you carry) |
 | Talk / use | E | Tap the prompt |
 | Get on / off a horse | E next to the horse | Tap the prompt |
-| Gallop (on a horse) | W (or Shift) | Orange button |
+| Gallop (on a horse) | W (or Shift) | GALLOP button |
 | Dialogue choices | 1, 2, 3 or click | Tap |
 | Journal (quests, people, discoveries, lore, notes, inventory, map) | J | Book button (top right) |
 | World map (search, filters, waypoint) | M; wheel or +/- zoom, drag or arrows pan, Home centres on you, Enter sets the waypoint | Book button > Map; pinch to zoom, drag to pan |
-| Draw the shotgun / sling it on your back | G | Gun button (right side) |
-| Shoot the shotgun (the pump racks the next shell) | S (draws it if slung); hold right mouse to aim | Gun drawn: red button fires (auto-aim at the crosshair) |
-| Load shells, one at a time (firing stops loading) | R (or fire when empty) | Reload button (while drawn) |
-| Whistle for your horse | T | Horseshoe button (right side) |
+| Draw the shotgun / sling it on your back | G | Shotgun button (right edge; lit while drawn) |
+| Shoot the shotgun (the pump racks the next shell) | S (draws it if slung); hold right mouse to aim | Gun drawn: the big button fires (auto-aim at the crosshair) |
+| Load shells, one at a time (firing stops loading) | R (or fire when empty) | LOAD button (while drawn) |
+| Whistle for your horse | T | Horse button (right edge) |
 | Open / close a door | E at the door | Tap the prompt |
+| Fight in the Pit (light, heavy, kick, block, dodge) | A, X, S or K, hold D, Q | LIGHT, HEAVY, KICK, BLOCK, DODGE: the same places as your sword, heavy, jump, shield and dodge |
 | Sleep until morning (your house) | E at your bed | Tap the prompt |
 | Store / take materials (your house) | E at the living-room chests | Tap the prompt |
+
+Phone buttons follow what you are doing (on foot, riding, swimming, climbing, in a boat, in the Pit's ring), and only
+the ones you can see answer. Settings > Controls shows each with its meaning. Design: `design/ux/controls.md`.
 
 ## What there is to do
 
@@ -79,6 +92,7 @@ A full day lasts 16 real minutes (`game/data/game_config.json`). The clock is to
 - **Indoors**: sit on any chair, bench or pew, lie down on any bed (move to get up). Browse bookshelves to read the isle's books and take them home; search barrels, crates, jars and pots for small finds (they fill up again every morning); draw a mug of ale from the tavern kegs. Rooms are lit by warm lamps and window daylight so everyone is easy to see.
 - **Quest offers**: Accept, Later (it stays on offer) or Deny (no more "!"; talk to them again or use "Reconsider and accept" in the journal).
 - **Save slots**: every New Game is its own adventure in its own slot; Continue picks up the one you played last, Load Game lists them all (name, level, region, time played, when saved) and lets you rename or delete them. The game saves itself every 30 seconds, at quest steps, when you pause, sleep or quit, and writes each save crash-safely (a damaged save falls back to the previous one). Saves from before slots existed appear as "Adventure 1"; the old file is left as it was.
+- **Opening**: while the world loads, the five stones of the game's mark come home, one for every fifth of the work done; then the light binds them and the name appears (any key, click or tap skips it; Reduced motion goes straight to the menu). Before a first adventure it also tells how the oath broke. **Credits** are on the title screen.
 - **Menus**: a medieval look throughout (Cinzel and Alegreya fonts, gold-framed panels, a parchment journal with People, Discoveries, Lore and Notes pages, and a full-page map: towns and big landmarks always named, smaller places, shops and people appearing as you zoom so names never pile up, a search for any place, shop or person, filters, and a waypoint you can follow in the world). Settings > Graphics has a Preset (Auto, Low, Medium, High, Custom: Auto picks by the device) that applies straight away. Settings has Display, Graphics, Audio, Gameplay, Controls and Accessibility pages (text size, reduced motion) with Apply, Cancel and Reset.
 
 Design notes: `design/gdd/chapter-one.md`, `design/gdd/living-world.md`. Content is generated from `tools/content/*.py` into `game/data/` (world events: `tools/content/build_world_events.py`).
@@ -96,6 +110,7 @@ Design notes: `design/gdd/chapter-one.md`, `design/gdd/living-world.md`. Content
 - The shotgun is modelled in code (`ExplorerBody._shotgun_mesh`); a two-bone IK puts the stock at the shoulder and the left hand on the pump. Gun sounds: `tools/audio/synth_expansion.py`.
 - Creatures are built by `tools/creatures/*.py` (signed-distance modelling: soft primitives, rounded boxes, glossy eyes) into skinned `.glb` files.
 - The Living World's sounds (sliding, swimming, the heavy whoosh, hens, gulls, the Sky Shadow's wings...) are synthesized by `tools/audio/synth_living_world.py`; its new moves (combos, the surfing crouch, the front crawl, a wave, a kiss) are authored on the explorer's skeleton by `tools/bake_anims.gd`.
+- The name, logo, icons, loading art and sound mark: `design/art/namaroth-identity.md` (rendered in Blender by `tools/brand/`; the sound by `tools/audio/synth_namaroth.py`).
 - `.github/workflows/build.yml`: runs the world, combat, Living World and full-playthrough tests and builds Windows and Android on every push.
 - `.claude/`, `CLAUDE.md`, `project.yaml`: the [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) template (MIT, see `LICENSE-claude-code-game-studios`).
 - `.claude/skills/` also holds the Godot skills from [GodotPrompter](https://github.com/jame581/godotprompter) (MIT, see `LICENSE-godotprompter`).
@@ -105,3 +120,4 @@ Design notes: `design/gdd/chapter-one.md`, `design/gdd/living-world.md`. Content
 - Explorer body and animations: Quaternius (Universal Base Characters, Universal Animation Library), via the Quaternius_IK_Rigged pack by jamesonBradfield.
 - Clothes, hairstyles, brows and beards: Quaternius (Modular Character Outfits - Fantasy, Universal Base Characters) [Standard releases]. See `game/assets/character/ASSETS.md`.
 - Textures, rocks and plants: Poly Haven (see `tools/asset_manifest.json`).
+- The same list, with the engine's and fonts' licences, is in the game: title screen > Credits (`GameMenu.CREDITS`).

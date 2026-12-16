@@ -113,12 +113,12 @@ E.append({"id": "begging_veteran", "name": "An old soldier", "tier": "ordinary",
 
 E.append({"id": "stolen_goods", "name": "Thief!", "tier": "ordinary", "category": "ambient", "where": "town", "kind": "talk",
           "actors": [actor("merchant", "Hale's cousin Bertram", "merchant", (0, 0), anim="Idle_Talking"), actor("customer", "A young woman", "peasant_f", (1.6, 0.4), anim="Idle")],
-          "variants": [{"weight": 5, "id": "guilty"}, {"weight": 5, "id": "innocent"}], "crowd": 3, "duration": 150,
+          "variants": [{"weight": 5, "id": "guilty"}, {"weight": 5, "id": "innocent"}], "crowd": 3, "duration": 240, "handler": "buckle", "resolved": ["caught", "cleared"],
           "intro": "Shouting at a stall: \"Thief! She's got my silver buckle!\"",
           "talk": {"lines": ["She took a buckle off my stall, I saw her! Search her, somebody!"],
-                   "choices": [choice("Ask her to turn out her pockets", by_variant={
-                                   "guilty": {"reply": ["*a silver buckle clatters onto the cobbles* ...I was going to pay.", "Bertram: Ha! Thank you, friend. Here, have a discount on me."], "reward": {"coins": 10}, "rep": {"brickton": 1}, "tally": {"helped": 1}, "outcome": "caught"},
-                                   "innocent": {"reply": ["*nothing but a few coppers and a hair ribbon*", "Bertram: ...Ah. It must have fallen. *it's under his own stall* Sorry, miss."], "rep": {"brickton": 1}, "outcome": "cleared"}}),
+                   "choices": [choice("Ask her to turn out her pockets", pockets=True, end=False, by_variant={
+                                   "guilty": {"reply": ["*she turns out her pockets; something silver drops onto the cobbles* ...I was going to pay.", "Bertram: There! Pick it up, would you? I'm not letting her near it."]},
+                                   "innocent": {"reply": ["*nothing but a few coppers and a hair ribbon*", "Bertram: ...Then where is it? It was right THERE."]}}),
                                choice("Pay for the buckle yourself (8 coins)", cost=8, reply=["Bertram: Well... that settles it, I suppose."], tally={"generous": 1}, outcome="paid"),
                                choice("Stay out of it", outcome="ignored")]}})
 
@@ -183,11 +183,12 @@ E.append({"id": "goat_on_stall", "name": "Goat on the stall", "tier": "ordinary"
           "shooed": {"lines": ["*the goat leaps off with a cabbage in its mouth and trots away, unrepentant* Thank you... I think."], "reward": {"coins": 8}, "tally": {"helped": 1}, "outcome": "shooed"}})
 
 E.append({"id": "chicken_dispute", "name": "Whose chicken?", "tier": "ordinary", "category": "funny", "where": "town", "kind": "talk",
-          "actors": [actor("a", "Farmer Tull", "peasant", (-0.9, 0), anim="Idle_Talking"), actor("b", "Widow Ames", "peasant_f", (0.9, 0), anim="Taunt")], "critters": {"type": "chicken", "count": 1, "at": [0, 1.0], "still": True},
-          "duration": 100,
+          "actors": [actor("a", "Farmer Tull", "peasant", (-1.4, 0), anim="Idle_Talking"), actor("b", "Widow Ames", "peasant_f", (1.4, 0), anim="Taunt")], "critters": {"type": "chicken", "count": 1, "at": [0, 2.2], "still": False},
+          "duration": 240, "handler": "hen", "resolved": ["hen_chose", "paid"], "zones": ["village", "meadow"],
+          "intro": "Two neighbours are squabbling over a hen.",
           "talk": {"lines": ["This hen is MINE. She's got a brown spot on her—", "Ames: They've ALL got a brown spot, Tull!"],
-                   "choices": [choice("Let the hen choose", reply=["*you set her down between them; she walks straight to Widow Ames and pecks her boot*", "Tull: ...Traitor."], outcome="hen_chose", tally={"helped": 1}),
-                               choice("Give Tull 5 coins for a new hen", cost=5, reply=["Tull: Well. A man can't argue with coin."], outcome="paid", tally={"generous": 1}),
+                   "choices": [choice("Let the hen choose", hen_choose=True, end=False, reply=["Tull: Fine! Pick her up, set her down between us, and we'll see who she walks to."]),
+                               choice("Give Tull 5 coins for a new hen", cost=5, hen_to="b", reply=["Tull: Well. A man can't argue with coin. Go on then, Ames, take her."], outcome="paid", tally={"generous": 1}),
                                choice("Walk away slowly", outcome="ignored")]}})
 
 E.append({"id": "dog_shoes", "name": "Dog with a shoe", "tier": "ordinary", "category": "funny", "where": "town", "kind": "critters", "critter": "dog", "count": 1, "speed": 4.6, "catch_radius": 1.5, "duration": 90,
@@ -250,12 +251,15 @@ E.append({"id": "arm_wrestle", "name": "Arm-wrestling challenge", "tier": "ordin
                    "choices": [choice("You're on (5 coins)", cost=5, wrestle={"strength": 0.55, "prize": 10}),
                                choice("Not today", outcome="declined")]}})
 
-E.append({"id": "farmers_fence", "name": "The broken fence", "tier": "ordinary", "category": "funny", "where": "anywhere", "kind": "brawl", "verbal": True,
-          "actors": [actor("a", "Farmer Ruddock", "peasant", (-0.9, 0)), actor("b", "Farmer Hask", "peasant", (0.9, 0))], "pairs": [["a", "b"]], "props": [{"type": "fence", "at": [0, 1.6]}], "duration": 80,
+E.append({"id": "farmers_fence", "name": "The broken fence", "tier": "ordinary", "category": "funny", "where": "wild", "kind": "brawl", "verbal": True,
+          "zones": ["meadow", "village"], "open_ground": 6.0, "handler": "fence", "resolved": ["mended"],
+          "actors": [actor("a", "Farmer Ruddock", "peasant", (-0.9, 0)), actor("b", "Farmer Hask", "peasant", (0.9, 0))], "pairs": [["a", "b"]], "duration": 150,
           "intro": "Two farmers are shouting over a broken fence.",
+          "inspect": ["The middle post has snapped clean off at the knee and two rails lie in the grass.", "Big cloven hoofprints go straight through the gap. And the wood is grey and soft. They're both right."],
           "talk": {"lines": ["His bull did that! His bull!", "Hask: Your fence was rotten! A strong breeze would've done it!"],
-                   "choices": [choice("Help them mend it together", reply=["*an hour of hammering; by the end they're sharing a pipe*"], tally={"helped": 1}, rep={"brickton": 1}, outcome="mended", end_brawl=True),
-                               choice("Stay out of it", outcome="ignored")]}})
+                   "choices": [choice("Help them mend it together", mend=["Ruddock: ...Well. That's a better fence than it was.", "Hask: Come on, Ruddock. There's a pipe and a jug at my place."], tally={"helped": 1}, rep={"brickton": 1}),
+                               choice("Pay Ruddock for the damage (6 coins)", cost=6, reply=["Ruddock: *pockets it* Fair's fair. I'll mend it myself tomorrow.", "Hask: Not with MY timber you won't."], tally={"generous": 1}, outcome="paid", end_brawl=True),
+                               choice("Stay out of it", reply=["*they go straight back to shouting*"], end=False)]}})
 
 # ------------------------------------------------------------------ road
 E.append({"id": "caravan_ambush", "name": "Caravan ambush", "tier": "unusual", "category": "combat", "where": "road", "kind": "hostile",
@@ -368,7 +372,10 @@ E.append({"id": "giant_beast", "name": "Something huge", "tier": "rare", "catego
           "intro": "The ground shakes. Something enormous is walking across your path..."})
 
 E.append({"id": "hunters_deer", "name": "The hunt", "tier": "ordinary", "category": "ambient", "where": "wild", "kind": "creatures", "mode": "hunt",
-          "groups": [["deer", 1]], "actors": [actor("h1", "Huntsman Gil", "hunter", (-3, -4), anim="Bow_Aim"), actor("h2", "Huntress Ada", "hunter_f", (3, -5), anim="Bow_Aim")], "duration": 90,
+          "groups": [["deer", 1]], "actors": [actor("h1", "Huntsman Gil", "hunter", (-3, -4), anim="Bow_Aim"), actor("h2", "Huntress Ada", "hunter_f", (3, -5), anim="Bow_Aim")], "duration": 130, "give_up": 110,
+          "zones": ["meadow", "glow"], "open_ground": 18.0,
+          "caught_toast": "An arrow finds its mark: the hunters have their deer.", "caught_lines": ["Got her. Clean shot, she didn't suffer.", "Ada: We'll dress her here. There's a haunch in it if you're passing our way."],
+          "escaped_toast": "The deer bounds away into the trees and is gone. The hunters curse.", "lost_toast": "The hunters stand about, scanning the ground. They've lost the trail.",
           "intro": "A deer bursts past, two hunters close behind it.",
           "won": {"talk_to": "h1", "lines": ["Clean kill! We'd have lost her in the trees. Take a share."], "reward": {"items": {"venison": 1}, "xp": 25}, "tally": {"helped": 1}, "outcome": "helped"}})
 

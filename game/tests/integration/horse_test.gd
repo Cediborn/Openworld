@@ -145,6 +145,10 @@ func _init() -> void:
 			brown = h
 	p.global_position = brown.global_position + Vector3(1.5, 0.3, 0)
 	stable._use(brown)
+	for i in 400:   # getting on is animated (walk to the stirrup, climb on)
+		if p.horse == brown:
+			break
+		await physics_frame
 	check(p.horse == brown and stable.owned_id == "brown", "riding the brown horse makes it your horse")
 	p.dismount()
 	var saved := stable.save_state()

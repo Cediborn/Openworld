@@ -11,6 +11,7 @@ signal choice_made(index: int)
 ## A big banner was shown (for sounds).
 signal banner_shown(title: String)
 
+var bar_bg: PanelContainer
 var health_bar: ProgressBar
 var health_label: Label
 var hurt_rect: ColorRect
@@ -109,9 +110,9 @@ void fragment() {
 		letterbox.append(bar)
 
 	# Health: heart, crimson bar in a thin gold frame, the number.
-	var bar_bg := PanelContainer.new()
+	bar_bg = PanelContainer.new()
 	bar_bg.position = Vector2(18, 72)
-	bar_bg.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.05, 0.035, 0.025, 0.62), Color(UiTheme.GOLD, 0.45), 1, 4))
+	bar_bg.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.024, 0.038, 0.044, 0.62), Color(UiTheme.GOLD, 0.45), 1, 4))
 	root.add_child(bar_bg)
 	var bar_row := HBoxContainer.new()
 	bar_row.add_theme_constant_override("separation", 10)
@@ -137,7 +138,7 @@ void fragment() {
 	# Coins, level, potions with drawn icons; experience as a thin gold line.
 	stat_bg = PanelContainer.new()
 	stat_bg.position = Vector2(18, 116)
-	stat_bg.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.05, 0.035, 0.025, 0.55), Color(UiTheme.GOLD, 0.3), 1, 4))
+	stat_bg.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.024, 0.038, 0.044, 0.55), Color(UiTheme.GOLD, 0.3), 1, 4))
 	root.add_child(stat_bg)
 	var stat_col := VBoxContainer.new()
 	stat_col.add_theme_constant_override("separation", 4)
@@ -155,7 +156,7 @@ void fragment() {
 	xp_bar = ProgressBar.new()
 	xp_bar.custom_minimum_size = Vector2(220, 5)
 	xp_bar.show_percentage = false
-	var xp_bg := UiTheme.flat(Color(0.05, 0.04, 0.03, 0.8), Color(0, 0, 0, 0), 0, 2)
+	var xp_bg := UiTheme.flat(Color(0.026, 0.041, 0.048, 0.8), Color(0, 0, 0, 0), 0, 2)
 	var xp_fill := UiTheme.flat(UiTheme.GOLD, Color(0, 0, 0, 0), 0, 2)
 	for b in [xp_bg, xp_fill]:
 		b.set_content_margin_all(0)   # a thin line, not a box
@@ -266,13 +267,9 @@ void fragment() {
 	root.add_child(defeated)
 
 	prompt = Button.new()
-	prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	prompt.position = Vector2(-210, -250)
-	prompt.size = Vector2(420, 66)
-	prompt.add_theme_font_size_override("font_size", 24)
-	prompt.add_theme_stylebox_override("normal", UiTheme.flat(Color(0.06, 0.045, 0.03, 0.78), Color(UiTheme.GOLD, 0.7), 1, 4))
-	prompt.add_theme_stylebox_override("hover", UiTheme.flat(Color(0.14, 0.1, 0.06, 0.85), UiTheme.GOLD_BRIGHT, 2, 4))
-	prompt.add_theme_stylebox_override("pressed", UiTheme.flat(Color(0.25, 0.18, 0.1, 0.9), UiTheme.GOLD_BRIGHT, 2, 4))
+	prompt.custom_minimum_size = Vector2(200, 60)
+	prompt.icon = load("res://assets/ui/touch/hand.svg")
+	prompt.add_theme_font_size_override("font_size", 23)
 	prompt.focus_mode = Control.FOCUS_NONE
 	prompt.visible = false
 	prompt.set_meta("silent", true)
@@ -324,7 +321,7 @@ void fragment() {
 		b.add_theme_font_size_override("font_size", 24)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 52)
+		b.custom_minimum_size = Vector2(0, 58)
 		var idx := i
 		b.pressed.connect(func() -> void: choice_made.emit(idx))
 		choice_box.add_child(b)
@@ -391,8 +388,8 @@ func show_saving() -> void:
 		saving = _label(18)
 		saving.add_theme_font_override("font", UiTheme.italic_font())
 		saving.add_theme_color_override("font_color", UiTheme.GOLD)
-		saving.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		saving.position = Vector2(-200, -48)
+		saving.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if _saving_at == Vector2.ZERO else Control.PRESET_TOP_RIGHT)
+		saving.position = Vector2(-200, -48) if _saving_at == Vector2.ZERO else _saving_at
 		saving.size = Vector2(180, 30)
 		saving.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		saving.text = "Saving…"
@@ -457,8 +454,51 @@ func set_underwater(on: bool) -> void:
 func set_full(on: bool) -> void:
 	full = on
 	stat_bg.visible = on
-	quest_box.visible = on and quest.text != ""
+	quest_box.visible = on and quest.text != "" and not in_ring
 	toasts.visible = on
+
+
+## In the Pit's ring only the fight matters: the tracked quest and the way to it wait outside.
+var in_ring := false
+
+func set_ring(on: bool) -> void:
+	if on == in_ring:
+		return
+	in_ring = on
+	marker.visible = not on
+	set_full(full)
+
+
+## On phones: keeps the quest, the small messages and the prompt out from under
+## the thumbs. u is the controls' unit, left and right the screen's insets.
+func make_room(u: float, left: float, right: float) -> void:
+	for b in [bar_bg, stat_bg]:
+		b.position.x = 18.0 + left
+	# The quest stands left of the button column, under the journal button.
+	quest.custom_minimum_size.x = 420.0
+	quest_box.offset_right = -right - 88.0 * u
+	quest_box.offset_left = quest_box.offset_right - 420.0
+	quest_box.offset_top = 84.0 * u
+	quest_box.offset_bottom = quest_box.offset_top + 200.0
+	# Messages rise above the stick, the prompt sits inside the right thumb's reach.
+	toasts.position = Vector2(24.0 + left, get_viewport().get_visible_rect().size.y - 262.0 * u - toasts.size.y)
+	_clear = u
+	_prompt_right = right + 350.0 * u
+	_prompt_up = 196.0 * u
+	_place_prompt()
+	_saving_at = Vector2(-right - 152.0 * u - 180.0, 30.0 * u)
+
+
+var _clear := 0.0           ## the controls' unit on phones, 0 on PC
+var _prompt_right := -1.0   ## from the right edge; -1: centred (PC)
+var _prompt_up := 190.0     ## its middle, above the bottom edge
+var _saving_at := Vector2.ZERO
+
+func _place_prompt() -> void:
+	var s := get_viewport().get_visible_rect().size
+	prompt.reset_size()
+	var x := (s.x - prompt.size.x) * 0.5 if _prompt_right < 0.0 else s.x - _prompt_right - prompt.size.x
+	prompt.position = Vector2(x, s.y - _prompt_up - prompt.size.y * 0.5)
 
 
 ## Updates the health bar.
@@ -552,6 +592,9 @@ func set_objective(pos: Vector3, text := "") -> void:
 ## The map waypoint (Vector3.INF for none) and its name, drawn like the objective in teal.
 var waypoint_pos := Vector3.INF
 var waypoint_name := ""
+## A world event you've been told about but not reached yet (Vector3.INF for none), drawn in amber.
+var event_pos := Vector3.INF
+var event_name := ""
 
 
 func _draw_marker() -> void:
@@ -564,6 +607,8 @@ func _draw_marker() -> void:
 		_draw_target(cam, objective_pos, Color(1.0, 0.85, 0.3, 0.95), "")
 	if waypoint_pos != Vector3.INF:
 		_draw_target(cam, waypoint_pos, Color(0.35, 0.95, 0.85, 0.95), waypoint_name)
+	if event_pos != Vector3.INF:
+		_draw_target(cam, event_pos, Color(1.0, 0.55, 0.2, 0.95), event_name)
 
 
 ## One on-screen marker: a diamond over the place, or an arrow at the screen edge, with the distance.
@@ -584,6 +629,10 @@ func _draw_target(cam: Camera3D, target: Vector3, col: Color, name: String) -> v
 			dir = Vector2.DOWN
 		var t := minf((size.x * 0.5 - margin) / maxf(absf(dir.x), 0.001), (size.y * 0.5 - margin) / maxf(absf(dir.y), 0.001))
 		sp = c + dir * t
+		if _clear > 0.0:   # phones: the arrow stays out from under the buttons and the stick
+			sp.x = minf(sp.x, size.x - (_prompt_right if sp.y > size.y - 330.0 * _clear else _prompt_right - 246.0 * _clear))
+			if sp.x < 260.0 * _clear:
+				sp.y = minf(sp.y, size.y - 290.0 * _clear)
 		var tip := sp + dir * 20.0
 		var side := Vector2(-dir.y, dir.x) * 14.0
 		marker.draw_colored_polygon(PackedVector2Array([tip, sp - dir * 8.0 + side, sp - dir * 8.0 - side]), col)
@@ -598,13 +647,17 @@ func _draw_target(cam: Camera3D, target: Vector3, col: Color, name: String) -> v
 
 func set_quest(text: String) -> void:
 	quest.text = text
-	quest_box.visible = full and text != ""
+	quest_box.visible = full and text != "" and not in_ring
 
 
 ## Shows or hides the interact prompt, e.g. "Talk to Mara".
 func set_prompt(text: String, touch: bool) -> void:
 	prompt.visible = text != ""
-	prompt.text = text if touch else text + "   [E]"
+	var t := text if touch else text + "   [E]"
+	if prompt.visible:
+		prompt.text = t
+		_place_prompt()
+	hint.text = "Tap to continue" if touch else "Press E to continue"
 
 
 func show_dialogue(speaker: String, text: String, choices: Array = []) -> void:

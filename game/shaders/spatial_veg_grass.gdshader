@@ -98,6 +98,12 @@ void vertex() {
 	vec3 glow_c = mix(vec3(0.12, 0.10, 0.28), vec3(0.18, 0.32, 0.42), var_);
 	float tot = max(meadow + b.a + b.b, 0.001);
 	tint = (meadow_c * meadow + village_c * b.a + glow_c * b.b) / tot;
+	// Real meadows are never one green: some blades are dry straw or
+	// sun-bleached, in patches. Glow Hollow keeps its own colours.
+	float dry = smoothstep(0.55, 0.95, hash(cell + 31.0) * 0.6 + texture(variation, xz * 0.05 + 0.4).r * 0.6);
+	vec3 straw = vec3(0.42, 0.37, 0.2) * mix(0.8, 1.15, hash(cell + 33.0));
+	tint = mix(tint, straw, dry * (1.0 - b.b / tot) * 0.7);
+	tint = mix(vec3(dot(tint, vec3(0.299, 0.587, 0.114))), tint, 0.82);
 	glow = b.b / tot;
 	// Flower petal colour picked per plant.
 	float fc = hash(cell + 77.0);
@@ -106,7 +112,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 root = tint * 0.25;
+	vec3 root = tint * 0.32;
 	vec3 top = flowers ? tint : tint * 1.2 + vec3(0.05, 0.04, 0.0);
 	vec3 col = mix(root, top, smoothstep(0.0, 0.9, tip));
 	col *= 1.0 - wetness * 0.3;

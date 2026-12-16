@@ -109,6 +109,14 @@ func _extras(root: Node3D, h: Dictionary, w: float, d: float, top: float, rise: 
 				Structures.cyl(root, 0.15, 0.15, 2.0, Vector3(-w * 0.3, 0.65 + i * 0.28, d * 0.5 + 1.0), _tex_mat("bark_brown_02", Color(0.7, 0.6, 0.5), 1.0), Vector3(0, 0, PI * 0.5))
 
 
+## The first of these texture sets that is installed (see Structures.tex_mat_any).
+func _tex_any(names: Array, tint := Color.WHITE, scale := 0.5) -> StandardMaterial3D:
+	for n in names:
+		if ResourceLoader.exists(TEX + str(n) + "/albedo.jpg"):
+			return _tex_mat(str(n), tint, scale)
+	return _tex_mat(str(names[-1]), tint, scale)
+
+
 func _tex_mat(name: String, tint := Color.WHITE, scale := 0.5) -> StandardMaterial3D:
 	var key := name + str(tint)
 	if mats.has(key):
@@ -121,8 +129,7 @@ func _tex_mat(name: String, tint := Color.WHITE, scale := 0.5) -> StandardMateri
 	m.roughness = 0.9
 	if ResourceLoader.exists(TEX + name + "/albedo.jpg"):
 		m.albedo_texture = load(TEX + name + "/albedo.jpg")
-		m.normal_enabled = true
-		m.normal_texture = load(TEX + name + "/normal.jpg")
+		Structures.surface_maps(m, TEX + name)
 	mats[key] = m
 	return m
 
@@ -153,14 +160,26 @@ func _house(h: Dictionary) -> Node3D:
 	var wall_h := 3.0 * floors
 	if data:
 		data.add_floor(Vector2(h.x, h.z), h.rot, Vector2(w + 0.4, d + 0.4), h.get("y", 0.0) + FLOOR_Y)
-	var stone := _tex_mat("castle_brick_07", Color(0.85, 0.85, 0.85), 0.6)
+	# Not every house alike: ashlar or brick footings, plaster, limewash or
+	# Brickton's own red brick, and clay, slate or thatch roofs, by the house's
+	# style and a hash of where it stands (so it never changes between visits).
+	var vary := absi(hash(Vector2i(int(h.x), int(h.z)))) % 6
+	var stone := _tex_any(["medieval_blocks_03", "castle_brick_07"] if vary % 2 == 0 else ["castle_brick_07"], Color(0.85, 0.85, 0.85), 0.6)
 	var plaster := _tex_mat("plastered_stone_wall", PLASTER_TINTS[int(h.style) % 4], 0.35)
+	if vary == 1 or vary == 4:
+		plaster = _tex_any(["medieval_red_brick", "plastered_stone_wall"], Color(0.95, 0.9, 0.88) if vary == 1 else PLASTER_TINTS[int(h.style) % 4], 0.45)
+	elif vary == 3:
+		plaster = _tex_any(["medieval_wall_01", "plastered_stone_wall"], PLASTER_TINTS[int(h.style) % 4], 0.4)
 	if h.get("white", false):
 		# Your house: whitewashed stone walls on a pale grey stone base.
 		plaster = _tex_mat("plastered_stone_wall", Color(1.25, 1.24, 1.2), 0.3)
 		stone = _tex_mat("rock_face_03", Color(1.15, 1.13, 1.1), 0.5)
 	var timber := _tex_mat("weathered_brown_planks", Color(0.55, 0.45, 0.38), 0.8)
 	var roof := _tex_mat("clay_roof_tiles_02", Color(0.85, 0.75, 0.7) if int(h.style) % 2 == 0 else Color(0.55, 0.58, 0.62), 0.5)
+	if int(h.style) % 2 == 1 and vary != 5:
+		roof = _tex_any(["roof_slates_02", "clay_roof_tiles_02"], Color(0.9, 0.9, 0.92) if ResourceLoader.exists(TEX + "roof_slates_02/albedo.jpg") else Color(0.55, 0.58, 0.62), 0.45)
+	elif vary == 5 and not h.get("white", false):
+		roof = _tex_any(["thatch_roof_angled", "clay_roof_tiles_02"], Color(0.95, 0.9, 0.82) if ResourceLoader.exists(TEX + "thatch_roof_angled/albedo.jpg") else Color(0.85, 0.75, 0.7), 0.6)
 
 	_box(root, Vector3(w + 0.4, 2.0, d + 0.4), Vector3(0, -0.5, 0), stone)
 	var door_x := -w * 0.15

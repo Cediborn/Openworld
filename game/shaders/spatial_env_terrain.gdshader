@@ -138,7 +138,12 @@ void fragment() {
 	col = mix(col, layer_albedo(6, xz), road);
 	vec3 bw = tri_weights(world_nrm);
 	if (cliff > 0.001) {
-		col = mix(col, cliff_albedo(world_pos, bw) * mix(vec3(1.0), vec3(0.55, 0.5, 0.52), w[2]), cliff);
+		// Rock strata: bands of darker and lighter stone up the face, and dark
+		// crevices, so a mountainside isn't one flat pale colour.
+		float strata = texture(macro_noise, vec2(world_pos.y * 0.035, xz.x * 0.002 + xz.y * 0.002)).r;
+		float crevice = smoothstep(0.35, 0.75, micro);
+		vec3 rock = cliff_albedo(world_pos, bw) * mix(0.62, 1.0, strata) * mix(0.7, 1.0, crevice);
+		col = mix(col, rock * mix(vec3(1.0), vec3(0.55, 0.5, 0.52), w[2]), cliff);
 	}
 	col = mix(col, layer_albedo(1, xz), snow_cap);
 	if (use_normal_maps) {

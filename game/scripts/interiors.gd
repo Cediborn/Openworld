@@ -97,7 +97,7 @@ func _add_door_prompt(i: int) -> void:
 
 
 ## Opens or closes building i's door (swings into the room). Returns true when now open.
-func toggle_door(i: int) -> bool:
+func toggle_door(i: int, quiet := false) -> bool:
 	var b: Dictionary = village.buildings[i]
 	var hinge: Node3D = b.door
 	var open := not bool(b.get("open", false))
@@ -105,9 +105,31 @@ func toggle_door(i: int) -> bool:
 	var tw := create_tween()
 	tw.tween_property(hinge, "rotation:y", deg_to_rad(100.0) if open else 0.0, 0.6).set_trans(Tween.TRANS_SINE)
 	(b.prompt as Interactable).label = "Close the door" if open else "Open the door"
-	if play_sfx.is_valid():
+	if play_sfx.is_valid() and not quiet:
 		play_sfx.call("door", -8.0)
 	return open
+
+
+## Building index of each townsfolk door (Villager.doors order).
+var villager_doors: Array[int] = []
+
+
+## Villager.door_use: townsperson door di opened or shut.
+func villager_door(di: int, open: bool) -> void:
+	if di >= 0 and di < villager_doors.size():
+		set_door(villager_doors[di], open)
+
+
+func _exit_tree() -> void:
+	if Villager.door_use.is_valid() and Villager.door_use.get_object() == self:
+		Villager.door_use = Callable()
+
+
+## Opens or shuts building i's door if it isn't already (townsfolk coming and going).
+func set_door(i: int, open: bool) -> void:
+	var b: Dictionary = village.buildings[i]
+	if b.get("open", false) != open:
+		toggle_door(i, player == null or (b.root as Node3D).global_position.distance_to(player.global_position) > 18.0)
 
 
 ## World point just inside building i's door (floor level).
