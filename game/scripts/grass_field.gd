@@ -17,7 +17,7 @@ var materials: Array[ShaderMaterial] = []
 
 func setup(data: WorldData, follow: Node3D, mobile: bool) -> void:
 	target = follow
-	spacing = 0.75 if mobile else 0.45
+	spacing = 0.65 if mobile else 0.36
 	radius = 26.0 if mobile else 45.0
 	var n := int(radius * 2.0 / spacing)
 	_floors = floor_mask(data)
@@ -26,7 +26,7 @@ func setup(data: WorldData, follow: Node3D, mobile: bool) -> void:
 	var flower := _make_layer(data, _flower_mesh(), n, true)
 	add_child(grass)
 	add_child(flower)
-	far_spacing = 2.2 if mobile else 1.3
+	far_spacing = 2.0 if mobile else 1.05
 	far_radius = 60.0 if mobile else 110.0
 	var fn := int(far_radius * 2.0 / far_spacing)
 	far = _make_layer(data, tuft, fn, false, far_spacing, far_radius)

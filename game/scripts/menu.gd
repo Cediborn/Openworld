@@ -24,10 +24,13 @@ signal slot_renamed(id: String, slot_name: String)
 var settings: Dictionary
 var root: Control
 var title_box: Control
+var title_logo: Control
+var title_note: Label
 var pause_box: Control
 var settings_box: Control
 var confirm_box: Control
 var slots_box: Control
+var credits_box: Control
 var slots_list: VBoxContainer
 var load_btns: Array[Button] = []
 ## The slot being played (marked on the Load screen; can't be deleted mid-game).
@@ -70,6 +73,7 @@ func _ready() -> void:
 	_build_pause()
 	_build_settings()
 	_build_slots()
+	_build_credits()
 	_build_confirm()
 	visible = false
 
@@ -85,9 +89,9 @@ func _build_title() -> void:
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var g := Gradient.new()
-	g.set_color(0, Color(0.03, 0.02, 0.015, 0.92))
-	g.set_color(1, Color(0.03, 0.02, 0.015, 0.0))
-	g.add_point(0.45, Color(0.03, 0.02, 0.015, 0.7))
+	g.set_color(0, Color(0.014, 0.022, 0.026, 0.92))
+	g.set_color(1, Color(0.014, 0.022, 0.026, 0.0))
+	g.add_point(0.45, Color(0.014, 0.022, 0.026, 0.7))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.width = 256
@@ -100,23 +104,20 @@ func _build_title() -> void:
 	var col := VBoxContainer.new()
 	col.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	col.offset_left = 90
-	col.offset_right = 610
+	col.offset_right = 730
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 14)
+	col.add_theme_constant_override("separation", 12)
 	title_box.add_child(col)
-	var title := UiTheme.label("OPENWORLD", 104, UiTheme.GOLD_BRIGHT, UiTheme.title_font())
-	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.65))
-	title.add_theme_constant_override("outline_size", 12)
-	col.add_child(title)
-	var sub := UiTheme.label("The Island's Heart", 34, UiTheme.CREAM, UiTheme.italic_font())
+	title_logo = Brand.logo(640)
+	col.add_child(title_logo)
+	var sub := UiTheme.label(Brand.MEANING, 32, UiTheme.CREAM, UiTheme.italic_font())
 	col.add_child(sub)
 	var rule := TextureRect.new()
 	rule.texture = UiTheme.tex("divider")
-	rule.custom_minimum_size = Vector2(520, 18)
+	rule.custom_minimum_size = Vector2(640, 18)
 	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rule.stretch_mode = TextureRect.STRETCH_SCALE
 	col.add_child(rule)
-	col.add_child(_spacer(18))
 	continue_btn = _menu_button("Continue", "continue", func() -> void: continue_game.emit())
 	col.add_child(continue_btn)
 	col.add_child(_menu_button("New Game", "compass", _ask_new_game))
@@ -124,7 +125,21 @@ func _build_title() -> void:
 	load_btns.append(load_title)
 	col.add_child(load_title)
 	col.add_child(_menu_button("Settings", "gear", func() -> void: _open_settings("title")))
-	col.add_child(_menu_button("Quit", "quit", func() -> void: quit_game.emit()))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.add_child(_menu_button("Credits", "lore", func() -> void: _show("credits"), 223))
+	row.add_child(_menu_button("Quit", "quit", func() -> void: quit_game.emit(), 223))
+	col.add_child(row)
+	title_note = UiTheme.label("", 20, UiTheme.CREAM)
+	title_note.position = Vector2(40, 24)
+	title_box.add_child(title_note)
+
+
+## A short message in the title screen's corner (what went wrong last time), gone after a while.
+func show_note(text: String) -> void:
+	title_note.text = text
+	if text != "":
+		get_tree().create_timer(12.0).timeout.connect(func() -> void: title_note.text = "")
 
 
 ## New Game asks for a name, then starts in a fresh slot: other adventures stay as they are.
@@ -141,8 +156,11 @@ func _build_pause() -> void:
 	root.add_child(pause_box)
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.015, 0.01, 0.55)
+	dim.color = Color(0.01, 0.015, 0.018, 0.55)
 	pause_box.add_child(dim)
+	var logo := Brand.logo(300)
+	logo.position = Vector2(44, 32)
+	pause_box.add_child(logo)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -187,7 +205,7 @@ func _build_pause() -> void:
 
 ## A square button with a big icon over its label (pause menu shortcuts).
 func _tile(text: String, icon_name: String, cb: Callable) -> Button:
-	var b := UiTheme.button(text, icon_name, cb, Vector2(160, 118))
+	var b := UiTheme.button(text, icon_name, cb, Vector2(160, 106))
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.add_theme_constant_override("icon_max_width", UiTheme.px(46))
@@ -203,7 +221,7 @@ func _build_settings() -> void:
 	root.add_child(settings_box)
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.015, 0.01, 0.6)
+	dim.color = Color(0.01, 0.015, 0.018, 0.6)
 	settings_box.add_child(dim)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -273,9 +291,10 @@ func _build_settings() -> void:
 		_sync(), Vector2(260, 60))
 	reset.add_theme_color_override("font_color", Color(0.95, 0.6, 0.5))
 	bar.add_child(reset)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(spacer)
+	var about := UiTheme.label(Brand.version(), 18, UiTheme.CREAM_DIM)
+	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bar.add_child(about)
 	bar.add_child(UiTheme.button("Cancel", "", _cancel_settings, Vector2(180, 60)))
 	apply_btn = UiTheme.button("Apply", "", _apply_settings, Vector2(180, 60))
 	bar.add_child(apply_btn)
@@ -372,12 +391,14 @@ func _slider(parent: Container, label: String, key: String, lo: float, hi: float
 ## Read-only key and touch reference (remapping isn't supported yet).
 func _controls_reference(parent: Container) -> void:
 	var pc := [["Move", "Arrow keys"], ["Sprint", "W (or Shift)"], ["Walk slowly", "Ctrl"], ["Jump", "Space"],
-		["Sword attack", "A (or left mouse)"], ["Shoot the shotgun", "S"], ["Defend (block)", "Hold D"],
-		["Aim the shotgun", "Right mouse"], ["Dodge roll", "Q"], ["Interact, talk", "E"], ["Drink a potion", "H"],
-		["Draw or put away the shotgun", "G"], ["Load shells", "R"], ["Whistle for your horse", "T"], ["Journal", "J"], ["Pause", "Esc / P"]]
-	var touch := [["Move", "Left thumb stick"], ["Look", "Drag the right side"], ["Attack, block, dodge", "Bottom-right buttons"],
-		["Interact", "Tap the prompt"], ["Journal, pause", "Top-right buttons"]]
-	for group in [["Keyboard and mouse", pc], ["Touch", touch]]:
+		["Sword attack", "A (or left mouse)"], ["Heavy attack", "X (or middle mouse)"], ["Shoot the shotgun", "S"], ["Defend (block)", "Hold D"],
+		["Aim the shotgun", "Right mouse"], ["Dodge roll", "Q"], ["Slide (sprinting downhill)", "C"], ["Interact, talk", "E"], ["Drink a potion", "H"],
+		["Draw or put away the shotgun", "G"], ["Load shells", "R"], ["Whistle for your horse", "T"], ["Journal", "J"], ["World map", "M"], ["Pause", "Esc / P"]]
+	var pit := [["Punch", "A (or left mouse)"], ["Kick", "S (or K)"], ["Heavy blow", "X (or middle mouse)"], ["Guard", "Hold D"], ["Slip a punch", "Q"]]
+	var phone := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	if phone:
+		_touch_reference(parent)
+	for group in [["Keyboard and mouse", pc], ["Keyboard and mouse: in the Pit's ring", pit]]:
 		var h := UiTheme.label(group[0], 26, UiTheme.GOLD_BRIGHT, UiTheme.title_font())
 		parent.add_child(h)
 		var grid := GridContainer.new()
@@ -387,6 +408,49 @@ func _controls_reference(parent: Container) -> void:
 		for e in group[1]:
 			grid.add_child(UiTheme.label(e[0], 22, UiTheme.CREAM))
 			grid.add_child(UiTheme.label(e[1], 22, UiTheme.GOLD, UiTheme.bold_font()))
+		parent.add_child(grid)
+		parent.add_child(_spacer(12))
+	if not phone:
+		_touch_reference(parent)
+
+
+## The touch buttons, as they look on screen, and what each does.
+func _touch_reference(parent: Container) -> void:
+	for group in [["Touch", [["sword", "Strike"], ["heavy", "Heavy strike"], ["block", "Guard: hold"], ["dodge", "Dodge roll; slide when sprinting downhill"], ["jump", "Jump"],
+			["sprint", "Sprint on or off"], ["potion", "Drink a healing draught (or eat); the number is how many you carry"], ["gun", "Draw the shotgun or put it away"],
+			["horse", "Whistle for your horse; gallop in the saddle"], ["journal", "Journal and map"], ["pause", "Pause"]]],
+			["Touch: shotgun drawn", [["fire", "Fire; the number is the shells loaded"], ["reload", "Load shells; the number is how many you carry"]]],
+			["Touch: in the Pit's ring", [["fist", "Punch"], ["fist_heavy", "Heavy blow"], ["kick", "Kick"], ["block", "Guard: hold"], ["slip", "Slip a punch"]]],
+			["Touch: water and rock", [["dive", "Dive"], ["surface", "Swim up"], ["hand", "Let go of the rock"]]]]:
+		parent.add_child(UiTheme.label(group[0], 26, UiTheme.GOLD_BRIGHT, UiTheme.title_font()))
+		if group[0] == "Touch":
+			parent.add_child(UiTheme.label("Left thumb: move (push a little to walk). Right side: drag to look. Tap the prompt to talk or use.", 21, UiTheme.CREAM, UiTheme.italic_font()))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 48)
+		grid.add_theme_constant_override("v_separation", 8)
+		for e in group[1]:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 14)
+			row.custom_minimum_size = Vector2(620, 0)
+			var face := Control.new()
+			face.custom_minimum_size = Vector2(54, 54)
+			face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var big: bool = e[0] in ["sword", "fire", "fist"]
+			face.add_child(Brand.picture(load("res://assets/ui/touch/button_%s.png" % ("pale" if big else "dark"))))
+			var ic := Brand.picture(load("res://assets/ui/touch/%s.svg" % e[0]))
+			ic.offset_left = 14
+			ic.offset_top = 14
+			ic.offset_right = -14
+			ic.offset_bottom = -14
+			ic.modulate = UiTheme.CREAM
+			face.add_child(ic)
+			row.add_child(face)
+			var l := UiTheme.label(e[1], 22, UiTheme.CREAM)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row.add_child(l)
+			grid.add_child(row)
 		parent.add_child(grid)
 		parent.add_child(_spacer(12))
 
@@ -434,7 +498,7 @@ func _build_slots() -> void:
 	root.add_child(slots_box)
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.015, 0.01, 0.6)
+	dim.color = Color(0.01, 0.015, 0.018, 0.6)
 	slots_box.add_child(dim)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -480,7 +544,7 @@ func _fill_slots() -> void:
 		var id: String = sl.id
 		var playing: bool = id == current_slot and back_to == "pause"
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.12, 0.09, 0.065, 0.9), Color(UiTheme.GOLD, 0.8 if playing else 0.35), 2 if playing else 1, 4))
+		card.add_theme_stylebox_override("panel", UiTheme.flat(Color(0.061, 0.094, 0.11, 0.9), Color(UiTheme.GOLD, 0.8 if playing else 0.35), 2 if playing else 1, 4))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 		card.add_child(row)
@@ -531,6 +595,70 @@ static func format_date(unix: float) -> String:
 	return "%d %s %d, %02d:%02d" % [d.day, months[d.month - 1], d.year, d.hour, d.minute]
 
 
+# ---------- Credits ----------
+
+const CREDITS := [
+	["Made by", "Cediborn"],
+	["Built with", "Godot Engine, by Juan Linietsky, Ariel Manzur and contributors (MIT licence, below)\nTerrain3D, by Cory Petkovsek, Roope Palmroos and contributors (MIT licence)\nBlender, for buildings, furniture, animals and the name itself"],
+	["People and their clothes", "Quaternius: Universal Base Characters, Modular Character Outfits - Fantasy and Universal Animation Library (CC0), partly by way of jamesonBradfield's Quaternius IK Rigged pack"],
+	["Ground, rock and plants", "Poly Haven (CC0)"],
+	["Lettering", "Cinzel, by the Cinzel Project Authors (SIL Open Font License)\nAlegreya, by the Alegreya Project Authors (SIL Open Font License)"],
+	["Thank you", "For keeping the oath, and for playing."],
+]
+
+
+func _build_credits() -> void:
+	credits_box = Control.new()
+	credits_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(credits_box)
+	var art := Brand.picture(load(Opening.ART))
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	credits_box.add_child(art)
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(Brand.BASALT, 0.8)
+	credits_box.add_child(dim)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_bottom = -100
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	credits_box.add_child(scroll)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 8)
+	scroll.add_child(col)
+	col.add_child(_spacer(40))
+	var logo := Brand.logo(720)
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(logo)
+	_credit(col, Brand.MEANING, 32, UiTheme.CREAM, UiTheme.italic_font())
+	_credit(col, "Say it %s" % Brand.SAY, 22, UiTheme.CREAM_DIM, UiTheme.body_font())
+	for e in CREDITS:
+		col.add_child(_spacer(26))
+		_credit(col, e[0], 28, UiTheme.GOLD_BRIGHT, UiTheme.title_font())
+		_credit(col, e[1], 24, UiTheme.CREAM, UiTheme.body_font())
+	col.add_child(_spacer(40))
+	_credit(col, Brand.version(), 18, UiTheme.CREAM_DIM, UiTheme.body_font())
+	_credit(col, Engine.get_license_text(), 16, Color(UiTheme.CREAM_DIM, 0.75), UiTheme.body_font())
+	col.add_child(_spacer(30))
+	var back := UiTheme.button("Back", "", func() -> void: _show("title"), Vector2(220, 62))
+	back.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	back.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	back.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	back.offset_bottom = -22
+	credits_box.add_child(back)
+
+
+func _credit(col: Container, text: String, size: int, color: Color, font: Font) -> void:
+	var l := UiTheme.label(text, size, color, font)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	l.custom_minimum_size = Vector2(900, 0)
+	col.add_child(l)
+
+
 # ---------- Confirm ----------
 
 func _build_confirm() -> void:
@@ -557,8 +685,8 @@ func _ask_name(title: String, text: String, start: String, ok: String, on_ok: Ca
 	edit.custom_minimum_size = Vector2(0, 58)
 	edit.select_all_on_focus = true
 	edit.add_theme_font_size_override("font_size", 26)
-	edit.add_theme_stylebox_override("normal", UiTheme.flat(Color(0.05, 0.04, 0.03, 0.9), Color(UiTheme.GOLD, 0.6), 1))
-	edit.add_theme_stylebox_override("focus", UiTheme.flat(Color(0.05, 0.04, 0.03, 0.9), UiTheme.GOLD_BRIGHT, 2))
+	edit.add_theme_stylebox_override("normal", UiTheme.flat(Color(0.026, 0.041, 0.048, 0.9), Color(UiTheme.GOLD, 0.6), 1))
+	edit.add_theme_stylebox_override("focus", UiTheme.flat(Color(0.026, 0.041, 0.048, 0.9), UiTheme.GOLD_BRIGHT, 2))
 	edit.add_theme_color_override("font_color", UiTheme.CREAM)
 	var go := func() -> void:
 		if edit.text.strip_edges() != "":
@@ -653,7 +781,8 @@ func _show(which: String) -> void:
 	pause_box.visible = which == "pause"
 	settings_box.visible = which == "settings"
 	slots_box.visible = which == "slots"
-	var shown: Control = {"title": title_box, "pause": pause_box, "settings": settings_box, "slots": slots_box}.get(which)
+	credits_box.visible = which == "credits"
+	var shown: Control = {"title": title_box, "pause": pause_box, "settings": settings_box, "slots": slots_box, "credits": credits_box}.get(which)
 	UiTheme.reveal(shown, 0.3 if which == "title" else 0.18)
 
 
@@ -666,6 +795,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif showing == "settings":
 		_cancel_settings()
+		get_viewport().set_input_as_handled()
+	elif showing == "credits":
+		_show("title")
 		get_viewport().set_input_as_handled()
 	elif showing == "slots":
 		_show(back_to)
@@ -708,10 +840,12 @@ func _process(delta: float) -> void:
 
 # ---------- Helpers ----------
 
-func _menu_button(t: String, icon_name: String, cb: Callable, width := 420) -> Button:
-	var b := UiTheme.button(t, icon_name, cb, Vector2(width, 70))
+func _menu_button(t: String, icon_name: String, cb: Callable, width := 460) -> Button:
+	var b := UiTheme.button(t, icon_name, cb, Vector2(width, 62))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", UiTheme.px(28))
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.clip_text = true   # a long adventure name never widens the menu
+	b.add_theme_font_size_override("font_size", UiTheme.px(25))
 	return b
 
 

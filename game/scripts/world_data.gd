@@ -70,7 +70,34 @@ func load_data() -> bool:
 	if heights.size() != RES * RES:
 		return false
 	carve_water()
+	_clear_racecourse()
 	return true
+
+
+## Keeps trees and grass off the Whitecrest Downs track (data/horse_race.json):
+## its ribbon is registered as floors far below ground, so height() is untouched
+## but the grass mask and in_floor() see it.
+func _clear_racecourse() -> void:
+	if not FileAccess.file_exists("res://data/horse_race.json"):
+		return
+	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/horse_race.json"))
+	var line := HorseRace.centre_line(c)
+	var w: float = float(c.width) + 4.0
+	for i in range(0, line.size(), 4):
+		var a := line[i]
+		var b := line[(i + 4) % line.size()]
+		var d := b - a
+		add_floor((a + b) * 0.5, -atan2(d.y, d.x), Vector2(d.length() + 1.0, w), -1000.0)
+
+
+## True inside any registered floor (buildings, the racecourse).
+func in_floor(x: float, z: float) -> bool:
+	var key := Vector2i(floori(x / FLOOR_CELL), floori(z / FLOOR_CELL))
+	for f: Array in _floors.get(key, []):
+		var l := Vector3(x - f[0].x, 0, z - f[0].y).rotated(Vector3.UP, -f[1])
+		if absf(l.x) <= f[2].x and absf(l.z) <= f[2].y:
+			return true
+	return false
 
 
 # ---------- Water (data/water.json, planned by tools/world_generation/plan_water.py) ----------

@@ -70,12 +70,16 @@ func _place(h: Horse, at: Vector2, yaw: float) -> void:
 func _use(h: Horse) -> void:
 	if player.dead or player.in_conversation:
 		return
+	if player.is_mounting():
+		return
 	if player.horse == h:
-		player.dismount()
 		if unsafe(h) != "":
+			player.dismount()
 			lead_out(h)
+		else:
+			player.begin_dismount()
 	elif player.horse == null and h.rider == null:
-		player.mount(h)
+		player.begin_mount(h)
 		owned_id = h.id
 
 

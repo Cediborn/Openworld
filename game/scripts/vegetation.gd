@@ -66,9 +66,9 @@ func _parts_for(item: Dictionary) -> Dictionary:
 			if not Trees.has_photo_leaves():
 				var t := Props.make_tree(vrng, 12.0)
 				return {"near": [[t[0], bark], [t[1], leaf]], "far": [[t[0], bark], [t[1], leaf]]}
-			var near := Trees.broadleaf(vrng, 12.0, 170 if not mobile else 110)
+			var near := Trees.broadleaf(vrng, 12.0, 300 if not mobile else 160)
 			vrng.seed = hash(item.id)
-			var far := Trees.broadleaf(vrng, 12.0, 45)
+			var far := Trees.broadleaf(vrng, 12.0, 70)
 			return {"near": [[near[0], bark], [near[1], leaf]], "far": [[far[0], bark], [far[1], leaf]]}
 		"pine":
 			var bark := Trees.bark_material()
@@ -77,7 +77,7 @@ func _parts_for(item: Dictionary) -> Dictionary:
 				var pl := Props.leaf_material(Color(0.04, 0.1, 0.06), Color(0.13, 0.24, 0.12))
 				return {"near": [[p[0], bark], [p[1], pl]], "far": [[p[0], bark], [p[1], pl]]}
 			var needle := Trees.leaf_material(Trees.NEEDLE_TEX, Color(0.32, 0.45, 0.38), true)
-			var near := Trees.conifer(vrng, 15.0, 84 if not mobile else 60)
+			var near := Trees.conifer(vrng, 15.0, 126 if not mobile else 72)
 			vrng.seed = hash(item.id)
 			var far := Trees.conifer(vrng, 15.0, 36)
 			return {"near": [[near[0], bark], [near[1], needle]], "far": [[far[0], bark], [far[1], needle]]}
@@ -154,7 +154,7 @@ func _scatter(item: Dictionary, scale_mul: float) -> Array:
 			continue
 		if 1.0 - data.normal(x, z).y > item.max_slope:
 			continue
-		if _near_path(x, z, item.path_clear):
+		if _near_path(x, z, item.path_clear) or data.in_floor(x, z):
 			continue
 		var y := data.height(x, z)
 		if w[2] > 0.3 and y < WorldData.LAVA_LEVEL + 0.5:
@@ -186,7 +186,7 @@ func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
 			p += w[i] * float(item.zones[i])
 		if ring_rng.randf() > p or 1.0 - data.normal(x, z).y > item.max_slope:
 			continue
-		if _near_path(x, z, item.path_clear) or _near_house(x, z) or data.is_water(x, z):
+		if _near_path(x, z, item.path_clear) or _near_house(x, z) or data.is_water(x, z) or data.in_floor(x, z):
 			continue
 		var s := ring_rng.randf_range(item.scale[0], item.scale[1])
 		out.append(Transform3D(Basis(Vector3.UP, ring_rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, data.height(x, z) - 0.1 * s, z)))
