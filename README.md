@@ -39,30 +39,34 @@ A full day lasts 16 real minutes (`game/data/game_config.json`). The clock is to
 |---|---|---|
 | Move | Arrow keys (Ctrl to walk) | Left joystick (push a little to walk) |
 | Look | Mouse (click to lock, Esc to free) | Drag on the right side |
-| Sprint | W (or Shift) | Orange button |
-| Jump | Space | White button |
-| Light attack | A, left click or F | Red sword button |
-| Heavy attack | X or middle mouse | HEAVY button (broad blade, beside block) |
-| Slide (sprinting downhill) | C, or Q while sprinting downhill | Blue arrow button while sprinting downhill |
-| Climb a rock face | Push into rock too steep to walk; arrows climb up, down and sideways; Space leaps up; Q or C lets go | Push the stick into the rock; white button leaps up; LET GO button |
-| Dive (in deep water) | Q or C | Blue arrow button |
-| Swim up (under water) | Space | White button |
-| Dodge roll | Q | Blue arrow button |
-| Block (defend) | Hold D | Hold grey shield button |
-| Drink potion | H | Flask button (top right) |
+| Sprint | W (or Shift) | Runner (bottom right corner): on / off |
+| Jump | Space | Up arrow |
+| Light attack | A, left click or F | Sword (the big button) |
+| Heavy attack | X or middle mouse | Broad blade, left of the sword |
+| Slide (sprinting downhill) | C, or Q while sprinting downhill | Dodge button while sprinting downhill |
+| Climb a rock face | Push into rock too steep to walk; arrows climb up, down and sideways; Space leaps up; Q or C lets go | Push the stick into the rock; LEAP and LET GO buttons |
+| Dive (in deep water) | Q or C | DIVE button |
+| Swim up (under water) | Space | UP button |
+| Dodge roll | Q | Tumbling figure, above the sword |
+| Block (defend) | Hold D | Hold the shield |
+| Drink potion | H | Red flask under pause (the number is how many you carry) |
 | Talk / use | E | Tap the prompt |
 | Get on / off a horse | E next to the horse | Tap the prompt |
-| Gallop (on a horse) | W (or Shift) | Orange button |
+| Gallop (on a horse) | W (or Shift) | GALLOP button |
 | Dialogue choices | 1, 2, 3 or click | Tap |
 | Journal (quests, people, discoveries, lore, notes, inventory, map) | J | Book button (top right) |
 | World map (search, filters, waypoint) | M; wheel or +/- zoom, drag or arrows pan, Home centres on you, Enter sets the waypoint | Book button > Map; pinch to zoom, drag to pan |
-| Draw the shotgun / sling it on your back | G | Gun button (right side) |
-| Shoot the shotgun (the pump racks the next shell) | S (draws it if slung); hold right mouse to aim | Gun drawn: red button fires (auto-aim at the crosshair) |
-| Load shells, one at a time (firing stops loading) | R (or fire when empty) | Reload button (while drawn) |
-| Whistle for your horse | T | Horseshoe button (right side) |
+| Draw the shotgun / sling it on your back | G | Shotgun button (right edge; lit while drawn) |
+| Shoot the shotgun (the pump racks the next shell) | S (draws it if slung); hold right mouse to aim | Gun drawn: the big button fires (auto-aim at the crosshair) |
+| Load shells, one at a time (firing stops loading) | R (or fire when empty) | LOAD button (while drawn) |
+| Whistle for your horse | T | Horse button (right edge) |
 | Open / close a door | E at the door | Tap the prompt |
+| Fight in the Pit (light, heavy, kick, block, dodge) | A, X, S or K, hold D, Q | LIGHT, HEAVY, KICK, BLOCK, DODGE: the same places as your sword, heavy, jump, shield and dodge |
 | Sleep until morning (your house) | E at your bed | Tap the prompt |
 | Store / take materials (your house) | E at the living-room chests | Tap the prompt |
+
+Phone buttons follow what you are doing (on foot, riding, swimming, climbing, in a boat, in the Pit's ring), and only
+the ones you can see answer. Settings > Controls shows each with its meaning. Design: `design/ux/controls.md`.
 
 ## What there is to do
 
