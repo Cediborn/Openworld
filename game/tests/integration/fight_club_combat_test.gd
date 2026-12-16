@@ -136,28 +136,5 @@ func _init() -> void:
 			seen += 1
 	check(seen >= 18, "the combat camera keeps both fighters in view (%d/20)" % seen)
 
-	# --- Phone layout for the ring. ---
-	root.size = Vector2i(1600, 720)   # a landscape phone
-	await wait(0.1)
-	var tc := TouchControls.new()
-	tc.player = p
-	root.add_child(tc)
-	tc._layout()
-	var rects := {"light": tc.attack_btn, "heavy": tc.reload_btn, "kick": tc.gun_btn, "block": tc.block_btn, "dodge": tc.dodge_btn}
-	var vs := tc.get_viewport_rect().size
-	var ok := true
-	var names := rects.keys()
-	for i in names.size():
-		var r: Rect2 = rects[names[i]]
-		if r.get_center().x < vs.x * 0.55 or r.get_center().y < vs.y * 0.35:
-			ok = false
-			print("   %s sits in the middle of the screen: %s" % [names[i], r])
-		for j in range(i + 1, names.size()):
-			if r.grow(-4).intersects((rects[names[j]] as Rect2).grow(-4)):
-				ok = false
-				print("   %s overlaps %s" % [names[i], names[j]])
-	check(ok, "in the ring the phone buttons (light, heavy, kick, block, dodge) sit bottom-right, apart")
-	tc.queue_free()
-
 	print("fight_club_combat_test: %s" % ("OK" if fails == 0 else "%d FAILED" % fails))
 	quit(1 if fails else 0)

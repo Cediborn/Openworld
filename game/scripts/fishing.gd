@@ -717,7 +717,7 @@ class Boat:
 		speed = 0.0
 
 	func labels() -> Dictionary:
-		return {"attack": "FISH", "dodge": "GET OUT"}
+		return {"attack": "FISH", "dodge": "GET OUT", "sprint": "ROW HARD"}
 
 	func board() -> void:
 		var p := fishing.player

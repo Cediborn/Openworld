@@ -827,7 +827,7 @@ func _show_results(place: int, won: int) -> void:
 	_panel.offset_top = -230
 	_panel.offset_bottom = 230
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.08, 0.06, 0.92)
+	sb.bg_color = Color(0.053, 0.082, 0.096, 0.92)
 	sb.border_color = Color(0.75, 0.6, 0.3)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(8)
