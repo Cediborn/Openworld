@@ -188,3 +188,28 @@ static func rock_material() -> StandardMaterial3D:
 	return m
 
 
+# ---------- Grass ----------
+
+## Three crossed blades, each 2 segments tall. UV.y = 0 at root, 1 at tip.
+static func make_grass_tuft() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Ten thin blades spread over a wider clump read as meadow grass, not as
+	# a few strap-like leaves.
+	for b in 10:
+		var ang: float = b * TAU / 10.0 + 0.3 + 0.4 * sin(b * 2.7)
+		var side := Vector3(cos(ang), 0, sin(ang)) * 0.02
+		var lean := Vector3(-sin(ang), 0, cos(ang)) * (0.08 + 0.06 * float(b % 2))
+		var off := Vector3(cos(ang * 2.3), 0, sin(ang * 1.7)) * (0.06 + 0.07 * float(b % 3) / 2.0)
+		var h: float = 0.32 + 0.12 * float(b % 4)
+		var p0 := off - side
+		var p1 := off + side
+		var p2 := off - side * 0.6 + Vector3(0, h * 0.55, 0) + lean * 0.35
+		var p3 := off + side * 0.6 + Vector3(0, h * 0.55, 0) + lean * 0.35
+		var p4 := off + Vector3(0, h, 0) + lean
+		var pts := [[p0, 0.0], [p1, 0.0], [p2, 0.55], [p1, 0.0], [p3, 0.55], [p2, 0.55], [p2, 0.55], [p3, 0.55], [p4, 1.0]]
+		for q in pts:
+			st.set_uv(Vector2(0.5, q[1]))
+			st.add_vertex(q[0])
+	st.generate_normals()
+	return st.commit()
