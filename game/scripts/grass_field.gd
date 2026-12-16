@@ -42,6 +42,9 @@ func setup(world_data: WorldData, follow: Node3D, lite: bool) -> void:
 	data = world_data
 	target = follow
 	process_priority = 1000     # after whatever moves the camera
+	# Pieces are dealt out afresh each time the view turns. Smoothed between physics steps, they
+	# slid across the field to their new places and left black holes behind them.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	floors = floor_mask(data)
 	for def: Dictionary in (RINGS_LITE if lite else RINGS):
 		var m := ShaderMaterial.new()
@@ -164,28 +167,28 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or data == null:
 		return
-	var walker := target.global_position if target and target.is_inside_tree() else Vector3(0, -1000, 0)
+	var walker := target.get_global_transform_interpolated().origin if target and target.is_inside_tree() else Vector3(0, -1000, 0)
+	var at := cam.get_global_transform_interpolated()     # (where this frame is drawn from, between two physics steps)
 	for m in materials:
-		m.set_shader_parameter("eye", cam.global_position)
+		m.set_shader_parameter("eye", at.origin)
 		m.set_shader_parameter("walker", walker)
-	var at := cam.global_transform
 	if at.origin.distance_squared_to(_seen.origin) < MOVE * MOVE and at.basis.x.distance_squared_to(_seen.basis.x) < TURN * TURN and at.basis.z.distance_squared_to(_seen.basis.z) < TURN * TURN:
 		return
 	_seen = at
-	_lay(cam)
+	_lay(cam, at)
 
 
 ## Puts each ring's pieces where the camera sees them.
-func _lay(cam: Camera3D) -> void:
+func _lay(cam: Camera3D, at := cam.global_transform) -> void:
 	# The sides of the view, facing out. (Camera3D.get_frustum lags a physics step
 	# behind the camera, which left bare ground after a cut.)
-	var eye := cam.global_position
+	var eye := at.origin
 	var view := get_viewport().get_visible_rect().size
 	var aspect := view.x / maxf(view.y, 1.0)
 	var t := tan(deg_to_rad(cam.fov) * 0.5)
 	var side := atan(t * aspect if cam.keep_aspect == Camera3D.KEEP_HEIGHT else t)
 	var rise := atan(t if cam.keep_aspect == Camera3D.KEEP_HEIGHT else t / aspect)
-	var b := cam.global_basis.orthonormalized()
+	var b := at.basis.orthonormalized()
 	var right := b * Vector3(cos(side), 0, sin(side))
 	var left := b * Vector3(-cos(side), 0, sin(side))
 	var top := b * Vector3(0, cos(rise), sin(rise))

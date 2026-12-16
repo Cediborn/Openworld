@@ -39,6 +39,7 @@ func _init() -> void:
 		for r: Dictionary in g._rings:
 			shown += r.mm.visible_instance_count
 			total += r.cells.size()
+		check(not g.is_physics_interpolated(), "lite %s: pieces never slide between physics steps (that left black holes as the camera turned)" % lite)
 		check(shown > 0 and shown < total * 0.6, "lite %s: only the pieces in view are drawn (%d of %d)" % [lite, shown, total])
 		# The ground right in front of the camera is covered.
 		var covered := false
