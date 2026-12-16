@@ -17,6 +17,10 @@ extends Chateau
 ## round the stairwell, the two royal bedchambers, the Portrait Gallery and
 ## the Royal Study (doors in a line, as below).
 ##
+## The house, portico, wing, arcade and fountain you see are modelled in Blender
+## (tools/blender/valcourt.py, which repeats the measurements below: change both
+## together). Colliders, floors, partitions, the conservatory and the grounds are here.
+##
 ## Local space: +z faces the gate and the road; the main block is centred on
 ## the origin. Reuses Chateau's walls with openings and Fortress's batching.
 
@@ -33,6 +37,8 @@ const ARC_C := Vector2(0.0, 22.0)  ## the forecourt arcade: centre and radius
 const ARC_R := 24.0
 const FENCE := Vector2(70.0, 58.0) ## half size of the grounds
 const GAZEBO := Vector2(-46.0, 36.0)
+const PALACE := "res://assets/sites/valcourt.glb"
+const PROUD := 0.4      ## how far the pavilions stand forward of the walls
 const PDOOR := Vector2(2.2, 3.6)   ## doorways between rooms
 
 
@@ -45,6 +51,7 @@ func setup_palace(world_data: WorldData, entry: Dictionary, v: Village) -> void:
 	rotation.y = float(entry.rot)
 	_chateau_materials()
 	_palace_materials()
+	_model(PALACE)
 	var c := Vector2(entry.x, entry.z)
 	for r in [Rect2(-MW * 0.5, -MD * 0.5, MW, MD), WING, CONS]:
 		var mid: Vector2 = r.get_center()
@@ -67,65 +74,19 @@ func _palace_materials() -> void:
 	# Pale dressed ashlar for quoins, cornices and stairs; a slate mansard.
 	m.dressed = Structures.tex_mat_any(["medieval_blocks_03", "castle_brick_07"], Color(1.25, 1.22, 1.15), 0.8)
 	m.slate = Chateau.slate_mat(Color(0.15, 0.23, 0.5))
-	m.mansard = (m.slate as StandardMaterial3D).duplicate()
-	m.mansard.cull_mode = BaseMaterial3D.CULL_DISABLED   # the hipped roofs are built by hand: lit from either side
+	ashlar_tint = Color(1.12, 1.14, 1.16)   # paler, finer stone than Swanmere's
+	m.far_stone = _slot_material("ashlar", false)
+	m.mirror = Structures.plain(Color(0.72, 0.78, 0.82), 0.08, 0.7)
 	m.marble = Structures.tex_mat("marble_01", Color(0.95, 0.93, 0.9), 0.4, 0.25)   # plain polished stone until marble_01 arrives
 	m.iron = Structures.plain(Color(0.07, 0.07, 0.08), 0.5, 0.7)
 	m.gold = Structures.plain(Color(0.78, 0.6, 0.25), 0.35, 0.8)
 	m.gravel = Structures.tex_mat("cobblestone_floor_05", Color(0.95, 0.92, 0.85), 0.8)
-	m.hedge = Structures.plain(Color(0.16, 0.32, 0.14), 0.95)
 	var cg := StandardMaterial3D.new()
 	cg.albedo_color = Color(0.75, 0.88, 0.92, 0.22)
 	cg.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cg.roughness = 0.05
 	cg.metallic = 0.3
 	m.cglass = cg
-
-
-## A hipped (mansard) roof: a w-by-d base rising h to a top inset by `inset` on every side.
-func _hip(w: float, d: float, h: float, inset: float, pos: Vector3, mat: Material) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var b := [Vector3(-w, 0, -d) * 0.5, Vector3(w, 0, -d) * 0.5, Vector3(w, 0, d) * 0.5, Vector3(-w, 0, d) * 0.5]
-	var tw := maxf(w * 0.5 - inset, 0.05)
-	var td := maxf(d * 0.5 - inset, 0.05)
-	var t := [Vector3(-tw, h, -td), Vector3(tw, h, -td), Vector3(tw, h, td), Vector3(-tw, h, td)]
-	for k in 4:
-		var a: Vector3 = b[k]
-		var bb: Vector3 = b[(k + 1) % 4]
-		var ta: Vector3 = t[k]
-		var tb: Vector3 = t[(k + 1) % 4]
-		var n := (bb - a).cross(ta - a).normalized()
-		for v in [a, bb, ta, bb, tb, ta]:
-			st.set_normal(-n)
-			st.set_uv(Vector2(v.x + v.z, v.y) * 0.25)
-			st.add_vertex(v)
-	for v in [t[0], t[2], t[1], t[0], t[3], t[2]]:
-		st.set_normal(Vector3.UP)
-		st.set_uv(Vector2(v.x, v.z) * 0.25)
-		st.add_vertex(v)
-	st.generate_tangents()   # the slate has a normal map
-	_add(st.commit(), Transform3D(Basis(), pos), mat)
-
-
-## A storey of facade with tall windows between pilasters along a wall from a to b (local xz).
-func _facade(a: Vector2, b: Vector2, y0: float, h: float, win: Vector2, skip := []) -> void:
-	var len := a.distance_to(b)
-	var dir := (b - a) / len
-	var out := Vector2(dir.y, -dir.x)   # outward for walls drawn clockwise
-	var yaw := atan2(dir.x, dir.y) - PI * 0.5
-	var n := int(len / 4.2)
-	for k in n + 1:
-		var p := a + dir * (len * k / n) + out * 0.42
-		_box(Vector3(0.6, h, 0.16), _p(p.x, y0 + h * 0.5, p.y), m.dressed, Vector3(0, yaw, 0))
-	for k in n:
-		var t := len * (k + 0.5) / n
-		if skip.any(func(s: float) -> bool: return absf(s - t) < 2.0):
-			continue
-		var p := a + dir * t
-		_box(Vector3(win.x, win.y, T + 0.08), _p(p.x, y0 + 0.9 + win.y * 0.5, p.y), m.glass, Vector3(0, yaw, 0))
-		_box(Vector3(win.x + 0.4, 0.25, 0.3), _p(p.x + out.x * 0.35, y0 + 0.85, p.y + out.y * 0.35), m.dressed, Vector3(0, yaw, 0))
-		_box(Vector3(win.x + 0.5, 0.35, 0.3), _p(p.x + out.x * 0.35, y0 + win.y + 1.15, p.y + out.y * 0.35), m.dressed, Vector3(0, yaw, 0))
 
 
 ## The parts of rect r around the hole (a rect inside it): up to four rects.
@@ -145,80 +106,55 @@ static func _around(r: Rect2, hole: Rect2) -> Array:
 func _main_block() -> void:
 	var hw := MW * 0.5
 	var hd := MD * 0.5
+	_shell = true
 	_box(Vector3(MW + 1.2, 1.2, MD + 1.2), _p(0, -0.6, 0), m.dressed, Vector3.ZERO, true)
-	_box(Vector3(MW, 0.08, MD), _p(0, 0.02, 0), m.marble)
 	# Ground storey: front with the main door, back with the door to the wing,
 	# the west end opening into the conservatory, and the rooms in a line.
 	_cwall(Vector2(-hw, hd), Vector2(hw, hd), [[hw, 2.8, 4.2]], PH1)
 	_cwall(Vector2(-hw, -hd), Vector2(hw, -hd), [[hw + 20.0, 1.8, 3.0]], PH1)
 	_cwall(Vector2(-hw, -hd), Vector2(-hw, hd), [[hd, 2.2, 3.2]], PH1)
 	_cwall(Vector2(hw, -hd), Vector2(hw, hd), [], PH1)
+	# The pavilions stand forward: front, then back (the wing covers part of the last).
+	for e in [[-34.35, -22.0, 1.0], [-8.0, -1.4, 1.0], [1.4, 8.0, 1.0], [22.0, 34.35, 1.0], [-34.35, -22.0, -1.0], [-8.0, 8.0, -1.0], [26.35, 34.35, -1.0]]:
+		_box(Vector3(e[1] - e[0], PH1 + 0.6, PROUD), _p((e[0] + e[1]) * 0.5, PH1 * 0.5 - 0.3, e[2] * (hd + T * 0.5 + PROUD * 0.5)), m.dressed, Vector3.ZERO, true)
+	_shell = false
+	_box(Vector3(MW, 0.08, MD), _p(0, 0.02, 0), m.marble)
+	_commit()
 	for x in [-24.0, -9.0, 9.0, 24.0]:
 		_cwall(Vector2(x, -hd), Vector2(x, hd), [[hd, PDOOR.x, PDOOR.y]], PH1)
-	_facade(Vector2(hw, hd), Vector2(-hw, hd), 0.0, PH1, Vector2(1.5, 3.2), [hw])
-	_facade(Vector2(-hw, -hd), Vector2(hw, -hd), 0.0, PH1, Vector2(1.5, 3.2), [hw + 20.0])
-	# Upper storey: a floor (open over the stairwell), walls and doors as below,
-	# cornices and the mansard roofs.
-	for r in _around(Rect2(-hw, -hd, MW, MD), WELL):
-		var c: Vector2 = r.get_center()
+		_indoors(GROUND)
+	# Upper storey: a floor (open over the stairwell), walls and doors as below.
+	var pieces := []   # room by room: only so many lamps reach one mesh on phones
+	for r: Rect2 in _around(Rect2(-hw, -hd, MW, MD), WELL):
+		for e in [[-hw, -24.0], [-24.0, -9.0], [-9.0, 9.0], [9.0, 24.0], [24.0, hw]]:
+			var cut := r.intersection(Rect2(e[0], -hd, e[1] - e[0], MD))
+			if cut.has_area():
+				pieces.append(cut)
+	for r: Rect2 in pieces:
+		var c := r.get_center()
 		_box(Vector3(r.size.x, 0.3, r.size.y), _p(c.x, PH1 - 0.13, c.y), m.planks, Vector3.ZERO, true)
+		_indoors(UPPER)
 		_box(Vector3(r.size.x, 0.05, r.size.y), _p(c.x, PH1 - 0.3, c.y), m.stone)   # plaster ceilings
+		_indoors(GROUND)
+	_shell = true
 	_cwall(Vector2(-hw, hd), Vector2(hw, hd), [], PH2, PH1)
 	_cwall(Vector2(-hw, -hd), Vector2(hw, -hd), [], PH2, PH1)
 	_cwall(Vector2(-hw, -hd), Vector2(-hw, hd), [], PH2, PH1)
 	_cwall(Vector2(hw, -hd), Vector2(hw, hd), [], PH2, PH1)
+	_shell = false
 	for x in [-24.0, -9.0, 9.0, 24.0]:
 		_cwall(Vector2(x, -hd), Vector2(x, hd), [[hd, PDOOR.x, 3.2]], PH2, PH1)
-	_facade(Vector2(hw, hd), Vector2(-hw, hd), PH1, PH2, Vector2(1.3, 2.4))
-	_facade(Vector2(-hw, -hd), Vector2(hw, -hd), PH1, PH2, Vector2(1.3, 2.4))
-	for z in [-hd, hd]:
-		_box(Vector3(MW + 0.8, 0.4, 0.9), _p(0, PH1 + 0.1, z), m.dressed)
-	for x in [-hw, hw]:
-		_box(Vector3(0.9, 0.4, MD + 0.8), _p(x, PH1 + 0.1, 0), m.dressed)
-	_box(Vector3(MW + 1.2, 0.6, MD + 1.2), _p(0, PH1 + PH2, 0), m.dressed)
-	var top := PH1 + PH2 + 0.3
-	_hip(MW + 0.6, MD + 0.6, 4.8, 2.2, _p(0, top, 0), m.mansard)
-	_box(Vector3(MW - 3.8, 0.25, 0.25), _p(0, top + 4.85, 0), m.iron)
-	# Dormers on both slopes.
-	for side in [-1.0, 1.0]:
-		for k in 11:
-			var x := -hw + 5.0 + k * (MW - 10.0) / 10.0
-			if absf(x) < 9.0 or absf(absf(x) - 28.0) < 6.5:
-				continue
-			var z: float = side * (hd - 0.4)
-			_box(Vector3(1.4, 2.0, 1.6), _p(x, top + 1.2, z), m.stone)
-			_box(Vector3(0.9, 1.3, 0.1), _p(x, top + 1.2, z + side * 0.81), m.glass)
-			_hip(1.7, 1.9, 0.8, 0.6, _p(x, top + 2.2, z), m.mansard)
-	# Pavilions: the centre and the two ends stand forward and carry taller roofs.
-	for p in [[0.0, 16.0, 8.5], [-28.0, 12.0, 7.0], [28.0, 12.0, 7.0]]:
-		var x: float = p[0]
-		var w: float = p[1]
-		for s in [-1.0, 1.0]:   # (forward of the walls only: the rooms run on behind)
-			_box(Vector3(w, PH2, 1.0), _p(x, PH1 + PH2 * 0.5, s * (hd + 0.5)), m.stone)
-		_box(Vector3(w + 0.8, 0.6, MD + 2.8), _p(x, PH1 + PH2, 0), m.dressed)
-		_hip(w + 0.4, MD + 2.4, p[2], w * 0.32, _p(x, top, 0), m.mansard)
-		_box(Vector3(maxf(w * 0.36, 1.0), 0.3, MD + 2.4 - w * 0.64), _p(x, top + p[2], 0), m.iron)
-		_cyl(0.05, 0.05, 2.0, _p(x, top + p[2] + 1.0, 0), m.gold, 6)
-		for s in [-1.0, 1.0]:
-			_box(Vector3(w - 2.0, 3.0, 0.1), _p(x, PH1 + 1.9, s * (hd + 1.02)), m.glass)
-	# Portico: four columns, a balcony over the door, and steps.
+		_indoors(UPPER)
+	for e in [[-hw, -24.0], [-24.0, -9.0], [-9.0, 9.0], [9.0, 24.0], [24.0, hw]]:
+		_box(Vector3(e[1] - e[0], 0.06, MD), _p((e[0] + e[1]) * 0.5, PH1 + PH2 - 0.03, 0), m.stone)   # the upper ceilings
+		_indoors(UPPER)
+	# Portico: its columns, floor and the steps up to it.
 	for x in [-5.4, -2.2, 2.2, 5.4]:
-		_cyl(0.42, 0.48, PH1 - 0.3, _p(x, (PH1 - 0.3) * 0.5, hd + 3.4), m.dressed, 12)
-		_box(Vector3(1.1, 0.4, 1.1), _p(x, PH1 - 0.1, hd + 3.4), m.dressed)
-	Structures.collider(self, Vector3(0.9, PH1, 0.9), _p(-5.4, PH1 * 0.5, hd + 3.4))
-	Structures.collider(self, Vector3(0.9, PH1, 0.9), _p(5.4, PH1 * 0.5, hd + 3.4))
-	_box(Vector3(13.0, 0.5, 4.6), _p(0, PH1 + 0.15, hd + 2.3), m.dressed)
-	for k in 9:
-		_cyl(0.09, 0.12, 0.9, _p(-6.0 + k * 1.5, PH1 + 0.85, hd + 4.4), m.dressed, 6)
-	_box(Vector3(13.0, 0.15, 0.3), _p(0, PH1 + 1.35, hd + 4.4), m.dressed)
-	for k in 3:
-		_box(Vector3(12.0 - k * 1.0, 0.2, 0.9), _p(0, -0.5 + 0.2 * k, hd + 4.3 - k * 0.9 + 0.9), m.dressed)
-	var steps := Structures.collider(self, Vector3(12.0, 0.1, 4.6), _p(0, -0.3, hd + 3.6), Vector3(atan2(0.6, 4.4), 0, 0))
+		Structures.collider(self, Vector3(0.9, PH1, 0.9), _p(x, PH1 * 0.5, hd + 3.4))
+	var floor_ := Structures.collider(self, Vector3(12.6, 0.6, 4.4), _p(0, -0.3, hd + 2.2))
+	floor_.set_meta("walkable", true)
+	var steps := Structures.collider(self, Vector3(12.8, 0.1, 1.45), _p(0, -0.35, hd + 5.04), Vector3(atan2(0.6, 1.3), 0, 0))
 	steps.set_meta("walkable", true)
-	_box(Vector3(2.7, 4.1, 0.15), _p(-1.55, 2.05, hd + 0.5), m.planks, Vector3(0, 0.9, 0))
-	_box(Vector3(2.7, 4.1, 0.15), _p(1.55, 2.05, hd + 0.5), m.planks, Vector3(0, -0.9, 0))
-	_lantern(_p(-3.6, 3.4, hd + 0.5))
-	_lantern(_p(3.6, 3.4, hd + 0.5))
 	_light(_p(0, 3.6, hd + 3.0), 14.0)
 
 
@@ -231,21 +167,17 @@ func _wing() -> void:
 	var z0 := r.position.y
 	var z1 := r.end.y
 	var c := r.get_center()
+	_shell = true
 	_box(Vector3(r.size.x + 1.0, 1.2, r.size.y + 0.5), _p(c.x, -0.6, c.y - 0.25), m.dressed, Vector3.ZERO, true)
-	_box(Vector3(r.size.x, 0.08, r.size.y), _p(c.x, 0.02, c.y), m.pave)
 	_cwall(Vector2(x0, z0), Vector2(x0, z1), [], WH1)
 	_cwall(Vector2(x1, z0), Vector2(x1, z1), [], WH1)
 	_cwall(Vector2(x0, z0), Vector2(x1, z0), [[r.size.x * 0.5, 1.6, 2.8]], WH1)
-	_cwall(Vector2(x0, -29.0), Vector2(x1, -29.0), [[r.size.x * 0.5, 1.8, 2.9]], WH1)
-	_facade(Vector2(x0, z1), Vector2(x0, z0), 0.0, WH1, Vector2(1.2, 2.4))
-	_facade(Vector2(x1, z0), Vector2(x1, z1), 0.0, WH1, Vector2(1.2, 2.4))
 	_box(Vector3(r.size.x, 3.4, r.size.y), _p(c.x, WH1 + 1.7, c.y), m.stone, Vector3.ZERO, true)
-	_box(Vector3(r.size.x + 0.8, 0.5, r.size.y + 0.8), _p(c.x, WH1 + 3.4, c.y), m.dressed)
+	_shell = false
+	_box(Vector3(r.size.x, 0.08, r.size.y), _p(c.x, 0.02, c.y), m.pave)
+	_cwall(Vector2(x0, -29.0), Vector2(x1, -29.0), [[r.size.x * 0.5, 1.8, 2.9]], WH1)
 	_box(Vector3(r.size.x - 0.4, 0.05, r.size.y - 0.4), _p(c.x, WH1 - 0.03, c.y), m.stone)
-	_hip(r.size.x + 0.4, r.size.y + 0.4, 3.8, 2.0, _p(c.x, WH1 + 3.6, c.y), m.mansard)
-	for z in [-40.0, -20.0]:
-		_box(Vector3(1.0, 3.0, 1.0), _p(x1 - 2.5, WH1 + 6.2, z), m.dressed)
-	_lantern(_p(c.x + 1.2, 3.0, z0 - 0.5))
+	_indoors(GROUND)
 
 
 func _conservatory() -> void:
@@ -299,6 +231,7 @@ func _conservatory() -> void:
 func _arcade() -> void:
 	var hd := MD * 0.5
 	var n := 14
+	_shell = true
 	for k in n:
 		if k == n / 2 - 1 or k == n / 2:
 			continue   # the way in
@@ -308,32 +241,16 @@ func _arcade() -> void:
 		var p1 := ARC_C + Vector2(cos(a1), sin(a1)) * ARC_R
 		var len := p0.distance_to(p1)
 		_cwall(p0, p1, [[len * 0.5, len * 0.55, 3.4]], 5.0, -0.6)
-		var mid := (p0 + p1) * 0.5
-		var yaw := atan2((p1 - p0).x, (p1 - p0).y) - PI * 0.5
-		_box(Vector3(len + 0.2, 0.5, 1.2), _p(mid.x, 4.65, mid.y), m.dressed, Vector3(0, yaw, 0))
-		_box(Vector3(len + 0.2, 0.9, 0.5), _p(mid.x, 5.3, mid.y), m.slate, Vector3(0, yaw, 0))
-		_cyl(0.12, 0.15, 1.0, _p(p0.x, 5.4, p0.y), m.dressed, 6)
 	for s in [-1.0, 1.0]:
 		_cwall(Vector2(s * ARC_R, hd + 0.6), Vector2(s * ARC_R, ARC_C.y), [], 5.0, -0.6)
-		_box(Vector3(1.2, 0.5, ARC_C.y - hd), _p(s * ARC_R, 4.65, (hd + ARC_C.y) * 0.5), m.dressed)
+	_shell = false
 	# Forecourt: gravel, the fountain, and lamps.
 	_box(Vector3(ARC_R * 2.0, 0.06, ARC_C.y - hd + ARC_R), _p(0, -0.56, (hd + ARC_C.y + ARC_R) * 0.5), m.gravel)
-	var f := Vector2(0, 30)
-	_cyl(3.4, 3.5, 0.8, _p(f.x, -0.2, f.y), m.dressed, 24)
-	Structures.collider(self, Vector3(6.6, 0.9, 6.6), _p(f.x, -0.15, f.y))
-	_cyl(3.1, 3.1, 0.05, _p(f.x, 0.22, f.y), m.water, 24)
-	_cyl(0.4, 0.55, 2.2, _p(f.x, 1.2, f.y), m.dressed, 12)
-	_cyl(1.3, 0.4, 0.4, _p(f.x, 2.4, f.y), m.dressed, 16)
-	_cyl(1.2, 1.2, 0.04, _p(f.x, 2.62, f.y), m.water, 16)
-	_ball(0.35, _p(f.x, 3.0, f.y), m.gold)
-	for p in [Vector2(-9, 18), Vector2(9, 18), Vector2(-14, 36), Vector2(14, 36)]:
-		_cyl(0.08, 0.1, 3.4, _p(p.x, 1.1, p.y), m.iron, 6)
-		_box(Vector3(0.4, 0.5, 0.4), _p(p.x, 2.95, p.y), m.lantern)
+	Structures.collider(self, Vector3(6.6, 0.9, 6.6), _p(0, -0.15, 30))
 	_light(_p(0, 4.0, 30), 18.0)
 
 
 func _grounds() -> void:
-	var g := _rng("grounds")
 	var fx := FENCE.x
 	var fz := FENCE.y
 	var y := -0.6
@@ -372,14 +289,9 @@ func _grounds() -> void:
 	_box(Vector3(MW + 30.0, 0.06, 3.0), _p(-6.0, y + 0.03, -MD * 0.5 - 6.0), m.gravel)
 	_box(Vector3(3.0, 0.06, 40.0), _p(GAZEBO.x, y + 0.03, 15.0), m.gravel)
 	_box(Vector3(10.0, 0.06, 3.0), _p(-57.0, y + 0.03, 0.0), m.gravel)
-	# Hedges, clipped cones and flower beds on the lawns.
+	# The hedges along the drive (they, the clipped cones and the flower beds are the model's).
 	for s in [-1.0, 1.0]:
-		_box(Vector3(1.2, 1.0, 9.0), _p(s * 5.5, y + 0.5, fz - 6.5), m.hedge, Vector3.ZERO, true)
-		for k in 6:
-			var p := Vector2(s * (ARC_R + 8.0 + k * 6.0), 30.0)
-			_cyl(0.0, 0.9, 2.6, _p(p.x, y + 1.3, p.y), m.hedge, 10)
-			_box(Vector3(2.4, 0.4, 1.4), _p(p.x, y + 0.2, p.y + 4.0), m.leaf)
-			_ball(0.2, _p(p.x + g.randf_range(-0.8, 0.8), y + 0.5, p.y + 4.0), m.bloom)
+		Structures.collider(self, Vector3(1.2, 1.0, 9.0), _p(s * 5.5, y + 0.5, fz - 6.5))
 	# Gazebo: eight columns under a domed roof, benches inside.
 	var gz := GAZEBO
 	_cyl(4.4, 4.6, 0.5, _p(gz.x, y + 0.25, gz.y), m.dressed, 8)
@@ -508,7 +420,7 @@ func furnish() -> void:
 					Furniture.chandelier(root, Vector3(0, 4.4, z), 1.3)
 				for k in [0, 1, 3, 4]:   # not over the door to the library
 					var x: float = -bw * 0.5 + 1.8 + k * (bw - 3.6) / 4.0
-					_rbox(root, Vector3(1.6, 3.4, 0.08), Vector3(x, 2.2, -bd * 0.5 + 0.05), m.glass)
+					_rbox(root, Vector3(1.6, 3.4, 0.08), Vector3(x, 2.2, -bd * 0.5 + 0.05), m.mirror)
 					_rbox(root, Vector3(1.9, 3.7, 0.06), Vector3(x, 2.2, -bd * 0.5 + 0.03), m.gold)
 				for x in [-6.5, -4.5, 4.5, 6.5]:
 					Furniture.chair(root, Vector3(x, 0, -bd * 0.5 + 1.2), 0.0, wood, 0.8)
@@ -586,6 +498,7 @@ func furnish() -> void:
 				Furniture.candles(root, Vector3(-bw * 0.5 + 0.6, 0, 6.0), 1)
 	_furnish_palace_upper(wood, red, blue)
 	Furniture.grand = false
+	_aim_lamps()
 	_commit()
 
 

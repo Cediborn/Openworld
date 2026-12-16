@@ -44,6 +44,7 @@ var moat: Dictionary = {}
 var window_mat: StandardMaterial3D
 ## While true, _box makes only the collider: the Blender model is what you see there.
 var _shell := false
+var ashlar_tint := Color(0.93, 0.95, 0.97)   ## the dressed limestone
 ## The model's objects by chunk (Gate, Bridge, TowerNE, Kerb0...).
 var _parts := {}
 var village: Village
@@ -70,7 +71,7 @@ func setup_chateau(world_data: WorldData, entry: Dictionary, v: Village) -> void
 	_chateau_materials()
 	var c := Vector2(entry.x, entry.z)
 	data.add_floor(c, rotation.y, Vector2(ISLE_W, ISLE_D), isle)
-	_model()
+	_model(MODEL)
 	_island()
 	_ranges()
 	_upper_storey()
@@ -150,9 +151,9 @@ func _p(x: float, y: float, z: float) -> Vector3:
 ## cut stones draw while you are near that chunk and one plain set beyond; that
 ## plain set also throws the shadows at every distance (far cheaper than 200,000
 ## triangles in each shadow map).
-func _model() -> void:
+func _model(path: String) -> void:
 	window_mat.albedo_color = Color(0.2, 0.26, 0.31)   # dark old glass behind the leads
-	var model: Node3D = (load(MODEL) as PackedScene).instantiate()
+	var model: Node3D = (load(path) as PackedScene).instantiate()
 	model.position.y = isle
 	add_child(model)
 	var near := NEAR_MOBILE if OS.has_feature("mobile") else NEAR
@@ -190,7 +191,7 @@ func _slot_material(slot: String, far: bool) -> Material:
 	var mat: StandardMaterial3D
 	match slot:
 		"ashlar":
-			mat = Structures.tex_mat_any(["medieval_wall_01", "plastered_stone_wall"], Color(0.93, 0.95, 0.97), 0.45, 0.92).duplicate()
+			mat = Structures.tex_mat_any(["medieval_wall_01", "plastered_stone_wall"], ashlar_tint, 0.45, 0.92).duplicate()
 		"slate":   # laid by the model's UVs, in metres, so the courses follow each slope
 			mat = (m.slate as StandardMaterial3D).duplicate()
 			mat.uv1_triplanar = false
@@ -612,9 +613,16 @@ func furnish() -> void:
 				Furniture.shelf(root, Vector3(5.0, 0, -bd * 0.5 + 0.35), 0.0, wood, _rng("guest"), "books")
 	_furnish_upper(wood)
 	Furniture.grand = false
+	_aim_lamps()
+
+
+## The rooms' lamps leave the outside alone (and the other storey, where its floors are closed).
+func _aim_lamps() -> void:
 	for e in rooms + upper_rooms:
 		for l: OmniLight3D in (e.root as Node3D).find_children("*", "OmniLight3D", true, false):
-			l.light_cull_mask &= ~(OUTSIDE | (GROUND if e in upper_rooms else UPPER))
+			l.light_cull_mask &= ~OUTSIDE
+			if lamps_by_storey:
+				l.light_cull_mask &= ~(GROUND if e in upper_rooms else UPPER)
 
 
 ## A room of the upper storey: a node at floor height over a range's centre, and its lamp.
