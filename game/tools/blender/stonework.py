@@ -817,12 +817,14 @@ def occlusion(tree, v, n, reach=1.5, rays=14):
     return out
 
 
-def finish(out, weather, grounds, shade={}):
+def finish(out, weather, grounds, shade={}, origins={}):
     """Winds, weathers, shades and exports everything in the store: the near set to the
     .glb `out`, the far set (and the Kerb pieces) to <out>_far.glb, so that the game can
     keep the far one always and bring in the near one when you come close.
     weather(chunk, slot, v, n, c) returns the colours; grounds: level faces that are the
-    game's own, [(x0, z0, x1, z1, y)], which only cast shade. shade: {slot: how dark its deepest corners get}."""
+    game's own, [(x0, z0, x1, z1, y)], which only cast shade. shade: {slot: how dark its deepest corners get}.
+    origins: {chunk: (x, y, z)}: a kit's pieces stand apart while they are made, and come out
+    at their own origins."""
     arrays, tv, tf = {}, [], []
     for key, s in store.items():
         v, n, c = np.array(s.v, float), np.array(s.n, float), np.array(s.c, float)
@@ -860,6 +862,7 @@ def finish(out, weather, grounds, shade={}):
             c = c * (low + (1 - low) * ao ** 1.2)[:, None]
         name = "%s_%s_%s" % (chunk, lod, slot)
         me = bpy.data.meshes.new(name)
+        v = v - np.array(origins.get(chunk, (0.0, 0.0, 0.0)))
         me.from_pydata([(p[0], -p[2], p[1]) for p in v], [], faces)
         col = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
         col.data.foreach_set("color", np.concatenate([np.clip(c, 0, 1), np.ones((len(c), 1))], 1).ravel())
@@ -878,7 +881,8 @@ def finish(out, weather, grounds, shade={}):
         ob.select_set(True)
         total[lod] += sum(len(f) - 2 for f in faces)
     far_out = out.replace(".glb", "_far.glb")
-    for path, far in ((out, False), (far_out, True)):
+    has_far = any(k[1] == "far" or k[0].startswith("Kerb") for k in arrays)
+    for path, far in ((out, False), (far_out, True))[:2 if has_far else 1]:
         for ob in bpy.context.scene.objects:
             ob.select_set(("_far_" in ob.name or ob.name.startswith("Kerb")) == far)
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_vertex_color="ACTIVE",
@@ -887,5 +891,5 @@ def finish(out, weather, grounds, shade={}):
     for (chunk, lod, slot), a in arrays.items():
         if lod == "near":
             per[chunk] = per.get(chunk, 0) + sum(len(f) - 2 for f in a[4])
-    print("wrote %s: %.1f MB (far %.2f MB), near %d tris, far %d tris, %d objects" % (os.path.normpath(out), os.path.getsize(out) / 1e6, os.path.getsize(far_out) / 1e6, total["near"], total["far"], len(arrays)))
+    print("wrote %s: %.1f MB (far %.2f MB), near %d tris, far %d tris, %d objects" % (os.path.normpath(out), os.path.getsize(out) / 1e6, os.path.getsize(far_out) / 1e6 if has_far else 0.0, total["near"], total["far"], len(arrays)))
     print("  ".join("%s %d" % kv for kv in per.items()))

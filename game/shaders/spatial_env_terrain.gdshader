@@ -141,11 +141,14 @@ void fragment() {
 	float snow_cap = smoothstep(snow_line - 15.0, snow_line + 15.0, world_pos.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.55, slope + (micro - 0.5) * 0.15));   // snow lies on ledges, sheer faces show rock
 
 	if (grass_reach > 0.0) {
-		float cover = grass_cover(b, pm, slope, world_pos.y) * (1.0 - texture(floor_mask, (xz + world_size * 0.5) / world_size).r);
-		if (cover > 0.01) {
+		float turf = clamp(1.0 - b.r * 2.6 - b.g * 3.0, 0.0, 1.0);
+		if (turf > 0.01) {
+			float cover = grass_cover(b, pm, slope, world_pos.y) * (1.0 - texture(floor_mask, (xz + world_size * 0.5) / world_size).r);
 			float broad = texture(macro_noise, xz * 0.017).r;
 			float clump = texture(macro_noise, xz * 0.085 + 0.31).r;
 			vec3 blades = grass_colour(b, broad, clump);
+			// Where the blades thin out, at paths and walls: trodden turf of the same green.
+			col = mix(col, blades * mix(0.42, 0.72, micro), turf * 0.8);
 			float away = smoothstep(grass_reach * 0.42, grass_reach * 0.95, distance(world_pos, CAMERA_POSITION_WORLD));
 			float crest = grass_gust(macro_noise, xz, TIME, wind);
 			vec3 meadow = blades * (0.70 + 0.46 * crest) * mix(0.82, 1.12, micro);
