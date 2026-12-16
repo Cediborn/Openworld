@@ -201,7 +201,7 @@ def _weights(D, sigma):
 
 # ---------------------------------------------------------------- writing
 
-def write_glb(path, name, verts, norms, uv, faces, joints, wts, bones, tex_img, gloss=None, glow=None, jpeg_quality=88):
+def write_glb(path, name, verts, norms, uv, faces, joints, wts, bones, tex_img, gloss=None, glow=None, jpeg_quality=88, normal_img=None):
     """Skinned glb with an embedded base-colour texture.
     COLOR_0: white, alpha = 1 - glow. TEXCOORD_0: texture UV. TEXCOORD_1.x: gloss."""
     n = len(verts)
@@ -242,6 +242,11 @@ def write_glb(path, name, verts, norms, uv, faces, joints, wts, bones, tex_img, 
     buf = io.BytesIO()
     Image.fromarray((np.clip(tex_img, 0, 1) * 255).astype(np.uint8)).save(buf, "JPEG", quality=jpeg_quality)
     img_view = add_bytes(buf.getvalue())
+    nrm_view = None
+    if normal_img is not None:
+        nb = io.BytesIO()
+        Image.fromarray((np.clip(normal_img, 0, 1) * 255).astype(np.uint8)).save(nb, "PNG")
+        nrm_view = add_bytes(nb.getvalue())
 
     names = [b[0] for b in bones]
     heads = {b[0]: np.asarray(b[2], float) for b in bones}
@@ -268,11 +273,13 @@ def write_glb(path, name, verts, norms, uv, faces, joints, wts, bones, tex_img, 
             "attributes": {"POSITION": a_pos, "NORMAL": a_nor, "COLOR_0": a_col, "JOINTS_0": a_jnt,
                            "WEIGHTS_0": a_wgt, "TEXCOORD_0": a_uv, "TEXCOORD_1": a_uv2},
             "indices": a_idx, "material": 0}]}],
-        "materials": [{"name": name + "_skin", "pbrMetallicRoughness": {
-            "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.8}}],
-        "textures": [{"source": 0, "sampler": 0}],
+        "materials": [dict({"name": name + "_skin", "pbrMetallicRoughness": {
+            "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.8}},
+            **({"normalTexture": {"index": 1}} if nrm_view is not None else {}))],
+        "textures": [{"source": 0, "sampler": 0}] + ([{"source": 1, "sampler": 0}] if nrm_view is not None else []),
         "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
-        "images": [{"bufferView": img_view, "mimeType": "image/jpeg", "name": name + "_albedo"}],
+        "images": [{"bufferView": img_view, "mimeType": "image/jpeg", "name": name + "_albedo"}]
+                  + ([{"bufferView": nrm_view, "mimeType": "image/png", "name": name + "_normal"}] if nrm_view is not None else []),
         "skins": [{"joints": list(range(first, first + len(bones))), "inverseBindMatrices": a_ibm, "skeleton": first}],
         "accessors": accs, "bufferViews": views,
         "buffers": [{"byteLength": sum(len(b) for b in blobs)}],

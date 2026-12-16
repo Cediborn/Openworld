@@ -824,6 +824,8 @@ func _show_bar(on: bool) -> void:
 		_bar_layer.add_child(box)
 		_bar_name = Label.new()
 		_bar_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_bar_name.add_theme_font_override("font", UiTheme.title_font())
+		_bar_name.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
 		_bar_name.add_theme_font_size_override("font_size", 24)
 		_bar_name.add_theme_color_override("font_outline_color", Color.BLACK)
 		_bar_name.add_theme_constant_override("outline_size", 6)
@@ -851,10 +853,11 @@ func _make_bar(size: Vector2, c: Color) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.custom_minimum_size = size
 	b.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = c
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.55)
+	var fill := UiTheme.flat(c, Color(0, 0, 0, 0), 0, 2)
+	var bg := UiTheme.flat(Color(0.026, 0.041, 0.048, 0.8), Color(UiTheme.GOLD, 0.45), 1, 2)
+	for box in [fill, bg]:
+		box.content_margin_top = 0
+		box.content_margin_bottom = 0
 	b.add_theme_stylebox_override("fill", fill)
 	b.add_theme_stylebox_override("background", bg)
 	return b

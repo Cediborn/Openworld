@@ -1,0 +1,28 @@
+name: Grab3D models
+
+# Downloads only the Grab3D CC0 models listed in tools/asset_manifest.json and
+# keeps them as a run artifact. Touches no branch.
+on:
+  push:
+    branches: [overhaul/realism-2]
+    paths: [.github/workflows/grab3d.yml, tools/asset_manifest.json]
+  workflow_dispatch:
+
+jobs:
+  grab3d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          mkdir -p out
+          for s in $(jq -r '.grab3d[].slug' tools/asset_manifest.json); do
+            curl -fsSL --retry 3 -o "out/$s.glb" "https://grab3d.com/dl/$s/$s-light.glb" && echo "ok $s" || echo "FAILED $s"
+            curl -fsSL --retry 3 -o "out/$s.LICENSE.txt" "https://grab3d.com/dl/$s/LICENSE.txt" || true
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grab3d
+          path: out
+          retention-days: 7

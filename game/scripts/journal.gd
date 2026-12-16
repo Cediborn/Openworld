@@ -76,7 +76,7 @@ func _ready() -> void:
 	root.theme = UiTheme.get_theme()
 	add_child(root)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.015, 0.01, 0.72)
+	dim.color = Color(0.01, 0.015, 0.018, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 

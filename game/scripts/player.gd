@@ -104,6 +104,8 @@ var blocking := false
 var heal_left := 0.0
 ## Called to use a healing potion; returns true if one was used (set by the world).
 var use_potion: Callable
+## How many healing things you carry (set by the world; the touch button counts them).
+var healing_left: Callable
 ## Emitted when a swing connects (for sounds and effects).
 signal struck(target: Node3D, pos: Vector3)
 ## Emitted when a blocked hit is absorbed.
@@ -372,9 +374,9 @@ func _physics_process(delta: float) -> void:
 		want_sword_key = false
 		want_shoot_key = false
 		key_block = false
+		want_jump = false   # fists and feet: no leaping over the ropes
 		if floored:
 			stick = Vector2.ZERO
-			want_jump = false
 	kick_pressed = false
 	heavy_pressed = false
 	if dead or in_conversation:
@@ -701,8 +703,10 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 	if not dead and _in_lava():
 		burn_tick -= delta
 		take_damage(combat.get("lava_damage_per_second", 30.0) * delta, Vector3.INF, true)
-	if want_potion and use_potion.is_valid() and health < max_health:
-		if use_potion.call():
+	if want_potion and use_potion.is_valid() and not dead:
+		if health >= max_health:
+			said.emit("You're in full health: the draught keeps.")   # it used to do nothing, and look broken
+		elif use_potion.call():
 			heal_left += float(combat.get("potion_heal", 45.0))
 	combo_reset -= delta
 	since_dodge += delta

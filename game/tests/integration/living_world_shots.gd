@@ -868,3 +868,27 @@ func _shot_sites() -> void:
 		await wait(1.5)
 		await _save(str(site.name) + "_night")
 	player_cam()
+
+
+# ---------------------------------------------------------------- Realism pass
+
+func _shot_landscape() -> void:
+	if world.weather:
+		world.weather.set_weather("clear")
+	var views := [
+		["land_meadow", Vector3(60, 0, -20), Vector3(-200, 0, -120), 9.5],
+		["land_hills", Vector3(0, 0, 0), Vector3(250, 0, -250), 16.5],
+		["land_lake", Vector3(-5, 0, 160), Vector3(-90, 0, 140), 8.0],
+		["land_overview", Vector3(40, 60, 40), Vector3(-200, 0, -200), 17.5],
+	]
+	for v in views:
+		var at: Vector3 = v[1]
+		at.y = ground(at.x, at.z) + 1.7 if at.y == 0.0 else ground(at.x, at.z) + at.y
+		var look: Vector3 = v[2]
+		look.y = ground(look.x, look.z) + 4.0
+		put(Vector3(at.x, 0, at.z) + Vector3(0, 0, 3))
+		hour(v[3])
+		free_cam(at, look)
+		await wait(2.5)
+		await _save(v[0])
+	player_cam()

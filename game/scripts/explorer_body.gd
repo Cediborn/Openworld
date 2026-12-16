@@ -392,8 +392,11 @@ func _build_outfit() -> void:
 		style = pool[rng.randi() % pool.size()]
 	if style != "none":
 		_add_hair(style, hair_col)
-	_add_hair("brows" if g == "male" else "brows_f", hair_col.darkened(0.1))
-	var beard: bool = g == "male" and ("beard" in acc or outfit.get("beard", rng.randf() < 0.3 and not "explorer" in acc))
+	# A photo face already has its own brows (and beard, if any): the kit's
+	# flat black brow and beard cards over it read as ink drawn on a photo.
+	if photo.is_empty():
+		_add_hair("brows" if g == "male" else "brows_f", hair_col.darkened(0.1))
+	var beard: bool = g == "male" and photo.is_empty() and ("beard" in acc or outfit.get("beard", rng.randf() < 0.3 and not "explorer" in acc))
 	if beard:
 		_add_hair("beard", hair_col)
 	look = {"kit": kit, "face": face_i, "skin": skin_i, "hair": style, "beard": beard, "photo_face": photo.get("id", "")}
@@ -437,7 +440,7 @@ func _add_part(part: Dictionary, style: Dictionary) -> MeshInstance3D:
 		elif nm.contains("Regular") or nm.contains("Superhero"):
 			m = _skin_material(src, style.get("skin_tone", _tone))
 		elif style.has("hair"):
-			m = _tinted(src, style.hair)
+			m = _hair_material(src, style.hair)
 		elif style.has("tint") and src is BaseMaterial3D:
 			m = _cloth_material(src, style.tint, style.green_only, false, style.get("keep_dark", false))
 		mi.set_surface_override_material(s, m)
@@ -455,6 +458,11 @@ static func _photo_face(g: String, o: Dictionary, rng: RandomNumberGenerator) ->
 	if _faces.is_empty() and FileAccess.file_exists(FACES_DIR + "faces.json"):
 		_faces = JSON.parse_string(FileAccess.get_file_as_string(FACES_DIR + "faces.json"))
 	var id: String = o.get("photo_face", "auto")
+	# The photo faces are all light-skinned people: someone given a darker
+	# skin (index 3+, e.g. Kwaeso's townsfolk) keeps their own face and tone.
+	# (Kofi and his neighbours came out white when the photo's tone won.)
+	if id == "auto" and int(o.get("skin", 0)) >= 3:
+		return {}
 	if id == "auto":
 		var acc: Array = o.get("accessories", [])
 		var kit: String = o.get("kit", "")
@@ -483,6 +491,7 @@ static func _photo_material(src: Material, id: String) -> Material:
 		var m: BaseMaterial3D = src.duplicate()
 		m.albedo_texture = load(FACES_DIR + id + ".jpg")
 		m.albedo_color = Color.WHITE
+		_skin_soft(m)
 		_mat_cache[key] = m
 	return _mat_cache[key]
 
@@ -492,10 +501,39 @@ static func _key(c: Color) -> String:
 
 
 static func _skin_material(src: Material, tone: Color) -> Material:
-	return _tinted(src, tone)
+	var m := _tinted(src, tone)
+	_skin_soft(m)
+	return m
 
 
 ## A copy of a painted material with its colour multiplied (skin tones, hair colour).
+## Hair: the kit's strand texture tinted, but never crushed to a flat black
+## silhouette (real black hair still shows its strands and a soft sheen).
+static func _hair_material(src: Material, c: Color) -> Material:
+	var key := "h:%s:%s" % [src.get_instance_id(), _key(c)]
+	if not _mat_cache.has(key):
+		var m: BaseMaterial3D = src.duplicate()
+		var floor_v := 0.16
+		var lift := maxf(floor_v - c.get_luminance(), 0.0)
+		m.albedo_color = Color(c.r + lift, c.g + lift * 0.9, c.b + lift * 0.8)
+		m.roughness = 0.45
+		m.metallic_specular = 0.6
+		m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+		if m.get("anisotropy_enabled") != null:
+			m.anisotropy_enabled = true
+			m.anisotropy = 0.6
+		_mat_cache[key] = m
+	return _mat_cache[key]
+
+
+## Skin: light scatters under it (soft, warm shading instead of a plastic look).
+static func _skin_soft(m: BaseMaterial3D) -> void:
+	m.subsurf_scatter_enabled = true
+	m.subsurf_scatter_strength = 0.35
+	m.subsurf_scatter_skin_mode = true
+	m.roughness = maxf(m.roughness, 0.55)
+
+
 static func _tinted(src: Material, c: Color) -> Material:
 	var key := "t:%s:%s" % [src.get_instance_id(), _key(c)]
 	if not _mat_cache.has(key):

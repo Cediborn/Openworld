@@ -223,26 +223,26 @@ func _jetty_and_skiffs() -> void:
 ## A weeping willow: a leaning trunk and long green curtains hanging to the water.
 func _willow(at: Vector3, h: float) -> void:
 	var bark := Props.bark_material()
-	var leaf := Props.leaf_material(Color(0.16, 0.27, 0.09), Color(0.34, 0.47, 0.17))
+	var leaf := Props.leaf_material(Color(0.12, 0.2, 0.07), Color(0.26, 0.36, 0.14))
 	var lean := Vector3(_rng.randf_range(-0.12, 0.12), 0, _rng.randf_range(-0.12, 0.12))
 	Structures.cyl(self, 0.2, 0.42, h * 0.55, at + Vector3(0, h * 0.27, 0), bark, lean, true, 10)
 	var crown := at + Vector3(lean.z * h * 0.5, h * 0.62, -lean.x * h * 0.5)
 	Structures.sphere(self, h * 0.26, crown, leaf, Vector3(1.0, 0.42, 1.0))
 	# Long, thin trailing curtains in two rings, swaying a little apart.
 	var strand := CylinderMesh.new()
-	strand.top_radius = 0.13
-	strand.bottom_radius = 0.025
+	strand.top_radius = 0.045   # thin strands, many of them: a curtain, not slabs
+	strand.bottom_radius = 0.01
 	strand.height = h * 0.55
 	strand.radial_segments = 4
 	strand.rings = 1
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = strand
-	var n := 44 if not mobile else 20
+	var n := 150 if not mobile else 56
 	mm.instance_count = n
 	for i in n:
-		var a := i * TAU / (n * 0.5) + _rng.randf_range(-0.12, 0.12) + (0.3 if i % 2 else 0.0)
-		var r := h * (0.3 if i % 2 == 0 else 0.2) * _rng.randf_range(0.85, 1.1)
+		var a := _rng.randf() * TAU
+		var r := h * _rng.randf_range(0.12, 0.32)
 		var len := _rng.randf_range(0.75, 1.1)
 		var p := crown + Vector3(cos(a) * r, -h * 0.27 * len, sin(a) * r)
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3(sin(a), 0, -cos(a)), 0.08).scaled(Vector3(1, len, 1)), p))

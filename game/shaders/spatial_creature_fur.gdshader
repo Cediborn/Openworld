@@ -20,6 +20,8 @@ uniform float tint = 1.0;            // per-creature brightness variation
 // texture; UV2.x then holds gloss and the streak noise is kept faint.
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool use_tex = false;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_disable;
+uniform bool use_normal = false;
 group_uniforms glow;
 uniform vec3 glow_color : source_color = vec3(1.0, 0.5, 0.1);
 uniform float glow_energy = 0.0;     // 0 = no emission (ordinary animals)
@@ -62,6 +64,10 @@ void fragment() {
 	float streaks = use_tex ? streak_strength * 0.35 : streak_strength;
 	// Glossy parts (eyes, noses, shell) get no fur streaks.
 	ALBEDO = base * mix(1.0 - streaks * 0.5 + streaks * n, 1.0, gloss);
+	if (use_normal) {
+		NORMAL_MAP = texture(normal_tex, UV).rgb;
+		NORMAL_MAP_DEPTH = 1.0;
+	}
 	ROUGHNESS = mix(base_roughness + 0.12 * n, WET_ROUGHNESS, gloss);
 	SPECULAR = mix(mix(0.28, 0.5, step(base_roughness, 0.5)), WET_SPECULAR, gloss);
 	CLEARCOAT = gloss;

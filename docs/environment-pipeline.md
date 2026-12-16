@@ -1,6 +1,6 @@
 # Environment pipeline: terrain, water, materials, physics
 
-How Openworld's landscape is made and how to change it. Tools run on a
+How NAMAROTH's landscape is made and how to change it. Tools run on a
 development computer; only their results ship in the game.
 
 | Piece | What it is | Ships in the game? |
@@ -34,7 +34,7 @@ few. The player-sinking checks pass on both. To compare again, drop a
 ## Terrain3D
 
 Installed from the official `Terrain3D_v1.1.0-stable.zip` (Godot 4.5-4.8).
-Only the binaries Openworld exports are kept (`terrain.gdextension` lists
+Only the binaries NAMAROTH exports are kept (`terrain.gdextension` lists
 them); the plugin is enabled in Project Settings > Plugins. Its sculpting
 brushes and extras are left out of exports by the export filter.
 
