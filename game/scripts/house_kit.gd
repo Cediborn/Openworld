@@ -10,7 +10,8 @@ extends RefCounted
 ## casts the shadows and what you bump into. Parts are drawn with one MultiMesh per
 ## kind and material for each house.
 
-const MODEL := "res://assets/sites/house_kit.glb"
+## The second is the Vermilion Keep's and Hanakawa's (tools/blender/east_kit.py).
+const MODELS := ["res://assets/sites/house_kit.glb", "res://assets/sites/east_kit.glb"]
 ## Metres up the slope per course (house_kit.py, COURSE).
 const COURSE := {"Tile": 0.34, "Slate": 0.30, "Thatch": 0.9}
 
@@ -21,11 +22,12 @@ static var _mats := {}
 static func _load() -> void:
 	if not _pieces.is_empty():
 		return
-	var scene: Node3D = (load(MODEL) as PackedScene).instantiate()
-	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		var part := str(mi.name).split("_")
-		_pieces.get_or_add(part[0], {})[part[2]] = mi.mesh
-	scene.free()
+	for path in MODELS:
+		var scene: Node3D = (load(path) as PackedScene).instantiate()
+		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			var part := str(mi.name).split("_")
+			_pieces.get_or_add(part[0], {})[part[2]] = mi.mesh
+		scene.free()
 
 
 static func _material(slot: String) -> Material:
@@ -45,6 +47,8 @@ static func _material(slot: String) -> Material:
 			mat.uv1_scale = Vector3.ONE / 3.42
 		"straw":    # the photo is a dark grey: brightened, it is grain over the straw's own colour
 			mat = Structures.tex_mat_any(["thatch_roof_angled", "weathered_brown_planks"], Color(2.9, 2.95, 3.1), 0.6, 0.95).duplicate()
+		"glaze":
+			mat = Structures.plain(Color.WHITE, 0.45).duplicate()
 		"metal":
 			mat = Structures.plain(Color.WHITE, 0.45, 0.55).duplicate()
 		_:

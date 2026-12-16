@@ -43,6 +43,8 @@ func _init() -> void:
 	while not world.booted and Time.get_ticks_msec() - t0 < 300000:
 		await process_frame
 	world._new_game("Map test")
+	world.weather.set_weather("clear")    # (a storm would send Mira home from her stall)
+	world.weather.set_process(false)
 	await frames(10)
 	var j: Journal = world.journal
 	j.open_journal("map")
