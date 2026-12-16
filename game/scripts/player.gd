@@ -2151,7 +2151,7 @@ func _ride(delta: float, stick: Vector2, wish: Vector3, running: bool, walking: 
 	horse.rotation.y = ride_yaw
 	horse.speed = ride_speed
 	body.rotation.y = ride_yaw + PI
-	body.position.y = float(ride.get("saddle_height", 1.56)) - float(ride.get("rider_hips", 0.62)) + horse.saddle_bob() * 1.6
+	body.position.y = float(ride.get("saddle_height", 1.56)) - float(ride.get("rider_hips", 0.62)) + horse.saddle_bob() * 1.6 - horse.stride_drop
 	body.play("Ride", 0.25)
 	var follow := global_position + Vector3(0, float(ride.get("camera_height", 2.5)), 0)
 	cam_pivot.global_position = cam_pivot.global_position.lerp(follow, 1.0 - exp(-14.0 * delta))

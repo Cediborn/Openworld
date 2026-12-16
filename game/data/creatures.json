@@ -1184,6 +1184,7 @@
   },
   "snow_monkey": {
    "model": "res://assets/creatures/SnowMonkey.glb",
+   "body": "biped",
    "zone": -1,
    "temper": "flee",
    "walk_speed": 1.3,
