@@ -13,6 +13,7 @@ var lite := false
 var player: Player
 var sky: SkyCycle
 var grass: GrassField
+var terrain: Terrain
 var weather: Weather
 var _water_t := 0.0
 ## Lakes, streams and falls (data/water.json).
@@ -188,7 +189,7 @@ func _boot() -> void:
 			sky.day_minutes = 100000.0
 	var photo_ground: bool = await _step("ground photo textures")
 	if await _step("ground"):
-		var terrain := Terrain.new()
+		terrain = Terrain.new()
 		add_child(terrain)
 		terrain.setup(data, lite, photo_ground)
 	if await _step("water"):
@@ -244,6 +245,8 @@ func _boot() -> void:
 		grass = GrassField.new()
 		add_child(grass)
 		grass.setup(data, player, lite)
+		terrain.material.set_shader_parameter("floor_mask", grass.floors)
+		terrain.material.set_shader_parameter("grass_reach", grass.reach)
 	var creatures: Array = []
 	if await _step("wildlife"):
 		var wildlife := Wildlife.new()

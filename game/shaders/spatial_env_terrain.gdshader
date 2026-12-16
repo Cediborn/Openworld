@@ -10,7 +10,11 @@
 // by noise, so the ground doesn't show a repeating tile pattern (+2 reads).
 // Weather: global wetness darkens the ground, makes it shine and fills dips
 // with puddles; global snow_cover lays snow on flat and gentle ground.
+// Meadow: near the camera the ground is the dark foot of the grass; past the
+// last blades it takes the grass's own colour and waves (grass_common).
 shader_type spatial;
+
+#include "res://shaders/grass_common.gdshaderinc"
 
 group_uniforms world;
 uniform sampler2D height_map : filter_linear, repeat_disable;
@@ -29,8 +33,11 @@ uniform float layer_scale[8];              // texture repeats per metre, per lay
 uniform vec3 layer_tint[8];                // colour grade per layer to set each zone's mood
 uniform float snow_line = 120.0;           // peaks above this get snow everywhere
 uniform bool anti_tile = true;             // off on phones
+uniform float grass_reach = 0.0;           // metres from the camera to the last blades (0: no grass drawn)
+uniform sampler2D floor_mask : filter_linear, repeat_disable;
 group_uniforms;
 
+global uniform float wind;
 global uniform float wetness;
 global uniform float snow_cover;
 
@@ -131,6 +138,20 @@ void fragment() {
 	float trail = smoothstep(0.3, 0.7, pm.r + (micro - 0.5) * 0.4);
 	float road = smoothstep(0.4, 0.6, pm.g);
 	float snow_cap = smoothstep(snow_line - 15.0, snow_line + 15.0, world_pos.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.55, slope + (micro - 0.5) * 0.15));   // snow lies on ledges, sheer faces show rock
+
+	if (grass_reach > 0.0) {
+		float cover = grass_cover(b, pm, slope, world_pos.y) * (1.0 - texture(floor_mask, (xz + world_size * 0.5) / world_size).r);
+		if (cover > 0.01) {
+			float broad = texture(macro_noise, xz * 0.017).r;
+			float clump = texture(macro_noise, xz * 0.085 + 0.31).r;
+			vec3 blades = grass_colour(b, broad, clump);
+			float away = smoothstep(grass_reach * 0.42, grass_reach * 0.95, distance(world_pos, CAMERA_POSITION_WORLD));
+			float crest = grass_gust(macro_noise, xz, TIME, wind);
+			vec3 meadow = blades * (0.70 + 0.46 * crest) * mix(0.82, 1.12, micro);
+			vec3 foot = mix(col * 0.42, blades * 0.34, 0.6);
+			col = mix(col, mix(foot, meadow, away), cover * 0.94);
+		}
+	}
 
 	// Trails through snow are trampled snow, not bare dirt.
 	vec3 trail_c = mix(layer_albedo(5, xz), layer_albedo(1, xz) * 0.82, smoothstep(0.3, 0.7, w[1]));
