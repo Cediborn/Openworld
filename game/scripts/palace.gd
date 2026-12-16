@@ -75,7 +75,7 @@ func _palace_materials() -> void:
 	m.dressed = Structures.tex_mat_any(["medieval_blocks_03", "castle_brick_07"], Color(1.25, 1.22, 1.15), 0.8)
 	m.slate = Chateau.slate_mat(Color(0.15, 0.23, 0.5))
 	ashlar_tint = Color(1.12, 1.14, 1.16)   # paler, finer stone than Swanmere's
-	m.far_stone = _slot_material("ashlar", false)
+	m.far_stone = StoneModel.slot_material(m, "ashlar", false, ashlar_tint)
 	m.mirror = Structures.plain(Color(0.72, 0.78, 0.82), 0.08, 0.7)
 	m.marble = Structures.tex_mat("marble_01", Color(0.95, 0.93, 0.9), 0.4, 0.25)   # plain polished stone until marble_01 arrives
 	m.iron = Structures.plain(Color(0.07, 0.07, 0.08), 0.5, 0.7)
@@ -122,7 +122,7 @@ func _main_block() -> void:
 	_commit()
 	for x in [-24.0, -9.0, 9.0, 24.0]:
 		_cwall(Vector2(x, -hd), Vector2(x, hd), [[hd, PDOOR.x, PDOOR.y]], PH1)
-		_indoors(GROUND)
+		_indoors(StoneModel.GROUND)
 	# Upper storey: a floor (open over the stairwell), walls and doors as below.
 	var pieces := []   # room by room: only so many lamps reach one mesh on phones
 	for r: Rect2 in _around(Rect2(-hw, -hd, MW, MD), WELL):
@@ -133,9 +133,9 @@ func _main_block() -> void:
 	for r: Rect2 in pieces:
 		var c := r.get_center()
 		_box(Vector3(r.size.x, 0.3, r.size.y), _p(c.x, PH1 - 0.13, c.y), m.planks, Vector3.ZERO, true)
-		_indoors(UPPER)
+		_indoors(StoneModel.UPPER)
 		_box(Vector3(r.size.x, 0.05, r.size.y), _p(c.x, PH1 - 0.3, c.y), m.stone)   # plaster ceilings
-		_indoors(GROUND)
+		_indoors(StoneModel.GROUND)
 	_shell = true
 	_cwall(Vector2(-hw, hd), Vector2(hw, hd), [], PH2, PH1)
 	_cwall(Vector2(-hw, -hd), Vector2(hw, -hd), [], PH2, PH1)
@@ -144,10 +144,10 @@ func _main_block() -> void:
 	_shell = false
 	for x in [-24.0, -9.0, 9.0, 24.0]:
 		_cwall(Vector2(x, -hd), Vector2(x, hd), [[hd, PDOOR.x, 3.2]], PH2, PH1)
-		_indoors(UPPER)
+		_indoors(StoneModel.UPPER)
 	for e in [[-hw, -24.0], [-24.0, -9.0], [-9.0, 9.0], [9.0, 24.0], [24.0, hw]]:
 		_box(Vector3(e[1] - e[0], 0.06, MD), _p((e[0] + e[1]) * 0.5, PH1 + PH2 - 0.03, 0), m.stone)   # the upper ceilings
-		_indoors(UPPER)
+		_indoors(StoneModel.UPPER)
 	# Portico: its columns, floor and the steps up to it.
 	for x in [-5.4, -2.2, 2.2, 5.4]:
 		Structures.collider(self, Vector3(0.9, PH1, 0.9), _p(x, PH1 * 0.5, hd + 3.4))
@@ -177,7 +177,7 @@ func _wing() -> void:
 	_box(Vector3(r.size.x, 0.08, r.size.y), _p(c.x, 0.02, c.y), m.pave)
 	_cwall(Vector2(x0, -29.0), Vector2(x1, -29.0), [[r.size.x * 0.5, 1.8, 2.9]], WH1)
 	_box(Vector3(r.size.x - 0.4, 0.05, r.size.y - 0.4), _p(c.x, WH1 - 0.03, c.y), m.stone)
-	_indoors(GROUND)
+	_indoors(StoneModel.GROUND)
 
 
 func _conservatory() -> void:

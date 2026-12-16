@@ -30,7 +30,7 @@ func _init() -> void:
 	var c := Chateau.new()
 	root.add_child(c)
 	c.setup_chateau(data, entry, village)
-	check(c._near == null, "from afar only the plain version is in memory")
+	check(c.model._near == null, "from afar only the plain version is in memory")
 	check(c.rooms.is_empty(), "the rooms wait until you come near")
 	c.player = Node3D.new()
 	root.add_child(c.player)
@@ -54,11 +54,11 @@ func _init() -> void:
 	c.player.global_position = c.global_position + Vector3(0, 0, 400)
 	c._check = 0.0
 	c._process(0.1)
-	check(c._near == null and c._far.all(func(mi: MeshInstance3D) -> bool: return is_instance_valid(mi) and mi.visibility_range_begin == 0.0), "walk away and only the plain version is left, at every distance")
+	check(c.model._near == null and c.model._far.all(func(mi: MeshInstance3D) -> bool: return is_instance_valid(mi) and mi.visibility_range_begin == 0.0), "walk away and only the plain version is left, at every distance")
 	c.player.global_position = c.global_position + Vector3(0, 0, 60)
 	c._check = 0.0
 	c._process(0.1)
-	check(c._near != null, "and the stones come back when you do")
+	check(c.model._near != null, "and the stones come back when you do")
 	await physics_frame
 	await physics_frame
 	var x := float(entry.x)

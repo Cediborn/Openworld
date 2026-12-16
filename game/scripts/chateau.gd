@@ -31,13 +31,6 @@ const ISLE_D := 42.0
 const DOOR := Vector2(1.7, 2.7)  ## room doorways (width, height)
 const GATE := Vector2(3.6, 3.9)  ## the gate passage
 const MODEL := "res://assets/sites/swanmere.glb"
-const NEAR := 85.0        ## metres: the modelled stones draw within this (phones: NEAR_MOBILE)
-const NEAR_MOBILE := 48.0
-## Render layers, so that a room's lamps light that storey's rooms and not the
-## walls outside.
-const OUTSIDE := 1 << 10
-const GROUND := 1 << 11
-const UPPER := 1 << 12
 
 var isle := 0.0       ## world height of the island top (floors, courtyard)
 var moat: Dictionary = {}
@@ -46,13 +39,7 @@ var window_mat: StandardMaterial3D
 var _shell := false
 var ashlar_tint := Color(0.93, 0.95, 0.97)   ## the dressed limestone
 var _bridge_rise := 0.0
-## The model's objects by chunk (Gate, Bridge, TowerNE, Kerb0...).
-var _parts := {}
-var _near_path := ""
-var _near: Node3D              ## the cut stones, while they are loaded
-var _loading := false
-var _far: Array[MeshInstance3D] = []
-const STREAM_AHEAD := 75.0     ## metres before the stones draw that they start loading
+var model: StoneModel          ## what the Blender model shows (the colliders are ours)
 var village: Village
 ## Rooms are furnished the first time you come near (keeps memory down on phones).
 var furnished := false
@@ -94,7 +81,7 @@ func _process(delta: float) -> void:
 		furnish()
 	super._process(delta)
 	if _check == 0.5:   # (Fortress just looked: the same check for the stones and the upper floor)
-		_stream()
+		model.stream(player.global_position)
 		var up := player.global_position.y > isle + H1 * 0.6
 		for e in upper_rooms:
 			e.light.visible = (e.root as Node3D).global_position.distance_to(player.global_position) < 30.0 and (up or not lamps_by_storey)
@@ -154,129 +141,19 @@ func _p(x: float, y: float, z: float) -> Vector3:
 
 # ---------- The Blender model ----------
 
-## Places a building's model: its plain distant version now (<path>_far.glb), and
-## the cut stones (path) whenever the player is near enough to see them (_stream).
+## Places the building's Blender model at island height.
 func _model(path: String) -> void:
 	window_mat.albedo_color = Color(0.2, 0.26, 0.31)   # dark old glass behind the leads
-	_near_path = path
-	_dress((load(path.replace(".glb", "_far.glb")) as PackedScene).instantiate())
-	_show_far(false)
-
-
-## Each object is named <chunk>_<near|far>_<material slot>. The cut stones draw while
-## you are near that chunk and the plain set beyond; that plain set also throws the
-## shadows at every distance (far cheaper than 200,000 triangles in each shadow map).
-func _dress(model: Node3D) -> void:
+	model = StoneModel.new()
 	model.position.y = isle
 	add_child(model)
-	var near := _near_range()
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		var part := str(mi.name).split("_")
-		_parts.get_or_add(part[0], []).append(mi)
-		mi.material_override = _slot_material(part[2], part[1] == "far")
-		mi.set_meta("model", true)   # (so that Quality.merge_static leaves it whole)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if part[0].begins_with("Kerb"):
-			mi.visible = false   # pieces for _moat_dressing
-		elif part[0].begins_with("In"):
-			mi.layers = UPPER if part[0].begins_with("InUpper") else GROUND
-			mi.visibility_range_end = near * 0.7
-		elif part[1] == "near":
-			mi.layers = OUTSIDE
-			mi.visibility_range_end = near + 6.0
-			mi.visibility_range_end_margin = 3.0
-		else:
-			if part[2] != "glass":
-				var shade: MeshInstance3D = mi.duplicate()
-				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-				model.add_child(shade)
-				_parts[part[0]].append(shade)
-			mi.layers = OUTSIDE
-			_far.append(mi)
-
-
-func _near_range() -> float:
-	return NEAR_MOBILE if OS.has_feature("mobile") or "--mobile" in OS.get_cmdline_user_args() else NEAR
-
-
-## The plain set: everywhere while it stands alone, only past the near range when
-## the cut stones are there (they overlap a little: it lies just inside the stones).
-func _show_far(with_near: bool) -> void:
-	for mi in _far:
-		mi.visibility_range_begin = _near_range() - 3.0 if with_near else 0.0
-		mi.visibility_range_begin_margin = 3.0 if with_near else 0.0
-
-
-## Brings the cut stones in (loading in the background) as the player comes near,
-## and lets them go again behind him: two palaces' worth is too much for a phone.
-func _stream() -> void:
-	if _near_path == "" or player == null:
-		return
-	var d := player.global_position.distance_to(global_position)
-	var reach := _near_range() + STREAM_AHEAD
-	if _near == null and d < reach:
-		if not _loading:
-			_loading = ResourceLoader.load_threaded_request(_near_path) == OK
-		# At the door already (fast travel, a saved game): wait for it.
-		if _loading and (d < STREAM_AHEAD or ResourceLoader.load_threaded_get_status(_near_path) == ResourceLoader.THREAD_LOAD_LOADED):
-			_loading = false
-			_near = (ResourceLoader.load_threaded_get(_near_path) as PackedScene).instantiate()
-			_dress(_near)
-			_lean()
-			_show_far(true)
-	elif _near and d > reach + 60.0:
-		for chunk in _parts:
-			_parts[chunk] = _parts[chunk].filter(func(mi: Node) -> bool: return not _near.is_ancestor_of(mi))
-		_near.queue_free()
-		_near = null
-		_show_far(false)
-
-
-## The game's material for one of the model's slots. The model's vertex colours
-## carry each stone's tone, the weathering and the shade in the joints.
-func _slot_material(slot: String, far: bool) -> Material:
-	var key := "far_" + slot if far and slot == "stone" else "model_" + slot
-	if m.has(key):
-		return m[key]
-	var mat: StandardMaterial3D
-	match slot:
-		"ashlar":
-			mat = Structures.tex_mat_any(["medieval_wall_01", "plastered_stone_wall"], ashlar_tint, 0.45, 0.92).duplicate()
-		"slate":   # laid by the model's UVs, in metres, so the courses follow each slope
-			mat = (m.slate as StandardMaterial3D).duplicate()
-			mat.uv1_triplanar = false
-			mat.uv1_world_triplanar = false
-			mat.uv1_scale = Vector3.ONE / 3.42
-			mat.albedo_color = Color(0.72, 0.8, 0.9)
-		"timber":
-			mat = (m.timber as StandardMaterial3D).duplicate()
-			mat.albedo_color = Color(0.8, 0.66, 0.52)
-		"metal":
-			mat = Structures.plain(Color.WHITE, 0.45, 0.55).duplicate()
-		"leaf":
-			mat = Structures.tex_mat("leafy_grass", Color(0.95, 1.0, 0.85), 1.1, 0.95).duplicate()
-		"day":   # a window seen from the room: the sky behind it (set_night dims it)
-			mat = StandardMaterial3D.new()
-			mat.albedo_color = Color(0.1, 0.12, 0.15)
-			mat.emission_enabled = true
-			mat.emission = Color(0.66, 0.78, 0.9)
-			mat.emission_energy_multiplier = 0.75
-		"paint":
-			mat = Structures.plain(Color.WHITE, 0.9).duplicate()
-		"glass", "lantern", "water":
-			return m[slot]
-		_:
-			mat = (m[slot] as StandardMaterial3D).duplicate()
-	if key == "far_stone":
-		mat.albedo_color = Color(1.16, 1.12, 1.06)
-	mat.vertex_color_use_as_albedo = true
-	m[key] = mat
-	return mat
+	model.setup(path, m, ashlar_tint)
+	model.stones_in.connect(_lean)
 
 
 ## Draws many copies of one piece of the model: [[transform, colour], ...].
 func _stack(piece: String, copies: Array) -> void:
-	var src: MeshInstance3D = _parts[piece][0]
+	var src: MeshInstance3D = model.parts[piece][0]
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -299,7 +176,7 @@ func _indoors(layer: int) -> void:
 	for k in range(from, get_child_count()):
 		var g := get_child(k) as GeometryInstance3D
 		g.layers = layer
-		g.visibility_range_end = _near_range() + 6.0
+		g.visibility_range_end = StoneModel.near_range() + 6.0
 
 
 func _box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, solid := false) -> void:
@@ -369,10 +246,10 @@ func _ranges() -> void:
 	for s in [-1.0, 1.0]:
 		for ab in [[Vector2(s * hw, -iz), Vector2(s * ix, -iz)], [Vector2(s * hw, iz), Vector2(s * ix, iz)], [Vector2(s * 2.3, iz), Vector2(s * 2.3, hd)]]:
 			_cwall(ab[0], ab[1])
-			_indoors(GROUND)
+			_indoors(StoneModel.GROUND)
 	for x in [-5.0, 4.0]:
 		_cwall(Vector2(x, -hd), Vector2(x, -iz))
-		_indoors(GROUND)
+		_indoors(StoneModel.GROUND)
 
 
 ## The upper storey: one ring of floor over all four ranges, plaster walls set
@@ -388,9 +265,9 @@ func _upper_storey() -> void:
 		var c: Vector2 = r.get_center()
 		_box(Vector3(r.size.x, 0.3, r.size.y), _p(c.x, H1 - 0.1, c.y), m.planks, Vector3.ZERO, true)
 		_box(Vector3(r.size.x, 0.06, r.size.y), _p(c.x, H1 + H2 - 0.03, c.y), m.plaster)
-		_indoors(UPPER)
+		_indoors(StoneModel.UPPER)
 		_box(Vector3(r.size.x, 0.04, r.size.y), _p(c.x, H1 - 0.27, c.y), m.planks)   # its underside, lit by the rooms below
-		_indoors(GROUND)
+		_indoors(StoneModel.GROUND)
 	_shell = true
 	var o := T * 0.5
 	_cwall(Vector2(-hw + o, -hd), Vector2(-hw + o, hd), [], H2, H1, m.plaster)
@@ -511,7 +388,7 @@ func _bridge() -> void:
 ## The model's bridge is level: leans it up to the bank.
 func _lean() -> void:
 	var k := _bridge_rise
-	for mi: Node3D in _parts.get("Bridge", []):
+	for mi: Node3D in model.parts.get("Bridge", []):
 		mi.transform = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, k, 1)), Vector3(0, -k * ISLE_D * 0.5, 0))
 
 
@@ -675,9 +552,9 @@ func furnish() -> void:
 func _aim_lamps() -> void:
 	for e in rooms + upper_rooms:
 		for l: OmniLight3D in (e.root as Node3D).find_children("*", "OmniLight3D", true, false):
-			l.light_cull_mask &= ~OUTSIDE
+			l.light_cull_mask &= ~StoneModel.OUTSIDE
 			if lamps_by_storey:
-				l.light_cull_mask &= ~(GROUND if e in upper_rooms else UPPER)
+				l.light_cull_mask &= ~(StoneModel.GROUND if e in upper_rooms else StoneModel.UPPER)
 
 
 ## A room of the upper storey: a node at floor height over a range's centre, and its lamp.

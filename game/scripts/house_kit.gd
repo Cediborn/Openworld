@@ -86,8 +86,28 @@ static func dress(b: Dictionary) -> Node3D:
 		put.call("Hood", sill)
 	for s: Array in k.steps:
 		put.call("Slab", Transform3D(Basis.from_scale((s[0] as Vector3) + Vector3(0.05, 0.02, 0.05)), s[1]), k.stone)
-	var out := Node3D.new()
+	var out := lay(parts)
 	out.name = "Dressing"
+	b.root.add_child(out)
+	# The door leaf swings with its hinge.
+	var leaf := Node3D.new()
+	leaf.name = "DoorDressing"
+	for slot: String in _pieces["Door"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _pieces["Door"][slot]
+		mi.material_override = _material(slot)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		leaf.add_child(mi)
+	(b.door as Node3D).add_child(leaf)
+	out.tree_exiting.connect(leaf.queue_free)
+	return out
+
+
+## Draws parts of the kit: {piece: [[transform, colour], ...]}, one MultiMesh for each
+## piece and material. reach: metres they show from (0: any distance).
+static func lay(parts: Dictionary, reach := 0.0) -> Node3D:
+	_load()
+	var out := Node3D.new()
 	for piece: String in parts:
 		for slot: String in _pieces[piece]:
 			var mm := MultiMesh.new()
@@ -102,19 +122,8 @@ static func dress(b: Dictionary) -> Node3D:
 			mmi.multimesh = mm
 			mmi.material_override = _material(slot)
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_end = reach
 			out.add_child(mmi)
-	b.root.add_child(out)
-	# The door leaf swings with its hinge.
-	var leaf := Node3D.new()
-	leaf.name = "DoorDressing"
-	for slot: String in _pieces["Door"]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = _pieces["Door"][slot]
-		mi.material_override = _material(slot)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		leaf.add_child(mi)
-	(b.door as Node3D).add_child(leaf)
-	out.tree_exiting.connect(leaf.queue_free)
 	return out
 
 

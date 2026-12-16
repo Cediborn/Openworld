@@ -355,14 +355,37 @@ def slab():
     block(a.part, "ashlar", a.p(0, 0, 0), (1.0, 1.0, 1.0), mul(GREY, 1.25), b=0.05)
 
 
+def graves():
+    """Headstones, their foot at the origin: a round-headed one with a cross, and a shouldered one."""
+    for k in range(2):
+        a = At("Grave%d" % k)
+        w, h, t = (0.33, 0.95, 0.07) if k == 0 else (0.36, 0.85, 0.08)
+        if k == 0:
+            out = [(-w, -0.3), (w, -0.3), (w, h - w)] + [(w * math.cos(q), h - w + w * math.sin(q)) for q in [math.pi * i / 10 for i in range(1, 10)]] + [(-w, h - w)]
+        else:
+            out = [(-w, -0.3), (w, -0.3), (w, h - 0.2), (w - 0.09, h - 0.2), (w - 0.09, h - 0.1), (0.14, h - 0.06), (0, h + 0.04), (-0.14, h - 0.06), (-w + 0.09, h - 0.1), (-w + 0.09, h - 0.2), (-w, h - 0.2)]
+        c = mul(GREY, 1.1 if k == 0 else 0.85)
+        for s in (-1, 1):
+            for e, d, f_ in ((1.0, t, 0.55), (0.93, t + 0.02, 1.0)):     # the face stands a little proud of its worn edge
+                add(a.part, "ashlar", [a.p(x * e, y * e, s * d) for x, y in out], [V3(0, 0, s)] * len(out), [mul(c, f_)] * len(out), [tuple(range(len(out)))])
+        for (x0, y0), (x1, y1) in zip(out, out[1:] + out[:1]):
+            quad(a.part, "ashlar", [a.p(x0, y0, t), a.p(x1, y1, t), a.p(x1, y1, -t), a.p(x0, y0, -t)], mul(c, 0.75), n=unit(V3(y1 - y0, x0 - x1, 0)))
+        if k == 0:
+            block(a.part, "ashlar", a.p(0, 0.52, t + 0.02), (0.07, 0.42, 0.05), mul(c, 1.2), b=0.012)
+            block(a.part, "ashlar", a.p(0, 0.6, t + 0.02), (0.27, 0.07, 0.05), mul(c, 1.2), b=0.012)
+        else:
+            for j in range(3):
+                block(a.part, "ashlar", a.p(0, 0.56 - j * 0.11, t + 0.015), (0.42 - 0.08 * j, 0.03, 0.02), mul(c, 0.4), b=0.004)
+
+
 def weather(chunk, slot, v, n, c):
-    if slot != "ashlar" or not chunk.startswith("Foot"):
+    if slot != "ashlar" or not chunk.startswith(("Foot", "Grave")):
         return c
-    damp = 1 - step(-0.9, -0.2, v[:, 1])
+    damp = 1 - (step(-0.9, -0.2, v[:, 1]) if chunk.startswith("Foot") else step(0.0, 0.7, v[:, 1]))
     return c * (1 - damp[:, None] * 0.5) + c * np.array((0.5, 0.58, 0.36)) * damp[:, None] * 0.5
 
 
 if __name__ == "__main__":
-    for make in (tiles, slate_course, thatch_course, ridges, footing, beam_unit, window, shutter, flower_box, door, door_frame, hood, chimney, slab):
+    for make in (tiles, slate_course, thatch_course, ridges, footing, beam_unit, window, shutter, flower_box, door, door_frame, hood, chimney, slab, graves):
         make()
     finish(OUT, weather, [], {"ashlar": 0.5, "paint": 0.7, "timber": 0.6, "slate": 0.8, "straw": 0.7}, origins)
