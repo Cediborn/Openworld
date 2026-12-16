@@ -5,6 +5,8 @@
 // Snow follows the weather too: global snow_cover brings it further down.
 shader_type spatial;
 
+#include "res://shaders/rock_common.gdshaderinc"
+
 uniform sampler2D macro_noise : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_tex = false;
@@ -34,7 +36,6 @@ vec3 tri(vec3 p, vec3 bw, float s) {
 
 void fragment() {
 	float n = texture(macro_noise, wpos.xz * 0.003).r;
-	float streak = texture(macro_noise, vec2(wpos.x * 0.01, wpos.y * 0.04)).r;
 	float flat_ground = smoothstep(0.55, 0.8, wnrm.y);
 	float line = snow_height - snow_cover * SNOW_DROP;
 	float snow = smoothstep(line - 80.0, line + 40.0, wpos.y + n * 120.0) * mix(0.35, 1.0, flat_ground);
@@ -42,8 +43,13 @@ void fragment() {
 	bw /= bw.x + bw.y + bw.z;
 	vec3 photo = tri(wpos, bw, BIG_SCALE) * 0.6 + tri(wpos, bw, FINE_SCALE) * 0.4;
 	photo = mix(photo, vec3(dot(photo, vec3(0.3, 0.59, 0.11))), DESATURATE) * rock_tint;
-	vec3 rock = use_tex ? photo * (0.75 + streak * 0.45) : rock_color * (0.7 + streak * 0.5);
+	vec3 stone = crag(macro_noise, wpos, bw, 3.2);
+	vec3 rock = (use_tex ? photo : rock_color) * stone * 1.15;
+	float steep = 1.0 - smoothstep(0.35, 0.75, wnrm.y);
+	snow *= mix(1.0, smoothstep(0.35, 0.8, stone.g), steep);       // bare ribs stand out of the snow
 	ALBEDO = mix(rock, snow_color, snow);
+	vec3 cut = crag_normal(macro_noise, wpos, wnrm, bw, 3.2, n);
+	NORMAL = normalize((VIEW_MATRIX * vec4(mix(cut, wnrm, snow * 0.6), 0.0)).xyz);
 	ROUGHNESS = 0.9 - snow * 0.2;
-	AO = mix(0.65, 1.0, streak);
+	AO = mix(0.65, 1.0, stone.g);
 }
