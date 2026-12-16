@@ -160,7 +160,7 @@ func _shell() -> void:
 	for sx in [-1.0, 1.0]:
 		Structures.collider(self, Vector3(T, WALL_H, d - T * 2.0), Vector3(sx * hw, y, 0))
 		for k in 5:    # buttresses (the sixth is the tower's corner)
-			Structures.collider(self, Vector3(1.6, WALL_H * 0.9, 1.0), Vector3(sx * (w * 0.5 + 0.8), FLOOR + WALL_H * 0.45, -d * 0.5 + 3.0 + k * (d - 6.0) / 5.0))
+			Structures.collider(self, Vector3(1.6, WALL_H * 0.9 + 1.6, 1.0), Vector3(sx * (w * 0.5 + 0.8), FLOOR + WALL_H * 0.45 - 0.8, -d * 0.5 + 3.0 + k * (d - 6.0) / 5.0))
 		for bx in [-1.0, 1.0]:    # the towers and their corner piers
 			Structures.collider(self, Vector3(1.24, 24.0, 1.24), Vector3(sx * (w * 0.5 - 2.5) + bx * 2.75, FLOOR + 12.0, d * 0.5 + 0.25))
 		Structures.collider(self, Vector3(1.24, 24.0, 1.24), Vector3(sx * (w * 0.5 + 0.25), FLOOR + 12.0, d * 0.5 - 5.25))

@@ -418,7 +418,7 @@ def side_walls():
             if z > 14:
                 continue
             part = (name + str(0 if z < -3 else 1), "near")
-            buttress(part, face, z, HW, [(0.0, 4.2, 1.6), (4.2, 10.3, 1.36)], 0.5)
+            buttress(part, face, z, HW, [(-1.6, 4.2, 1.6), (4.2, 10.3, 1.36)], 0.5)
             pinnacle(part, (HW + 0.98) * (1 if face == "+x" else -1), 10.25, z, 0.62, 4.6)
             g = Flat(face, HW + 1.6, centre=z)
             mould(part, "ashlar", g, -0.56, 0.56, [(0.16, 0.0), (0.15, 0.2), (0.1, 0.42), (0.0, 0.5)], PALE)
@@ -430,7 +430,7 @@ def side_walls():
             add(far, "stain", [f.p(u - 0.85, 2.75, -0.03), f.p(u + 0.85, 2.75, -0.03)] + [f.p(u + a, 8.0 + b, -0.03) for a, b in pts[::-1]], [f.N] * 7, [mul(SCHEMES[(k + (3 if face == "+x" else 0)) % 5][0], 0.7)] * 7, [tuple(range(7))])
         for z in BUTZ[:5]:
             x = (HW + 0.66) * (1 if face == "+x" else -1)
-            block(far, "stone", (x, 5.1, z), (1.4, 10.4, 0.96), FAR_STONE)
+            block(far, "stone", (x, 4.35, z), (1.5, 11.9, 0.96), FAR_STONE)
             lathe(far, "stone", x * 1.04, z, [(0.42, 10.2), (0.42, 12.0), (0.0, 14.9)], 4, FAR_STONE)
 
 
@@ -765,7 +765,7 @@ def plinth_and_steps():
     X, Z = HW + 1.0, HD + 1.0
     for face, at, l in (("+x", X, Z), ("-x", X, Z), ("+z", Z, X), ("-z", Z, X)):
         f = Flat(face, at)
-        stones(part, f, -l, l, -1.6, -0.14, (), 0.44, 1.1, (True, True), mul(WALLS, 0.92), 0.05, vary=0.6)
+        stones(part, f, -l, l, -1.6, -0.14, (), 0.30, 1.1, (True, True), PALE, 0.05, vary=0.6)
         panel(part, "ashlar", f, -l, l, -1.6, 0.0, 0.0, JOINT, (), 4.0)
         mould(part, "ashlar", f, -l - 0.06, l + 0.06, [(0.0, -0.2), (0.1, -0.16), (0.12, -0.05), (0.06, 0.012), (-1.1, 0.012)], PALE, False)
     far = ("Plinth0", "far")
@@ -809,4 +809,4 @@ if __name__ == "__main__":
     tower(-1)
     roof()
     inside()
-    finish(OUT, weather, [(-40, -50, 40, 50, -FLOOR), (-HW - 1, -HD - 1, HW + 1, HD + 1, 0.0)], {"ashlar": 0.5, "slate": 0.6, "timber": 0.5})
+    finish(OUT, weather, [(-40, -50, 40, 50, -4.0), (-HW - 1, -HD - 1, HW + 1, HD + 1, 0.0)], {"ashlar": 0.5, "slate": 0.6, "timber": 0.5})
