@@ -634,6 +634,19 @@
     "Bring any such coin or sigil to a scholar. They are worth more as stories than as silver."
    ]
   },
+  "book_oath": {
+   "name": "The First Oath",
+   "kind": "collectible",
+   "value": 2,
+   "book": true,
+   "desc": "No author is named. The first leaf holds a single word, pressed deep into the page: NAMAROTH.\n\nThe word is older than Caldor, and older than any name this isle has had since. The Wardens spoke it when they met and when they parted. It means the first oath of the old world.\n\nFive Wardens swore it, one for each land, and bound it in a seal of five stones around a single light. While the oath held, the land held.\n\nUnder the last line, in a later hand: say it slowly, as they did. NAM-uh-roth. Some nights I think the stones still listen.",
+   "pages": [
+    "No author is named. The first leaf holds a single word, pressed deep into the page: NAMAROTH.",
+    "The word is older than Caldor, and older than any name this isle has had since. The Wardens spoke it when they met and when they parted. It means the first oath of the old world.",
+    "Five Wardens swore it, one for each land, and bound it in a seal of five stones around a single light. While the oath held, the land held.",
+    "Under the last line, in a later hand: say it slowly, as they did. NAM-uh-roth. Some nights I think the stones still listen."
+   ]
+  },
   "book_weather": {
    "name": "A Shepherd's Almanac",
    "kind": "collectible",
@@ -936,6 +949,13 @@
    "kind": "collectible",
    "value": 0,
    "desc": "Made the night she couldn't sleep. The best lantern in Lantern Bay, she says, and it isn't modesty."
+  },
+  "silver_buckle": {
+   "name": "Silver Buckle",
+   "kind": "quest",
+   "price": 0,
+   "value": 3,
+   "desc": "A silver belt buckle from Bertram's stall in Brickton. It isn't yours."
   }
  },
  "shop": {

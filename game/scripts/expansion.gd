@@ -18,6 +18,10 @@ var chateau: Chateau
 var palace: Palace
 var hanakawa: Hanakawa
 var kwaeso: Kwaeso
+## Places modelled whole in Blender (Kesargarh, Whitecrest Castle).
+var sites: Array[BlenderSite] = []
+## The people of the other towns (Hanakawa, Kwaeso, Lantern Bay).
+var townsfolk: Townsfolk
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -31,6 +35,8 @@ var fill: OmniLight3D
 var siege: Siege
 var fishing: Fishing
 var festival: Festival
+## Whitecrest Downs, the racecourse below Whitecrest Castle.
+var race: HorseRace
 var rep: Reputation
 var gear: Gear
 var encounters: Encounters
@@ -117,6 +123,15 @@ func build_landmarks(w: Node) -> void:
 				kwaeso = Kwaeso.new()
 				add_child(kwaeso)
 				kwaeso.setup_village(data, h, village)
+			"blender_site":
+				var s := BlenderSite.new()
+				add_child(s)
+				s.setup(data, h)
+				sites.append(s)
+	if FileAccess.file_exists("res://data/horse_race.json"):
+		race = HorseRace.new()
+		add_child(race)
+		race.setup(data)
 
 
 ## Everything that needs the player, HUD, sound, quests and story.
@@ -140,10 +155,19 @@ func wire(w: Node) -> void:
 		interiors.open_text = func(c: Dictionary) -> void: w.story.open(c)
 	# Townsfolk routines: home doors (not yours), the tavern front, the church steps.
 	Villager.doors.clear()
+	Villager.insides.clear()
+	Villager.approaches.clear()
+	Villager.door_hooks.clear()
+	interiors.villager_doors.clear()
 	for i in village.buildings.size():
 		if i != house_index:
 			var b: Dictionary = village.buildings[i]
 			Villager.doors.append(b.root.to_global(b.door_local + Vector3(0, 0, 0.6)) * Vector3(1, 0, 1))
+			# A spot well inside, on the ground floor: they're home, and you'll find them there.
+			Villager.insides.append(b.root.to_global(b.door_local + Vector3(0, 0, -minf(2.4, float(b.d) * 0.35))) * Vector3(1, 0, 1))
+			interiors.villager_doors.append(i)
+	# A plain method callable (no lambda) in a static: safe to outlive the scene at exit.
+	Villager.door_use = interiors.villager_door
 	var tavern_i := interiors.find("inn")
 	if tavern_i >= 0:
 		var b: Dictionary = village.buildings[tavern_i]
@@ -156,6 +180,13 @@ func wire(w: Node) -> void:
 		palace.player = player
 	if kwaeso:
 		kwaeso.player = player
+	for s in sites:
+		s.player = player
+	if race:
+		race.player = player
+		race.state = w.state
+		race.hud = hud
+		race.sfx = sfx
 	if hanakawa:
 		hanakawa.player = player
 		hanakawa.play_sfx = sfx
@@ -215,6 +246,10 @@ func wire(w: Node) -> void:
 	mira = Mira.new()
 	add_child(mira)
 	mira.setup(w)
+	# The people of Hanakawa, Kwaeso and Lantern Bay, each with a home (after Mira's cottage stands).
+	townsfolk = Townsfolk.new()
+	add_child(townsfolk)
+	townsfolk.populate(self)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep
@@ -293,6 +328,8 @@ func set_night(amount: float) -> void:
 		hanakawa.set_night(amount)
 	if kwaeso:
 		kwaeso.set_night(amount)
+	for s in sites:
+		s.set_night(amount)
 	if lamps:
 		lamps.set_night(amount)
 	if fill:
@@ -526,16 +563,19 @@ func _build_weapon_hud() -> void:
 	ammo_label.position = Vector2(-160, -70)
 	ammo_label.size = Vector2(320, 40)
 	ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ammo_label.add_theme_font_size_override("font_size", 24)
+	ammo_label.add_theme_font_override("font", UiTheme.title_font())
+	ammo_label.add_theme_color_override("font_color", UiTheme.CREAM)
+	ammo_label.add_theme_font_size_override("font_size", 22)
 	ammo_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	ammo_label.add_theme_constant_override("outline_size", 6)
 	weapon_hud.add_child(ammo_label)
+	world.hud.visibility_changed.connect(func() -> void: weapon_hud.visible = world.hud.visible)   # not over the pause menu
 
 
 func _process(_delta: float) -> void:
 	if crosshair and player and player.gun:
 		crosshair.visible = player.gun.drawn and world.hud.visible
-		ammo_label.visible = crosshair.visible
+		ammo_label.visible = crosshair.visible and not world.touch   # on phones the buttons carry the numbers
 		crosshair.queue_redraw()
 
 

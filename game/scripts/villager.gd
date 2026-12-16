@@ -23,6 +23,21 @@ static var hour := 12.0
 static var places := {}
 ## House doors (where townsfolk go indoors at night), set when the town is built.
 static var doors: Array = []
+## For each door (same index): a spot inside the house, on its floor, or
+## Vector3.INF where there is no room to go into (then they vanish at the door as before).
+static var insides: Array = []
+## Opens (true) or closes (false) door i: set by the town (Interiors.set_door).
+static var door_use: Callable = Callable()
+## For each door (same index): the way to it from its town's main street,
+## ending at the door, for townsfolk with no street graph (Hanakawa, Kwaeso,
+## Lantern Bay); empty for Brickton's doors (Town.route finds those).
+static var approaches: Array = []
+## For each door (same index): its own opener (a method taking open: bool,
+## e.g. Cottage.set_door), or an empty Callable to use door_use / no door.
+static var door_hooks: Array = []
+## A home door further than this from someone's home isn't theirs (a keep
+## wanderer mustn't walk to Brickton at night).
+const HOME_REACH := 80.0
 
 var cfg: Dictionary = {}
 var id := ""
@@ -64,6 +79,8 @@ var _col: CollisionShape3D
 var seat: Interactable
 var _seated := false
 var _seat_look := 0.0
+## Home for the night, inside the house (visible to anyone who walks in).
+var indoors := false
 
 
 ## Builds the villager. Colours in cfg.outfit are [r, g, b] arrays.
@@ -484,7 +501,7 @@ func _idle(_delta: float) -> void:
 				timer = rng.randf_range(0.6, 1.6) if mode == "train" else rng.randf_range(1.5, 4.0)
 		"visit":
 			# Outside the tavern: chatting; at the church: a quiet prayer.
-			body.play("Pray" if routine == "church" else "Idle_Talking", 0.4)
+			body.play("Idle" if indoors else ("Pray" if routine == "church" else "Idle_Talking"), 0.4)
 		"stroll":
 			body.play(cfg.get("idle_anim", "Idle"), 0.3)
 			if timer <= 0.0 and town:
@@ -520,9 +537,23 @@ func _pick_wander() -> void:
 func _walk(delta: float) -> void:
 	if path.is_empty():
 		walking = false
-		if routine == "home":
-			set_hiding(true)   # at the door: indoors for the night
+		if routine == "home" and not indoors and _home_door() != Vector3.INF and (global_position * Vector3(1, 0, 1)).distance_to(_home_door()) > 2.5:
+			return   # held up short of the door (water, a wall): _follow_routine sets off again
+		if routine == "home" and not indoors:
+			var di := _home_door_index()
+			var inside: Vector3 = insides[di] if di >= 0 and di < insides.size() else Vector3.INF
+			if inside == Vector3.INF:
+				set_hiding(true)   # no room behind this door: indoors, out of sight
+				return
+			# Through the door (opened, then shut behind them) to their spot inside.
+			indoors = true
+			_use_door(di)
+			var j := hash(id)
+			path = [inside + Vector3(((j % 7) - 3) * 0.3, 0, (((j / 7) % 5) - 2) * 0.3)]
+			walking = true
 			return
+		if indoors and routine != "home":
+			indoors = false   # out of the door again: on with the day
 		timer = rng.randf_range(3.0, 9.0) if mode != "patrol" else rng.randf_range(2.0, 5.0)
 		return
 	var goal: Vector3 = path[0]
@@ -707,6 +738,50 @@ static func _anim_speed(anim_name: String) -> float:
 			return 1.45
 
 
+## Called when the town wakes this person up again after they were too far
+## away to simulate: puts them where their day has them by now (home in
+## their room at night, out again by day) instead of replaying the walk.
+func catch_up() -> void:
+	if talking or hiding or cfg.get("keep", false) or wanted_routine() == routine:
+		return
+	var want := wanted_routine()
+	var di := _home_door_index()
+	var inside: Vector3 = insides[di] if di >= 0 and di < insides.size() else Vector3.INF
+	if want == "home" and inside != Vector3.INF:
+		routine = "home"
+		mode = "visit"
+		indoors = true
+		var j := hash(id)
+		global_position = inside + Vector3(((j % 7) - 3) * 0.3, 0, (((j / 7) % 5) - 2) * 0.3)
+		path = []
+		walking = false
+		_placed = false
+	elif routine == "home" and indoors:
+		routine = want
+		indoors = false
+		mode = _base_mode if want == "" else "visit"
+		global_position = home if want == "" else places.get(want, home)
+		path = []
+		walking = false
+		_placed = false
+
+
+## Opens door i, steps through, and shuts it again a moment later.
+func _use_door(i: int) -> void:
+	var hook: Callable = door_hooks[i] if i >= 0 and i < door_hooks.size() else Callable()
+	if hook.is_valid():
+		hook.call(true)
+	elif door_use.is_valid():
+		door_use.call(i, true)
+	else:
+		return
+	get_tree().create_timer(2.6).timeout.connect(func() -> void:
+		if hook.is_valid():
+			hook.call(false)
+		elif door_use.is_valid():
+			door_use.call(i, false))
+
+
 func _go_indoors() -> void:
 	visible = false
 	if _col:
@@ -717,17 +792,22 @@ func _go_indoors() -> void:
 
 ## What the clock asks of this person now ("" = their usual habit).
 func wanted_routine() -> String:
-	if role != "villager" or cfg.get("keep", false) or not _base_mode in ["stroll", "wander"] \
-			or (marker and marker.visible) or doors.is_empty():
+	if role != "villager" or cfg.get("keep", false) or not (_base_mode in ["stroll", "wander"] or cfg.has("house")) \
+			or (marker and marker.visible) or _home_door_index() < 0:
 		return ""
 	var h := fposmod(hour + _shift, 24.0)
 	if h >= 21.5 or h < 6.0:
 		return "home"
-	if h >= 17.5 and _likes.tavern and places.has("tavern"):
+	if h >= 17.5 and _likes.tavern and places.has("tavern") and _near_home(places.tavern):
 		return "tavern"
-	if h >= 7.5 and h < 9.5 and _likes.church and places.has("church"):
+	if h >= 7.5 and h < 9.5 and _likes.church and places.has("church") and _near_home(places.church):
 		return "church"
 	return ""
+
+
+## Brickton's tavern and church are for people who live within a walk of them.
+func _near_home(p: Vector3) -> bool:
+	return p.distance_to(home * Vector3(1, 0, 1)) < HOME_REACH * 2.0
 
 
 func _follow_routine() -> void:
@@ -735,7 +815,7 @@ func _follow_routine() -> void:
 		return    # a quest or an attack has them; leave it be
 	var want := wanted_routine()
 	if want == routine:
-		if want == "home" and not hiding and not walking:
+		if want == "home" and not hiding and not walking and not indoors:
 			_walk_to(_home_door())   # someone brought them back out at night
 		return
 	var was := routine
@@ -746,6 +826,22 @@ func _follow_routine() -> void:
 		set_hiding(false)
 		global_position = Vector3(door.x, height_at.call(door.x, door.z), door.z)
 		_placed = false
+	if was == "home" and indoors:
+		# Morning: walk out through the front door, then on to the day.
+		_use_door(_home_door_index())
+		path = [_home_door()]
+		walking = true
+		var dest: Vector3 = home if want == "" else places.get(want, home)
+		if want == "":
+			mode = _base_mode
+		if town:
+			path.append_array(town.route(_home_door(), dest))
+		else:
+			var back: Array = _approach().duplicate()
+			back.reverse()
+			path.append_array(back.slice(1))   # back out to the street the way they came
+		path.append(dest)
+		return
 	match want:
 		"home":
 			_walk_to(_home_door())
@@ -761,13 +857,30 @@ func _walk_to(spot: Vector3) -> void:
 	if routine != "":
 		mode = "visit"
 	path = town.route(global_position, spot) if town else []
+	if not town and spot == _home_door():
+		path = _approach().slice(0, -1)   # by the street and lanes, not through the houses
 	path.append(spot)
 	walking = true
 
 
+## The way to this person's front door from their town's main street (world points), or [].
+func _approach() -> Array:
+	var i := _home_door_index()
+	return approaches[i] if i >= 0 and i < approaches.size() else []
+
+
 func _home_door() -> Vector3:
-	var best := Vector3.INF
-	for d: Vector3 in doors:
-		if best == Vector3.INF or d.distance_to(home) < best.distance_to(home):
-			best = d
+	var i := _home_door_index()
+	return doors[i] if i >= 0 else Vector3.INF
+
+
+func _home_door_index() -> int:
+	if cfg.has("house"):
+		return int(cfg.house) if int(cfg.house) < doors.size() else -1
+	var best := -1
+	for i in doors.size():
+		if best < 0 or (doors[i] as Vector3).distance_to(home) < (doors[best] as Vector3).distance_to(home):
+			best = i
+	if best >= 0 and (doors[best] as Vector3).distance_to(home * Vector3(1, 0, 1)) > HOME_REACH:
+		return -1
 	return best

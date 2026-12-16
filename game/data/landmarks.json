@@ -17,6 +17,10 @@
     {"id": "hanakawa", "kind": "edo_town", "name": "Hanakawa", "x": -452.55, "z": 452.55, "w": 115.0, "d": 115.0, "rot": -0.7853982,
      "_where": "The outer lands south-west of the island, at the end of the pass from the Vermilion Keep; its ground is levelled by the pad of the same place in world_features.json (Hanakawa, scripts/hanakawa.gd)."},
     {"id": "kwaeso", "kind": "african_village", "name": "Kwaeso", "x": 470.23, "z": 470.23, "w": 120.0, "d": 120.0, "rot": 0.7853982,
-     "_where": "The outer lands south-east of the island, in its own palm forest, just off the ring road (its entrance faces it); its ground is levelled by the pad of the same place in world_features.json (Kwaeso, scripts/kwaeso.gd)."}
+     "_where": "The outer lands south-east of the island, in its own palm forest, just off the ring road (its entrance faces it); its ground is levelled by the pad of the same place in world_features.json (Kwaeso, scripts/kwaeso.gd)."},
+    {"id": "red_fort", "kind": "blender_site", "site": "red_fort", "name": "Kesargarh", "x": 635.31, "z": 206.42, "y": 9.0, "w": 118.0, "d": 200.0, "rot": 2.82743,
+     "_where": "The outer lands east past the Ember Wastes, on a dry plain between the old wall and the ring road, its main gate toward the east pass. Modelled in Blender (tools/blender/red_fort.py, BlenderSite); its ground is levelled by the pad of the same place in world_features.json."},
+    {"id": "white_castle", "kind": "blender_site", "site": "white_castle", "name": "Whitecrest Castle", "x": -387.94, "z": -533.95, "y": 18.0, "w": 138.0, "d": 150.0, "rot": -2.51327,
+     "_where": "The north-west outer lands, on a hill raised by its pad in world_features.json, its gate facing out to the ring road. Modelled in Blender (tools/blender/white_castle.py, BlenderSite)."}
   ]
 }

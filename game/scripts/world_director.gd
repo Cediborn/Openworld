@@ -37,6 +37,12 @@ var allow_ambient := true
 var _timer := 60.0
 var _cooldown := {}             # id -> seconds left (this session)
 var _last := ""
+## Why the last start() failed ("" when it worked): shown by debug tools and tests.
+var last_fail := ""
+## Zone names in WorldData.zone order; events may list the zones they belong in ("zones").
+const ZONES := ["meadow", "snow", "lava", "glow", "village"]
+## Fences mended in events stay mended (GameState.flags "mended_fences": [[x, z, yaw], ...]).
+var _mended: Node3D
 
 
 func setup(w: Node, reputation: Reputation) -> void:
@@ -62,6 +68,62 @@ func setup(w: Node, reputation: Reputation) -> void:
 	if w.expansion and w.expansion.encounters:
 		w.expansion.encounters.auto = false
 	deliveries = state.flags.get("deliveries", []).duplicate(true)
+	rebuild_mended()
+
+
+## The fences you mended, standing whole where the event left them (after a load too).
+func rebuild_mended() -> void:
+	if _mended:
+		_mended.queue_free()
+	_mended = Node3D.new()
+	add_child(_mended)
+	for f in state.flags.get("mended_fences", []):
+		var at := Vector3(float(f[0]), data.height(float(f[0]), float(f[1])), float(f[1]))
+		EventSetPieces.fence_run(_mended, at, float(f[2]), false, data)
+
+
+## Takes an event's departing person, animal or prop away only once you
+## can't see it happen: far off, or out of view and not close, or after
+## three minutes whatever happens. Never in front of you.
+func retire(n: Node3D, waited := 0.0) -> void:
+	if not is_instance_valid(n):
+		return
+	var p := player.global_position
+	var cam := get_viewport().get_camera_3d()
+	var seen := cam != null and not cam.is_position_behind(n.global_position) and n.global_position.distance_to(p) < 70.0
+	var dist := n.global_position.distance_to(p)
+	if waited > 180.0 or dist > 45.0 or (not seen and dist > 14.0):
+		if n is Villager:
+			if story.by_id.get((n as Villager).id) == n:
+				story.remove_villager((n as Villager).id)
+		else:
+			n.queue_free()
+		return
+	get_tree().create_timer(2.0).timeout.connect(retire.bind(n, waited + 2.0))
+
+
+## The zone a point is in: "meadow", "snow", "lava", "glow" or "village".
+func zone_at(p: Vector3) -> String:
+	return ZONES[data.dominant_zone(p.x, p.z)]
+
+
+## Fits this spot: the event's zones (an ordinary errand never in the Ember
+## Wastes unless it says so) and, for events that need room ("open_ground"),
+## gentle ground all round.
+func spot_fits(e: Dictionary, p: Vector3) -> bool:
+	var z := zone_at(p)
+	if e.has("zones"):
+		if not z in e.zones:
+			return false
+	elif z == "lava" and str(e.get("category", "")) in ["ambient", "funny"] and str(e.get("where", "")) != "bay":
+		return false
+	var r := float(e.get("open_ground", 0.0))
+	if r > 0.0:
+		for k in 8:
+			var q := p + Vector3(cos(k * TAU / 8.0), 0, sin(k * TAU / 8.0)) * r
+			if data.normal(q.x, q.z).y < 0.88 or data.is_water(q.x, q.z) or data.is_lava(q.x, q.z):
+				return false
+	return true
 
 
 ## Settings: "low", "normal", "high" or "chaotic", and the three category toggles.
@@ -179,6 +241,10 @@ func _weather() -> String:
 func eligible(e: Dictionary, here: Array) -> bool:
 	if not str(e.get("where", "anywhere")) in here:
 		return false
+	if not spot_fits(e, player.global_position) and str(e.get("kind", "")) != "feature":
+		return false
+	if memory.last_outcome(e.id) in e.get("resolved", []):
+		return false   # settled for good (a mended fence, a hen that chose)
 	if e.has("hours") and not _hour_ok(e.hours):
 		return false
 	if e.has("weather") and not _weather() in e.weather:
@@ -286,7 +352,7 @@ func _weight(e: Dictionary) -> float:
 
 
 ## A clear spot `dist` metres ahead of you: dry, level, not lava, nothing solid there.
-func clear_spot(dist: float) -> Vector3:
+func clear_spot(dist: float, e: Dictionary = {}) -> Vector3:
 	var fwd := player.body.global_transform.basis.z * Vector3(1, 0, 1)
 	if Vector2(player.velocity.x, player.velocity.z).length() > 1.0:
 		fwd = player.velocity * Vector3(1, 0, 1)
@@ -295,7 +361,7 @@ func clear_spot(dist: float) -> Vector3:
 		for k in 13:
 			var dir := fwd.rotated(Vector3.UP, (k - 6) * 0.3 + (PI if k == 12 else 0.0))
 			var p := player.global_position + dir * ring
-			if spot_ok(p):
+			if spot_ok(p) and (e.is_empty() or spot_fits(e, p)):
 				return Vector3(p.x, data.height(p.x, p.z), p.z)
 	return Vector3.INF
 
@@ -326,7 +392,8 @@ func spot_ok(p: Vector3) -> bool:
 ## Starts an event now (at `at`, or a clear spot near you). False if it can't run here.
 func start(id: String, at := Vector3.INF) -> bool:
 	var e: Dictionary = events.get(id, {})
-	if e.is_empty() or busy():
+	last_fail = "unknown event" if e.is_empty() else ("another event is running" if busy() else "")
+	if last_fail != "":
 		return false
 	_last = id
 	_cooldown[id] = float(e.get("cooldown", cfg.get("cooldown", 900)))
@@ -335,16 +402,19 @@ func start(id: String, at := Vector3.INF) -> bool:
 			var ok: bool = world.features.start_event(str(e.feature))
 			if ok:
 				memory.record(id, "started", day())
+			last_fail = "" if ok else "the feature couldn't start here"
 			return ok
 		"encounter":
 			var ok2: bool = world.expansion.encounters.start(str(e.encounter))
 			if ok2:
 				memory.record(id, "started", day())
+			last_fail = "" if ok2 else "the encounter couldn't start here"
 			return ok2
 	if at == Vector3.INF:
 		var dist: Array = cfg.get("spawn_distance", [11, 18])
-		at = clear_spot(rng.randf_range(float(dist[0]), float(dist[1])))
+		at = clear_spot(rng.randf_range(float(dist[0]), float(dist[1])), e)
 	if at == Vector3.INF:
+		last_fail = "no clear, fitting spot near you"
 		return false
 	var ev := WorldEvent.new()
 	ev.director = self
@@ -368,7 +438,8 @@ func start(id: String, at := Vector3.INF) -> bool:
 	add_child(ev)
 	ev.global_position = at
 	if not ev.begin():
-		ev.finish("could_not_start")
+		last_fail = ev.fail_reason if ev.fail_reason != "" else "its set piece couldn't start here"
+		ev.abort()
 		active = null
 		return false
 	active = ev

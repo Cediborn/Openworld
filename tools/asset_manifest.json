@@ -204,6 +204,81 @@
       "id": "rocky_trail",
       "type": "textures",
       "res": "1k"
+    },
+    {
+      "id": "roof_slates_02",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "thatch_roof_angled",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "medieval_wall_01",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "medieval_blocks_03",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "castle_wall_slates",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "wood_planks",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "dark_wooden_planks",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "wood_planks_grey",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "white_plaster_rough_01",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "cobblestone_floor_08",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "grassy_cobblestone",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "medieval_red_brick",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "marble_01",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "herringbone_parquet",
+      "type": "textures",
+      "res": "1k"
+    },
+    {
+      "id": "velour_velvet",
+      "type": "textures",
+      "res": "1k"
     }
   ],
   "zips": [
@@ -222,5 +297,72 @@
       "keep_prefix": "",
       "skip_ext": []
     }
+  ],
+  "grab3d": [
+    {
+      "slug": "horse"
+    },
+    {
+      "slug": "donkey"
+    },
+    {
+      "slug": "goat"
+    },
+    {
+      "slug": "bull"
+    },
+    {
+      "slug": "tiger"
+    },
+    {
+      "slug": "cobra"
+    },
+    {
+      "slug": "german-shepherd"
+    },
+    {
+      "slug": "wolf"
+    },
+    {
+      "slug": "deer"
+    },
+    {
+      "slug": "crocodile"
+    },
+    {
+      "slug": "swan"
+    },
+    {
+      "slug": "crow"
+    },
+    {
+      "slug": "eagle"
+    },
+    {
+      "slug": "saddle"
+    },
+    {
+      "slug": "troll"
+    },
+    {
+      "slug": "boxer"
+    },
+    {
+      "slug": "barbarian"
+    },
+    {
+      "slug": "fisherman"
+    },
+    {
+      "slug": "samurai"
+    },
+    {"slug": "baobab-tree"},
+    {"slug": "spruce-tree"},
+    {"slug": "jungle-tree"},
+    {"slug": "mangrove-tree"},
+    {"slug": "berry-bush"},
+    {"slug": "reed"},
+    {"slug": "cattail"},
+    {"slug": "cliff-face"}
   ]
 }

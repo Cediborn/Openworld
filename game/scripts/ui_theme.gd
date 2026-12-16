@@ -1,16 +1,17 @@
 class_name UiTheme
 extends RefCounted
-## Openworld's one visual identity for every menu, the journal and the HUD:
-## the palette, the fonts (Cinzel for titles, Alegreya for reading; both OFL),
-## the gold-framed dark panel, the parchment page, icons, menu sounds and
+## NAMAROTH's one visual identity for every menu, the journal and the HUD:
+## the palette (cold basalt at rest, warmed where you touch it, like the stones
+## of the mark round their light), the fonts (Cinzel for titles, Alegreya for
+## reading; both OFL), the gold-framed dark panel, the parchment page, icons, menu sounds and
 ## the Godot Theme that styles buttons, tabs, sliders, lists and tooltips.
 ## Art comes from tools/make_ui_art.py; sounds from tools/audio/synth_ui.py.
 
 const GOLD := Color(0.79, 0.64, 0.36)
 const GOLD_BRIGHT := Color(0.97, 0.83, 0.52)
 const BRONZE := Color(0.52, 0.4, 0.25)
-const CHARCOAL := Color(0.075, 0.062, 0.05)
-const BROWN := Color(0.15, 0.11, 0.075)
+const CHARCOAL := Color(0.041, 0.064, 0.075)
+const BROWN := Color(0.074, 0.115, 0.134)
 const CREAM := Color(0.95, 0.9, 0.79)       ## text on dark
 const CREAM_DIM := Color(0.78, 0.72, 0.6)
 const INK := Color(0.22, 0.14, 0.07)        ## text on parchment
@@ -105,6 +106,18 @@ static func flat(bg: Color, border := Color(0, 0, 0, 0), width := 0, radius := 3
 	return b
 
 
+## A button: a slab of stone with two opposite corners cut off straight, like the
+## mark. It looks the same turned half round.
+static func slab(bg: Color, border: Color, width := 1) -> StyleBoxFlat:
+	var b := flat(bg, border, width, 2)
+	b.corner_detail = 1
+	b.corner_radius_top_left = 14
+	b.corner_radius_bottom_right = 14
+	b.content_margin_left = 20
+	b.content_margin_right = 20
+	return b
+
+
 ## Sizes are in the 1600x900 design space; the Text size setting scales the
 ## whole interface through the window's content scale instead.
 static func px(size: float) -> int:
@@ -139,11 +152,14 @@ static func get_theme() -> Theme:
 		t.set_color("icon_focus_color", ty, GOLD_BRIGHT)
 		t.set_constant("h_separation", ty, 14)
 		t.set_constant("icon_max_width", ty, px(30))
-	var normal := flat(Color(0.12, 0.09, 0.065, 0.92), Color(GOLD, 0.45), 1)
-	var hover := flat(Color(0.2, 0.15, 0.09, 0.95), GOLD_BRIGHT, 2)
-	var pressed := flat(Color(0.3, 0.22, 0.12, 0.97), GOLD_BRIGHT, 2)
-	var disabled := flat(Color(0.1, 0.08, 0.06, 0.6), Color(GOLD, 0.15), 1)
-	var focus := flat(Color(0, 0, 0, 0), Color(GOLD_BRIGHT, 0.8), 2)
+	# Cold at rest, warmed under the pointer, lit and pushed in when pressed.
+	var normal := slab(Color(0.061, 0.094, 0.11, 0.92), Color(GOLD, 0.5))
+	var hover := slab(Color(0.17, 0.125, 0.075, 0.95), GOLD_BRIGHT, 2)
+	var pressed := slab(Color(0.36, 0.2, 0.06, 0.97), Brand.EMBER, 2)
+	pressed.content_margin_top += 3
+	pressed.content_margin_bottom -= 3
+	var disabled := slab(Color(0.053, 0.082, 0.096, 0.55), Color(GOLD, 0.15))
+	var focus := slab(Color(0, 0, 0, 0), Color(GOLD_BRIGHT, 0.8), 2)
 	for ty in ["Button", "OptionButton"]:
 		t.set_stylebox("normal", ty, normal)
 		t.set_stylebox("hover", ty, hover)
@@ -174,7 +190,7 @@ static func get_theme() -> Theme:
 	var tab_sel := flat(Color(0.18, 0.13, 0.08, 0.95))
 	tab_sel.border_color = GOLD_BRIGHT
 	tab_sel.border_width_bottom = 3
-	var tab_off := flat(Color(0.1, 0.08, 0.06, 0.75))
+	var tab_off := flat(Color(0.053, 0.082, 0.096, 0.75))
 	var tab_hover := flat(Color(0.16, 0.12, 0.08, 0.9))
 	tab_hover.border_color = Color(GOLD, 0.6)
 	tab_hover.border_width_bottom = 2
@@ -191,7 +207,7 @@ static func get_theme() -> Theme:
 	t.set_stylebox("panel", "TabContainer", StyleBoxEmpty.new())
 
 	# Sliders: dark groove, gold fill, a diamond grabber big enough for a thumb.
-	var groove := flat(Color(0.05, 0.04, 0.03, 0.9), Color(GOLD, 0.4), 1, 2)
+	var groove := flat(Color(0.026, 0.041, 0.048, 0.9), Color(GOLD, 0.4), 1, 2)
 	groove.content_margin_top = 4
 	groove.content_margin_bottom = 4
 	t.set_stylebox("slider", "HSlider", groove)
@@ -203,7 +219,7 @@ static func get_theme() -> Theme:
 	t.set_icon("grabber", "HSlider", _diamond(GOLD))
 	t.set_icon("grabber_highlight", "HSlider", _diamond(GOLD_BRIGHT))
 
-	t.set_stylebox("background", "ProgressBar", flat(Color(0.05, 0.04, 0.03, 0.85), Color(GOLD, 0.5), 1, 2))
+	t.set_stylebox("background", "ProgressBar", flat(Color(0.026, 0.041, 0.048, 0.85), Color(GOLD, 0.5), 1, 2))
 	t.set_stylebox("fill", "ProgressBar", flat(GOLD, Color(0, 0, 0, 0), 0, 2))
 
 	for ty in ["VScrollBar", "HScrollBar"]:
@@ -234,9 +250,9 @@ static func paper_theme() -> Theme:
 	t.set_color("font_outline_color", "Label", Color(0, 0, 0, 0))
 	_rich(t, INK)
 	_list(t, INK, INK_SOFT)
-	var b_normal := flat(Color(0.33, 0.22, 0.12, 0.12), Color(INK_SOFT, 0.55), 1)
-	var b_hover := flat(Color(0.5, 0.33, 0.12, 0.2), Color(0.55, 0.36, 0.12), 2)
-	var b_pressed := flat(Color(0.5, 0.33, 0.12, 0.3), Color(0.55, 0.36, 0.12), 2)
+	var b_normal := slab(Color(0.33, 0.22, 0.12, 0.12), Color(INK_SOFT, 0.55))
+	var b_hover := slab(Color(0.5, 0.33, 0.12, 0.2), Color(0.55, 0.36, 0.12), 2)
+	var b_pressed := slab(Color(0.72, 0.4, 0.08, 0.34), Color(0.62, 0.34, 0.06), 2)
 	t.set_stylebox("normal", "Button", b_normal)
 	t.set_stylebox("hover", "Button", b_hover)
 	t.set_stylebox("pressed", "Button", b_pressed)

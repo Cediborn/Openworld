@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
-"""Generates Openworld's UI art (original, CC0): panel frame, parchment page,
+"""Generates NAMAROTH's UI art (original, CC0): panel frame, parchment page,
 wax seal, ornamental divider and the icon set. Deterministic (fixed seeds).
+The seal and the divider carry the game's mark (tools/brand/shapes.py, needs shapely).
 
     python3 game/tools/make_ui_art.py      # writes game/assets/ui/
 """
 import math
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "brand"))
+import shapes  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "ui")
 GOLD = (201, 163, 92, 255)
 GOLD_DIM = (150, 118, 64, 255)
 INK = (58, 40, 24)
+EMBER = (255, 190, 92, 255)
 
 
 def noise(w, h, seed, blur):
@@ -39,7 +45,7 @@ def frame():
     s = 160
     base = np.zeros((s, s, 4), np.float32)
     n = noise(s, s, 3, 1.2) * 0.6 + noise(s, s, 4, 6) * 0.4
-    for i, c in enumerate((22, 17, 13)):
+    for i, c in enumerate((11, 17, 20)):   # basalt
         base[..., i] = c + n * 9
     base[..., 3] = 240
     img = Image.fromarray(base.astype(np.uint8), "RGBA")
@@ -76,30 +82,29 @@ def parchment():
 
 
 def seal():
-    """Red wax seal with an embossed star, for completed quests."""
-    s = 96
+    """Red wax seal stamped with the five stones, for completed quests: an oath kept."""
+    s = 96 * 4
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     rng = np.random.default_rng(5)
     pts = []
     for i in range(36):
         a = i / 36 * math.tau
-        r = 42 + rng.uniform(-3, 3)
-        pts.append((48 + r * math.cos(a), 48 + r * math.sin(a)))
+        r = (42 + rng.uniform(-3, 3)) * 4
+        pts.append((s / 2 + r * math.cos(a), s / 2 + r * math.sin(a)))
     d.polygon(pts, fill=(128, 22, 20, 255))
-    d.ellipse([16, 16, 80, 80], fill=(150, 30, 26, 255), outline=(98, 14, 12, 255), width=3)
-    star = []
-    for i in range(10):
-        a = -math.pi / 2 + i * math.pi / 5
-        r = 22 if i % 2 == 0 else 9
-        star.append((48 + r * math.cos(a), 48 + r * math.sin(a)))
-    d.polygon(star, fill=(186, 58, 48, 255), outline=(96, 14, 12, 255))
-    img = img.filter(ImageFilter.SMOOTH)
-    img.save(os.path.join(OUT, "seal.png"))
+    d.ellipse([s / 6, s / 6, s * 5 / 6, s * 5 / 6], fill=(150, 30, 26, 255), outline=(98, 14, 12, 255), width=12)
+    k = s * 0.45 / (2 * shapes.TALL)
+    for off, col in ((5, (92, 12, 10, 255)), (0, (206, 84, 70, 255))):
+        for g in shapes.mark():
+            d.polygon([(s / 2 + x * k + off, s / 2 - y * k + off) for x, y in g.exterior.coords], fill=col)
+            for h in g.interiors:
+                d.polygon([(s / 2 + x * k + off, s / 2 - y * k + off) for x, y in h.coords], fill=(120, 18, 16, 255))
+    img.resize((96, 96), Image.LANCZOS).save(os.path.join(OUT, "seal.png"))
 
 
 def divider():
-    """Ornamental rule for under headings."""
+    """Ornamental rule for under headings: a line of light through the heart of the mark."""
     w, h = 512, 24
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -108,8 +113,8 @@ def divider():
         d.point((x, 12), fill=GOLD[:3] + (a,))
         d.point((x, 13), fill=GOLD_DIM[:3] + (a // 2,))
     c = w // 2
-    d.polygon([(c, 3), (c + 9, 12), (c, 21), (c - 9, 12)], fill=GOLD)
-    d.polygon([(c, 7), (c + 5, 12), (c, 17), (c - 5, 12)], fill=(40, 30, 20, 255))
+    d.polygon([(c, 0), (c + 7, 12), (c, 24), (c - 7, 12)], fill=GOLD)
+    d.polygon([(c, 5), (c + 4, 12), (c, 19), (c - 4, 12)], fill=EMBER)
     for sx in (-1, 1):
         d.ellipse([c + sx * 18 - 3, 9, c + sx * 18 + 3, 15], fill=GOLD)
     img.save(os.path.join(OUT, "divider.png"))
@@ -159,12 +164,66 @@ ICONS = {
 }
 
 
+# ---------- Touch button icons: one plain silhouette for every action, read at thumb size ----------
+
+def _st(d, w, extra=""):
+    return '<path d="%s" fill="none" stroke="#fff" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round"%s/>' % (d, w, extra)
+
+
+def _cut(d, w, o=0.55):
+    return '<path d="%s" fill="none" stroke="#000" stroke-opacity="%s" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round"/>' % (d, o, w)
+
+
+_FIST = ('<path d="M3 27h16v17H3z" fill-opacity=".75"/><path d="M18 19q0-4 4-4h20q4 0 4 4v30q0 4-4 4H24q-6 0-6-6z"/>'
+         '<rect x="33" y="14" width="18" height="9.4" rx="4.5"/><rect x="33" y="24" width="20" height="9.4" rx="4.5"/>'
+         '<rect x="33" y="34" width="19" height="9.4" rx="4.5"/><rect x="33" y="44" width="16" height="9.4" rx="4.5"/>'
+         + _cut("M30 23.7h19M30 33.7h21M30 43.7h19", 2) + _cut("M19 31q9-5 15 1 3 5-3 8", 2.4))
+_WAVE = _st("M5 %d q6.75-7 13.5 0 t13.5 0 t13.5 0 t13.5 0", 4.5)
+
+TOUCH_ICONS = {
+    # on foot
+    "sword": '<path d="M59 5l-2 12-29 29-10-10L47 7z"/><path d="M11 32l5-5 21 21-5 5z"/><path d="M19 41l4 4-9 9-4-4z"/><circle cx="9.5" cy="54.5" r="5"/>' + _cut("M53 11L25 39", 2, 0.4),
+    "heavy": '<path d="M61 14L50 3 25 24 13 51l27-12z"/>' + _cut("M51 13L24 40", 2.4, 0.4) + _st("M7 37l-4-3M6 51l-4 1M13 59l-1 3M27 55l3 4", 4.5),
+    "block": '<path d="M32 4l23 8v18c0 14-9 24-23 30C18 54 9 44 9 30V12z"/><path d="M32 10l17 6v14c0 11-6 18-17 24z" fill="#000" fill-opacity=".32"/><path d="M32 20l6 11-6 11-6-11z" fill="#000" fill-opacity=".7"/>',
+    "dodge": '<circle cx="43" cy="17" r="7.5"/>' + _st("M41 29q12 7 6 18-8 11-21 4-9-6-2-15l13 8", 8) + _st("M4 20h15M2 31h10M6 42h7", 4.5),
+    "jump": '<path d="M32 5l21 23H41v15H23V28H11z"/>' + _st("M15 54h34", 5.5),
+    "sprint": '<circle cx="42" cy="10" r="6.5"/>' + _st("M37 21L28 37", 8) + _st("M37 21l10 8 9-4M36 20l-13 1-6 10M28 37l12 6-1 14M28 37l-7 11-14 1", 6),
+    "potion": '<path d="M25 4h14v7h-3v10c9 3 16 11 16 20 0 11-9 19-20 19s-20-8-20-19c0-9 7-17 16-20V11h-3z"/><path d="M16.500 39h31c1 10-6 16.500-15.500 16.500S15.500 49 16.500 39z" fill="#c92f22"/><circle cx="26" cy="46" r="2.500" fill="#fff" fill-opacity=".7"/>',
+    "journal": '<path d="M15 5h34a4 4 0 0 1 4 4v50H19a8 8 0 0 1-8-8V9a4 4 0 0 1 4-4z"/><path d="M15 50h34v4.500H18a2.500 2.500 0 0 1-3-4.500z" fill="#000" fill-opacity=".55"/><path d="M33 14l7 13-7 13-7-13z" fill="#000" fill-opacity=".6"/>',
+    "pause": '<path d="M17 8l11 4v42l-11 2z"/><path d="M47 56l-11-4V10l11-2z"/>',
+    "gun": '<path d="M2 21h38v6H2zM6 29h24v4.500H6zM36 19h13v14H36z"/><path d="M47 21l15 7v15l-7-1-9-9H41l-2 8h-5l3-9z"/><path d="M14 27.500h14v8H14z"/>' + _cut("M18 29.500v4M21 29.500v4M24 29.500v4", 1.6),
+    "fire": _st("M32 13a19 19 0 1 1 0 38a19 19 0 1 1 0-38z", 5) + _st("M32 4v13M32 47v13M4 32h13M47 32h13", 5) + '<path d="M32 26l4 6-4 6-4-6z"/>',
+    "reload": '<path d="M9 19q0-9 8-9t8 9v25H9z"/><path d="M8 46h18v8H8z" fill-opacity=".7"/>' + _st("M36 42a13 13 0 1 0 1-17", 5.5) + '<path d="M31 14l1 17 15-7z"/>',
+    "horse": '<path d="M17 59C18 45 11 40 12 28c1-8 7-14 14-17l1-8 7 7c11 2 16 11 23 22 3 5 0 11-5 11-5 0-7-5-13-5-2 8 6 12 6 21z"/><circle cx="36" cy="22" r="2.600" fill="#000" fill-opacity=".7"/>' + _cut("M20 19q-4 5-3 12M24 33q-5 6-2 14", 2.4, 0.4),
+    # water, rock, saddle, seat
+    "dive": _WAVE % 16 + _st("M32 25v29M20 43l12 13 12-13", 7),
+    "surface": _WAVE % 14 + _st("M32 57V27M20 39l12-13 12 13", 7),
+    "hand": _st("M19 36V17M28.500 33V9M38 33V11M47 36V19", 7.500) + '<path d="M15.200 33h35.600v11c0 10-7 16-17 16-9 0-14-4-18-11L6 39c-3-5 3-9 7-5l5 5z"/>',
+    # the ring
+    "fist": _FIST,
+    "fist_heavy": '<g transform="translate(-3 0)">' + _FIST + '</g>' + _st("M55 12l5-5M57 33h6M55 53l5 5", 4.5),
+    "kick": '<path d="M4 6h17l4 20 17 4 2-17q1-4 6-3 4 1 4 5l-3 36q-1 5-6 4-4-1-5-6L14 43Q5 41 5 31z"/>' + _cut("M25 27l-7 7M42 31l-2 17", 2.2, 0.45) + _st("M60 18l3-3M60 33h3M59 48l3 4", 4.5),
+    "slip": '<circle cx="23" cy="13" r="7.500"/>' + _st("M25 26q9 8 5 18-2 8-10 14M27 28l-14 8M31 43l10 14", 7) + _st("M58 24H44M50 17l-7 7 7 7", 5),
+    # boats, fishing and contests
+    "cancel": '<path d="M12 7l20 18L50 6l8 8-18 19 18 18-7 8-19-19-18 19-8-8 18-19L5 15z"/>',
+    "out": '<path d="M4 43h42l-7 14H12z"/>' + _st("M26 35L49 12M33 10h18v18", 6.5),
+    "rod": _st("M7 59L43 7", 5.5) + _st("M43 7v24", 2.4) + '<circle cx="18" cy="49" r="6"/><path d="M33 41c5-9 18-9 24 0-6 9-19 9-24 0zm2 0l-10-7v14z"/><circle cx="50" cy="39.500" r="1.800" fill="#000" fill-opacity=".7"/>',
+    "hook": _st("M39 12v25a12.500 12.500 0 1 1-25 0v-7", 6.5) + '<path d="M14 21l10 13H8z"/>' + _st("M39 8a3.500 3.500 0 1 0 .1 0", 3) + _st("M54 14v18M54 43v.5", 6.5),
+    "reel": _st("M28 12a21 21 0 1 1 0 42a21 21 0 1 1 0-42z", 6) + '<circle cx="28" cy="33" r="7"/>' + _st("M28 33L51 14", 5) + '<circle cx="53" cy="12" r="6.500"/>',
+    "mug": '<path d="M10 20h32v34a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5z"/>' + _st("M44 28h5q7 0 7 8t-7 8h-5", 5.5) + '<path d="M8 21q-3-9 6-10 4-8 12-4 8-4 11 3 9 1 7 11z"/>' + _cut("M19 30v20M26 30v20M33 30v20", 3, 0.4),
+    "push": '<path d="M27 6q4-4 7 0l1 14q4-5 8-2l3 3q5 0 6 5l2 12q1 12-9 20H25q-8-5-12-14L6 31q-1-6 5-6l10 8V9z"/>' + _cut("M35 21v9M44 22v8", 2.2, 0.45),
+    "bow": _st("M16 6q34 6 34 26T16 58", 6) + _st("M16 6L10 32l6 26", 2.6) + _st("M10 32h42", 4) + '<path d="M62 32l-13-8v16z"/>',
+    "oar": _st("M8 58L37 25", 6) + '<path d="M33 22q6-16 22-19 5 0 5 5-2 16-19 23z"/>' + _cut("M42 22L53 10", 2.4, 0.4),
+}
+
+
 def icons():
-    os.makedirs(os.path.join(OUT, "icons"), exist_ok=True)
-    for name, body in ICONS.items():
-        svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="#fff">%s</svg>\n' % body
-        with open(os.path.join(OUT, "icons", name + ".svg"), "w") as f:
-            f.write(svg)
+    for folder, size, set_ in (("icons", 64, ICONS), ("touch", 64, TOUCH_ICONS)):
+        os.makedirs(os.path.join(OUT, folder), exist_ok=True)
+        for name, body in set_.items():
+            svg = '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 64 64" fill="#fff">%s</svg>\n' % (size, size, body)
+            with open(os.path.join(OUT, folder, name + ".svg"), "w") as f:
+                f.write(svg)
 
 
 if __name__ == "__main__":

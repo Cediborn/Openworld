@@ -262,8 +262,11 @@ func _cull_villagers() -> void:
 		v.visible = on or (v.hiding and v.visible) or beacon
 		if v.body:
 			v.body.visible = on or v.hiding
-		v.process_mode = Node.PROCESS_MODE_INHERIT if (on or v.hiding) else Node.PROCESS_MODE_DISABLED
-		v.set_marker(mark if (on or beacon) else "")
+		var awake := on or v.hiding
+		if awake and v.process_mode == Node.PROCESS_MODE_DISABLED:
+			v.catch_up()   # back in range: where their day has taken them meanwhile
+		v.process_mode = Node.PROCESS_MODE_INHERIT if awake else Node.PROCESS_MODE_DISABLED
+		v.set_marker(mark if (on or beacon) and player.brawl.is_empty() else "")
 		var cam := get_viewport().get_camera_3d()
 		Villager.fit_marker(v.marker, v.marker.global_position.distance_to(cam.global_position) if cam else d)
 		v.lod = 0 if d < 35.0 else 1
@@ -275,8 +278,8 @@ func _cull_villagers() -> void:
 func _find_focus() -> void:
 	focus = null
 	var label := ""
-	if player.dead or get_tree().paused or player.controller != null:
-		hud.set_prompt("", touch)
+	if player.dead or get_tree().paused or player.controller != null or not player.brawl.is_empty():
+		hud.set_prompt("", touch)   # (in the ring nobody is there to chat)
 		return
 	var best: float = npc_cfg.talk_distance
 	for v in villagers:
