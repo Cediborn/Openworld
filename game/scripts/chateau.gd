@@ -45,8 +45,14 @@ var window_mat: StandardMaterial3D
 ## While true, _box makes only the collider: the Blender model is what you see there.
 var _shell := false
 var ashlar_tint := Color(0.93, 0.95, 0.97)   ## the dressed limestone
+var _bridge_rise := 0.0
 ## The model's objects by chunk (Gate, Bridge, TowerNE, Kerb0...).
 var _parts := {}
+var _near_path := ""
+var _near: Node3D              ## the cut stones, while they are loaded
+var _loading := false
+var _far: Array[MeshInstance3D] = []
+const STREAM_AHEAD := 75.0     ## metres before the stones draw that they start loading
 var village: Village
 ## Rooms are furnished the first time you come near (keeps memory down on phones).
 var furnished := false
@@ -87,7 +93,8 @@ func _process(delta: float) -> void:
 	if not furnished and player and player.global_position.distance_to(global_position) < FURNISH_AT:
 		furnish()
 	super._process(delta)
-	if _check == 0.5:   # (Fortress just looked: the same check for the upper floor)
+	if _check == 0.5:   # (Fortress just looked: the same check for the stones and the upper floor)
+		_stream()
 		var up := player.global_position.y > isle + H1 * 0.6
 		for e in upper_rooms:
 			e.light.visible = (e.root as Node3D).global_position.distance_to(player.global_position) < 30.0 and (up or not lamps_by_storey)
@@ -147,20 +154,27 @@ func _p(x: float, y: float, z: float) -> Vector3:
 
 # ---------- The Blender model ----------
 
-## Places the model: each object is named <chunk>_<near|far>_<material slot>. The
-## cut stones draw while you are near that chunk and one plain set beyond; that
-## plain set also throws the shadows at every distance (far cheaper than 200,000
-## triangles in each shadow map).
+## Places a building's model: its plain distant version now (<path>_far.glb), and
+## the cut stones (path) whenever the player is near enough to see them (_stream).
 func _model(path: String) -> void:
 	window_mat.albedo_color = Color(0.2, 0.26, 0.31)   # dark old glass behind the leads
-	var model: Node3D = (load(path) as PackedScene).instantiate()
+	_near_path = path
+	_dress((load(path.replace(".glb", "_far.glb")) as PackedScene).instantiate())
+	_show_far(false)
+
+
+## Each object is named <chunk>_<near|far>_<material slot>. The cut stones draw while
+## you are near that chunk and the plain set beyond; that plain set also throws the
+## shadows at every distance (far cheaper than 200,000 triangles in each shadow map).
+func _dress(model: Node3D) -> void:
 	model.position.y = isle
 	add_child(model)
-	var near := NEAR_MOBILE if OS.has_feature("mobile") else NEAR
+	var near := _near_range()
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var part := str(mi.name).split("_")
 		_parts.get_or_add(part[0], []).append(mi)
 		mi.material_override = _slot_material(part[2], part[1] == "far")
+		mi.set_meta("model", true)   # (so that Quality.merge_static leaves it whole)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if part[0].begins_with("Kerb"):
 			mi.visible = false   # pieces for _moat_dressing
@@ -178,8 +192,44 @@ func _model(path: String) -> void:
 				model.add_child(shade)
 				_parts[part[0]].append(shade)
 			mi.layers = OUTSIDE
-			mi.visibility_range_begin = near - 3.0   # (they overlap: the plain set lies just inside the stones)
-			mi.visibility_range_begin_margin = 3.0
+			_far.append(mi)
+
+
+func _near_range() -> float:
+	return NEAR_MOBILE if OS.has_feature("mobile") or "--mobile" in OS.get_cmdline_user_args() else NEAR
+
+
+## The plain set: everywhere while it stands alone, only past the near range when
+## the cut stones are there (they overlap a little: it lies just inside the stones).
+func _show_far(with_near: bool) -> void:
+	for mi in _far:
+		mi.visibility_range_begin = _near_range() - 3.0 if with_near else 0.0
+		mi.visibility_range_begin_margin = 3.0 if with_near else 0.0
+
+
+## Brings the cut stones in (loading in the background) as the player comes near,
+## and lets them go again behind him: two palaces' worth is too much for a phone.
+func _stream() -> void:
+	if _near_path == "" or player == null:
+		return
+	var d := player.global_position.distance_to(global_position)
+	var reach := _near_range() + STREAM_AHEAD
+	if _near == null and d < reach:
+		if not _loading:
+			_loading = ResourceLoader.load_threaded_request(_near_path) == OK
+		# At the door already (fast travel, a saved game): wait for it.
+		if _loading and (d < STREAM_AHEAD or ResourceLoader.load_threaded_get_status(_near_path) == ResourceLoader.THREAD_LOAD_LOADED):
+			_loading = false
+			_near = (ResourceLoader.load_threaded_get(_near_path) as PackedScene).instantiate()
+			_dress(_near)
+			_lean()
+			_show_far(true)
+	elif _near and d > reach + 60.0:
+		for chunk in _parts:
+			_parts[chunk] = _parts[chunk].filter(func(mi: Node) -> bool: return not _near.is_ancestor_of(mi))
+		_near.queue_free()
+		_near = null
+		_show_far(false)
 
 
 ## The game's material for one of the model's slots. The model's vertex colours
@@ -249,7 +299,7 @@ func _indoors(layer: int) -> void:
 	for k in range(from, get_child_count()):
 		var g := get_child(k) as GeometryInstance3D
 		g.layers = layer
-		g.visibility_range_end = (NEAR_MOBILE if OS.has_feature("mobile") else NEAR) + 6.0
+		g.visibility_range_end = _near_range() + 6.0
 
 
 func _box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, solid := false) -> void:
@@ -454,10 +504,15 @@ func _bridge() -> void:
 	for k in 2:
 		_box(Vector3(GATE.x + 1.2, 5.0, 1.5), Vector3(0, level - 2.1, z0 + len * (0.33 + 0.34 * k)), m.dressed, Vector3.ZERO, true)
 	_shell = false
-	# The model is level: lean it up to the bank.
-	var k := (y1 - isle) / len
+	_bridge_rise = (y1 - isle) / len
+	_lean()
+
+
+## The model's bridge is level: leans it up to the bank.
+func _lean() -> void:
+	var k := _bridge_rise
 	for mi: Node3D in _parts.get("Bridge", []):
-		mi.transform = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, k, 1)), Vector3(0, -k * z0, 0))
+		mi.transform = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, k, 1)), Vector3(0, -k * ISLE_D * 0.5, 0))
 
 
 func _moat_dressing() -> void:

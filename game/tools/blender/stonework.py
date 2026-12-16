@@ -818,7 +818,9 @@ def occlusion(tree, v, n, reach=1.5, rays=14):
 
 
 def finish(out, weather, grounds, shade={}):
-    """Winds, weathers, shades and exports everything in the store to the .glb `out`.
+    """Winds, weathers, shades and exports everything in the store: the near set to the
+    .glb `out`, the far set (and the Kerb pieces) to <out>_far.glb, so that the game can
+    keep the far one always and bring in the near one when you come close.
     weather(chunk, slot, v, n, c) returns the colours; grounds: level faces that are the
     game's own, [(x0, z0, x1, z1, y)], which only cast shade. shade: {slot: how dark its deepest corners get}."""
     arrays, tv, tf = {}, [], []
@@ -875,11 +877,15 @@ def finish(out, weather, grounds, shade={}):
         bpy.context.scene.collection.objects.link(ob)
         ob.select_set(True)
         total[lod] += sum(len(f) - 2 for f in faces)
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_yup=True, export_vertex_color="ACTIVE",
-                              export_active_vertex_color_when_no_material=True, export_animations=False, export_tangents=False)
+    far_out = out.replace(".glb", "_far.glb")
+    for path, far in ((out, False), (far_out, True)):
+        for ob in bpy.context.scene.objects:
+            ob.select_set(("_far_" in ob.name or ob.name.startswith("Kerb")) == far)
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_vertex_color="ACTIVE",
+                                  export_active_vertex_color_when_no_material=True, export_animations=False, export_tangents=False)
     per = {}
     for (chunk, lod, slot), a in arrays.items():
         if lod == "near":
             per[chunk] = per.get(chunk, 0) + sum(len(f) - 2 for f in a[4])
-    print("wrote %s: %.1f MB, near %d tris, far %d tris, %d objects" % (os.path.normpath(out), os.path.getsize(out) / 1e6, total["near"], total["far"], len(arrays)))
+    print("wrote %s: %.1f MB (far %.2f MB), near %d tris, far %d tris, %d objects" % (os.path.normpath(out), os.path.getsize(out) / 1e6, os.path.getsize(far_out) / 1e6, total["near"], total["far"], len(arrays)))
     print("  ".join("%s %d" % kv for kv in per.items()))
