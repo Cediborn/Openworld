@@ -204,7 +204,7 @@ void fragment() {
 		ui.layer = 6
 		add_child(ui)
 		lane = ColorRect.new()
-		lane.color = Color(0.1, 0.08, 0.06, 0.75)
+		lane.color = Color(0.053, 0.082, 0.096, 0.75)
 		lane.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 		lane.position = Vector2(-240, -200)
 		lane.size = Vector2(480, 22)

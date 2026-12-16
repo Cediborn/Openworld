@@ -1,66 +1,191 @@
 class_name TouchControls
 extends Control
-## Landscape phone controls: joystick bottom-left, drag the right side to look,
-## jump, sprint and sword buttons bottom-right, pause top-right. Hidden on PC.
+## Landscape phone controls, hidden on PC: a stick on the left, drag the right
+## side to look, and cut-stone buttons in one arc round the right thumb.
+##
+## What you can do changes with what you are doing, so the buttons follow the
+## player's mode (`mode()`): each mode lists its buttons in MODES, and only the
+## buttons on screen answer a touch. A place keeps its meaning from mode to mode:
+## the big button strikes, the one above it gets you out of the way, the one at
+## its upper left guards. Design notes: design/ux/controls.md.
 
 var player: Player
-var stick_touch := -1
-var look_touch := -1
-var stick_center := Vector2.ZERO
-var stick_pos := Vector2.ZERO
-const STICK_R := 90.0
-
-var jump_btn := Rect2()
-var sprint_btn := Rect2()
-var attack_btn := Rect2()
-var pause_btn := Rect2()
-var dodge_btn := Rect2()
-var block_btn := Rect2()
-var potion_btn := Rect2()
-var journal_btn := Rect2()
-var gun_btn := Rect2()
-var reload_btn := Rect2()
-var whistle_btn := Rect2()
-var sprint_on := false
-var block_touch := -1
-var attack_touch := -1
 ## Called when the pause button is tapped.
 var on_pause: Callable
 ## Called when the journal button is tapped.
 var on_journal: Callable
 
+## Places, in units of 1/720 of the screen's height from the bottom right corner
+## (y < 0) or the top right (y > 0): centre x, y and width.
+const PLACES := {
+	"main": [-176, -150, 112], "left": [-291, -126, 82], "guard": [-254, -237, 82], "evade": [-148, -264, 82], "upper": [-64, -192, 82], "corner": [-66, -84, 82],
+	"pause": [-44, 44, 60], "journal": [-114, 44, 60], "belt_1": [-44, 116, 60], "belt_2": [-44, 188, 60], "belt_3": [-44, 260, 60],
+}
+const _TOP := {"pause": ["pause", "pause", ""], "journal": ["journal", "journal", ""]}
+const _BELT := {"belt_1": ["potion", "potion", ""], "belt_2": ["gun", "gun", ""], "belt_3": ["whistle", "horse", ""]}
+## mode: {place: [action, icon, caption]}. Captions name what is not plain from everyday play.
+const MODES := {
+	"foot": {"main": ["attack", "sword", ""], "left": ["heavy", "heavy", ""], "guard": ["block", "block", ""], "evade": ["dodge", "dodge", ""],
+		"upper": ["jump", "jump", ""], "corner": ["sprint", "sprint", ""]},
+	"gun": {"main": ["attack", "fire", "FIRE"], "left": ["reload", "reload", "LOAD"], "evade": ["dodge", "dodge", ""], "upper": ["jump", "jump", ""],
+		"corner": ["sprint", "sprint", ""]},
+	"ring": {"main": ["attack", "fist", "LIGHT"], "left": ["heavy", "fist_heavy", "HEAVY"], "guard": ["block", "block", "BLOCK"], "evade": ["dodge", "slip", "DODGE"],
+		"upper": ["kick", "kick", "KICK"]},
+	"ride": {"upper": ["jump", "jump", "JUMP"], "corner": ["sprint", "horse", "GALLOP"]},
+	"swim": {"evade": ["dodge", "dive", "DIVE"], "upper": ["jump", "surface", "UP"], "corner": ["sprint", "sprint", "FAST"]},
+	"climb": {"evade": ["dodge", "hand", "LET GO"], "upper": ["jump", "jump", "LEAP"]},
+	"seat": {"upper": ["jump", "jump", "STAND"]},
+	"task": {}, "still": {},
+}
+## Which modes also show the journal, and the belt (potion, shotgun, whistle).
+const WITH_JOURNAL := ["foot", "gun", "ride", "swim", "climb", "seat"]
+const WITH_BELT := {"foot": 3, "gun": 3, "ride": 1, "swim": 1, "climb": 1}
+## Icons for what a boat, a fishing line or a contest asks for (Player.touch_labels).
+const TASK_ICONS := {"FISH": "rod", "STRIKE": "hook", "REEL": "reel", "DRINK": "mug", "DRAW": "bow", "PUSH": "push", "PUSH!": "push", "GET OUT": "out", "ROW HARD": "oar"}
+
+const STICK_R := 78.0
+const STICK_AT := Vector2(156, -156)
+## Fingers are wider than the pictures: every button answers a little outside its rim.
+const REACH := 1.16
+const FADE := 0.16
+
+## Set from outside: are we between the bouts of a tournament (no buttons fit then)?
+var between_bouts: Callable
+## Called with (unit, left inset, right inset) when the screen or layout changes, so the HUD can make room.
+var on_layout: Callable
+
+var stick_touch := -1
+var look_touch := -1
+var stick_center := Vector2.ZERO
+var stick_pos := Vector2.ZERO
+var sprint_on := false
+## Buttons on screen now: place -> {action, icon, caption, rect, shown (0..1), press (0..1)}.
+var buttons := {}
+## Buttons on their way out (a mode changed): drawn, but they answer nothing.
+var leaving: Array = []
+## Fingers on buttons: touch index -> action.
+var held := {}
+var _mode := ""
+var _laid := Vector4.ZERO
+var _tex := {}
+
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for m in MODES.values() + [_TOP, _BELT]:
+		for b in m.values():
+			_load(b[1])
+	for i in TASK_ICONS.values() + ["cancel", "button_dark", "button_dark_lit", "button_pale", "button_pale_lit"]:
+		_load(i)
+
+
+func _load(n: String) -> void:
+	var dir := "res://assets/ui/touch/"
+	_tex[n] = load(dir + n + (".png" if n.begins_with("button") else ".svg"))
+
+
+# ---------- Modes ----------
+
+## What the player is doing, as far as the buttons are concerned.
+func mode() -> String:
+	if player == null or player.dead or player.in_conversation:
+		return "still"
+	if not player.brawl.is_empty():
+		return "ring"
+	if between_bouts.is_valid() and between_bouts.call():
+		return "still"
+	if player.climbing:
+		return "climb"
+	if player.controller != null:
+		return "task"
+	if player.horse != null or not player.mount_anim.is_empty():
+		return "ride"
+	if player.swim_state != "dry":
+		return "swim"
+	if player.seat:
+		return "seat"
+	if not player.touch_labels.is_empty():
+		return "task"
+	if player.gun and player.gun.drawn:
+		return "gun"
+	return "foot"
+
+
+## The buttons a mode shows: place -> [action, icon, caption].
+func _wanted(m: String) -> Dictionary:
+	var out: Dictionary = MODES[m].duplicate()
+	if m == "task":
+		for e in [["main", "attack"], ["evade", "dodge"], ["corner", "sprint"]]:
+			var cap := str(player.touch_labels.get(e[1], ""))
+			if cap != "":
+				out[e[0]] = [e[1], TASK_ICONS.get(cap, "cancel" if e[1] == "dodge" else "push"), cap]
+	out["pause"] = _TOP.pause
+	if m in WITH_JOURNAL:
+		out["journal"] = _TOP.journal
+	for i in int(WITH_BELT.get(m, 0)):
+		var place := "belt_%d" % (i + 1)
+		if _BELT[place][0] != "gun" or (player.gun and player.gun.owned()):
+			out[place] = _BELT[place]
+	return out
+
+
+func _sync() -> void:
+	var m := mode()
+	if m != _mode:
+		# A finger still down belongs to what you were doing: nothing is carried over.
+		_release_all()
+		if m == "ring" or _mode == "ring":
+			_set_sprint(false)
+		_mode = m
+	var want := _wanted(m)
+	for place in buttons.keys():
+		var b: Dictionary = buttons[place]
+		if not want.has(place) or want[place][0] != b.action or want[place][1] != b.icon:
+			leaving.append(b)
+			buttons.erase(place)
+	for place in want:
+		var w: Array = want[place]
+		if buttons.has(place):
+			buttons[place].caption = w[2]
+		else:
+			buttons[place] = {"action": w[0], "icon": w[1], "caption": w[2], "shown": 1.0 if UiTheme.reduced_motion else 0.0, "press": 0.0, "place": place}
+	_layout()
+
+
+func _process(delta: float) -> void:
+	_sync()
+	var step := delta / FADE
+	for b in buttons.values():
+		b.shown = move_toward(b.shown, 1.0, step)
+		b.press = 1.0 if b.action in held.values() else move_toward(b.press, 0.0, step)
+	for b in leaving:
+		b.shown = 0.0 if UiTheme.reduced_motion else move_toward(b.shown, 0.0, step * 1.4)
+	leaving = leaving.filter(func(b: Dictionary) -> bool: return b.shown > 0.0)
+	queue_redraw()
+
+
+# ---------- Layout ----------
+
+func _unit() -> float:
+	return get_viewport_rect().size.y / 720.0
 
 
 func _layout() -> void:
 	var s := get_viewport_rect().size
-	var u: float = s.y / 720.0
+	var u := _unit()
 	# Keep buttons clear of a camera cutout or rounded corners (landscape: left/right).
 	var ins := _safe_inset(s)
-	stick_center = Vector2(ins.x + 190 * u, s.y - 190 * u)
-	s.x -= ins.y
-	jump_btn = Rect2(Vector2(s.x - 210 * u, s.y - 210 * u), Vector2(150, 150) * u)
-	sprint_btn = Rect2(Vector2(s.x - 360 * u, s.y - 170 * u), Vector2(110, 110) * u)
-	attack_btn = Rect2(Vector2(s.x - 330 * u, s.y - 340 * u), Vector2(140, 140) * u)
-	pause_btn = Rect2(Vector2(s.x - 96 * u, 16 * u), Vector2(76, 76) * u)
-	dodge_btn = Rect2(Vector2(s.x - 160 * u, s.y - 330 * u), Vector2(100, 100) * u)
-	block_btn = Rect2(Vector2(s.x - 470 * u, s.y - 290 * u), Vector2(100, 100) * u)
-	potion_btn = Rect2(Vector2(s.x - 96 * u, 110 * u), Vector2(76, 76) * u)
-	journal_btn = Rect2(Vector2(s.x - 190 * u, 16 * u), Vector2(76, 76) * u)
-	gun_btn = Rect2(Vector2(s.x - 96 * u, 204 * u), Vector2(76, 76) * u)
-	whistle_btn = Rect2(Vector2(s.x - 96 * u, 298 * u), Vector2(76, 76) * u)
-	reload_btn = Rect2(Vector2(s.x - 470 * u, s.y - 170 * u), Vector2(100, 100) * u)
-	if _ring():
-		# The ring: five fight buttons in a thumb arc bottom-right, clear of the
-		# fighters in the middle of the screen; jump, sprint and the gun go away.
-		attack_btn = _at(s, u, -210, -170, 150)   # light
-		reload_btn = _at(s, u, -390, -130, 120)   # heavy
-		gun_btn = _at(s, u, -400, -300, 110)      # kick
-		block_btn = _at(s, u, -230, -360, 110)
-		dodge_btn = _at(s, u, -80, -300, 110)
+	if stick_touch == -1:
+		stick_center = Vector2(ins.x, s.y) + STICK_AT * u
+	for b in buttons.values() + leaving:
+		var p: Array = PLACES[b.place]
+		var c := Vector2(s.x - ins.y + p[0] * u, p[1] * u + (s.y if p[1] < 0 else 0.0))
+		b.rect = Rect2(c - Vector2.ONE * p[2] * u * 0.5, Vector2.ONE * p[2] * u)
+	var now := Vector4(u, ins.x, ins.y, s.x)
+	if now != _laid and on_layout.is_valid():
+		on_layout.call(u, ins.x, ins.y)
+	_laid = now
 
 
 ## Left and right insets of the phone's safe area, in viewport units.
@@ -74,216 +199,226 @@ func _safe_inset(s: Vector2) -> Vector2:
 	return Vector2(maxf(0.0, safe.position.x) * k, maxf(0.0, win.x - safe.end.x) * k)
 
 
-func _at(s: Vector2, u: float, cx: float, cy: float, size: float) -> Rect2:
-	return Rect2(Vector2(s.x + (cx - size * 0.5) * u, s.y + (cy - size * 0.5) * u), Vector2(size, size) * u)
+## The button under a finger: the nearest whose rim (and a little more) it is on.
+func button_at(p: Vector2) -> Dictionary:
+	var best := {}
+	var near := INF
+	for b in buttons.values():
+		var d: float = p.distance_to(b.rect.get_center()) / (b.rect.size.x * 0.5)
+		if d < REACH and d < near:
+			near = d
+			best = b
+	return best
 
 
-## In the Pit's ring (brawl mode).
-func _ring() -> bool:
-	return player != null and not player.brawl.is_empty()
-
+# ---------- Touches ----------
 
 func _input(event: InputEvent) -> void:
 	if player == null:
 		return
-	_layout()
-	var s := get_viewport_rect().size
 	if event is InputEventScreenTouch:
-		if event.pressed and _ring() and _ring_button(event):
-			queue_redraw()
-			return
-		if event.pressed and not player.touch_labels.is_empty() and _context_button(event):
-			queue_redraw()
-			return
+		_sync()
 		if event.pressed:
-			if jump_btn.has_point(event.position):
-				player.jump_pressed = true
-			elif attack_btn.has_point(event.position):
-				player.attack_pressed = true
-			elif pause_btn.has_point(event.position):
-				if on_pause.is_valid():
-					on_pause.call()
-			elif dodge_btn.has_point(event.position):
-				player.dodge_pressed = true
-			elif block_btn.has_point(event.position):
-				block_touch = event.index
-				player.block_held = true
-			elif potion_btn.has_point(event.position):
-				player.potion_pressed = true
-			elif gun_btn.has_point(event.position) and player.gun and player.gun.owned():
-				player.gun_toggle_pressed = true
-			elif whistle_btn.has_point(event.position):
-				player.whistle_pressed = true
-			elif reload_btn.has_point(event.position) and player.gun and player.gun.drawn:
-				player.reload_pressed = true
-			elif reload_btn.has_point(event.position):
-				player.heavy_pressed = true   # sword drawn: the heavy attack (combo trees)
-			elif journal_btn.has_point(event.position):
-				if on_journal.is_valid():
-					on_journal.call()
-			elif sprint_btn.has_point(event.position):
-				sprint_on = not sprint_on
-				player.sprint_held = sprint_on
-			elif event.position.x < s.x * 0.4 and stick_touch == -1:
+			var b := button_at(event.position)
+			if not b.is_empty():
+				held[event.index] = b.action
+				b.press = 1.0
+				_press(b.action)
+			elif _mode == "still":
+				pass
+			elif event.position.x < get_viewport_rect().size.x * 0.4 and stick_touch == -1:
 				stick_touch = event.index
-				stick_pos = event.position
-			elif event.position.x >= s.x * 0.4 and look_touch == -1:
+				# On the ring the stick stays put; elsewhere it comes to your thumb.
+				if event.position.distance_to(stick_center) > STICK_R * 1.25 * _unit():
+					stick_center = event.position
+				_move_stick(event.position)
+			elif event.position.x >= get_viewport_rect().size.x * 0.4 and look_touch == -1:
 				look_touch = event.index
 		else:
-			if event.index == stick_touch:
-				stick_touch = -1
-				player.move_input = Vector2.ZERO
-			if event.index == look_touch:
-				look_touch = -1
-			if event.index == block_touch:
-				block_touch = -1
-				player.block_held = false
-			if event.index == attack_touch:
-				attack_touch = -1
-				player.attack_held = false
-		queue_redraw()
+			_lift(event.index)
 	elif event is InputEventScreenDrag:
 		if event.index == stick_touch:
-			stick_pos = event.position
-			var off: Vector2 = (stick_pos - stick_center).limit_length(STICK_R * s.y / 720.0)
-			player.move_input = off / (STICK_R * s.y / 720.0)
-			queue_redraw()
+			_move_stick(event.position)
 		elif event.index == look_touch:
 			player.look_input += event.relative
 
 
-## The two context buttons (boat, fishing): attack (tap / hold) and dodge.
-func _context_button(event: InputEventScreenTouch) -> bool:
-	if attack_btn.has_point(event.position):
-		player.attack_pressed = true
-		player.attack_held = true
-		attack_touch = event.index
-	elif dodge_btn.has_point(event.position):
-		player.dodge_pressed = true
-	elif pause_btn.has_point(event.position):
-		if on_pause.is_valid():
-			on_pause.call()
-	else:
-		return false
-	return true
+func _move_stick(at: Vector2) -> void:
+	var r := STICK_R * _unit()
+	stick_pos = at
+	player.move_input = (at - stick_center).limit_length(r) / r
 
 
-## Fight buttons in the ring; true when the touch hit one.
-func _ring_button(event: InputEventScreenTouch) -> bool:
-	if attack_btn.has_point(event.position):
-		player.attack_pressed = true
-	elif reload_btn.has_point(event.position):
-		player.heavy_pressed = true
-	elif gun_btn.has_point(event.position):
-		player.kick_pressed = true
-	elif dodge_btn.has_point(event.position):
-		player.dodge_pressed = true
-	elif block_btn.has_point(event.position):
-		block_touch = event.index
-		player.block_held = true
-	elif pause_btn.has_point(event.position):
-		if on_pause.is_valid():
-			on_pause.call()
-	elif journal_btn.has_point(event.position):
-		return false
-	else:
-		return false
-	return true
+func _press(action: String) -> void:
+	match action:
+		"attack":
+			player.attack_pressed = true
+			player.attack_held = true   # reeling in, drawing a bow
+		"heavy":
+			player.heavy_pressed = true
+		"kick":
+			player.kick_pressed = true
+		"block":
+			player.block_held = true
+		"dodge":
+			player.dodge_pressed = true
+		"jump":
+			player.jump_pressed = true
+		"sprint":
+			_set_sprint(not sprint_on)
+		"reload":
+			player.reload_pressed = true
+		"potion":
+			player.potion_pressed = true
+		"gun":
+			player.gun_toggle_pressed = true
+		"whistle":
+			player.whistle_pressed = true
+		"pause":
+			if on_pause.is_valid():
+				on_pause.call()
+		"journal":
+			if on_journal.is_valid():
+				on_journal.call()
 
 
-func _draw_ring(u: float) -> void:
-	var font := ThemeDB.fallback_font
-	for b in [[attack_btn, "LIGHT", Color(0.85, 0.25, 0.2, 0.8)], [reload_btn, "HEAVY", Color(0.55, 0.12, 0.1, 0.85)],
-			[gun_btn, "KICK", Color(0.75, 0.45, 0.1, 0.85)], [block_btn, "BLOCK", Color(0.55, 0.55, 0.6, 0.85 if block_touch != -1 else 0.6)],
-			[dodge_btn, "DODGE", Color(0.25, 0.55, 0.85, 0.75)]]:
-		var r: Rect2 = b[0]
-		draw_circle(r.get_center(), r.size.x * 0.5, b[2])
-		draw_arc(r.get_center(), r.size.x * 0.5, 0, TAU, 32, Color(1, 1, 1, 0.5), 2.0 * u)
-		draw_string(font, r.get_center() + Vector2(-r.size.x * 0.45, 8 * u), b[1], HORIZONTAL_ALIGNMENT_CENTER, r.size.x * 0.9, int(22 * u), Color(1, 1, 1))
+func _lift(index: int) -> void:
+	if index == stick_touch:
+		stick_touch = -1
+		player.move_input = Vector2.ZERO
+	if index == look_touch:
+		look_touch = -1
+	if held.has(index):
+		var action: String = held[index]
+		held.erase(index)
+		if not action in held.values():
+			if action == "block":
+				player.block_held = false
+			elif action == "attack":
+				player.attack_held = false
+
+
+## Lets go of everything: the mode changed, or the game paused under your thumbs
+## (the fingers lift unseen, and you would walk on by yourself).
+func _release_all() -> void:
+	for i in held.keys():
+		_lift(i)
+
+
+func _set_sprint(on: bool) -> void:
+	sprint_on = on
+	if player:
+		player.sprint_held = on
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_EXIT_TREE] and player:
+		_release_all()
+		_lift(stick_touch)
+		_lift(look_touch)
+
+
+# ---------- Drawing ----------
+
+## How a button stands: "" ready, "on" (switched on), "off" (nothing to do right now), "call" (you need it).
+func state_of(action: String) -> String:
+	match action:
+		"sprint":
+			return "on" if sprint_on else ""
+		"gun":
+			return "on" if player.gun and player.gun.drawn else ""
+		"potion":
+			if _potions() == 0 or player.health >= player.max_health:
+				return "off"
+			return "call" if player.health < player.max_health * 0.35 else ""
+		"reload":
+			return "off" if player.gun.shells >= player.gun.capacity() or player.gun.ammo() == 0 else ("call" if player.gun.shells == 0 else "")
+		"attack":
+			if _mode == "gun" and player.gun.shells + player.gun.ammo() == 0:
+				return "off"
+	return ""
+
+
+func _potions() -> int:
+	return player.healing_left.call() if player.healing_left.is_valid() else 0
+
+
+## The number on a button's corner ("" for none).
+func badge_of(b: Dictionary) -> String:
+	match b.action:
+		"potion":
+			return str(_potions())
+		"attack":
+			return str(player.gun.shells) if _mode == "gun" else ""
+		"reload":
+			return str(player.gun.ammo())
+	return ""
 
 
 func _draw() -> void:
-	_layout()
-	var u: float = get_viewport_rect().size.y / 720.0
-	draw_circle(stick_center, STICK_R * u, Color(1, 1, 1, 0.18))
-	draw_arc(stick_center, STICK_R * u, 0, TAU, 48, Color(1, 1, 1, 0.55), 3.0 * u)
-	var knob: Vector2 = stick_center
-	if stick_touch != -1:
-		knob += (stick_pos - stick_center).limit_length(STICK_R * u)
-	draw_circle(knob, 40 * u, Color(1, 1, 1, 0.85))
-	if player and not player.touch_labels.is_empty() and not _ring():
-		var font := ThemeDB.fallback_font
-		for b in [[attack_btn, str(player.touch_labels.get("attack", "")), Color(0.2, 0.5, 0.75, 0.85 if attack_touch != -1 else 0.7)],
-				[dodge_btn, str(player.touch_labels.get("dodge", "")), Color(0.35, 0.35, 0.38, 0.75)]]:
-			var r: Rect2 = b[0]
-			if b[1] == "":
-				continue
-			draw_circle(r.get_center(), r.size.x * 0.5, b[2])
-			draw_string(font, r.get_center() + Vector2(-r.size.x * 0.45, 8 * u), b[1], HORIZONTAL_ALIGNMENT_CENTER, r.size.x * 0.9, int(20 * u), Color(1, 1, 1))
-		var pcx := pause_btn.get_center()
-		draw_circle(pcx, pause_btn.size.x * 0.5, Color(0, 0, 0, 0.35))
-		draw_rect(Rect2(pcx + Vector2(-14, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
-		draw_rect(Rect2(pcx + Vector2(5, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
+	if player == null:
 		return
-	if _ring():
-		_draw_ring(u)
-		var pc0 := pause_btn.get_center()
-		draw_circle(pc0, pause_btn.size.x * 0.5, Color(0, 0, 0, 0.35))
-		draw_rect(Rect2(pc0 + Vector2(-14, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
-		draw_rect(Rect2(pc0 + Vector2(5, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
-		return
-	draw_circle(jump_btn.get_center(), jump_btn.size.x * 0.5, Color(1, 1, 1, 0.8))
-	var c := jump_btn.get_center()
-	draw_polyline(PackedVector2Array([c + Vector2(-26, 14) * u, c + Vector2(0, -14) * u, c + Vector2(26, 14) * u]), Color(0.1, 0.1, 0.12), 8 * u)
-	draw_circle(sprint_btn.get_center(), sprint_btn.size.x * 0.5, Color(0.95, 0.55, 0.2, 0.95 if sprint_on else 0.55))
-	var sc := sprint_btn.get_center()
-	draw_colored_polygon(PackedVector2Array([sc + Vector2(6, -26) * u, sc + Vector2(-14, 4) * u, sc + Vector2(0, 4) * u, sc + Vector2(-6, 26) * u, sc + Vector2(14, -4) * u, sc + Vector2(0, -4) * u]), Color(1, 1, 1))
-	# Sword button: a blade drawn diagonally.
-	var ac := attack_btn.get_center()
-	draw_circle(ac, attack_btn.size.x * 0.5, Color(0.85, 0.25, 0.2, 0.75))
-	draw_line(ac + Vector2(-26, 26) * u, ac + Vector2(26, -26) * u, Color(1, 1, 1), 9 * u)
-	draw_line(ac + Vector2(-30, 8) * u, ac + Vector2(-8, 30) * u, Color(1, 1, 1), 7 * u)
-	# Dodge (curved arrow), block (shield), potion (flask), journal (book).
-	var dc := dodge_btn.get_center()
-	draw_circle(dc, dodge_btn.size.x * 0.5, Color(0.25, 0.55, 0.85, 0.7))
-	draw_arc(dc, 22 * u, -2.6, 1.2, 16, Color(1, 1, 1), 7 * u)
-	draw_colored_polygon(PackedVector2Array([dc + Vector2(10, 22) * u, dc + Vector2(-6, 30) * u, dc + Vector2(4, 12) * u]), Color(1, 1, 1))
-	var bc := block_btn.get_center()
-	draw_circle(bc, block_btn.size.x * 0.5, Color(0.55, 0.55, 0.6, 0.85 if block_touch != -1 else 0.6))
-	draw_colored_polygon(PackedVector2Array([bc + Vector2(-20, -22) * u, bc + Vector2(20, -22) * u, bc + Vector2(18, 6) * u, bc + Vector2(0, 26) * u, bc + Vector2(-18, 6) * u]), Color(1, 1, 1))
-	var fc := potion_btn.get_center()
-	draw_circle(fc, potion_btn.size.x * 0.5, Color(0, 0, 0, 0.35))
-	draw_circle(fc + Vector2(0, 8) * u, 16 * u, Color(0.9, 0.25, 0.3))
-	draw_rect(Rect2(fc + Vector2(-6, -20) * u, Vector2(12, 16) * u), Color(0.9, 0.85, 0.8))
-	var jc := journal_btn.get_center()
-	draw_circle(jc, journal_btn.size.x * 0.5, Color(0, 0, 0, 0.35))
-	draw_rect(Rect2(jc + Vector2(-18, -20) * u, Vector2(36, 40) * u), Color(0.75, 0.55, 0.3))
-	draw_line(jc + Vector2(-10, -8) * u, jc + Vector2(10, -8) * u, Color(1, 1, 1), 3 * u)
-	draw_line(jc + Vector2(-10, 2) * u, jc + Vector2(10, 2) * u, Color(1, 1, 1), 3 * u)
-	# Shotgun (draw / sling), reload (while drawn) and the horse whistle.
-	if player and player.gun and player.gun.owned():
-		var gc := gun_btn.get_center()
-		draw_circle(gc, gun_btn.size.x * 0.5, Color(0.55, 0.35, 0.15, 0.85) if player.gun.drawn else Color(0, 0, 0, 0.35))
-		draw_rect(Rect2(gc + Vector2(-22, -10) * u, Vector2(36, 9) * u), Color(0.85, 0.85, 0.85))
-		draw_colored_polygon(PackedVector2Array([gc + Vector2(-22, -2) * u, gc + Vector2(-8, -2) * u, gc + Vector2(-14, 20) * u, gc + Vector2(-26, 18) * u]), Color(0.6, 0.4, 0.2))
-		if not player.gun.drawn:
-			# Heavy attack: a broad blade.
-			var hc := reload_btn.get_center()
-			draw_circle(hc, reload_btn.size.x * 0.5, Color(0.55, 0.12, 0.1, 0.7))
-			draw_line(hc + Vector2(-22, 22) * u, hc + Vector2(22, -22) * u, Color(1, 1, 1), 14 * u)
-			draw_line(hc + Vector2(-26, 6) * u, hc + Vector2(-6, 26) * u, Color(1, 1, 1), 7 * u)
-		if player.gun.drawn:
-			var rc := reload_btn.get_center()
-			draw_circle(rc, reload_btn.size.x * 0.5, Color(0.3, 0.3, 0.3, 0.7))
-			draw_arc(rc, 22 * u, 0.4, TAU - 0.4, 20, Color(1, 1, 1), 6 * u)
-			draw_colored_polygon(PackedVector2Array([rc + Vector2(22, -14) * u, rc + Vector2(30, 4) * u, rc + Vector2(12, 2) * u]), Color(1, 1, 1))
-	var wc := whistle_btn.get_center()
-	draw_circle(wc, whistle_btn.size.x * 0.5, Color(0, 0, 0, 0.35))
-	draw_arc(wc + Vector2(0, 4) * u, 18 * u, PI * 1.1, PI * 1.9 + TAU * 0.5, 14, Color(0.95, 0.85, 0.6), 7 * u)
-	draw_line(wc + Vector2(-18, 4) * u, wc + Vector2(-18, 18) * u, Color(0.95, 0.85, 0.6), 7 * u)
-	draw_line(wc + Vector2(18, 4) * u, wc + Vector2(18, 18) * u, Color(0.95, 0.85, 0.6), 7 * u)
-	# Pause button.
-	var pc := pause_btn.get_center()
-	draw_circle(pc, pause_btn.size.x * 0.5, Color(0, 0, 0, 0.35))
-	draw_rect(Rect2(pc + Vector2(-14, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
-	draw_rect(Rect2(pc + Vector2(5, -16) * u, Vector2(9, 32) * u), Color(1, 1, 1, 0.9))
+	var u := _unit()
+	if _mode != "still":
+		_draw_stick(u)
+	for b in leaving + buttons.values():
+		if b.has("rect"):
+			_draw_button(b, u)
+
+
+func _draw_stick(u: float) -> void:
+	var r := STICK_R * u
+	var on := stick_touch != -1
+	draw_circle(stick_center, r, Color(Brand.BASALT, 0.34 if on else 0.22))
+	draw_arc(stick_center, r, 0, TAU, 56, Color(UiTheme.CREAM, 0.6 if on else 0.4), 2.0 * u, true)
+	for i in 4:   # the heart's four points, so north is never in doubt
+		var d := Vector2.from_angle(i * PI / 2)
+		draw_line(stick_center + d * r * 0.82, stick_center + d * r * 0.94, Color(UiTheme.CREAM, 0.55), 2.0 * u, true)
+	var knob := stick_center
+	if on:
+		knob += (stick_pos - stick_center).limit_length(r)
+	draw_circle(knob, 33 * u, Color(0, 0, 0, 0.25))
+	draw_circle(knob, 30 * u, Color(UiTheme.CREAM, 0.92 if on else 0.7))
+	draw_colored_polygon(PackedVector2Array([knob + Vector2(0, -13) * u, knob + Vector2(7, 0) * u, knob + Vector2(0, 13) * u, knob + Vector2(-7, 0) * u]),
+		Color(Brand.EMBER, 0.95) if on else Color(Brand.BASALT, 0.55))
+
+
+func _draw_button(b: Dictionary, u: float) -> void:
+	var st := state_of(b.action)
+	var big: bool = b.place == "main"
+	var k: float = (0.86 + 0.14 * b.shown) * (1.0 - 0.07 * b.press)
+	var rect: Rect2 = b.rect
+	var c := rect.get_center()
+	# The picture has a soft shadow round it: the stone itself is 92% of it.
+	var size := rect.size * k / 0.92
+	var a: float = b.shown * (0.5 if st == "off" else 1.0)
+	var lit: float = maxf(b.press, 1.0 if st == "on" else 0.0)
+	if st == "call" and not UiTheme.reduced_motion:
+		lit = maxf(lit, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006))
+	elif st == "call":
+		lit = 1.0
+	var base := "button_pale" if big else "button_dark"
+	var r := Rect2(c - size * 0.5, size)
+	draw_texture_rect(_tex[base], r, false, Color(1, 1, 1, a))
+	if lit > 0.0:
+		draw_texture_rect(_tex[base + "_lit"], r, false, Color(1, 1, 1, a * lit))
+	var icon_size := rect.size * k * (0.5 if b.caption == "" else 0.44)
+	var up := Vector2(0, 0.0 if b.caption == "" else -rect.size.y * 0.09)
+	draw_texture_rect(_tex[b.icon], Rect2(c + up - icon_size * 0.5, icon_size), false, Color(UiTheme.CREAM, a))
+	if b.caption != "":
+		_text(c + Vector2(0, rect.size.y * 0.33), b.caption, 15.0 if big else 12.5, u, a)
+	var n := badge_of(b)
+	if n != "":
+		var at := c + rect.size * Vector2(0.34, -0.34)
+		draw_circle(at, 11.5 * u, Color(Brand.BASALT, 0.95 * b.shown))
+		draw_arc(at, 11.5 * u, 0, TAU, 24, Color(UiTheme.GOLD, b.shown), 1.5 * u, true)
+		_text(at + Vector2(0, 5.0 * u), n, 14.0, u, b.shown)
+
+
+func _text(at: Vector2, text: String, size: float, u: float, a: float) -> void:
+	var font := UiTheme.bold_font()
+	var px := int(size * u)
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var p := at - Vector2(w * 0.5, 0)
+	draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, int(4 * u), Color(0, 0, 0, 0.75 * a))
+	draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(UiTheme.CREAM, a))

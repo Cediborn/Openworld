@@ -77,6 +77,10 @@ func _init() -> void:
 	hour(11.0)
 	var tf: Townsfolk = ex.townsfolk
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/townsfolk.json"))
+	var rng := RandomNumberGenerator.new()
+	var pale: Array = cfg["kwaeso"].filter(func(k): return int(k.outfit.get("skin", 0)) < 3 \
+		or not ExplorerBody._photo_face(String(k.outfit.get("model", "male")), k.outfit, rng).is_empty()).map(func(k): return k.name)
+	check(pale.is_empty(), "Kwaeso's people have dark skin, never a pale photo face %s" % [pale])
 	for town in ["hanakawa", "kwaeso", "lantern_bay", "swanmere", "valcourt"]:
 		check(tf.people.get(town, []).size() == cfg[town].size(), "%s has its %d people (%d)" % [town, cfg[town].size(), tf.people.get(town, []).size()])
 

@@ -82,6 +82,14 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/unit/world/terrain_lod_test.gd
           ~/godot/godot --headless --path . -s res://tests/unit/world/outer_lands_test.gd
 
+      - name: Run identity test (the name everywhere, saves and app id untouched by it, loading, intro, credits)
+        working-directory: game
+        run: ~/godot/godot --headless --path . -s res://tests/integration/brand_test.gd
+
+      - name: Run on-screen controls test (real touches in every situation, the Pit, nothing overlapping or stuck; PC keys)
+        working-directory: game
+        run: ~/godot/godot --headless --path . -s res://tests/integration/touch_controls_test.gd -- --mobile
+
       - name: Run combat tests (every species attacks for real, sword hits only where the blade connects)
         working-directory: game
         run: |
@@ -130,6 +138,20 @@ jobs:
         run: |
           ~/godot/godot --headless --path . -s res://tests/unit/kwaeso_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/kwaeso_walk_test.gd
+
+      - name: Run Kesargarh and Whitecrest Castle tests (Blender-built sites; every room holds you, on foot through gates, gardens, ramps and up stairs)
+        working-directory: game
+        timeout-minutes: 20
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/unit/blender_sites_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/sites_walk_test.gd
+
+      - name: Run riding tests (animated mounting and dismounting from every side; Whitecrest Downs horse racing, three races with events)
+        working-directory: game
+        timeout-minutes: 25
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/integration/mount_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/horse_race_test.gd
 
       - name: Run world expansion tests (sitting and sleeping, Pit combat, the siege of the keep, fishing and boats, fast travel, the Lantern Festival, gear, reputation, road encounters, sparring, the tavern, horse recovery)
         working-directory: game
@@ -183,8 +205,8 @@ jobs:
         working-directory: game
         run: |
           mkdir -p ../build/windows
-          ~/godot/godot --headless --path . --export-release "Windows Desktop" ../build/windows/Openworld.exe
-          test -f ../build/windows/Openworld.exe
+          ~/godot/godot --headless --path . --export-release "Windows Desktop" ../build/windows/NAMAROTH.exe
+          test -f ../build/windows/NAMAROTH.exe
 
       - name: Install the Android build template (for a Gradle-built APK)
         working-directory: game
@@ -219,33 +241,33 @@ jobs:
         run: |
           mkdir -p ../build/android
           set +e
-          ~/godot/godot --headless --path . --export-release "Android" ../build/android/Openworld.apk > export.log 2>&1
+          ~/godot/godot --headless --path . --export-release "Android" ../build/android/NAMAROTH.apk > export.log 2>&1
           code=$?
           set -e
-          if [ ! -f ../build/android/Openworld.apk ]; then
+          if [ ! -f ../build/android/NAMAROTH.apk ]; then
             # Surface the tail of the log as an annotation (readable without signing in).
             grep -iE "error|fail|what went wrong|exception|could not" export.log | tail -n 25 | tr '\n' '|' | sed 's/^/::error title=Android export::/' ; echo
             tail -n 30 export.log | tr '\n' '|' | sed 's/^/::error title=Android export tail::/' ; echo
             exit 1
           fi
-          test -f ../build/android/Openworld.apk
+          test -f ../build/android/NAMAROTH.apk
           ls -la ../build/android
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Openworld-Android-APK
-          path: build/android/Openworld.apk
+          name: NAMAROTH-Android-APK
+          path: build/android/NAMAROTH.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Openworld-Windows
+          name: NAMAROTH-Windows
           path: build/windows/
 
       - name: Publish APK and Windows zip as the "latest" release (direct download, no unzip on phone)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd build/windows && zip -q -r ../Openworld-Windows.zip . && cd ../..
+          cd build/windows && zip -q -r ../NAMAROTH-Windows.zip . && cd ../..
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest build/android/Openworld.apk build/Openworld-Windows.zip \
-            --title "Latest build" --notes "Built from ${GITHUB_SHA::7}. On a phone, tap Openworld.apk to download and install." --latest
+          gh release create latest build/android/NAMAROTH.apk build/NAMAROTH-Windows.zip \
+            --title "NAMAROTH: latest build" --notes "Built from ${GITHUB_SHA::7}. On a phone, tap NAMAROTH.apk to download and install." --latest
