@@ -191,7 +191,10 @@
      1,
      1
     ]
-   }
+   },
+   "scavenger": true,
+   "scent": 45.0,
+   "feed_time": 30.0
   },
   "ice_troll": {
    "model": "res://assets/creatures/IceTroll.glb",
@@ -791,7 +794,10 @@
      1,
      1
     ]
-   }
+   },
+   "scavenger": true,
+   "scent": 45.0,
+   "feed_time": 30.0
   },
   "dog": {
    "model": "res://assets/creatures/VillageDog.glb",
@@ -859,7 +865,10 @@
      "weight": 1.4
     }
    ],
-   "drops": {}
+   "drops": {},
+   "scavenger": true,
+   "scent": 45.0,
+   "feed_time": 30.0
   },
   "otter": {
    "model": "res://assets/creatures/RiverOtter.glb",

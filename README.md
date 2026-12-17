@@ -403,6 +403,26 @@ Full conditions and choices: `docs/world-event-catalogue.md`.
 - **Other random events**: monster raids, wolves at the crossroads, a travelling merchant, rare creatures, eruptions of
   crystals and lava, calls for help.
 - **On the road**: sword-armed bandits who yield and drop their purse, keep patrols, and a carter attacked by wolves.
+- **Out beyond the towns** (`scripts/travellers.gd`, `data/travellers.json`): the merchants the economy sends out walk
+  the roads for real while you are near where they have got to (sometimes with hired swords), and carry on as numbers
+  when you leave. Pilgrims walk to the church, messengers run between towns, keep patrols walk the roads near the keep,
+  Brickton and Swanmere, hunters and herb-gatherers work the open country, travellers camp by the road with a fire and
+  a tent, and adventurers head for the ruins. Each only where it fits (roads, meadows; nobody ordinary in the lava),
+  fewer where it is dangerous, at night or on a phone, a few at a time, gone again once you have left them behind.
+- **Bandit factions** (`data/factions.json`): **the Red Wolves** rob the roads; they ask for your purse first (pay
+  the toll and they let you go), fight in pairs, run when hurt and set on merchants, worse near their camps. **The
+  Ashen Hand**, deserters in an old ruin in the south, keep watch until you come close, then come at you together from
+  every side and fight to the end while their Warden stands. Each faction has its own look, armour, fighting style,
+  leaders and loot. Their camps (Wolf's Den in the west, East Ridge, the Ashen Ruin) are lived in as you come near: a
+  fire, tents, men walking their rounds. They won't follow you far from camp; cleared, a camp stays empty for three
+  days. Merchants passing a camp far from you can be robbed too (you hear about it), and guards on the road and in
+  town go for bandits.
+- **The dead** (`scripts/corpses.gd`): people and animals killed stay where they fell, people after their death
+  animation, tilted to the slope, over a dark stain that spreads (blood is restrained: a short spurt as the blow
+  lands). Search a body for what it carried. Later flies gather, then only bones are left, then nothing (a few minutes
+  each; at most 8 bodies, 5 on phones, the oldest and furthest going first). Wolves, hyenas and dogs smell remains
+  within 45 m, come in, feed and go, and back off when you walk up; a merchant killed on the road means his load
+  never arrives and both towns grow dearer.
 - **The island remembers**: what you do changes greetings and gives you titles (the Duelist, Friend of the Fishers, the
   Beast-slayer, the Good Neighbour, the Tavern Champion, the Light-Fingered, Knight-breaker), can bring thank-you gifts,
   and can send bounty hunters.
@@ -536,6 +556,7 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 17 Dec | this README rewritten to cover the whole game |
 | 17 Dec | people no longer walk through walls or sink into stairs and bridges; they plan their way round |
 | 17 Dec | people's natures, trades and talk; a working economy with prices that follow supply and danger |
+| 17 Dec | merchants, pilgrims, hunters and campers on the roads; the Red Wolves and the Ashen Hand; the dead stay; scavengers |
 
 ## Keeping this README current
 

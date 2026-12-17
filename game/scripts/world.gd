@@ -39,6 +39,8 @@ var features: WorldFeatures
 var journal: Journal
 var services: Services
 var economy: Economy
+var corpses: Corpses
+var travellers: Travellers
 var audio: GameAudio
 var menu: GameMenu
 var quality: Quality
@@ -69,7 +71,7 @@ var skip: Array = []
 ## The same steps with the share of the loading time each takes (tenths of a second on a PC, measured), for the loading screen's bar.
 const STEPS := {"world data": 1, "quality settings": 1, "sky and lighting": 1, "ground photo textures": 1, "ground": 2, "water": 1, "trees": 1, "rocks": 8,
 	"plants": 4, "mushrooms and crystals": 1, "village": 2, "town streets": 1, "your house and the church": 46, "player": 3, "grass": 2, "wildlife": 1, "horses": 1,
-	"sound": 1, "weather": 1, "villagers": 9, "quests": 1, "world features": 2, "interiors, firearm and lights": 20, "weather effects": 4, "first frame": 8}
+	"sound": 1, "weather": 1, "villagers": 9, "quests": 1, "world features": 2, "interiors, firearm and lights": 20, "travellers": 1, "weather effects": 4, "first frame": 8}
 var opening: Opening
 var crash_note := ""
 var booted := false
@@ -319,6 +321,12 @@ func _boot() -> void:
 		features.setup(data, player, hud, story, state, quests, village, sky, audio, mobile)
 		economy = Economy.new()
 		add_child(economy)
+		corpses = Corpses.new()
+		add_child(corpses)
+		corpses.setup(config, lite, player, data.height, data.normal)
+		corpses.story = story
+		corpses.state = state
+		corpses.hud = hud
 		services = Services.new()
 		add_child(services)
 		services.state = state
@@ -338,6 +346,10 @@ func _boot() -> void:
 			journal.travel_block = expansion.travel_block
 	if expansion and features and await _step("interiors, firearm and lights"):
 		expansion.wire(self)
+	if economy and await _step("travellers"):
+		travellers = Travellers.new()
+		add_child(travellers)
+		travellers.setup(self)
 	if await _step("weather effects"):
 		effects = ZoneEffects.new()
 		add_child(effects)

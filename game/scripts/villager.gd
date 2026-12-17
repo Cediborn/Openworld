@@ -720,7 +720,27 @@ var dead: bool:
 		return wounded
 
 
+## Mortal people (travellers on the road, cfg "mortal": hit points): cut down, they die and lie where they fell (Corpses).
+signal died(v: Villager)
+var mortal_hp := -1.0
+
+
 func take_damage(amount: float, from_pos: Vector3, _burn := false, _element := "") -> void:
+	if cfg.has("mortal") and not wounded:
+		if mortal_hp < 0.0:
+			mortal_hp = float(cfg.mortal)
+		mortal_hp -= amount
+		if not body.busy():
+			body.play_once("Hit_Chest", 0.05)
+		if mortal_hp <= 0.0:
+			wounded = true    # creatures and bandits leave the dead alone (they check `dead`)
+			walking = false
+			path = []
+			set_process(false)
+			died.emit(self)
+			if Corpses.instance:
+				Corpses.instance.add_human(self, body, cfg.get("loot", {}), from_pos)
+		return
 	if wounded or role != "guard":
 		return
 	hp -= amount * float(cfg.get("armor", 0.7))

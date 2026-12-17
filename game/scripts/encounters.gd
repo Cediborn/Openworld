@@ -289,10 +289,33 @@ class Bandit:
 	extends Brawler
 	signal beaten
 	signal yielded_player
+	## Killed (not just beaten): (this bandit).
+	signal died(b: Bandit)
+	## A robber is close enough to ask for your purse (Travellers answers it).
+	signal demands(b: Bandit)
 	var fled := false
+	var dead := false
 	var _flee_t := 0.0
 	var _spar := false
 	var _rolled := false
+	## data/factions.json: whose they are, and how they fight.
+	var faction := ""
+	var leader := false
+	var robs := false
+	var yield_at := 0.25
+	var flank := 0.0
+	var detect := 0.0          ## 0: always fighting (road ambushes); else: idle until you come this close
+	var alerted := true
+	var paid := false          ## you handed over your purse: they let you go
+	var camp := Vector3.INF    ## where they hold (they won't follow you far from it)
+	var leash := 40.0
+	var allies: Array = []
+	var loot := {}
+	## A traveller they are attacking instead of you (a merchant on the road), until you step in.
+	var victim: Node3D
+	var _victim_cd := 0.0
+	var _hit_by_player := 0.0
+	var _asked := false
 
 	func setup_bandit(c: Dictionary, hero: Player, seed_value: int) -> void:
 		var fake_rules := {"moves": c.moves_def, "block_factor": 0.3, "counter_window": 0.5, "stamina_regen": 18, "max_knockdowns": 0}
@@ -306,24 +329,66 @@ class Bandit:
 		add_to_group("foes")
 		body.set_sword_drawn(true)
 
+	## Joins a faction (data/factions.json): its look, its fighting, its manners.
+	func set_faction(id: String, f: Dictionary, is_leader: bool) -> void:
+		faction = id
+		leader = is_leader
+		robs = f.get("robs", false) and not is_leader
+		yield_at = float(f.get("yield_at", 0.25))
+		flank = float(f.get("flank", 0.0))
+		detect = float(f.get("detect", 0.0))
+		alerted = detect <= 0.0
+		var src: Dictionary = f.leader_loot if is_leader else f.loot
+		loot = {"coins": rng.randi_range(int(src.coins[0]), int(src.coins[1])), "items": {}}
+		for id2 in src.get("items", {}):
+			if rng.randf() < float(src.items[id2]):
+				loot.items[id2] = 1
+		if not alerted:
+			body.set_sword_drawn(false)
+
 	func is_hostile_to_player() -> bool:
-		return not fled
+		return not fled and not dead and not paid
+
+	func alive() -> bool:
+		return not dead and state != "out"
 
 	## A sword (or a shot) from the hero.
 	func take_hit(amount: float, from_pos: Vector3) -> void:
-		if fled:
+		if dead:
 			return
+		_hit_by_player = 6.0
+		paid = false
+		_alert_all()
 		var dmg := amount * (0.35 if _spar else 1.0)
+		if fled:
+			hp -= dmg   # cut down as they run
+			if hp <= 0.0 and not _spar:
+				_die(from_pos)
+			return
 		take_strike(dmg, from_pos, {}, false)
-		if hp <= max_hp * (0.25 if not _spar else 0.3):
+		if hp <= 0.0 and not _spar:
+			_die(from_pos)
+		elif hp <= max_hp * (0.3 if _spar else yield_at) or (not _spar and hp < max_hp * 0.35 and _side_beaten()):
 			_yield()
 
 	func take_damage(amount: float, from_pos: Vector3, _burn := false, _element := "") -> void:
 		take_hit(amount, from_pos)
 
+	## Their side has lost: the leader is down or everyone else is.
+	func _side_beaten() -> bool:
+		var standing := allies.filter(func(a) -> bool: return is_instance_valid(a) and a != self and a.alive() and not a.fled)
+		var boss_down := allies.any(func(a) -> bool: return is_instance_valid(a) and a.leader and (not a.alive() or a.fled)) and not leader
+		return standing.is_empty() or boss_down
+
+	func _alert_all() -> void:
+		for a in allies + [self]:
+			if is_instance_valid(a) and not a.alerted:
+				a.alerted = true
+				a.body.set_sword_drawn(true)
+
 	## Staggered by a heavy blade.
 	func stagger() -> void:
-		if fled or state != "fight":
+		if fled or dead or state != "fight":
 			return
 		strike = ""
 		state = "stagger"
@@ -343,7 +408,24 @@ class Bandit:
 		if _spar:
 			body.play_once("Idle_Talking", 0.2)
 
+	func _die(from_pos: Vector3) -> void:
+		if dead:
+			return
+		dead = true
+		fled = false
+		state = "out"
+		strike = ""
+		velocity = Vector3.ZERO
+		died.emit(self)
+		if Corpses.instance:
+			Corpses.instance.add_human(self, body, loot, from_pos)
+		else:
+			queue_free()
+
 	func _physics_process(delta: float) -> void:
+		if dead:
+			return
+		_hit_by_player -= delta
 		if fled:
 			if _flee_t > 0.0:
 				_flee_t -= delta
@@ -358,20 +440,104 @@ class Bandit:
 			return
 		if state == "out":
 			state = "fight"   # nobody is knocked out on the road; they yield (above)
+		var dp: float = global_position.distance_to(player.global_position)
+		if paid:
+			_walk_off(delta)
+			return
+		if not alerted:
+			if dp < detect:
+				_alert_all()
+			else:
+				_hold(delta)
+				return
+		# Camp men don't chase you across the island: back to camp, where they get their wind back.
+		if camp != Vector3.INF and (global_position * Vector3(1, 0, 1)).distance_to(camp * Vector3(1, 0, 1)) > leash and dp > 6.0:
+			_go_back(delta)
+			return
+		# Someone else to rob: the merchant on the road, until you make it your fight.
+		if victim and is_instance_valid(victim) and victim.get("dead") != true and _hit_by_player <= 0.0 and dp > 7.0:
+			_attack_victim(delta)
+			return
+		if robs and not _asked and dp < 5.5:
+			_asked = true
+			demands.emit(self)
+		if robs and _asked and alerted and dp < 5.5 and not get_meta("refused", false):
+			_face(player.global_position, delta)
+			body.play("Sword_Idle", 0.2)
+			return   # waiting for your answer
 		# Read the hero's sword swing as it starts: a chance to raise the guard.
 		if player.swing >= 0 and player.swing_t < 0.12:
-			if not _rolled and strike == "" and state == "fight" and global_position.distance_to(player.global_position) < 2.8:
+			if not _rolled and strike == "" and state == "fight" and dp < 2.8:
 				_rolled = true
 				if rng.randf() < float(cfg.block):
 					guard_t = 0.5
 		else:
 			_rolled = false
 		super._physics_process(delta)
+		# Coming at you together: each circles to their own side of you.
+		if flank > 0.0 and state == "fight" and strike == "" and dp > 1.7 and dp < 6.0:
+			var to: Vector3 = (player.global_position - global_position) * Vector3(1, 0, 1)
+			var side := 1.0 if (get_instance_id() % 2) == 0 else -1.0
+			move_and_collide(Vector3(-to.z, 0, to.x).normalized() * side * flank * 1.3 * delta)
 		if _spar and player.health < player.max_health * 0.35:
 			fled = true
 			state = "won"
 			body.set_sword_drawn(false)
 			yielded_player.emit()
+
+	func _face(at: Vector3, delta: float) -> void:
+		var to := (at - global_position) * Vector3(1, 0, 1)
+		if to.length() > 0.01:
+			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 8.0, 0, 1))
+
+	func _step_to(at: Vector3, speed_ms: float, delta: float, anim := "Jog_Fwd") -> float:
+		var to := (at - global_position) * Vector3(1, 0, 1)
+		var d := to.length()
+		if d > 0.3:
+			velocity = to.normalized() * speed_ms
+			velocity.y = 0.0 if is_on_floor() else -9.0
+			move_and_slide()
+			_face(at, delta)
+			body.play(anim, 0.2, speed_ms / (3.6 if anim == "Jog_Fwd" else 1.3))
+		return d
+
+	## At camp, not yet roused: by the fire, or walking a slow round of it.
+	func _hold(delta: float) -> void:
+		if camp == Vector3.INF:
+			body.play("Idle", 0.3)
+			return
+		var a := Time.get_ticks_msec() * 0.00004 * (1.0 if get_instance_id() % 2 else -1.0) + get_instance_id()
+		var spot := camp + Vector3(cos(a), 0, sin(a)) * (4.0 + float(get_instance_id() % 3))
+		if leader or _step_to(spot, 1.1, delta, "Walk") < 0.4:
+			body.play("Idle" if not leader else "Idle_Talking", 0.3)
+
+	func _go_back(delta: float) -> void:
+		hp = minf(max_hp, hp + max_hp * 0.05 * delta)
+		if _step_to(camp, 3.0, delta) < 3.0:
+			alerted = false
+			_asked = false
+			body.set_sword_drawn(false)
+
+	func _walk_off(delta: float) -> void:
+		var away: Vector3 = (global_position - player.global_position) * Vector3(1, 0, 1)
+		_step_to(global_position + away.normalized() * 4.0, 1.4, delta, "Walk")
+		if away.length() > 45.0:
+			queue_free()
+
+	## Bandits on a merchant: close in and cut at them every second or so.
+	func _attack_victim(delta: float) -> void:
+		_victim_cd -= delta
+		if _step_to(victim.global_position, 3.2, delta) > 1.5:
+			return
+		_face(victim.global_position, delta)
+		if _victim_cd <= 0.0 and not body.busy():
+			_victim_cd = rng.randf_range(1.1, 1.7)
+			body.play_once("Sword_Slash" + str(1 + rng.randi() % 3), 0.08)
+			get_tree().create_timer(0.35).timeout.connect(func() -> void:
+				if is_instance_valid(victim) and victim.has_method("take_damage") and victim.global_position.distance_to(global_position) < 2.4:
+					victim.take_damage(float(cfg.get("power", 1.0)) * 9.0, global_position))
+		elif not body.busy():
+			body.play("Sword_Idle", 0.2)
 
 	## Sword strikes hit the hero as real damage (not ring punches).
 	func _check_land(m: Dictionary) -> void:
