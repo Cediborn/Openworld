@@ -142,6 +142,12 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
   Lantern Festival and ask her out under the fireworks. There is a kiss, sunsets together that leave you Well Rested,
   visits to the keep, and it can break up. Her journal page shows how fond she is.
 
+- **Walls are walls**: people walk round buildings, fences, stalls and furniture at any distance, not only close to
+  you. When something solid stands across their way (a gatehouse across a patrol, a wall between two spots) they plan
+  the way round it on a 1 m grid (`scripts/people_nav.gd`, once per waypoint, cached), and only wander to spots they
+  can see and stand in. They walk up stairs and ramps and over bridges and decks instead of through them, and their
+  feet are planted on the real surface at every distance.
+
 On phones only the essential people are spawned in some places, to save memory.
 
 ## Controls
@@ -506,6 +512,7 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 12-15 Dec | reference-built horses and creatures, animated mounting, photo faces, horse racing, realism pass, the name NAMAROTH, new controls |
 | 16 Dec | stone-by-stone castles, palace and church, timber-framed houses, one waving meadow, new mountains, creatures sculpted whole |
 | 17 Dec | this README rewritten to cover the whole game |
+| 17 Dec | people no longer walk through walls or sink into stairs and bridges; they plan their way round |
 
 ## Keeping this README current
 

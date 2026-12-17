@@ -273,7 +273,7 @@ func _process(delta: float) -> void:
 		_find_seat()
 		_unstick()
 		_water_check()
-		body.foot_plant = lod == 0 and visible and not _seated and mode != "sit"
+		body.foot_plant = visible and not _seated and mode != "sit"
 		if body.plant_exclude.is_empty() and _col:
 			body.plant_exclude = [(_col.get_parent() as StaticBody3D).get_rid()]
 	if hiding:
@@ -383,7 +383,7 @@ func _unstick() -> void:
 	# Checked on placement, then every few seconds while nearby (rooms are
 	# furnished when you walk in, so a table can appear where someone stands).
 	_unstick_t -= 1.0
-	if _placed and (_unstick_t > 0.0 or lod > 0 or walking or talking):
+	if _placed and (_unstick_t > 0.0 or walking or talking):
 		return
 	if not is_inside_tree() or not visible or mode == "sit":
 		return
@@ -423,8 +423,18 @@ func _stick_to_ground() -> void:
 		if s != -INF and s - gy > 1.25:
 			global_position.y = s - 1.3   # swimming: head and shoulders above the water
 			return
-	global_position.y = gy + float(cfg.get("perch", 0.0))
+	var y := gy + float(cfg.get("perch", 0.0))
+	# Stairs, ramps, bridges and decks are physical, not in the height map:
+	# stand on the highest one within a step of where the feet are.
+	if visible and not _seated:
+		var top := _surface(Vector3(global_position.x, global_position.y + STEP_UP, global_position.z), minf(gy, global_position.y) - 0.4)
+		if top > y:
+			y = top
+	global_position.y = y
 
+
+## How high a step (or a stair) people walk up without thinking (m).
+const STEP_UP := 0.45
 
 ## In deep water (fell in, was pushed, or the lake rose round them)?
 var in_water := false
@@ -466,10 +476,40 @@ func _water_check() -> void:
 		home = best   # their spot is under water now: the shore is home
 
 
-## Would this spot put them in water over their knees?
+## Would this spot put them in water over their knees? (Not on a bridge or a jetty over it.)
 func _deep_at(p: Vector3) -> bool:
 	var s := Player.surface_y(p)
-	return s != -INF and s - float(height_at.call(p.x, p.z)) > 0.9
+	if s == -INF or s - float(height_at.call(p.x, p.z)) <= 0.9:
+		return false
+	return _surface(Vector3(p.x, s + 1.5, p.z), s - 0.3) == -INF
+
+
+## A clear straight walk from here to `p` (nothing solid at knee height between).
+func _in_sight(p: Vector3) -> bool:
+	var from := global_position + Vector3(0, 0.5, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, Vector3(p.x, p.y + 0.5, p.z))
+	q.exclude = _self_rid()
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or hit.collider is CharacterBody3D or (hit.collider as Node).get_parent() is Villager
+
+
+func _self_rid() -> Array[RID]:
+	var ex: Array[RID] = []
+	if _col:
+		ex.append((_col.get_parent() as StaticBody3D).get_rid())
+	return ex
+
+
+## Height of the highest walkable surface (floor, step, bridge deck) going down from `from` to `lowest`, or -INF.
+func _surface(from: Vector3, lowest: float) -> float:
+	if not is_inside_tree():
+		return -INF
+	var q := PhysicsRayQueryParameters3D.create(from, Vector3(from.x, lowest, from.z))
+	q.exclude = _self_rid()
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or (hit.normal as Vector3).y < 0.55 or hit.collider is CharacterBody3D or (hit.collider as Node).get_parent() is Villager:
+		return -INF
+	return (hit.position as Vector3).y
 
 
 func _idle(_delta: float) -> void:
@@ -526,10 +566,14 @@ func _idle(_delta: float) -> void:
 
 
 func _pick_wander() -> void:
-	var a := rng.randf() * TAU
-	target = home + Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * float(cfg.get("wander", 0.0))
-	if _deep_at(target):
-		target = home   # not into the lake
+	target = home
+	for attempt in 4:
+		var a := rng.randf() * TAU
+		var t := home + Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * float(cfg.get("wander", 0.0))
+		t.y = height_at.call(t.x, t.z)
+		if not _deep_at(t) and (not is_inside_tree() or (spot_clear(t) and _in_sight(t))):
+			target = t   # not into the lake, a stall or behind a wall
+			break
 	path = [target, home] if mode == "work" else [target]
 	walking = true
 
@@ -581,13 +625,15 @@ func _walk(delta: float) -> void:
 
 
 var _blocked_t := 0.0
+## The waypoint a way round was last planned for (planned once per waypoint).
+var _detoured := Vector3.INF
 
 ## Walking past furniture, walls and people instead of through them (only
 ## while close enough to be seen): slide along whatever is ahead at knee and
 ## chest height, step aside for someone coming the other way, and give up on
 ## a waypoint that stays blocked for a few seconds.
 func _steer(dir: Vector3, delta: float) -> Vector3:
-	if lod > 0 or not is_inside_tree():
+	if not is_inside_tree():
 		return dir
 	var space := get_world_3d().direct_space_state
 	var ex: Array[RID] = []
@@ -611,6 +657,16 @@ func _steer(dir: Vector3, delta: float) -> Vector3:
 		if slide.length() < 0.25 or person:
 			slide = Vector3(-dir.z, 0, dir.x) if not person else (Vector3(-dir.z, 0, dir.x) + dir * 0.4)   # keep to the right
 		_blocked_t += delta
+		if _blocked_t > 0.6 and not person and not path.is_empty() and _detoured != path[0]:
+			# A wall across the way: plan the way round it once (PeopleNav), then walk that.
+			_blocked_t = 0.0
+			var goal: Vector3 = path[0]
+			_detoured = goal
+			var way := PeopleNav.detour(space, global_position, goal, height_at, ex)
+			if not way.is_empty():
+				path = way + path
+				_detoured = way[0]
+			return slide.normalized()
 		if _blocked_t > 3.0 and not path.is_empty():
 			_blocked_t = 0.0
 			path.pop_front()
@@ -629,8 +685,9 @@ func _hide_update(delta: float) -> void:
 	if to.length() < 0.6:
 		_go_indoors()
 		return
-	global_position += to.normalized() * minf(2.6 * delta, to.length())
-	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 6.0, 0, 1))
+	var dir := _steer(to.normalized(), delta)
+	global_position += dir * minf(2.6 * delta, to.length())
+	rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clampf(delta * 6.0, 0, 1))
 	body.play("Jog_Fwd", 0.2, 2.6 / 3.6)
 	_stick_to_ground()
 
