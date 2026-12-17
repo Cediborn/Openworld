@@ -8,6 +8,7 @@ extends Node3D
 
 enum State { IDLE, GRAZE, WALK, FLEE, CHASE, ROAR, RETURN, ATTACK, DEAD }
 ## Metres within which shy animals hear a fight (sword hits) and bolt.
+const FEET := ["F4_L", "F4_R", "H4_L", "H4_R", "L3_L", "L3_R"]
 const FIGHT_HEARD := 30.0
 
 ## Phase offsets (fraction of a step cycle) per leg group.
@@ -33,6 +34,7 @@ var rng := RandomNumberGenerator.new()
 var skeleton: Skeleton3D
 var bone := {}
 var body := "quad"
+var stride_drop := 0.0   # how far the body sinks in the current step
 var state := State.IDLE
 var timer := 0.0
 var target := Vector3.ZERO
@@ -693,8 +695,20 @@ func _pose() -> void:
 			_pose_float(moving)
 		_:
 			_pose_legs(moving)
-	var bob: float = cfg.bob * moving * (1.0 + run_mix) * absf(sin(phase * TAU * 2.0))
-	skeleton.set_bone_pose_position(bone["Hips"], hips_rest + Vector3(0, bob, 0) + atk_hips)
+	var bob: float = cfg.bob * moving * 2.0 * run_mix * absf(sin(phase * TAU * 2.0))
+	skeleton.set_bone_pose_position(bone["Hips"], hips_rest)
+	stride_drop = _lowest_foot() * moving * (1.0 - 0.5 * run_mix)   # (a gallop leaves the ground)
+	skeleton.set_bone_pose_position(bone["Hips"], hips_rest + Vector3(0, bob - stride_drop, 0) + atk_hips)
+
+
+## How far the pose lifts the lowest foot off the ground: bent and swung legs are
+## shorter than straight ones, so the body must sink by this much as it walks.
+func _lowest_foot() -> float:
+	var up := INF
+	for f in FEET:
+		if bone.has(f):
+			up = minf(up, skeleton.get_bone_global_pose(bone[f]).origin.y - skeleton.get_bone_global_rest(bone[f]).origin.y)
+	return 0.0 if up == INF else maxf(up, 0.0)
 
 
 func _add(name: String, e: Vector3) -> void:
@@ -875,8 +889,10 @@ func _pose_legs(moving: float) -> void:
 	var nod := 0.05 * moving * sin(phase * TAU * 2.0)
 	var look := 0.25 * sin(t * 0.4 + rng.seed % 7) * (1.0 - moving)
 	# Roar: head thrown up and back (four legs) or horn raised (beetle).
-	_rot("Neck", Vector3(-1.0 * graze_mix + nod - 0.15 * run_mix + 0.5 * roar_mix, look * 0.5, 0))
-	_rot("Head", Vector3(-0.45 * graze_mix + 0.1 * run_mix + 0.35 * roar_mix, look * 0.5, 0))
+	# Grazing: the neck swings down until the mouth is near the grass, the head tilts back up to bite.
+	var dip := graze_mix * (0.35 if body == "hex" else 1.0)
+	_rot("Neck", Vector3(-1.6 * dip + nod - 0.15 * run_mix + 0.5 * roar_mix, look * 0.5, 0))
+	_rot("Head", Vector3(0.7 * dip + 0.1 * run_mix + 0.35 * roar_mix, look * 0.5, 0))
 	_rot("Spine", Vector3.ZERO)
 	_rot("Tail", Vector3(0.3 * run_mix, 0.25 * sin(t * 2.3) + wiggle * 2.0, 0))
 	if bone.has("Tail2"):

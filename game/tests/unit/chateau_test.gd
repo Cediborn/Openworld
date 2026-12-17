@@ -30,6 +30,7 @@ func _init() -> void:
 	var c := Chateau.new()
 	root.add_child(c)
 	c.setup_chateau(data, entry, village)
+	check(c.model._near == null, "from afar only the plain version is in memory")
 	check(c.rooms.is_empty(), "the rooms wait until you come near")
 	c.player = Node3D.new()
 	root.add_child(c.player)
@@ -39,6 +40,25 @@ func _init() -> void:
 	c.player.global_position = c.global_position + Vector3(0, 0, 60)
 	c._process(0.1)
 	check(c.furnished and c.rooms.size() == 7, "and are furnished when you do")
+	c._check = 0.0
+	c._process(0.1)
+	var meshes := c.find_children("*_*_*", "MeshInstance3D", true, false).filter(func(mi: Node) -> bool: return mi.has_meta("model"))
+	var chunks := {}
+	for mi: MeshInstance3D in meshes:
+		var part := str(mi.name).split("_")
+		if part[1] in ["near", "far"]:
+			chunks.get_or_add(part[0], {})[part[1]] = true
+	check(meshes.all(func(mi: MeshInstance3D) -> bool: return mi.material_override != null), "every piece of the model has a material (%d pieces)" % meshes.size())
+	for n in ["RangeN", "RangeS", "RangeE", "RangeW", "TowerNE", "TowerNW", "TowerSE", "TowerSW", "Gate", "Bridge", "Court"]:
+		check(chunks.has(n) and chunks[n].size() == 2, "%s has its stones and its distant version" % n)
+	c.player.global_position = c.global_position + Vector3(0, 0, 400)
+	c._check = 0.0
+	c._process(0.1)
+	check(c.model._near == null and c.model._far.all(func(mi: MeshInstance3D) -> bool: return is_instance_valid(mi) and mi.visibility_range_begin == 0.0), "walk away and only the plain version is left, at every distance")
+	c.player.global_position = c.global_position + Vector3(0, 0, 60)
+	c._check = 0.0
+	c._process(0.1)
+	check(c.model._near != null, "and the stones come back when you do")
 	await physics_frame
 	await physics_frame
 	var x := float(entry.x)

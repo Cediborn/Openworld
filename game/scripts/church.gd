@@ -9,6 +9,10 @@ extends Node3D
 ## The bells ring the hour from 7:00 to 21:00. Interior lights switch on only
 ## while you are close.
 ##
+## The stonework, windows, roofs and the ribbed vault are the Blender model
+## (tools/blender/church.py); this script builds what stops you, the furniture,
+## the lamps and the churchyard.
+##
 ## Local space: the door faces +z; the altar is at -z. FLOOR is the nave floor
 ## height above the root.
 
@@ -18,7 +22,11 @@ const T := 0.6               ## wall thickness
 const DOOR_W := 3.0
 const DOOR_H := 5.0
 
+const MODEL := "res://assets/sites/church.glb"
+
 var data: WorldData
+var model: StoneModel
+var _mats := {}
 var info: Dictionary = {}
 var w := 16.0
 var d := 40.0
@@ -48,17 +56,31 @@ func setup(world_data: WorldData, entry: Dictionary, village: Village) -> void:
 	position = Vector3(entry.x, ground, entry.z)
 	rotation.y = float(entry.rot)
 	floor_y = ground + FLOOR
-	# Pale limestone walls, grey dressed stone for plinth, buttresses and mouldings.
-	stone = village._tex_mat("plastered_stone_wall", Color(1.12, 1.08, 1.0), 0.22)
+	# Pale limestone, a greyer stone for the churchyard wall.
+	stone = Structures.tex_mat_any(["medieval_wall_01", "plastered_stone_wall"], Color(0.90, 0.88, 0.83), 0.45)
 	dark_stone = village._tex_mat("rock_face_03", Color(0.95, 0.93, 0.9), 0.35)
-	oak = village._tex_mat("weathered_brown_planks", Color(0.5, 0.36, 0.24), 0.9)
-	_plinth(village)
-	_nave()
-	_roof(village)
-	_towers(village)
+	oak = village._tex_mat("weathered_brown_planks", Color(0.92, 0.68, 0.48), 0.9)
+	_mats = {"stone": stone, "marble": Structures.tex_mat_any(["marble_01", "plastered_stone_wall"], Color(1, 1, 1), 0.5, 0.45), "slate": Chateau.slate_mat(Color(0.22, 0.3, 0.42)), "lantern": Structures.glow_mat(Color(1.0, 0.72, 0.4), 2.5),
+		"timber": Structures.tex_mat_any(["dark_wooden_planks", "weathered_brown_planks"], Color(0.42, 0.3, 0.2), 0.9)}
+	for slot in ["stain", "stainin"]:
+		_mats[slot] = ShaderMaterial.new()
+		_mats[slot].shader = load("res://shaders/spatial_env_stained_glass.gdshader")
+	model = StoneModel.new()
+	model.position.y = FLOOR
+	model.indoor_range = 1.0    # (the whole nave is one room: from the door you see the altar)
+	model.ground_layer = StoneModel.SUNLESS
+	add_child(model)
+	model.setup(MODEL, _mats, Color(0.93, 0.93, 0.92))
+	_plinth()
+	_shell()
 	_facade()
+	var from := get_child_count()
 	_interior(village)
 	_side_rooms()
+	for k in range(from, get_child_count()):
+		for g in [get_child(k)] + get_child(k).find_children("*", "GeometryInstance3D", true, false):
+			if g is GeometryInstance3D:
+				g.layers = StoneModel.SUNLESS
 	_churchyard()
 	data.add_floor(Vector2(entry.x, entry.z), float(entry.rot), Vector2(w + 2.0, d + 2.0), floor_y)
 	bell_player = AudioStreamPlayer3D.new()
@@ -78,6 +100,7 @@ func at(local: Vector3) -> Vector3:
 
 func _process(_delta: float) -> void:
 	if player:
+		model.stream(player.global_position)
 		var near := player.global_position.distance_to(global_position) < 70.0
 		if near != _lights_on:
 			_set_lights(near)
@@ -99,6 +122,8 @@ func ring(extra := 0) -> void:
 
 
 func set_night(amount: float) -> void:
+	_mats.stain.set_shader_parameter("glow", lerpf(0.10, 1.3, amount))
+	_mats.stainin.set_shader_parameter("glow", lerpf(1.0, 0.05, amount))
 	for l in outside_lights:
 		l.visible = amount > 0.3
 		l.light_energy = 1.5 * amount
@@ -114,183 +139,63 @@ func _solid(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> 
 	return Structures.box(self, size, pos, mat, rot, true)
 
 
-# ---------- Shell ----------
+# ---------- What stops you (the model is what you see) ----------
 
-func _plinth(village: Village) -> void:
-	_solid(Vector3(w + 2.0, FLOOR + 1.0, d + 2.0), Vector3(0, FLOOR * 0.5 - 0.5, 0), dark_stone)
-	# Broad steps up to the doors, over a ramp.
-	for i in 3:
-		var depth := 2.4 - i * 0.8
-		Structures.box(self, Vector3(DOOR_W + 3.0, FLOOR / 3.0, depth), Vector3(0, FLOOR / 6.0 + i * FLOOR / 3.0 - 0.0, d * 0.5 + 1.0 + depth * 0.5), dark_stone)
+func _plinth() -> void:
+	Structures.collider(self, Vector3(w + 2.0, FLOOR + 1.0, d + 2.0), Vector3(0, FLOOR * 0.5 - 0.5, 0))
+	# A ramp over the broad steps up to the doors.
 	var run := 2.4
 	var ang := atan2(FLOOR + 0.2, run)
 	var ramp := Structures.collider(self, Vector3(DOOR_W + 2.6, 0.1, sqrt(run * run + (FLOOR + 0.2) * (FLOOR + 0.2))), Vector3(0, FLOOR * 0.5 - 0.1, d * 0.5 + 1.0 + run * 0.5), Vector3(ang, 0, 0))
 	ramp.set_meta("walkable", true)
-	# Flagstone floor.
-	Structures.box(self, Vector3(w - T * 2.0, 0.04, d - T * 2.0), Vector3(0, FLOOR + 0.02, 0), village._tex_mat("cobblestone_floor_05", Color(0.95, 0.92, 0.88), 0.5))
+	# The bed under the floor tiles.
+	Structures.box(self, Vector3(w - T * 2.0, 0.04, d - T * 2.0), Vector3(0, FLOOR, 0), dark_stone)
 
 
-func _nave() -> void:
+func _shell() -> void:
 	var hw := w * 0.5 - T * 0.5
 	var hd := d * 0.5 - T * 0.5
 	var y := FLOOR + WALL_H * 0.5
-	_solid(Vector3(w, WALL_H, T), Vector3(0, y, -hd), stone)
-	# Side walls: solid between the windows (window openings are glazed, see _windows).
+	Structures.collider(self, Vector3(w, WALL_H, T), Vector3(0, y, -hd))
 	for sx in [-1.0, 1.0]:
-		_solid(Vector3(T, WALL_H, d - T * 2.0), Vector3(sx * hw, y, 0), stone)
-		# Buttresses: stepped piers between the windows.
-		for k in 6:
-			var z := -d * 0.5 + 3.0 + k * (d - 6.0) / 5.0
-			_solid(Vector3(1.4, WALL_H * 0.85, 1.0), Vector3(sx * (w * 0.5 + 0.7), FLOOR + WALL_H * 0.425, z), dark_stone)
-			Structures.box(self, Vector3(1.0, 2.0, 1.0), Vector3(sx * (w * 0.5 + 0.55), FLOOR + WALL_H * 0.85 + 0.6, z), dark_stone, Vector3(0, 0, -sx * 0.5))
+		Structures.collider(self, Vector3(T, WALL_H, d - T * 2.0), Vector3(sx * hw, y, 0))
+		for k in 5:    # buttresses (the sixth is the tower's corner)
+			Structures.collider(self, Vector3(1.6, WALL_H * 0.9 + 1.6, 1.0), Vector3(sx * (w * 0.5 + 0.8), FLOOR + WALL_H * 0.45 - 0.8, -d * 0.5 + 3.0 + k * (d - 6.0) / 5.0))
+		for bx in [-1.0, 1.0]:    # the towers and their corner piers
+			Structures.collider(self, Vector3(1.24, 24.0, 1.24), Vector3(sx * (w * 0.5 - 2.5) + bx * 2.75, FLOOR + 12.0, d * 0.5 + 0.25))
+		Structures.collider(self, Vector3(1.24, 24.0, 1.24), Vector3(sx * (w * 0.5 + 0.25), FLOOR + 12.0, d * 0.5 - 5.25))
+		Structures.collider(self, Vector3(5.5, 24.0, 5.5), Vector3(sx * (w * 0.5 - 2.5), FLOOR + 12.0, d * 0.5 - 2.5))
+		Structures.collider(self, Vector3(1.1, DOOR_H, 0.8), Vector3(sx * (DOOR_W * 0.5 + 0.6), FLOOR + DOOR_H * 0.5, d * 0.5 + 0.35))   # the portal
 	# Front wall with the doorway.
 	var side_w := (w - DOOR_W) * 0.5
 	for sx in [-1.0, 1.0]:
-		_solid(Vector3(side_w, WALL_H, T), Vector3(sx * (DOOR_W * 0.5 + side_w * 0.5), y, hd), stone)
-	_solid(Vector3(DOOR_W, WALL_H - DOOR_H, T), Vector3(0, FLOOR + DOOR_H + (WALL_H - DOOR_H) * 0.5, hd), stone)
-	_windows()
-
-
-## Tall lancet windows of stained glass down both sides and at the altar end.
-func _windows() -> void:
-	var palette := [Color(0.2, 0.35, 0.9), Color(0.85, 0.2, 0.2), Color(0.95, 0.75, 0.2), Color(0.25, 0.7, 0.35), Color(0.6, 0.3, 0.8)]
-	var lead := Structures.plain(Color(0.08, 0.08, 0.08), 0.5, 0.6)
-	for sx in [-1.0, 1.0]:
-		for k in 5:
-			var z := -d * 0.5 + 3.0 + (k + 0.5) * (d - 6.0) / 5.0
-			_lancet(Vector3(sx * (w * 0.5 + 0.01), FLOOR + 5.5, z), sx * PI * 0.5, 1.6, 5.5, palette, k + int(sx > 0) * 3, lead)
-	_lancet(Vector3(0, FLOOR + 6.5, -d * 0.5 - 0.01), PI, 3.2, 6.5, palette, 7, lead)
-
-
-func _lancet(pos: Vector3, yaw: float, width: float, height: float, palette: Array, seed_value: int, lead: Material) -> void:
-	var n := Node3D.new()
-	n.position = pos
-	n.rotation.y = yaw
-	add_child(n)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	# A grid of coloured panes inside a lead frame, a pointed top over it; both faces.
-	var cols := 3
-	var rows := 6
-	for face in [-1.0, 1.0]:
-		for j in rows:
-			for i in cols:
-				var c: Color = palette[rng.randi() % palette.size()]
-				var pane := Structures.glow_mat(c, 0.9)
-				pane.albedo_color = c
-				var b := Structures.box(n, Vector3(width / cols - 0.05, height / rows - 0.05, 0.02), Vector3(-width * 0.5 + (i + 0.5) * width / cols, -height * 0.5 + (j + 0.5) * height / rows, face * 0.33), pane)
-				b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var arch := Structures.prism(n, Vector3(width, width * 0.7, 0.03), Vector3(0, height * 0.5 + width * 0.35, face * 0.33), Structures.glow_mat(palette[seed_value % palette.size()], 0.9))
-		arch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		Structures.box(n, Vector3(0.08, height, 0.05), Vector3(0, 0, face * 0.35), lead)
-		Structures.box(n, Vector3(width, 0.08, 0.05), Vector3(0, 0, face * 0.35), lead)
-	# Stone surround.
-	for sx in [-1.0, 1.0]:
-		Structures.box(n, Vector3(0.25, height + 0.4, 0.8), Vector3(sx * (width * 0.5 + 0.12), 0, 0), dark_stone)
-	Structures.box(n, Vector3(width + 0.5, 0.3, 0.9), Vector3(0, -height * 0.5 - 0.15, 0.1), dark_stone)
-
-
-func _roof(village: Village) -> void:
-	var tiles := village._tex_mat("clay_roof_tiles_02", Color(0.45, 0.47, 0.52), 0.5)
-	var pitch := deg_to_rad(55.0)
-	var half_span := w * 0.5 + 0.8
-	var rise := tan(pitch) * half_span
-	var slope_len := half_span / cos(pitch)
-	var top := FLOOR + WALL_H
-	for sx in [-1.0, 1.0]:
-		Structures.box(self, Vector3(slope_len, 0.3, d + 0.6), Vector3(sx * half_span * 0.5, top + rise * 0.5, 0), tiles, Vector3(0, 0, -sx * pitch))
-	# Gable ends in stone.
-	for sz in [-1.0, 1.0]:
-		Structures.prism(self, Vector3(w, rise, T), Vector3(0, top + rise * 0.5, sz * (d * 0.5 - T * 0.5)), stone)
-	Structures.collider(self, Vector3(w, rise, d), Vector3(0, top + rise * 0.5, 0))
-	# A slim flèche (spirelet) over the crossing.
-	Structures.cyl(self, 0.0, 0.9, 7.0, Vector3(0, top + rise + 3.0, -d * 0.15), tiles, Vector3.ZERO, false, 8)
-
-
-func _towers(village: Village) -> void:
-	var tiles := village._tex_mat("clay_roof_tiles_02", Color(0.35, 0.38, 0.42), 0.5)
-	var bronze := Structures.plain(Color(0.55, 0.42, 0.2), 0.35, 0.85)
-	for sx in [-1.0, 1.0]:
-		var c := Vector3(sx * (w * 0.5 - 2.5), 0, d * 0.5 - 2.5)
-		var tw := 5.5
-		var th := 24.0
-		_solid(Vector3(tw, th, tw), c + Vector3(0, FLOOR + th * 0.5, 0), stone)
-		# Corner buttresses.
-		for bx in [-1.0, 1.0]:
-			for bz in [-1.0, 1.0]:
-				Structures.box(self, Vector3(0.8, th * 0.8, 0.8), c + Vector3(bx * tw * 0.5, FLOOR + th * 0.4, bz * tw * 0.5), dark_stone)
-		# Belfry: open arches on each face (dark recesses) with a bell inside.
-		for f in 4:
-			var dir := Vector3(sin(f * PI * 0.5), 0, cos(f * PI * 0.5))
-			var arch := Structures.box(self, Vector3(1.6, 3.2, 0.1), c + dir * (tw * 0.5 + 0.02) + Vector3(0, FLOOR + th - 4.0, 0), Structures.plain(Color(0.04, 0.04, 0.05), 1.0), Vector3(0, f * PI * 0.5, 0))
-			arch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			Structures.prism(self, Vector3(1.6, 0.9, 0.1), c + dir * (tw * 0.5 + 0.02) + Vector3(0, FLOOR + th - 2.0, 0), Structures.plain(Color(0.04, 0.04, 0.05), 1.0), Vector3(0, f * PI * 0.5, 0))
-		Structures.cyl(self, 0.55, 1.0, 1.4, c + Vector3(0, FLOOR + th - 4.2, 0), bronze)
-		# Spire with a gilded finial: the silhouette you see from across the island.
-		Structures.box(self, Vector3(tw + 0.6, 0.6, tw + 0.6), c + Vector3(0, FLOOR + th + 0.3, 0), dark_stone)
-		Structures.cyl(self, 0.0, tw * 0.62, 14.0, c + Vector3(0, FLOOR + th + 7.6, 0), tiles, Vector3.ZERO, false, 8)
-		Structures.sphere(self, 0.3, c + Vector3(0, FLOOR + th + 14.8, 0), bronze)
-		Structures.box(self, Vector3(0.12, 1.6, 0.12), c + Vector3(0, FLOOR + th + 15.7, 0), bronze)
-		Structures.box(self, Vector3(0.8, 0.12, 0.12), c + Vector3(0, FLOOR + th + 15.9, 0), bronze)
+		Structures.collider(self, Vector3(side_w, WALL_H, T), Vector3(sx * (DOOR_W * 0.5 + side_w * 0.5), y, hd))
+	Structures.collider(self, Vector3(DOOR_W, WALL_H - DOOR_H, T), Vector3(0, FLOOR + DOOR_H + (WALL_H - DOOR_H) * 0.5, hd))
+	var rise := tan(deg_to_rad(55.0)) * (w * 0.5 + 0.8)
+	Structures.collider(self, Vector3(w, rise, d), Vector3(0, FLOOR + WALL_H + rise * 0.5, 0))
 
 
 func _facade() -> void:
-	var z := d * 0.5 + 0.05
-	# Pointed arch over the doors, in layered mouldings.
-	for k in 3:
-		var s := 1.0 + k * 0.18
-		for sx in [-1.0, 1.0]:
-			Structures.box(self, Vector3(0.35, DOOR_H, 0.5), Vector3(sx * (DOOR_W * 0.5 + 0.15) * s, FLOOR + DOOR_H * 0.5, z + 0.1 + k * 0.12), dark_stone)
-		Structures.prism(self, Vector3((DOOR_W + 0.6) * s, 2.2 * s, 0.4), Vector3(0, FLOOR + DOOR_H + 1.0 * s, z + 0.1 + k * 0.12), dark_stone)
-	# Twin oak doors, swung open: the church welcomes everyone.
-	for sx in [-1.0, 1.0]:
-		var leaf := Structures.box(self, Vector3(DOOR_W * 0.5, DOOR_H - 0.1, 0.12), Vector3(sx * (DOOR_W * 0.5 + 0.1), FLOOR + DOOR_H * 0.5, d * 0.5 - T - DOOR_W * 0.25), oak, Vector3(0, sx * PI * 0.5, 0))
-		leaf.name = "DoorLeaf"
-	# Rose window above the doors.
-	var rose := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 2.2
-	cm.bottom_radius = 2.2
-	cm.height = 0.1
-	cm.radial_segments = 24
-	rose.mesh = cm
-	var rm := Structures.glow_mat(Color(0.75, 0.35, 0.85), 1.1)
-	rose.material_override = rm
-	rose.rotation.x = PI * 0.5
-	rose.position = Vector3(0, FLOOR + DOOR_H + 4.2, z + 0.05)
-	rose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(rose)
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 2.2
-	tm.outer_radius = 2.6
-	ring.mesh = tm
-	ring.material_override = dark_stone
-	ring.rotation.x = PI * 0.5
-	ring.position = rose.position + Vector3(0, 0, 0.05)
-	add_child(ring)
-	for k in 8:
-		Structures.box(self, Vector3(0.12, 4.3, 0.12), rose.position + Vector3(0, 0, 0.1), dark_stone, Vector3(0, 0, k * PI / 8.0))
-	# Lanterns either side of the entrance.
-	for sx in [-1.0, 1.0]:
-		var p := Vector3(sx * (DOOR_W * 0.5 + 1.6), FLOOR + 3.2, z + 0.4)
-		Structures.box(self, Vector3(0.3, 0.45, 0.3), p, Structures.glow_mat(Color(1.0, 0.72, 0.4), 2.5))
-		outside_lights.append(Structures.flame_light(self, p + Vector3(0, 0, 0.6), Color(1.0, 0.7, 0.4), 1.5, 12.0))
-	Structures.label(self, "Church of the Mended Isle", Vector3(0, FLOOR + DOOR_H + 1.0, z + 0.55), 40, Color(0.95, 0.9, 0.75))
+	var z := d * 0.5
+	for sx in [-1.0, 1.0]:    # the lanterns' light
+		outside_lights.append(Structures.flame_light(self, Vector3(sx * (DOOR_W * 0.5 + 1.6), FLOOR + 3.3, z + 1.3), Color(1.0, 0.7, 0.4), 1.5, 12.0))
+	# Cut into the tympanum over the doors.
+	var name_ := Structures.label(self, "Church of the Mended Isle", Vector3(0, FLOOR + DOOR_H + 0.55, z + 0.06), 40, Color(0.95, 0.78, 0.42))
+	name_.pixel_size *= 0.62
+	name_.outline_size = 0
+	name_.double_sided = false
 
 
 # ---------- Inside ----------
 
 func _interior(village: Village) -> void:
-	# Columns down the nave with pointed arcades above.
+	# The piers down the nave.
 	for sx in [-1.0, 1.0]:
 		for k in 7:
 			var z := -d * 0.5 + 7.0 + k * 4.0
 			if z > d * 0.5 - 6.0:
 				break
-			Structures.cyl(self, 0.42, 0.5, WALL_H - 1.0, Vector3(sx * 4.2, FLOOR + (WALL_H - 1.0) * 0.5, z), stone, Vector3.ZERO, true, 12)
-			Structures.box(self, Vector3(1.1, 0.4, 1.1), Vector3(sx * 4.2, FLOOR + 0.2, z), dark_stone)
-			Structures.box(self, Vector3(0.9, 0.35, 0.9), Vector3(sx * 4.2, FLOOR + WALL_H - 1.2, z), dark_stone)
+			Structures.collider(self, Vector3(0.95, WALL_H, 0.95), Vector3(sx * 4.2, FLOOR + WALL_H * 0.5, z))
 	# Pews in two blocks with a central aisle.
 	for row in 8:
 		var z := -d * 0.5 + 9.5 + row * 2.1
@@ -314,20 +219,22 @@ func _interior(village: Village) -> void:
 	var scenes := [Color(0.3, 0.4, 0.6), Color(0.55, 0.35, 0.25), Color(0.3, 0.5, 0.35)]
 	for k in 3:
 		for sx in [-1.0, 1.0]:
-			_painting(Vector3(sx * (w * 0.5 - T - 0.06), FLOOR + 2.6, -d * 0.5 + 9.0 + k * 9.0), -sx * PI * 0.5, scenes[k], gold)
+			_painting(Vector3(sx * (w * 0.5 - T - 0.06), FLOOR + 1.5, [-10.6, -3.0, 4.6][k]), -sx * PI * 0.5, scenes[k], gold)
 	_statue(Vector3(-w * 0.5 + 1.6, FLOOR + 0.3, chancel_z + 1.6))
 	# Chandeliers and the room's lights (only while you are near).
 	for k in 3:
 		var p := Vector3(0, FLOOR + 6.5, -d * 0.5 + 10.0 + k * 9.0)
 		Furniture.chandelier(self, p, 1.0)
 		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.78, 0.5)
-		l.light_energy = 2.6
+		l.light_color = Color(1.0, 0.86, 0.68)
+		l.light_energy = 1.7
 		l.omni_range = 17.0
 		l.shadow_enabled = false
 		l.position = p + Vector3(0, -0.5, 0)
 		add_child(l)
 		lights.append(l)
+	for l in lights:
+		l.light_cull_mask &= ~StoneModel.OUTSIDE
 	# Stained-glass light: soft coloured glows inside the windows.
 	var glass_cols := [Color(0.35, 0.45, 1.0), Color(1.0, 0.4, 0.35), Color(1.0, 0.8, 0.35)]
 	for k in 3:
@@ -433,14 +340,14 @@ func _side_rooms() -> void:
 func _churchyard() -> void:
 	var yard_w := w + 14.0
 	var yard_d := d + 16.0
-	var wall_mat := dark_stone
+	var parts := {}     # HouseKit pieces: the wall's stones and the graves
 	var gate_gap := 4.0
 	for side in [[Vector3(-yard_w * 0.5, 0, -yard_d * 0.5), Vector3(yard_w * 0.5, 0, -yard_d * 0.5)],
 			[Vector3(-yard_w * 0.5, 0, -yard_d * 0.5), Vector3(-yard_w * 0.5, 0, yard_d * 0.5)],
 			[Vector3(yard_w * 0.5, 0, -yard_d * 0.5), Vector3(yard_w * 0.5, 0, yard_d * 0.5)],
 			[Vector3(-yard_w * 0.5, 0, yard_d * 0.5), Vector3(-gate_gap * 0.5, 0, yard_d * 0.5)],
 			[Vector3(gate_gap * 0.5, 0, yard_d * 0.5), Vector3(yard_w * 0.5, 0, yard_d * 0.5)]]:
-		_low_wall(side[0], side[1], wall_mat)
+		_low_wall(side[0], side[1], parts)
 	# Graves in rows on the east side, and two lanterns at the gate.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 33
@@ -449,8 +356,10 @@ func _churchyard() -> void:
 			var p := Vector3(w * 0.5 + 3.0 + k * 1.3, 0, -d * 0.3 + row * 4.0 + rng.randf_range(-0.3, 0.3))
 			var g := global_transform * p
 			var y := data.terrain_height(g.x, g.z) - global_position.y
-			Structures.box(self, Vector3(0.6, 0.8 + rng.randf() * 0.3, 0.15), p + Vector3(0, y + 0.4, 0), Structures.old_stone(), Vector3(rng.randf_range(-0.08, 0.08), 0, rng.randf_range(-0.06, 0.06)))
+			var size := Vector3.ONE * rng.randf_range(0.9, 1.15)
+			parts.get_or_add("Grave%d" % (rng.randi() % 2), []).append([Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.08, 0.08), rng.randf_range(-0.1, 0.1), rng.randf_range(-0.06, 0.06))).scaled(size), p + Vector3(0, y, 0)), Color.WHITE * rng.randf_range(0.75, 1.05)])
 			Structures.box(self, Vector3(0.7, 0.08, 1.6), p + Vector3(0, y + 0.03, 0.85), Structures.plain(Color(0.3, 0.38, 0.22), 1.0))
+	add_child(HouseKit.lay(parts, 70.0))
 	for sx in [-1.0, 1.0]:
 		var p := Vector3(sx * (gate_gap * 0.5 + 0.4), 0, yard_d * 0.5)
 		var g := global_transform * p
@@ -458,7 +367,9 @@ func _churchyard() -> void:
 		outside_lights.append(Structures.flame_light(self, p + Vector3(0, 3.0, 0), Color(1.0, 0.7, 0.4), 1.3, 12.0))
 
 
-func _low_wall(a: Vector3, b: Vector3, mat: Material) -> void:
+func _low_wall(a: Vector3, b: Vector3, parts: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(a)
 	var n := int(a.distance_to(b) / 2.0) + 1
 	for k in n:
 		var p := a.lerp(b, (k + 0.5) / n)
@@ -466,7 +377,16 @@ func _low_wall(a: Vector3, b: Vector3, mat: Material) -> void:
 		var y := data.terrain_height(g.x, g.z) - global_position.y
 		var seg := a.distance_to(b) / n
 		var dir := (b - a).normalized()
-		Structures.box(self, Vector3(seg + 0.05, 1.0, 0.5), p + Vector3(0, y + 0.3, 0), mat, Vector3(0, atan2(dir.x, dir.z) + PI * 0.5, 0), true)
+		var yaw := atan2(dir.x, dir.z) + PI * 0.5
+		Structures.box(self, Vector3(seg + 0.05, 1.0, 0.44), p + Vector3(0, y + 0.3, 0), dark_stone, Vector3(0, yaw, 0), true)
+		for side in [0.0, PI]:     # its stones on both faces, under a coping
+			var turn := Basis(Vector3.UP, yaw + side)
+			for i in 2:
+				var at := p + Vector3(0, y + 0.86, 0) + turn * Vector3((i - 0.5) * seg * 0.5, 0, 0.23)
+				var xf := Transform3D(turn * Basis.from_scale(Vector3(seg * 0.5, 1, 1)), at)
+				var tone := Color.WHITE * rng.randf_range(0.8, 1.02)
+				parts.get_or_add("Foot%d" % (rng.randi() % 3), []).append([xf, tone])
+				parts.get_or_add("FootTop", []).append([xf.translated(Vector3(0, 0.02, 0)), tone])
 
 
 ## A spot you can read (lore); text appears in the dialogue box.

@@ -10,7 +10,12 @@
 // by noise, so the ground doesn't show a repeating tile pattern (+2 reads).
 // Weather: global wetness darkens the ground, makes it shine and fills dips
 // with puddles; global snow_cover lays snow on flat and gentle ground.
+// Meadow: near the camera the ground is the dark foot of the grass; past the
+// last blades it takes the grass's own colour and waves (grass_common).
 shader_type spatial;
+
+#include "res://shaders/grass_common.gdshaderinc"
+#include "res://shaders/rock_common.gdshaderinc"
 
 group_uniforms world;
 uniform sampler2D height_map : filter_linear, repeat_disable;
@@ -29,8 +34,11 @@ uniform float layer_scale[8];              // texture repeats per metre, per lay
 uniform vec3 layer_tint[8];                // colour grade per layer to set each zone's mood
 uniform float snow_line = 120.0;           // peaks above this get snow everywhere
 uniform bool anti_tile = true;             // off on phones
+uniform float grass_reach = 0.0;           // metres from the camera to the last blades (0: no grass drawn)
+uniform sampler2D floor_mask : filter_linear, repeat_disable;
 group_uniforms;
 
+global uniform float wind;
 global uniform float wetness;
 global uniform float snow_cover;
 
@@ -85,11 +93,11 @@ vec3 tri_weights(vec3 n) {
 	return bw / (bw.x + bw.y + bw.z);
 }
 
-vec3 cliff_albedo(vec3 p, vec3 bw) {
+vec3 cliff_albedo(vec3 p, vec3 bw, float far) {
 	if (!use_textures) {
 		return fallback_colors[7];
 	}
-	float s = layer_scale[7];
+	float s = layer_scale[7] * mix(1.0, 0.23, step(0.5, far));   // bigger stones far off: no tile pattern
 	vec3 c = texture(albedo_layers, vec3(p.zy * s, 7.0)).rgb * bw.x
 		+ texture(albedo_layers, vec3(p.xz * s, 7.0)).rgb * bw.y
 		+ texture(albedo_layers, vec3(p.xy * s, 7.0)).rgb * bw.z;
@@ -132,18 +140,37 @@ void fragment() {
 	float road = smoothstep(0.4, 0.6, pm.g);
 	float snow_cap = smoothstep(snow_line - 15.0, snow_line + 15.0, world_pos.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.55, slope + (micro - 0.5) * 0.15));   // snow lies on ledges, sheer faces show rock
 
+	if (grass_reach > 0.0) {
+		float turf = clamp(1.0 - b.r * 2.6 - b.g * 3.0, 0.0, 1.0);
+		if (turf > 0.01) {
+			float cover = grass_cover(b, pm, slope, world_pos.y) * (1.0 - texture(floor_mask, (xz + world_size * 0.5) / world_size).r);
+			float broad = texture(macro_noise, xz * 0.017).r;
+			float clump = texture(macro_noise, xz * 0.085 + 0.31).r;
+			vec3 blades = grass_colour(b, broad, clump);
+			// Where the blades thin out, at paths and walls: trodden turf of the same green.
+			col = mix(col, blades * mix(0.42, 0.72, micro), turf * 0.8);
+			float away = smoothstep(grass_reach * 0.42, grass_reach * 0.95, distance(world_pos, CAMERA_POSITION_WORLD));
+			float crest = grass_gust(macro_noise, xz, TIME, wind);
+			vec3 meadow = blades * (0.70 + 0.46 * crest) * mix(0.82, 1.12, micro);
+			vec3 foot = mix(col * 0.42, blades * 0.34, 0.6);
+			col = mix(col, mix(foot, meadow, away), cover * 0.94);
+		}
+	}
+
 	// Trails through snow are trampled snow, not bare dirt.
 	vec3 trail_c = mix(layer_albedo(5, xz), layer_albedo(1, xz) * 0.82, smoothstep(0.3, 0.7, w[1]));
 	col = mix(col, trail_c, trail);
 	col = mix(col, layer_albedo(6, xz), road);
 	vec3 bw = tri_weights(world_nrm);
 	if (cliff > 0.001) {
-		// Rock strata: bands of darker and lighter stone up the face, and dark
-		// crevices, so a mountainside isn't one flat pale colour.
-		float strata = texture(macro_noise, vec2(world_pos.y * 0.035, xz.x * 0.002 + xz.y * 0.002)).r;
-		float crevice = smoothstep(0.35, 0.75, micro);
-		vec3 rock = cliff_albedo(world_pos, bw) * mix(0.62, 1.0, strata) * mix(0.7, 1.0, crevice);
+		vec3 stone = crag(macro_noise, world_pos, bw, 1.0);
+		float far = smoothstep(90.0, 150.0, distance(world_pos, CAMERA_POSITION_WORLD) + (micro - 0.5) * 50.0);
+		vec3 rock = cliff_albedo(world_pos, bw, far) * stone * 1.12;
+		// Moss and turf hold on to the gentler ledges, snow to the high ones.
+		rock = mix(rock, grass_colour(b, macro, micro) * 0.55, smoothstep(0.62, 0.40, slope) * smoothstep(0.45, 0.65, micro * 0.5 + macro * 0.5) * (1.0 - smoothstep(60.0, 110.0, world_pos.y)) * (1.0 - clamp(b.r + b.g, 0.0, 1.0)) * 0.7);
 		col = mix(col, rock * mix(vec3(1.0), vec3(0.55, 0.5, 0.52), w[2]), cliff);
+		vec3 cut = crag_normal(macro_noise, world_pos, world_nrm, bw, 1.0, micro);
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(cut, 0.0)).xyz, cliff * (1.0 - snow_cap * 0.7)));
 	}
 	col = mix(col, layer_albedo(1, xz), snow_cap);
 	if (use_normal_maps) {

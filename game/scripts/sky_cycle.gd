@@ -124,6 +124,8 @@ func setup(is_mobile: bool, config: Dictionary) -> void:
 	moon.directional_shadow_max_distance = 80.0
 	moon.light_volumetric_fog_energy = 0.6
 	add_child(moon)
+	for l: DirectionalLight3D in [sun, moon]:
+		l.light_cull_mask &= ~StoneModel.SUNLESS
 	_build_aurora()
 	_build_clouds()
 	_apply()

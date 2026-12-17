@@ -19,6 +19,12 @@ var info: Dictionary = {}
 var lights: Array[Light3D] = []
 var lantern_mat: StandardMaterial3D
 var _batch := {}    # Material -> SurfaceTool
+## Modelled parts waiting to be laid, by 28 m cell (_piece). They show near you, over
+## the plain shapes, which are what you see from far off and what casts the shadows.
+var _kit := {}
+## The glaze of the roof tiles (linear: the parts are white, see tools/blender/east_kit.py).
+var tile_tint := Color(0.40, 0.045, 0.03)
+var rafter_tint := Color(1.3, 0.22, 0.16)
 var m := {}         # material name -> Material
 ## Walk-in rooms: [{"root", "light", "doors": [hinge, hinge], "prompt", "open"}].
 var rooms: Array[Dictionary] = []
@@ -34,6 +40,7 @@ var state: GameState
 ## Plays a sound effect (name, dB); set by Expansion.
 var play_sfx: Callable = Callable()
 var _night := 0.0
+var _lot := RandomNumberGenerator.new()    ## which tile, what tone (the same on every visit)
 var _check := 0.0
 
 
@@ -87,24 +94,23 @@ func _top(x: float, z: float) -> float:
 # ---------- Materials and batching ----------
 
 func _materials() -> void:
-	m.stone = Structures.tex_mat("castle_brick_07", Color(0.82, 0.8, 0.76), 0.45)
+	_lot.seed = 11
+	m.stone = Structures.tex_mat_any(["medieval_blocks_03", "castle_brick_07"], Color(1.02, 1.06, 1.14), 0.45)
 	m.pave = Structures.tex_mat("cobblestone_floor_05", Color(0.88, 0.85, 0.8), 0.4)
-	m.plaster = Structures.tex_mat("plastered_stone_wall", Color(1.0, 0.36, 0.26), 0.35)
-	m.tiles = Structures.tex_mat("clay_roof_tiles_02", Color(1.25, 0.4, 0.34), 0.7, 0.6)
+	m.plaster = Structures.tex_mat("plastered_stone_wall", Color(2.1, 0.98, 0.92), 0.35)    # (the photo is a dark grey)
+	m.tiles = Structures.tex_mat("clay_roof_tiles_02", Color(1.05, 0.62, 0.85), 0.7, 0.6)
 	m.earth = Structures.tex_mat("dirt_floor", Color(0.95, 0.85, 0.7), 0.3)
 	m.planks = Structures.tex_mat("weathered_brown_planks", Color(0.62, 0.46, 0.32), 0.6)
-	m.vermilion = Structures.plain(Color(0.62, 0.09, 0.06), 0.55)
+	m.vermilion = Structures.tex_mat("weathered_brown_planks", Color(1.7, 0.56, 0.52), 0.9, 0.65)    # lacquer over the grain
+	m.lacquer = Structures.tex_mat("plastered_stone_wall", Color(2.3, 0.72, 0.62), 0.5, 0.55)
 	m.ridge = Structures.plain(Color(0.42, 0.07, 0.06), 0.6)
 	m.teal = Structures.plain(Color(0.1, 0.36, 0.34), 0.7)
 	m.blue = Structures.plain(Color(0.12, 0.2, 0.42), 0.7)
 	m.gold = Structures.plain(Color(0.86, 0.64, 0.24), 0.35, 0.7)
-	m.marble = Structures.tex_mat("plastered_stone_wall", Color(1.0, 0.98, 0.93), 0.5)
+	m.marble = Structures.tex_mat("plastered_stone_wall", Color(1.95, 2.02, 2.2), 0.5)
 	m.soffit = Structures.plain(Color(0.28, 0.12, 0.08), 0.9)
 	m.wood = Structures.plain(Color(0.4, 0.27, 0.17), 0.85)
 	m.straw = Structures.plain(Color(0.86, 0.76, 0.5), 0.95)
-	m.maple = Structures.plain(Color(0.86, 0.38, 0.12), 0.9)
-	m.maple2 = Structures.plain(Color(0.72, 0.16, 0.08), 0.9)
-	m.pine = Structures.plain(Color(0.16, 0.3, 0.17), 0.95)
 	m.bark = Structures.tex_mat("bark_brown_02", Color(0.7, 0.6, 0.5), 0.8)
 	m.lattice = _lattice_mat()
 	lantern_mat = StandardMaterial3D.new()
@@ -148,6 +154,69 @@ func _commit() -> void:
 		mi.material_override = mat
 		add_child(mi)
 	_batch.clear()
+	for cell in _kit:
+		add_child(HouseKit.lay(_kit[cell], StoneModel.near_range() * 0.85))
+	_kit.clear()
+
+
+## One part of the kit (HouseKit), by name.
+func _piece(piece: String, xf: Transform3D, tint := Color.WHITE) -> void:
+	var cell := Vector2i(floori(xf.origin.x / 28.0), floori(xf.origin.z / 28.0))
+	((_kit.get_or_add(cell, {}) as Dictionary).get_or_add(piece, []) as Array).append([xf, tint])
+
+
+func _tone(c: Color, spread := 0.12) -> Color:
+	return c * (1.0 + (float(_lot.randi() % 101) / 100.0 - 0.5) * 2.0 * spread)
+
+
+## Tiles one slope, course by course from the eave. surf(u, s): the roof u metres along
+## the eave from its middle and s metres (on plan) in from it; half(s): half the
+## course's length there; depth: how far in the slope runs. Rows of "Slate" for shingles.
+func _lay_tiles(xf: Transform3D, surf: Callable, half: Callable, depth: float, tint: Color, shingles := false) -> void:
+	var course := 0.3 if shingles else 0.75
+	var s := 0.0
+	var first := true
+	while s < depth - 0.05:
+		var fall: Vector3 = (surf.call(0.0, s + 0.1) as Vector3) - (surf.call(0.0, s) as Vector3)
+		var ds := minf(course * 0.1 / fall.length(), depth - s)
+		var hw: float = half.call(s + ds * 0.5)
+		var n := maxi(1, roundi(hw * 2.0))
+		for i in n:
+			var u := -hw + (i + 0.5) * hw * 2.0 / n
+			var a: Vector3 = surf.call(u, s)
+			var down := a - (surf.call(u, s + ds) as Vector3)
+			var along := ((surf.call(u + 0.2, s) as Vector3) - (surf.call(u - 0.2, s) as Vector3)).normalized()
+			var z := down.normalized()
+			var y := z.cross(along).normalized()
+			var b := Basis(y.cross(z) * hw * 2.0 / n, y, z)
+			_piece("%s%d" % ["Slate" if shingles else "Kawara", _lot.randi() % 3], xf * Transform3D(b * Basis.from_scale(Vector3(1, 1, down.length() / course)), a), _tone(tint))
+			if first and not shingles:
+				_piece("KawaraEnd", xf * Transform3D(b, a), tint)
+		first = false
+		s += ds
+
+
+## Ridge tiles from a to b.
+func _ridge_tiles(a: Vector3, b: Vector3, size: float, tint: Color) -> void:
+	var n := maxi(1, roundi(a.distance_to(b) / 0.5))
+	var basis := Basis.looking_at((b - a).normalized(), Vector3.UP) * Basis.from_scale(Vector3(size, size, a.distance_to(b) / n / 0.5))
+	for k in n:
+		_piece("Ridge", Transform3D(basis, a.lerp(b, (k + 0.5) / n)), _tone(tint, 0.08))
+
+
+## Cut stones over a plain face. xf: the middle of the face's top edge, x along it, z out of it.
+func _stone_face(xf: Transform3D, w: float, h: float, tint := Color(0.80, 0.80, 0.82)) -> void:
+	var n := maxi(1, roundi(w))
+	for j in ceili(h / 1.08):
+		for i in n:
+			_piece("Foot%d" % (_lot.randi() % 3), xf * Transform3D(Basis.from_scale(Vector3(w / n, 1, 1)), Vector3(-w * 0.5 + (i + 0.5) * w / n, -j * 1.08, 0.0)), _tone(tint))
+
+
+## The four faces of a plain stone block, from its top down h metres.
+func _stone_block(top: Vector3, size: Vector2, h: float, yaw := 0.0) -> void:
+	for k in 4:
+		var turn := Basis(Vector3.UP, yaw + k * PI * 0.5)
+		_stone_face(Transform3D(turn, top + turn * Vector3(0, 0, (size.y if k % 2 == 0 else size.x) * 0.5)), size.x if k % 2 == 0 else size.y, h)
 
 
 func _box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO, solid := false) -> void:
@@ -254,9 +323,25 @@ func _roof(c: Vector3, w: float, d: float, rise: float, yaw := 0.0) -> void:
 	var hd := d * 0.5
 	var rx := maxf(hw - hd / 1.7, 0.3)
 	_box(Vector3(rx * 2.0 + 0.4, 0.55, 0.5), xf * Vector3(0, rise + 0.2, 0), m.ridge, Vector3(0, yaw, 0))
+	_ridge_tiles(xf * Vector3(-rx - 0.2, rise, 0), xf * Vector3(rx + 0.2, rise, 0), 1.15, tile_tint)
 	for s in [-1.0, 1.0]:
-		_cyl(0.12, 0.28, 1.3, xf * Vector3(s * (rx + 0.2), rise + 0.75, 0), m.ridge, 8, Vector3(0, yaw, s * -0.35))
-		_ball(0.16, xf * Vector3(s * (rx + 0.45), rise + 1.35, 0), m.gold)
+		_piece("RidgeEnd", xf * Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * (rx + 0.15), rise + 0.3, 0)), tile_tint)
+	# The tiles on its four slopes, and the rafters' ends under the eaves.
+	var surf := func(x: float, z: float) -> Vector3: return Vector3(x, roof_y(x, z, w, d, rise) + 0.02, z)
+	_lay_tiles(xf, func(u: float, s: float) -> Vector3: return surf.call(u, hd - s), func(s: float) -> float: return hw - s / 1.7, hd, tile_tint)
+	_lay_tiles(xf, func(u: float, s: float) -> Vector3: return surf.call(-u, s - hd), func(s: float) -> float: return hw - s / 1.7, hd, tile_tint)
+	_lay_tiles(xf, func(u: float, s: float) -> Vector3: return surf.call(hw - s, -u), func(s: float) -> float: return hd - s * 1.7, hd / 1.7, tile_tint)
+	_lay_tiles(xf, func(u: float, s: float) -> Vector3: return surf.call(s - hw, u), func(s: float) -> float: return hd - s * 1.7, hd / 1.7, tile_tint)
+	for side in 4:
+		var long := hw if side < 2 else hd
+		var count := int(long * 2.0 / 0.6)
+		for k in count:
+			var u := -long + (k + 0.5) * long * 2.0 / count
+			var sgn := 1.0 if side % 2 == 0 else -1.0
+			var out: Vector3 = surf.call(u, sgn * (hd - 0.06)) if side < 2 else surf.call(sgn * (hw - 0.06), u)
+			var inn: Vector3 = surf.call(u, sgn * (hd - 1.3)) if side < 2 else surf.call(sgn * (hw - 1.3), u)
+			var b := Basis.looking_at((out - inn).normalized(), Vector3.UP) * Basis.from_scale(Vector3(0.11, 0.11, out.distance_to(inn)))
+			_piece("Beam", xf * Transform3D(b, (out + inn) * 0.5 - Vector3(0, 0.38, 0)), rafter_tint)
 	# Hip ridges follow the curve from the ridge ends out to the swept corners.
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -271,8 +356,9 @@ func _roof(c: Vector3, w: float, d: float, rise: float, yaw := 0.0) -> void:
 				var bm := BoxMesh.new()
 				bm.size = Vector3(0.32, 0.32, dir.length() + 0.1)
 				_add(bm, seg, m.ridge)
+				_ridge_tiles(xf * (prev - Vector3(0, 0.12, 0)), xf * (q - Vector3(0, 0.12, 0)), 0.75, tile_tint)
 				prev = q
-			_ball(0.18, xf * (prev + Vector3(0, 0.15, 0)), m.gold)
+			_piece("RidgeEnd", xf * Transform3D(Basis(Vector3.UP, atan2(sx * hw - sx * rx, sz * hd)) * Basis.from_scale(Vector3.ONE * 0.5), prev - Vector3(0, 0.05, 0)), tile_tint)
 
 
 # ---------- Buildings ----------
@@ -313,6 +399,7 @@ func _hall(c: Vector3, w: float, d: float, h: float, rise: float, yaw := 0.0, up
 			var q := QuadMesh.new()
 			q.size = Vector2(iw / bays - 0.25, h - 0.9)
 			_add(q, Transform3D(b, at.call(x, (h - 0.9) * 0.5 + 0.2, id * 0.5 + 0.03)), m.lattice)
+			_piece("LatticeDoor", Transform3D(b * Basis.from_scale(Vector3(q.size.x, q.size.y, 1)), at.call(x, 0.2, id * 0.5 + 0.03)))
 		_box(Vector3(0.18, h, 0.12), at.call(-iw * 0.5 + iw * i / bays, h * 0.5, id * 0.5 + 0.06), m.vermilion, Vector3(0, yaw, 0))
 	# Architrave, bracket frieze (teal with blue bands and gold caps).
 	_ring(at, w, d, h - 0.25, 0.5, 0.42, m.vermilion, yaw)
@@ -321,11 +408,10 @@ func _hall(c: Vector3, w: float, d: float, h: float, rise: float, yaw := 0.0, up
 	_ring(at, w + 0.25, d + 0.25, h + 0.02, 0.06, 0.52, m.gold, yaw)
 	for side in 4:
 		var long := w if side < 2 else d
-		var n := int(long / 0.9)
-		for k in n + 1:
-			var s := -long * 0.5 + long * k / n
-			var pos: Vector3 = at.call(s, h + 0.62, (d * 0.5 + 0.3) * (1 if side == 0 else -1)) if side < 2 else at.call((w * 0.5 + 0.3) * (1 if side == 2 else -1), h + 0.62, s)
-			_box(Vector3(0.34, 0.26, 0.34), pos, m.gold, Vector3(0, yaw, 0))
+		var n := maxi(int(long / 1.7), 1)
+		var turn := Basis(Vector3.UP, yaw + [0.0, PI, PI * 0.5, -PI * 0.5][side])
+		for k in n + 1:    # bracket sets, over the columns and between them
+			_piece("Bracket", Transform3D(turn, c + turn * Vector3(-long * 0.5 + long * k / n, h + 0.1, (d if side < 2 else w) * 0.5 + 0.32)))
 	var eave := h + 0.75
 	if upper > 0.0:
 		# Double eave: a short skirt roof, a clerestory storey, then the main roof.
@@ -338,6 +424,7 @@ func _hall(c: Vector3, w: float, d: float, h: float, rise: float, yaw := 0.0, up
 			var q := QuadMesh.new()
 			q.size = Vector2(uw / 7 - 0.4, upper - 0.8)
 			_add(q, Transform3D(b, at.call(-uw * 0.5 + uw * (i + 0.5) / 7, uy + upper * 0.5, ud * 0.5 + 0.03)), m.lattice)
+			_piece("LatticeDoor", Transform3D(b * Basis.from_scale(Vector3(q.size.x, q.size.y, 1)), at.call(-uw * 0.5 + uw * (i + 0.5) / 7, uy + 0.4, ud * 0.5 + 0.03)))
 		_ring(at, uw + 0.3, ud + 0.3, uy + upper + 0.2, 0.42, 0.5, m.teal, yaw)
 		_ring(at, uw + 0.35, ud + 0.35, uy + upper + 0.02, 0.06, 0.52, m.gold, yaw)
 		_roof(at.call(0, uy + upper + 0.45, 0), uw + 4.2, ud + 4.0, rise, yaw)
@@ -360,8 +447,10 @@ func _hall(c: Vector3, w: float, d: float, h: float, rise: float, yaw := 0.0, up
 
 
 func _column(base: Vector3, h: float) -> void:
-	_cyl(0.32, 0.36, h, base + Vector3(0, h * 0.5, 0), m.vermilion, 12)
+	_cyl(0.32, 0.36, h, base + Vector3(0, h * 0.5, 0), m.lacquer, 12)
 	_cyl(0.5, 0.5, 0.3, base + Vector3(0, 0.15, 0), m.marble, 10)
+	_piece("ColumnHead", Transform3D(Basis(), base + Vector3(0, h, 0)))
+	_piece("ColumnFoot", Transform3D(Basis(), base))
 
 
 ## A rectangular band around a building (four boxes).
@@ -381,12 +470,10 @@ func _lantern(pos: Vector3) -> void:
 
 ## Stone lantern (on the ground).
 func _stone_lantern(pos: Vector3) -> void:
-	_box(Vector3(0.7, 0.2, 0.7), pos + Vector3(0, 0.1, 0), m.stone)
-	_cyl(0.14, 0.18, 1.0, pos + Vector3(0, 0.7, 0), m.stone, 8)
-	_box(Vector3(0.6, 0.5, 0.6), pos + Vector3(0, 1.45, 0), m.marble)
-	_box(Vector3(0.42, 0.34, 0.62), pos + Vector3(0, 1.45, 0), m.lantern)
-	_cyl(0.05, 0.55, 0.4, pos + Vector3(0, 1.9, 0), m.stone, 4, Vector3(0, PI / 4, 0))
-	_ball(0.1, pos + Vector3(0, 2.15, 0), m.stone)
+	_cyl(0.11, 0.13, 1.35, pos + Vector3(0, 0.68, 0), m.stone, 6)
+	_box(Vector3(0.36, 0.38, 0.36), pos + Vector3(0, 1.58, 0), m.lantern)
+	_cyl(0.05, 0.5, 0.3, pos + Vector3(0, 2.02, 0), m.stone, 6)
+	_piece("StoneLantern", Transform3D(Basis(Vector3.UP, pos.x), pos))
 
 
 # ---------- Walk-in rooms ----------
@@ -582,6 +669,7 @@ func _terraces() -> void:
 		_box(Vector3(size.x, y + 8.0, size.y), Vector3(ctr.x, (y - 8.0) * 0.5, ctr.y), m.stone, Vector3.ZERO, true)
 		_box(Vector3(size.x + 0.5, 0.25, size.y + 0.5), Vector3(ctr.x, y - 0.1, ctr.y), m.marble)
 		_box(Vector3(size.x - 1.0, 0.06, size.y - 1.0), Vector3(ctr.x, y + 0.03, ctr.y), m.pave)
+		_stone_block(Vector3(ctr.x, y - 0.22, ctr.y), size, y + 0.8 if y < 3.0 else y - L1 + 0.2)
 	# Balustrades along the terrace fronts (gaps for the stairs).
 	_balustrade(Vector3(-44, L1, 6), Vector3(-4.5, L1, 6))
 	_balustrade(Vector3(4.5, L1, 6), Vector3(44, L1, 6))
@@ -606,8 +694,10 @@ func _balustrade(a: Vector3, b: Vector3) -> void:
 	for k in n + 1:
 		var p := a.lerp(b, float(k) / maxf(n, 1))
 		_box(Vector3(0.22, 1.15, 0.22), p + Vector3(0, 0.57, 0), m.marble)
-		_ball(0.13, p + Vector3(0, 1.22, 0), m.marble)
+		var turn := Basis(Vector3.UP, yaw)
+		_piece("RailPost", Transform3D(turn, p))
 		if k < n:
+			_piece("RailPanel", Transform3D(turn * Basis.from_scale(Vector3(len / n - 0.24, 1, 1)), a.lerp(b, (k + 0.5) / n)))
 			_box(Vector3(0.1, 0.75, 0.1), a.lerp(b, (k + 0.5) / maxf(n, 1)) + Vector3(0, 0.5, 0), m.marble)
 
 
@@ -653,12 +743,20 @@ func _wall(a: Vector2, b: Vector2, h := 4.2) -> void:
 			_box(Vector3(seg + 0.02, 0.12, 1.0), c + off + Vector3(0, h + 0.28, 0), m.tiles, Vector3(s * -0.5, yaw, 0))
 		_box(Vector3(seg + 0.02, 0.26, 0.28), c + Vector3(0, h + 0.55, 0), m.ridge, Vector3(0, yaw, 0))
 		_box(Vector3(seg, 0.3, 1.06), c + Vector3(0, h + 0.08, 0), m.teal, Vector3(0, yaw, 0))
+		var turn := Basis(Vector3.UP, yaw)
+		var caps := maxi(1, roundi(seg))
+		for i in caps:
+			_piece("WallCap", Transform3D(turn * Basis.from_scale(Vector3(seg / caps, 1, 1)), c + turn * Vector3(-seg * 0.5 + (i + 0.5) * seg / caps, h + 0.14, 0)), _tone(tile_tint, 0.06))
+		for s in [0.0, PI]:
+			var face := turn * Basis(Vector3.UP, s)
+			_stone_face(Transform3D(face, c + Vector3(0, 0.8, 0) + face * Vector3(0, 0, 0.65)), seg, 1.9)
 
 
 func _tower(p: Vector2) -> void:
 	var y := _top(p.x, p.y)
 	_box(Vector3(6.0, 8.0, 6.0), Vector3(p.x, y + 2.0, p.y), m.stone, Vector3.ZERO, true)
 	_box(Vector3(6.4, 0.25, 6.4), Vector3(p.x, y + 6.1, p.y), m.stone)
+	_stone_block(Vector3(p.x, y + 5.98, p.y), Vector2(6, 6), 6.4)
 	_hall(Vector3(p.x, y + 6.25, p.y), 3.6, 3.6, 2.6, 2.0, 0.0, 0.0, false)
 	_lantern(Vector3(p.x, y + 5.3, p.y + 3.2))
 
@@ -700,6 +798,7 @@ func _gatehouse() -> void:
 	# Stone gate block with a central passage.
 	for s in [-1.0, 1.0]:
 		_box(Vector3(6.0, 7.0, 7.0), Vector3(s * 5.0, y + 2.5, 40), m.stone, Vector3.ZERO, true)
+		_stone_block(Vector3(s * 5.0, y + 5.95, 40), Vector2(6, 7), 6.3)
 		# Door leaves standing open against the passage walls, gold studs.
 		_box(Vector3(0.18, 3.8, 2.0), Vector3(s * 1.9, y + 1.9, 42.2), m.vermilion)
 		for r in 4:
@@ -720,6 +819,7 @@ func _gatehouse() -> void:
 func _halls() -> void:
 	# Main hall on its own platform, double-eaved, with a broad stair up.
 	_box(Vector3(34.0, HALL_Y - L2 + 0.4, 22.0), Vector3(0, (HALL_Y + L2) * 0.5 - 0.2, -44), m.stone, Vector3.ZERO, true)
+	_stone_block(Vector3(0, HALL_Y - 0.02, -44), Vector2(34, 22), HALL_Y - L2)
 	_hall(Vector3(0, HALL_Y, -44), 26.0, 14.0, 6.0, 4.6, 0.0, 2.6, true, "shrine")
 	_stair(0, -31.0, -33.0, L2, HALL_Y - 0.4, 10.0)
 	_light(Vector3(0, HALL_Y + 4.0, -34.0), 20.0)
@@ -783,16 +883,28 @@ func _training_yard() -> void:
 
 
 func _maple(p: Vector3, s := 1.0) -> void:
-	_cyl(0.18 * s, 0.3 * s, 3.2 * s, p + Vector3(0, 1.6 * s, 0), m.bark, 7)
-	var crowns := [Vector3(0, 3.6, 0), Vector3(1.2, 3.1, 0.4), Vector3(-1.0, 3.3, -0.6), Vector3(0.2, 4.4, -0.3), Vector3(-0.4, 3.0, 1.0)]
-	for k in crowns.size():
-		_ball(1.35 * s, p + crowns[k] * s, m.maple if k % 2 == 0 else m.maple2, Vector3(1, 0.8, 1))
+	_tree(p, 7.0 * s, Color(2.1, 0.34, 0.14) if int(p.x) % 2 == 0 else Color(2.5, 0.72, 0.16))
 
 
 func _pine(p: Vector3, s := 1.0) -> void:
-	_cyl(0.2 * s, 0.35 * s, 4.0 * s, p + Vector3(0, 2.0 * s, 0), m.bark, 7)
-	for k in 3:
-		_cyl(0.2 * s, (2.6 - k * 0.6) * s, 1.1 * s, p + Vector3(0.3 * k, (3.2 + k * 1.0) * s, -0.2 * k), m.pine, 9)
+	_tree(p, 8.5 * s, Color(0.55, 0.8, 0.5), true)
+
+
+## A real tree (Trees: bark and photographed leaves), `tint` over the leaves' green.
+func _tree(p: Vector3, height: float, tint: Color, fir := false) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2(p.x, p.z))
+	var cards := 240 if not OS.has_feature("mobile") else 130
+	var meshes: Array = Trees.conifer(rng, height, cards / 2) if fir else Trees.broadleaf(rng, height, cards)
+	var key := "leaf%s" % tint
+	if not m.has(key):
+		m[key] = Trees.leaf_material(Trees.LEAF_TEX, tint) if Trees.has_photo_leaves() else Structures.plain(Color(0.36, 0.5, 0.18) * tint, 0.9)
+	for k in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = meshes[k]
+		mi.material_override = Trees.bark_material() if k == 0 else m[key]
+		mi.position = p
+		add_child(mi)
 
 
 func _garden() -> void:

@@ -97,12 +97,14 @@ func setup_town(world_data: WorldData, entry: Dictionary, v: Village) -> void:
 func _edo_materials() -> void:
 	# Grey kawara tiles and white shikkui plaster: the shared textures' relief, their colour
 	# replaced (copies: the cached materials are shared).
+	tile_tint = Color(0.085, 0.092, 0.112)
+	rafter_tint = Color(0.42, 0.34, 0.28)
 	m.tiles = Structures.tex_mat("clay_roof_tiles_02", Color.WHITE, 0.7, 0.6).duplicate()
 	m.tiles.albedo_texture = null
 	m.tiles.albedo_color = Color(0.3, 0.31, 0.34)
 	m.tiles_brown = Structures.tex_mat("clay_roof_tiles_02", Color(0.6, 0.4, 0.27), 0.7, 0.6)
 	m.roof_planks = Structures.tex_mat("weathered_brown_planks", Color(0.5, 0.36, 0.24), 0.5)
-	m.boards = Structures.tex_mat("weathered_brown_planks", Color(0.78, 0.58, 0.42), 0.5)
+	m.boards = Structures.tex_mat("weathered_brown_planks", Color(1.28, 1.08, 0.92), 0.5)
 	m.ridge = Structures.plain(Color(0.2, 0.21, 0.23), 0.7)
 	m.soffit = Structures.plain(Color(0.22, 0.15, 0.1), 0.9)
 	m.white = Structures.tex_mat("plastered_stone_wall", Color.WHITE, 0.35).duplicate()
@@ -113,10 +115,8 @@ func _edo_materials() -> void:
 	m.indigo = Structures.plain(Color(0.12, 0.16, 0.34), 0.95)
 	m.tatami = Structures.plain(Color(0.66, 0.62, 0.4), 0.95)
 	m.ishigaki = Structures.tex_mat("rock_face_03", Color(0.72, 0.72, 0.7), 0.25)
-	m.sand = Structures.tex_mat("dirt_floor", Color(1.25, 1.12, 0.9), 0.2)
+	m.sand = Structures.tex_mat("dirt_floor", Color(0.98, 0.92, 0.82), 0.2)
 	m.dark = Structures.plain(Color(0.08, 0.07, 0.07), 0.9)
-	m.willow = Structures.plain(Color(0.32, 0.48, 0.2), 0.9)
-	m.sakura = Structures.plain(Color(0.98, 0.78, 0.84), 0.85)
 	m.bronze = Structures.plain(Color(0.36, 0.3, 0.2), 0.4, 0.7)
 	m.wire = Structures.plain(Color(0.1, 0.1, 0.1), 0.6)
 
@@ -419,6 +419,7 @@ func _building(b: Dictionary) -> void:
 		_box(Vector3(f + 0.9, 0.06, slope), at.call(0, h + rise * 0.5 - 0.14, s * span * 0.5), m.soffit, Vector3(s * pitch, yaw, 0))
 	_box(Vector3(f + 1.0, 0.3, 0.4), at.call(0, h + rise + 0.05, 0), m.ridge, r)
 	_gables(xf, hw, hd, h, rise, wall)
+	_dress(b, Transform3D(xf.basis, xf.origin + Vector3(0, base, 0)), wall, shop, kura, door, rise, pitch, slope)
 	if shop:
 		for k in 3:
 			_box(Vector3(door.x / 3.0 - 0.04, 0.8, 0.03), at.call(d0 + door.x * (k + 0.5) / 3.0, door.y - 0.4, hd + 0.08), m.indigo, r)
@@ -431,6 +432,67 @@ func _building(b: Dictionary) -> void:
 	root.transform = Transform3D(xf.basis, xf.origin + Vector3(0, base, 0))
 	add_child(root)
 	b.root = root
+
+
+## The modelled parts over a plain building (bx: building space): its tiles or shingles,
+## ridge, rafters, posts and battens, stone footing, and a shop's lattice or a
+## storehouse's diagonal plaster.
+func _dress(b: Dictionary, bx: Transform3D, wall: Material, shop: bool, kura: bool, door: Vector2, rise: float, pitch: float, slope: float) -> void:
+	var f: float = b.f
+	var hw := f * 0.5
+	var hd := float(b.d) * 0.5
+	var h := float(b.h1) + float(b.h2)
+	var span := hd + 0.8
+	var shingles: bool = b.roof == "roof_planks"
+	var tint: Color = {"tiles": tile_tint, "tiles_brown": Color(0.16, 0.062, 0.034), "roof_planks": Color(0.42, 0.30, 0.20)}[b.roof]
+	var dark := Color(0.40, 0.33, 0.28)
+	for s in [-1.0, 1.0]:
+		var flip := Basis(Vector3.UP, 0.0 if s > 0 else PI)
+		var eave := bx * Transform3D(flip, Vector3.ZERO)
+		_lay_tiles(eave, func(u: float, t: float) -> Vector3: return Vector3(u, h + t * rise / span + 0.09 / cos(pitch), span - t), func(_t: float) -> float: return hw + 0.42, span, tint, shingles)
+		for k in int(f / 0.55) + 1:
+			var x := -hw + k * f / int(f / 0.55)
+			_piece("Beam", eave * Transform3D(Basis(Vector3.RIGHT, pitch) * Basis.from_scale(Vector3(0.08, 0.1, 1.15)), Vector3(x, h + rise * 0.5 / span - 0.22, span - 0.5)), dark)
+	var r0 := bx * Vector3(-hw - 0.5, h + rise - 0.05, 0)
+	var r1 := bx * Vector3(hw + 0.5, h + rise - 0.05, 0)
+	if shingles:
+		_piece("Beam", Transform3D(bx.basis * Basis.from_scale(Vector3(f + 1.05, 0.34, 0.45)), (r0 + r1) * 0.5 + Vector3(0, 0.1, 0)), dark)
+	else:
+		_ridge_tiles(r0, r1, 1.0, tint)
+		for s in [-1.0, 1.0]:
+			_piece("RidgeEnd", bx * Transform3D(Basis(Vector3.UP, s * PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.55), Vector3(s * (hw + 0.42), h + rise + 0.1, 0)), tint)
+	if shop:
+		var pb := Basis(Vector3.RIGHT, 0.38)
+		_lay_tiles(bx * Transform3D(pb, Vector3(0, float(b.h1) + 0.3, hd + 0.6) + pb * Vector3(0, 0.06, 0.75)), func(u: float, t: float) -> Vector3: return Vector3(u, 0, -t), func(_t: float) -> float: return hw + 0.3, 1.45, tint, shingles)
+	# Posts, girts and battens on the sides and the back (the front has its own).
+	var d0 := SDOOR_X - door.x * 0.5
+	var d1 := SDOOR_X + door.x * 0.5
+	for side in 4:
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		var half := hw if side % 2 == 0 else hd
+		var out := (hd if side % 2 == 0 else hw) + 0.02
+		var n := maxi(2, roundi(half * 2.0 / 0.95))
+		for k in n + 1:
+			var x := -half + k * half * 2.0 / n
+			var corner: bool = k == 0 or k == n
+			if side > 0 and (corner or not kura):
+				_piece("Beam", bx * Transform3D(turn * Basis.from_scale(Vector3(0.2 if corner else 0.06, h, 0.1 if corner else 0.05)), turn * Vector3(x, h * 0.5, out)), dark)
+		if side > 0:
+			for y in ([0.35, float(b.h1) * 0.55, float(b.h1), h - 0.12] if not kura else [h - 0.12]):
+				_piece("Beam", bx * Transform3D(turn * Basis.from_scale(Vector3(half * 2.0, 0.13, 0.09)), turn * Vector3(0, y, out + 0.01)), dark)
+		# The footing, and a storehouse's plaster lattice over it (clear of the door).
+		var runs := [[-half, half]] if side > 0 else [[-half, d0 - 0.12], [d1 + 0.12, half]]
+		for run in runs:
+			var len: float = run[1] - run[0]
+			var mid: float = (run[0] + run[1]) * 0.5
+			_stone_face(bx * Transform3D(turn, turn * Vector3(mid, 0.22, out + 0.03)), len, 1.0, Color(0.72, 0.72, 0.72))
+			if kura:
+				for k in roundi(len):
+					_piece("Namako", bx * Transform3D(turn * Basis.from_scale(Vector3(len / roundi(len), 1, 1)), turn * Vector3(run[0] + (k + 0.5) * len / roundi(len), 0.2, out)))
+			elif shop and side == 0:
+				for k in maxi(1, roundi(len)):
+					var wide := len / maxi(1, roundi(len))
+					_piece("Koshi", bx * Transform3D(Basis.from_scale(Vector3(wide, float(b.h1) - 0.2, 1)), Vector3(run[0] + (k + 0.5) * wide, 0.2, out - 0.02)), Color(0.62, 0.46, 0.34))
 
 
 ## A building's stair (building space): x along its left wall, climbing from
@@ -577,6 +639,9 @@ func _keep() -> void:
 	_add(fr, Transform3D(Basis(Vector3.UP, PI * 0.25), _k(kx, BASE_H * 0.5 - 0.5, kz)), m.ishigaki)
 	Structures.collider(self, Vector3(bw + 2.0, BASE_H, bw + 2.0), _k(kx, BASE_H * 0.5, kz))
 	_box(Vector3(bw, 0.06, bw), _k(kx, BASE_H + 0.03, kz), m.pave)
+	for k in 4:    # its battered faces, stone by stone
+		var lean := _kx * Transform3D(Basis(Vector3.UP, k * PI * 0.5) * Basis(Vector3.RIGHT, -atan2(2.2, BASE_H + 1.0)), Basis(Vector3.UP, k * PI * 0.5) * Vector3(0, BASE_H, bw * 0.5))
+		_stone_face(lean, bw + 2.0, 6.0, Color(0.74, 0.75, 0.78))
 	# Its stair, down the front towards the town.
 	var z_top := kz + bw * 0.5 + 1.0
 	var z_foot := z_top + 8.5
@@ -661,6 +726,11 @@ func _storey(i: int, w: float, h: float, y0: float) -> void:
 		var inn := nw * 0.5
 		var depth := out - inn
 		var pitch := 0.42
+		for side in 4:    # its tiles, and a ridge down each corner
+			var turn := _kx * Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3.ZERO)
+			var eave := top - 0.04
+			_lay_tiles(turn, func(u: float, t: float) -> Vector3: return Vector3(u, eave + t * tan(pitch), out - t), func(t: float) -> float: return out - t, depth, tile_tint)
+			_ridge_tiles(turn * Vector3(out, eave, out), turn * Vector3(inn, eave + depth * tan(pitch), inn), 0.6, tile_tint)
 		for side in 4:
 			var sgn := -1.0 if side % 2 == 0 else 1.0
 			var horiz := side < 2
@@ -723,17 +793,11 @@ func _trees() -> void:
 	for x in [-50.0, -38.0, -26.0, 26.0, 38.0, 50.0]:
 		for s in [-1.0, 1.0]:
 			var p := _q(x, 0, RIVER_Z + s * (RIVER_HALF + 2.0))
-			_cyl(0.15, 0.25, 3.0, p + Vector3(0, 1.5, 0), m.bark, 7)
-			for k in 5:
-				var a: float = TAU * k / 5.0 + x
-				_ball(0.9, p + Vector3(cos(a) * 1.0, 2.6, sin(a) * 1.0), m.willow, Vector3(1, 1.8, 1))
+			_tree(p, 5.6, Color(0.95, 1.12, 0.5))
 			Structures.collider(self, Vector3(0.5, 3.0, 0.5), p + Vector3(0, 1.5, 0))
 	for c in [Vector2(-14, 8), Vector2(14, 8), Vector2(-14, -8), Vector2(14, -8)]:
 		var g := _k(c.x, 0, c.y)
-		_cyl(0.18, 0.3, 2.6, g + Vector3(0, 1.3, 0), m.bark, 7)
-		for k in 5:
-			var a := TAU * k / 5.0
-			_ball(1.3, g + Vector3(cos(a) * 1.2, 3.0 + (k % 2) * 0.6, sin(a) * 1.2), m.sakura, Vector3(1, 0.75, 1))
+		_tree(g, 6.2, Color(3.1, 1.75, 3.6))
 		Structures.collider(self, Vector3(0.6, 2.6, 0.6), g + Vector3(0, 1.3, 0))
 
 

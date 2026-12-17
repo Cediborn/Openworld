@@ -6,10 +6,12 @@ extends Node3D
 ## Every house is a real building you can walk into: hollow walls with a door
 ## opening on the street side, a hinged wooden door, a ramp up to the stone
 ## threshold, a boarded floor and a ceiling. Interiors (furniture, lights and
-## the people inside) are added by Interiors when you come close.
+## the people inside) are added by Interiors when you come close, and so are the
+## modelled tiles, stones, beams, windows and doors that dress it (HouseKit).
 
 const TEX := "res://assets/vendor/polyhaven/textures/"
-const PLASTER_TINTS := [Color(0.95, 0.92, 0.85), Color(0.95, 0.82, 0.45), Color(0.85, 0.5, 0.4), Color(0.7, 0.8, 0.6)]
+const PLASTER_TINTS := [Color(0.95, 0.92, 0.85), Color(0.97, 0.84, 0.60), Color(0.93, 0.74, 0.63), Color(0.87, 0.87, 0.79)]
+const LIMEWASH := 2.55       ## the plaster photo is a dark grey; this many coats of colour over it
 ## Painted shutters, one colour per house style.
 const SHUTTER_TINTS := [Color(0.25, 0.42, 0.3), Color(0.24, 0.33, 0.52), Color(0.55, 0.2, 0.16), Color(0.62, 0.48, 0.2)]
 ## Daylight through the windows as seen from inside (cool sky light).
@@ -22,7 +24,8 @@ var _smoke_mesh: QuadMesh
 var data: WorldData
 var mats := {}
 ## One entry per house: {"root", "h" (village.json entry), "w", "d", "floors",
-## "door": Node3D hinge, "door_local": Vector3 (centre of the doorway, floor level)}.
+## "door": Node3D hinge, "door_local": Vector3 (centre of the doorway, floor level),
+## "kit": what HouseKit needs to dress it, "dress": its parts while you are near}.
 var buildings: Array[Dictionary] = []
 const WALL := 0.25          ## wall thickness (m)
 const DOOR_W := 1.25        ## doorway width (m)
@@ -30,6 +33,9 @@ const DOOR_H := 2.25        ## doorway height (m)
 const FLOOR_Y := 0.5        ## floor level above the house origin (top of the stone base)
 const GRASS_CLEAR := 0.45   ## floor height above the highest ground under it (grass is ~0.4 m)
 const UPPER_Y := FLOOR_Y + 3.2  ## upper floor of a two-storey house (top of the ground floor's ceiling)
+const DRESS := 62.0         ## metres: houses are dressed within this (phones: DRESS_MOBILE)
+const DRESS_MOBILE := 34.0
+const SHUTTER_W := 0.46
 const UP_DOOR := Vector2(1.1, 2.1)  ## the upper floor's doorway in the back wall (width, height)
 
 
@@ -66,6 +72,30 @@ func set_night(amount: float) -> void:
 
 
 var night_lights: Array[Light3D] = []
+var _look := 0.0
+
+
+## Dresses the houses near the camera in their modelled parts and undresses the
+## ones left behind, one or two at a time.
+func _process(delta: float) -> void:
+	_look -= delta
+	var cam := get_viewport().get_camera_3d()
+	if _look > 0.0 or cam == null:
+		return
+	_look = 0.12
+	var reach := DRESS_MOBILE if OS.has_feature("mobile") or "--mobile" in OS.get_cmdline_user_args() else DRESS
+	var work := 2
+	for b in buildings:
+		var far := cam.global_position.distance_to((b.root as Node3D).global_position)
+		if b.get("dress") == null and far < reach:
+			b.dress = HouseKit.dress(b)
+			work -= 1
+		elif b.get("dress") != null and far > reach + 14.0:
+			b.dress.queue_free()
+			b.dress = null
+			work -= 1
+		if work == 0:
+			break
 
 
 ## Signs, awnings, the town hall's bell tower and workshop sheds.
@@ -93,7 +123,7 @@ func _extras(root: Node3D, h: Dictionary, w: float, d: float, top: float, rise: 
 		"hall":
 			# Bell tower over the roof ridge.
 			var tz := -d * 0.1
-			Structures.box(root, Vector3(2.4, 3.2, 2.4), Vector3(0, top + rise + 1.4, tz), _tex_mat("plastered_stone_wall", Color(0.9, 0.88, 0.82), 0.35))
+			Structures.box(root, Vector3(2.4, 3.2, 2.4), Vector3(0, top + rise + 1.4, tz), _tex_mat("plastered_stone_wall", Color(0.9, 0.88, 0.82) * LIMEWASH, 0.35))
 			for sx in [-1.0, 1.0]:
 				for sz in [-1.0, 1.0]:
 					Structures.box(root, Vector3(0.3, 2.0, 0.3), Vector3(sx * 1.05, top + rise + 4.0, tz + sz * 1.05), timber)
@@ -165,14 +195,14 @@ func _house(h: Dictionary) -> Node3D:
 	# style and a hash of where it stands (so it never changes between visits).
 	var vary := absi(hash(Vector2i(int(h.x), int(h.z)))) % 6
 	var stone := _tex_any(["medieval_blocks_03", "castle_brick_07"] if vary % 2 == 0 else ["castle_brick_07"], Color(0.85, 0.85, 0.85), 0.6)
-	var plaster := _tex_mat("plastered_stone_wall", PLASTER_TINTS[int(h.style) % 4], 0.35)
+	var plaster := _tex_mat("plastered_stone_wall", PLASTER_TINTS[int(h.style) % 4] * LIMEWASH, 0.35)
 	if vary == 1 or vary == 4:
 		plaster = _tex_any(["medieval_red_brick", "plastered_stone_wall"], Color(0.95, 0.9, 0.88) if vary == 1 else PLASTER_TINTS[int(h.style) % 4], 0.45)
 	elif vary == 3:
 		plaster = _tex_any(["medieval_wall_01", "plastered_stone_wall"], PLASTER_TINTS[int(h.style) % 4], 0.4)
 	if h.get("white", false):
 		# Your house: whitewashed stone walls on a pale grey stone base.
-		plaster = _tex_mat("plastered_stone_wall", Color(1.25, 1.24, 1.2), 0.3)
+		plaster = _tex_mat("plastered_stone_wall", Color(2.95, 2.98, 3.2), 0.3)
 		stone = _tex_mat("rock_face_03", Color(1.15, 1.13, 1.1), 0.5)
 	var timber := _tex_mat("weathered_brown_planks", Color(0.55, 0.45, 0.38), 0.8)
 	var roof := _tex_mat("clay_roof_tiles_02", Color(0.85, 0.75, 0.7) if int(h.style) % 2 == 0 else Color(0.55, 0.58, 0.62), 0.5)
@@ -181,6 +211,10 @@ func _house(h: Dictionary) -> Node3D:
 	elif vary == 5 and not h.get("white", false):
 		roof = _tex_any(["thatch_roof_angled", "clay_roof_tiles_02"], Color(0.95, 0.9, 0.82) if ResourceLoader.exists(TEX + "thatch_roof_angled/albedo.jpg") else Color(0.85, 0.75, 0.7), 0.6)
 
+	var frame := []     # every outside timber, [size, middle, turn], for HouseKit
+	var add_beam := func(size: Vector3, pos: Vector3, rot := Vector3.ZERO) -> void:
+		_box(root, size, pos, timber, rot)
+		frame.append([size, pos, rot])
 	_box(root, Vector3(w + 0.4, 2.0, d + 0.4), Vector3(0, -0.5, 0), stone)
 	var door_x := -w * 0.15
 	_hollow_walls(root, w, d, wall_h, floors, plaster, door_x)
@@ -188,16 +222,22 @@ func _house(h: Dictionary) -> Node3D:
 	var t := 0.22
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
-			_box(root, Vector3(t, wall_h, t), Vector3(sx * w * 0.5, 0.5 + wall_h * 0.5, sz * d * 0.5), timber)
+			add_beam.call(Vector3(t, wall_h, t), Vector3(sx * w * 0.5, 0.5 + wall_h * 0.5, sz * d * 0.5))
 	for f in floors + 1:
 		var y := 0.5 + f * 3.0
-		_box(root, Vector3(w + 0.05, t, t), Vector3(0, y, d * 0.5), timber)
-		_box(root, Vector3(w + 0.05, t, t), Vector3(0, y, -d * 0.5), timber)
-		_box(root, Vector3(t, t, d + 0.05), Vector3(w * 0.5, y, 0), timber)
-		_box(root, Vector3(t, t, d + 0.05), Vector3(-w * 0.5, y, 0), timber)
+		add_beam.call(Vector3(w + 0.05, t, t), Vector3(0, y, d * 0.5))
+		add_beam.call(Vector3(w + 0.05, t, t), Vector3(0, y, -d * 0.5))
+		add_beam.call(Vector3(t, t, d + 0.05), Vector3(w * 0.5, y, 0))
+		add_beam.call(Vector3(t, t, d + 0.05), Vector3(-w * 0.5, y, 0))
 	for f in floors:
+		var y := 0.5 + f * 3.0
+		# Openings to keep clear, [middle, half width] along each wall.
+		var front := [[w * 0.29, w * 0.09 + 1.1], [door_x, 0.95] if f == 0 else [-w * 0.35, 1.1]]
+		var back := [[-w * 0.15, 1.1]] + ([[-upper_door_x(w), UP_DOOR.x * 0.5 + 0.15]] if f > 0 else [])
+		_studs(add_beam, 0.0, w * 0.5, d * 0.5, y, front)
+		_studs(add_beam, PI, w * 0.5, d * 0.5, y, back)
 		for sx in [-1, 1]:
-			_box(root, Vector3(t, 3.4, t), Vector3(sx * w * 0.3, 0.5 + f * 3.0 + 1.5, d * 0.5 + 0.02), timber, Vector3(0, 0, sx * 0.55))
+			_studs(add_beam, sx * PI * 0.5, d * 0.5, w * 0.5, y, [])
 	# Gable roof.
 	var pitch := 0.65
 	var half_span := w * 0.5 + 0.6
@@ -227,11 +267,20 @@ func _house(h: Dictionary) -> Node3D:
 	gm.mesh = gable.commit()
 	gm.material_override = two_sided
 	root.add_child(gm)
+	# A king post, a collar and two struts in each gable.
+	var peak := tan(pitch) * w * 0.5
+	for turn in [0.0, PI]:
+		var face := Basis(Vector3.UP, turn)
+		var gz := d * 0.5 + 0.02
+		add_beam.call(Vector3(0.18, peak - 0.2, 0.1), face * Vector3(0, top + peak * 0.5, gz), Vector3(0, turn, 0))
+		add_beam.call(Vector3(w * 0.5, 0.16, 0.09), face * Vector3(0, top + peak * 0.5, gz), Vector3(0, turn, 0))
+		for sx in [-1.0, 1.0]:
+			_strut(add_beam, turn, gz, Vector2(0, top + 0.1), Vector2(sx * w * 0.25, top + peak * 0.5))
 	# Ridge beam and bargeboards along the gable edges.
 	_box(root, Vector3(0.3, 0.3, d + 1.25), Vector3(0, top + rise + 0.12, 0), timber)
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
-			_box(root, Vector3(slope_len, 0.32, 0.07), Vector3(sx * half_span * 0.5, top + rise * 0.5 + 0.06, sz * (d * 0.5 + 0.63)), timber, Vector3(0, 0, -sx * pitch))
+			add_beam.call(Vector3(slope_len, 0.32, 0.07), Vector3(sx * half_span * 0.5, top + rise * 0.5 + 0.06, sz * (d * 0.5 + 0.63)), Vector3(0, 0, -sx * pitch))
 	# Chimney with a cap and a wisp of smoke.
 	var chimney := Vector3(w * 0.25, top + rise * 0.6 + 0.6, -d * 0.2)
 	_box(root, Vector3(0.7, 2.2, 0.7), chimney, stone)
@@ -240,16 +289,22 @@ func _house(h: Dictionary) -> Node3D:
 	# Door and windows on the street side (+z).
 	var door := _tex_mat("weathered_brown_planks", Color(0.4, 0.28, 0.2), 1.2)
 	var hinge := _door(root, door_x, d, door, timber)
-	_steps(root, h, door_x, d, stone)
+	var steps := _steps(root, h, door_x, d, stone)
 	if floors > 1:
 		_back_stair(root, h, w, d, timber)
+	var windows := []   # [middle, yaw, flowers, left shutter's width, right shutter's width]
 	for f in floors:
 		for wx in [-0.35, 0.2, 0.38]:
 			if f == 0 and wx < -0.2:
 				continue
-			_window(root, Vector3(w * wx, 0.5 + f * 3.0 + 1.7, d * 0.5), timber, SHUTTER_TINTS[int(h.style) % 4], f == 0)
+			# Shutters as wide as the wall has room for: two windows stand close together.
+			var pair := _shutter(w * 0.09)
+			var edge := _shutter(w * (0.5 - absf(wx)))
+			windows.append([Vector3(w * wx, 0.5 + f * 3.0 + 1.7, d * 0.5), 0.0, f == 0, edge if wx < 0.0 else (pair if wx > 0.3 else SHUTTER_W), pair if wx == 0.2 else (edge if wx > 0.0 else SHUTTER_W)])
 		# One at the back too, so rooms get light from both sides.
-		_window(root, Vector3(w * 0.15, 0.5 + f * 3.0 + 1.7, -d * 0.5), timber, SHUTTER_TINTS[int(h.style) % 4], false, PI)
+		windows.append([Vector3(w * 0.15, 0.5 + f * 3.0 + 1.7, -d * 0.5), PI, false, SHUTTER_W, SHUTTER_W])
+	for win: Array in windows:
+		_window(root, win, timber, SHUTTER_TINTS[int(h.style) % 4])
 	# A small lantern beside the door (glows at night with the windows).
 	_box(root, Vector3(0.06, 0.06, 0.35), Vector3(door_x + 0.95, 2.45, d * 0.5 + 0.18), Structures.plain(Color(0.12, 0.11, 0.1), 0.5, 0.8))
 	var lamp := _box(root, Vector3(0.18, 0.26, 0.18), Vector3(door_x + 0.95, 2.28, d * 0.5 + 0.34), window_mat)
@@ -265,18 +320,22 @@ func _house(h: Dictionary) -> Node3D:
 	body.add_child(col)
 	root.add_child(body)
 	buildings.append({"root": root, "h": h, "w": w, "d": d, "floors": floors, "door": hinge,
-		"door_local": Vector3(door_x, FLOOR_Y, d * 0.5)})
+		"door_local": Vector3(door_x, FLOOR_Y, d * 0.5), "kit": {"frame": frame, "windows": windows, "steps": steps,
+			"shutters": SHUTTER_TINTS[int(h.style) % 4], "chimney": chimney, "door_x": door_x, "pitch": pitch, "top": top, "rise": rise, "slope": slope_len,
+			"stone": Color(1.35, 1.35, 1.35) if h.get("white", false) else [Color(1, 1, 1), Color(0.86, 0.84, 0.82), Color(1.08, 1.0, 0.88)][vary % 3],
+			"roof": "Slate" if int(h.style) % 2 == 1 and vary != 5 else ("Thatch" if vary == 5 and not h.get("white", false) else "Tile"),
+			"tint": Color(1, 1, 1) if vary % 2 == 0 else Color(0.82, 0.88, 0.92)}})
 	return root
 
 
 ## A glazed window in the wall at `at` (centre of the wall's outer face):
-## glass with a timber frame and cross mullions, open shutters, a sill, a
-## flower box on the ground floor, and a daylight pane on the inside face.
-## yaw PI puts it in the back wall.
-func _window(root: Node3D, at: Vector3, timber: Material, shutter_c: Color, flowers: bool, yaw := 0.0) -> void:
+## glass with a timber frame and cross mullions, open shutters, a sill, and a
+## daylight pane on the inside face.
+## win: an entry of `windows` in _house.
+func _window(root: Node3D, win: Array, timber: Material, shutter_c: Color) -> void:
 	var n := Node3D.new()
-	n.position = at
-	n.rotation.y = yaw
+	n.position = win[0]
+	n.rotation.y = win[1]
 	root.add_child(n)
 	_box(n, Vector3(0.9, 1.1, 0.06), Vector3(0, 0, 0.03), window_mat)
 	_box(n, Vector3(0.9, 1.1, 0.02), Vector3(0, 0, -WALL - 0.005), inner_window_mat)
@@ -289,16 +348,44 @@ func _window(root: Node3D, at: Vector3, timber: Material, shutter_c: Color, flow
 	_box(n, Vector3(1.15, 0.1, 0.24), Vector3(0, -0.62, 0.1), timber)
 	var paint := Structures.plain(shutter_c, 0.75)
 	for sx in [-1, 1]:
-		_box(n, Vector3(0.46, 1.12, 0.05), Vector3(sx * 0.82, 0, 0.12), paint, Vector3(0, sx * 0.35, 0))
-		for k in 3:
-			_box(n, Vector3(0.4, 0.04, 0.02), Vector3(sx * 0.82, -0.35 + k * 0.35, 0.15), Structures.plain(shutter_c.darkened(0.3), 0.75), Vector3(0, sx * 0.35, 0))
-	if flowers:
-		_box(n, Vector3(0.95, 0.2, 0.22), Vector3(0, -0.78, 0.2), timber)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash(at)
-		for k in 6:
-			var c: Color = [Color(0.85, 0.2, 0.25), Color(0.95, 0.75, 0.2), Color(0.9, 0.9, 0.95), Color(0.6, 0.35, 0.8)][rng.randi() % 4]
-			Structures.sphere(n, rng.randf_range(0.07, 0.1), Vector3(-0.38 + k * 0.15, -0.62, 0.2), Structures.plain(c if k % 2 == 0 else Color(0.2, 0.4, 0.15), 0.9))
+		var sw: float = win[3 if sx < 0 else 4]
+		if sw > 0.0:
+			_box(n, Vector3(sw, 1.12, 0.05), Vector3(sx * (0.59 + sw * 0.5), 0, 0.12), paint, Vector3(0, sx * 0.35, 0))
+
+
+## How wide a shutter fits when `room` metres lie between the window's middle and
+## the next thing along the wall (0: none).
+static func _shutter(room: float) -> float:
+	var sw := minf(SHUTTER_W, room - 0.62)
+	return sw if sw > 0.2 else 0.0
+
+
+## A slanting timber on the wall that faces `turn`, from a to b (along the wall, height).
+func _strut(add_beam: Callable, turn: float, out: float, a: Vector2, b: Vector2) -> void:
+	var mid := (a + b) * 0.5
+	var dir := b - a
+	add_beam.call(Vector3(0.14, dir.length() + 0.1, 0.08), Basis(Vector3.UP, turn) * Vector3(mid.x, mid.y, out), Vector3(0, turn, atan2(-dir.x, dir.y)))
+
+
+## The oak frame of one storey of the wall that faces `turn`: studs, a rail half way
+## up and a brace in each end bay, all clear of the openings ([middle, half width]).
+func _studs(add_beam: Callable, turn: float, half: float, out: float, y: float, openings: Array) -> void:
+	var face := Basis(Vector3.UP, turn)
+	out += 0.02
+	var bays := maxi(3, roundi(half * 2.0 / 1.25))
+	var bay := half * 2.0 / bays
+	var clear := func(x0: float, x1: float) -> bool:
+		return openings.all(func(o: Array) -> bool: return x1 < o[0] - o[1] or x0 > o[0] + o[1])
+	for i in bays:
+		var x := -half + i * bay
+		if i > 0 and clear.call(x - 0.05, x + 0.05):
+			add_beam.call(Vector3(0.16, 2.8, 0.1), face * Vector3(x, y + 1.5, out), Vector3(0, turn, 0))
+		if clear.call(x, x + bay):
+			add_beam.call(Vector3(bay, 0.14, 0.09), face * Vector3(x + bay * 0.5, y + 1.5, out), Vector3(0, turn, 0))
+			if i == 0:
+				_strut(add_beam, turn, out, Vector2(x + bay, y + 0.1), Vector2(x, y + 1.5))
+			elif i == bays - 1:
+				_strut(add_beam, turn, out, Vector2(x, y + 0.1), Vector2(x + bay, y + 1.5))
 
 
 ## Thin smoke curling up from a chimney.
@@ -432,15 +519,19 @@ func _door(root: Node3D, door_x: float, d: float, planks: Material, timber: Mate
 
 
 ## Stone steps up to the threshold, over a gentle ramp you can walk up.
-func _steps(root: Node3D, h: Dictionary, door_x: float, d: float, stone: Material) -> void:
+## Returns them as [size, middle].
+func _steps(root: Node3D, h: Dictionary, door_x: float, d: float, stone: Material) -> Array:
 	var run := 2.2
+	var out := []
 	for i in 2:
-		Structures.box(root, Vector3(DOOR_W + 0.6, 0.25, run * (1.0 - i * 0.5)), Vector3(door_x, 0.125 + i * 0.25 - 0.25, d * 0.5 + 0.2 + run * (1.0 - i * 0.5) * 0.5), stone)
+		out.append([Vector3(DOOR_W + 0.6, 0.25, run * (1.0 - i * 0.5)), Vector3(door_x, 0.125 + i * 0.25 - 0.25, d * 0.5 + 0.2 + run * (1.0 - i * 0.5) * 0.5)])
+		Structures.box(root, out[i][0], out[i][1], stone)
 	var drop := FLOOR_Y + 0.9   # reaches below the ground in front, however it slopes
 	var ang := atan2(drop, run)
 	var ramp_len := sqrt(run * run + drop * drop)
 	var ramp := Structures.collider(root, Vector3(DOOR_W + 0.4, 0.1, ramp_len), Vector3(door_x, FLOOR_Y - drop * 0.5 - 0.05, d * 0.5 + 0.2 + run * 0.5), Vector3(ang, 0, 0))
 	ramp.set_meta("walkable", true)
+	return out
 
 
 ## Local x of a two-storey house's upstairs doorway (back wall, left end).

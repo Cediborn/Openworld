@@ -126,6 +126,8 @@ func _build_tiles() -> void:
 			# Worst case: player in a corner, camera a few metres further out, at either height extreme.
 			var reach := Vector2(half_diag + CAMERA_REACH, (span.y - span.x) * 0.5 + CAMERA_REACH).length()
 			var lod_end := [maxf(ends[0], reach), maxf(ends[1], reach + 60.0), INF]
+			# No margins: with them, a tile near a changeover distance when the camera
+			# cuts or fast-travels there drew neither version, and left a hole in the world.
 			for lod in 3:
 				var mi := MeshInstance3D.new()
 				mi.mesh = meshes[lod]
@@ -134,10 +136,8 @@ func _build_tiles() -> void:
 				mi.custom_aabb = aabb
 				if lod > 0:
 					mi.visibility_range_begin = lod_end[lod - 1]
-					mi.visibility_range_begin_margin = 10.0
 				if lod_end[lod] < INF:
 					mi.visibility_range_end = lod_end[lod]
-					mi.visibility_range_end_margin = 10.0
 				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 				add_child(mi)
 

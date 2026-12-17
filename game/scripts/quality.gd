@@ -212,7 +212,7 @@ static func merge_static(root: Node) -> int:
 				continue
 			var mi: MeshInstance3D = c
 			var cell := Vector3i((mi.global_position / 32.0).floor())
-			var key := [mi.material_override, mi.cast_shadow, cell]
+			var key := [mi.material_override, mi.cast_shadow, cell, mi.layers]
 			if not groups.has(key):
 				groups[key] = []
 			groups[key].append(mi)
@@ -228,6 +228,7 @@ static func merge_static(root: Node) -> int:
 			merged.mesh = st.commit()
 			merged.material_override = key[0]
 			merged.cast_shadow = key[1]
+			merged.layers = key[3]
 			parent.add_child(merged)
 			for mi: MeshInstance3D in list:
 				parent.remove_child(mi)

@@ -52,7 +52,7 @@ func gait_mix() -> float:
 ## Vertical bounce of the saddle this frame (the rider moves with it).
 func saddle_bob() -> float:
 	var moving := clampf(speed / float(cfg.walk_speed), 0.0, 1.0)
-	return float(cfg.bob) * moving * (1.0 + run_mix) * absf(sin(phase * TAU * 2.0))
+	return float(cfg.bob) * moving * 2.0 * run_mix * absf(sin(phase * TAU * 2.0))
 
 
 ## Called when the rider gets on (true) or off (false).
