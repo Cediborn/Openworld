@@ -79,3 +79,8 @@ elsewhere in the repo, so they are restated here rather than lost:
 - **Helpers in `.claude/scripts/` emit observations, never verdicts.** A script
   that scores or judges will eventually contradict a mode or override it cannot
   see. (Cited by `artifact-check.sh` and `adr-dep-graph.sh`.)
+
+## Keep the README current
+
+Every change to the game updates `README.md` in the same commit: the section it
+touches and a line under "Update history". (The owner's standing instruction.)

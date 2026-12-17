@@ -11,113 +11,519 @@ made with Godot 4.5.
 (The game was called Openworld until December 2026. The repository, the Android package id and the save folder keep
 the old name so links, updates and saves go on working.)
 
+**Contents:** [Play](#play-the-latest-build) · [At a glance](#at-a-glance) · [The world](#the-world) ·
+[People](#people-and-daily-life) · [Controls](#controls) · [Getting around](#getting-around) ·
+[Combat](#combat) · [Story and quests](#story-and-quests) · [Things to do](#things-to-do) ·
+[A living world](#a-living-world) · [Progress and gear](#progress-money-and-gear) ·
+[Wildlife](#wildlife-monsters-and-bosses) · [Menus and settings](#menus-settings-and-saving) ·
+[How it's built](#how-its-built) · [Known limits](#known-limits) · [Update history](#update-history) ·
+[Credits](#credits)
+
 ## Play the latest build
 
-1. Open the **Actions** tab on GitHub and tap the newest green **Build game** run.
-2. Scroll to **Artifacts**:
-   - **NAMAROTH-Android-APK**: download, unzip, and open `NAMAROTH.apk` on your phone. Allow "install unknown apps" if asked.
-   - **NAMAROTH-Windows**: download, unzip, and run `NAMAROTH.exe`.
+**Direct download:** open the [latest release](https://github.com/Cediborn/Openworld/releases/latest).
 
-A new build is not pushed to your phone automatically: install each new APK the same way.
-It replaces the old version in place, Openworld included, and keeps your saves.
+- **Android:** tap `NAMAROTH.apk` and open it. Allow "install unknown apps" if asked.
+- **Windows:** download `NAMAROTH-Windows.zip`, unzip it and run `NAMAROTH.exe`. It starts on Vulkan and falls back to
+  Direct3D 12, then OpenGL. `NAMAROTH.console.exe` shows error text if something goes wrong.
 
-## The island
+The release is replaced by every successful build (each push to `main`, or one started by hand); its notes say which
+commit it was built from. The same
+files are also under **Actions** > the newest green **Build game** run > **Artifacts**.
+
+A new build is not pushed to your device automatically: install each new APK the same way. It replaces the old version
+in place, Openworld included, and keeps your saves.
+
+## At a glance
+
+| | |
+|---|---|
+| World | 2 km across: the original island (five zones) inside a ring of outer lands |
+| Named places to discover | 37 |
+| Major buildings and sites | Brickton, the Church of the Mended Isle, the Vermilion Keep, Swanmere Castle, Valcourt Palace, Hanakawa, Kwaeso, Kesargarh, Whitecrest Castle, your own house |
+| Quests | the opening quest, a six-chapter main story, a church storyline, the siege of the keep, side and special quests, repeatable contracts |
+| People | 96 townsfolk, garrison and travellers, plus 45 residents and staff in the newer towns and castles |
+| World events | 92, plus random world events and road encounters |
+| Activities | horse racing, a fight club, sparring, fishing, boating, festival games, a drinking contest, treasure, shrines |
+| Platforms | Windows and Android (landscape) |
+
+## The world
+
+A full day lasts 16 real minutes (`game/data/game_config.json`). The clock is top-left. Nights are moonlit, dawn and
+dusk pass through a blue hour, and the aurora shows at night.
+
+### The island
 
 | Zone | Where | What's there |
 |---|---|---|
-| Hub Meadow | centre (spawn) | grass, wildflowers, oaks, a loop trail; fireflies at night |
-| Frost Peaks | north | snowy pines, a mountain pass, falling snow, aurora at night |
-| Ember Wastes | east | black basalt, lava rivers, rising embers, smoky haze |
-| Glow Hollow | south | giant glowing mushrooms, crystals, blue grass that shines at night |
-| Brickton | west | a market town (every house can be entered; your own white-stone house by the south gardens; the Church of the Mended Isle further south): main street, market square with stalls and a well, inn, town hall bell tower, north and south residential streets, craft quarter, guarded east gate; 40+ townsfolk who visit the church in the morning, gather at the tavern in the evening and go home at night |
+| Hub Meadow | centre (spawn) | one continuous waving meadow, wildflowers, oaks, a loop trail, the old mill; fireflies at night |
+| Frost Peaks | north | snowy pines, a mountain pass, falling snow, frozen tarns you can walk on, aurora |
+| Ember Wastes | east | black basalt, lava rivers, rising embers, smoky haze, dead quiver trees |
+| Glow Hollow | south | giant glowing mushrooms, crystals, periwinkle, blue grass and water that shine at night |
+| Brickton | west | the market town |
 
-A full day lasts 16 real minutes (`game/data/game_config.json`). The clock is top-left.
+### The outer lands
+
+Passes cut through the old mountain wall from the east, south and west trail ends (and a fourth, south-west, to
+Hanakawa) lead into rolling meadow with oaks, pines, rocks and flowers, a ring road, and an outer wall of mountains.
+Valcourt Palace (west), Hanakawa (south-west), Kwaeso (south-east), Kesargarh (east) and Whitecrest Castle and its
+racing track (north-west) stand out there.
+
+Mountains, on the island and on the horizon, have gullies, rock layers and relief.
+
+### Water
+
+- **Vermilion Lake**: Lantern Bay before the keep opens into the lotus shallows, Willow Lagoon (Willow Isle and its
+  pavilion, the Willow Bridge) and the Deep Water, with the Moon Bridge over the narrows, willows, reeds, lilies and
+  lotus, fish that dart from swimmers, skiffs at a jetty anyone may take, morning mist, and water that dims at night and
+  roughens in the rain.
+- **Three islands** in the bay: Heron Rock (the rare fishing spot), Smugglers' Islet (an abandoned shack and a hidden
+  cache) and the Lantern Grotto (a shrine and a red glass lantern).
+- **Ponds, brooks and falls**: Meadow Pond, the Millpond, Glimmer Pool, Glow Hollow Pool, three Frost Peaks tarns,
+  Hanakawa's two ponds, the Meadow Brook, Mill Brook and Hana River, and two waterfalls.
+- A secret: somewhere under the Deep Water lies a drowned hall. Nothing marks it on the map.
+
+### Buildings and towns
+
+Every building listed here can be walked into, and upper floors are open.
+
+- **Brickton**: 41 timber-framed houses with clay tile, slate and thatch roofs, main street, market square with stalls
+  and a well, the Brickton Arms inn and tavern, town hall with a bell tower, Tilly's shop, Bram's smithy, workshops, two
+  residential streets, a craft quarter and a guarded east gate. Sixteen two-storey buildings have a stair up the back to
+  bedrooms, guest rooms, an archive or stores.
+- **Your house**: white stone with a garden courtyard. Sleep until morning or evening (it heals and saves), and store
+  materials and trophies in the living-room chests.
+- **Church of the Mended Isle**: built stone by stone, with traceried stained glass, a rose window, a carved portal,
+  buttresses, spires and belfries, a ribbed vault, tiled floor, nave, pews, altar, side rooms, library and churchyard.
+- **The Vermilion Keep**: an East Asian temple fortress on three stone terraces above Lantern Bay: a double-eaved main
+  hall, gatehouse and pier, corner towers, training yard, pavilion, maples and pines. Inside: the shrine (offer incense
+  to heal), the library, the kitchen, the Pit, and your own quarters (unlocked by the siege).
+- **Swanmere Castle**: a moated French chateau north of the Sanctuary: Great Hall, Kitchen, Chapel, Armory, Stores,
+  Guardroom and Guest Chambers, tower stairs, an upper ring of four rooms, gate guards and staff. You can swim the moat.
+- **Valcourt Palace**: Grand Foyer with a double stair, Ballroom, Library, Conservatory, Dining Room, Audience Chamber,
+  Kitchen, Servants' Hall, five upper rooms, a fountain forecourt, gardens, a gazebo, guards and staff.
+- **Hanakawa**: an Edo-style town: a plank bridge over the Hana River into a sandy square, a broad main street with
+  poles and wires running at the snowy mountains, 16 shops, 24 houses, 4 storehouses, 2 fire watchtowers with bells, and
+  Kasumi Keep on its hill.
+- **Kwaeso**: a palm-forest village: a round timber hall with a courtyard pool, eight pergola stalls, seven thatched
+  round houses with fire pits, and 150 palms.
+- **Kesargarh**: a red sandstone palace-fort: domed bastions, two gatehouses, a charbagh garden with pool and channels,
+  the white-domed Rang Mahal (throne hall, bedchambers, dining room, library, music room, treasury), zenana, guest
+  palace, kitchens, armoury and hall of audience.
+- **Whitecrest Castle**: three crenellated rings up a hill, a twin-towered gatehouse, parterres, a keep with 12 rooms on
+  three floors and roof towers, great hall, chapel, kitchen, barracks and servants' rooms.
+- **The old mill** in Hub Meadow, hollow and enterable.
+
+### Indoors
+
+Sit on any chair, bench or pew; lie on a bed (move to get up; private beds are refused). Read books off the shelves
+and take them home. Search barrels, crates, jars and pots for small finds (they refill every morning). Draw ale from
+tavern kegs. Rooms are lit by warm lamps and window daylight.
+
+### Weather
+
+Clear, cloudy, rain, storms with lightning and thunder, snow and fog, changing every few in-game hours (and saved).
+Rain falls as snow in the Frost Peaks and as ash in the Ember Wastes. Rain soaks the ground, roofs and grass and leaves
+puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it sounds muffled.
+
+## People and daily life
+
+- **Brickton** keeps a day: people stroll, some pray at the church in the morning, many gather at the tavern in the
+  evening, and at night they walk home, open their door and are inside when you look. Shopkeepers, guards and quest
+  people keep their posts.
+- **Hanakawa** (12), **Kwaeso** (12) and **Lantern Bay** (3) have named residents, shopkeepers and fishers who live in
+  real homes and go to them at night. **Swanmere** (8) and **Valcourt** (10) have guards and room staff.
+- **The Vermilion Keep** has a garrison: guards, patrols, recruits drilling, a sparring pair, officers, nobles, a
+  quartermaster, a bookie and a crowd for the Pit.
+- **Looks**: people are built from modelled outfits dyed per person, with reshaped faces, photo faces for many, six skin
+  tones, hairstyles, beards and brows, and aprons and hoods.
+- **Mira Vale**, the blonde lantern-maker with the red-tied braid, has a stall on Lantern Bay's shore (west of Old Pell's
+  pier) and her own cottage. Fetch her lantern head from Heron Rock (by boat), give her things she likes, take her to the
+  Lantern Festival and ask her out under the fireworks. There is a kiss, sunsets together that leave you Well Rested,
+  visits to the keep, and it can break up. Her journal page shows how fond she is.
+
+On phones only the essential people are spawned in some places, to save memory.
 
 ## Controls
 
 | | PC | Phone |
 |---|---|---|
-| Move | Arrow keys (Ctrl to walk) | Left joystick (push a little to walk) |
+| Move | Arrow keys (Ctrl or Alt to walk) | Left stick (push a little to walk) |
 | Look | Mouse (click to lock, Esc to free) | Drag on the right side |
-| Sprint | W (or Shift) | Runner (bottom right corner): on / off |
+| Sprint | W or Shift | Runner button: on / off |
 | Jump | Space | Up arrow |
 | Light attack | A, left click or F | Sword (the big button) |
 | Heavy attack | X or middle mouse | Broad blade, left of the sword |
-| Slide (sprinting downhill) | C, or Q while sprinting downhill | Dodge button while sprinting downhill |
-| Climb a rock face | Push into rock too steep to walk; arrows climb up, down and sideways; Space leaps up; Q or C lets go | Push the stick into the rock; LEAP and LET GO buttons |
-| Dive (in deep water) | Q or C | DIVE button |
-| Swim up (under water) | Space | UP button |
+| Block | Hold D or right mouse | Hold the shield |
 | Dodge roll | Q | Tumbling figure, above the sword |
-| Block (defend) | Hold D | Hold the shield |
-| Drink potion | H | Red flask under pause (the number is how many you carry) |
-| Talk / use | E | Tap the prompt |
-| Get on / off a horse | E next to the horse | Tap the prompt |
-| Gallop (on a horse) | W (or Shift) | GALLOP button |
+| Slide (sprinting downhill) | C, or Q | Dodge button |
+| Climb | Push into steep rock; arrows move; Space leaps; Q or C lets go | Push the stick into the rock; LEAP, LET GO |
+| Dive / swim up | Q or C / Space | DIVE / UP |
+| Drink potion or eat | H | Red flask under pause |
+| Talk / use / doors | E | Tap the prompt |
+| Get on or off a horse | E next to it | Tap the prompt |
+| Gallop | W or Shift | GALLOP |
+| Whistle for your horse | T | Horse button |
+| Draw or sling the shotgun | G | Shotgun button |
+| Shoot / aim | S / hold right mouse | Big button (auto-aims at the crosshair) |
+| Load shells | R (or fire when empty) | LOAD |
 | Dialogue choices | 1, 2, 3 or click | Tap |
-| Journal (quests, people, discoveries, lore, notes, inventory, map) | J | Book button (top right) |
-| World map (search, filters, waypoint) | M; wheel or +/- zoom, drag or arrows pan, Home centres on you, Enter sets the waypoint | Book button > Map; pinch to zoom, drag to pan |
-| Draw the shotgun / sling it on your back | G | Shotgun button (right edge; lit while drawn) |
-| Shoot the shotgun (the pump racks the next shell) | S (draws it if slung); hold right mouse to aim | Gun drawn: the big button fires (auto-aim at the crosshair) |
-| Load shells, one at a time (firing stops loading) | R (or fire when empty) | LOAD button (while drawn) |
-| Whistle for your horse | T | Horse button (right edge) |
-| Open / close a door | E at the door | Tap the prompt |
-| Fight in the Pit (light, heavy, kick, block, dodge) | A, X, S or K, hold D, Q | LIGHT, HEAVY, KICK, BLOCK, DODGE: the same places as your sword, heavy, jump, shield and dodge |
-| Sleep until morning (your house) | E at your bed | Tap the prompt |
-| Store / take materials (your house) | E at the living-room chests | Tap the prompt |
+| Journal | J | Book button |
+| World map | M; wheel or +/- zoom, drag or arrows pan, Home centres, Enter sets a waypoint | Book > Map; pinch and drag |
+| Pause | Esc or P | Pause button |
+| In the Pit | A punch, X heavy, C, K or S kick, D guard, Q slip | LIGHT, HEAVY, KICK, BLOCK, DODGE |
+| Green Valley test zone (PC) | start the game with `-- --test-zone` | |
 
-Phone buttons follow what you are doing (on foot, riding, swimming, climbing, in a boat, in the Pit's ring), and only
-the ones you can see answer. Settings > Controls shows each with its meaning. Design: `design/ux/controls.md`.
+A and D put the shotgun away first. Phone buttons change with what you are doing (on foot, shotgun drawn, the Pit,
+riding, swimming, climbing, sitting, boats and contests, talking); only the ones on screen answer. Buttons dim when
+there is nothing to do and pulse when you need them. Settings > Controls has a picture guide. Design:
+`design/ux/controls.md`.
 
-## What there is to do
+## Getting around
 
-- **Sword combos** (`data/game_config.json` "moves"/"tree"): light and heavy attacks chain into different moves: L-L-H is a heavy overhead finisher, L-H-L a spinning slash, H-H a breaking smash. Sprint into an attack for a running lunge, attack in the air with heavy for a leaping overhead, attack out of a roll for a back-step slash, get surrounded and a light attack becomes a spin, and any attack at a staggered foe is a finisher. Quick blades (cutlass, falchion, Gloomfang) thrust and chain faster; longswords sweep and hit their finishers harder. Sparks, blade trails, impact shake and a heavier whoosh for heavy cuts; a raised guard rings and throws blue sparks. A heavy blow staggers you too.
-- **Climbing**: push into a rock face too steep to walk on and you grab it: climb up, down and sideways, round onto the next face, leap up with jump, and pull yourself up over any ledge you reach. It costs stamina (the bar under your health); hold still on a face that isn't sheer to get a little back, and on the ground it refills. Run out and your grip gives after a moment. Only the island's rock can be climbed, not walls or ice. Tuning: `data/game_config.json` "climb".
-- **Sliding**: walking up a steep hillside never slides you back any more; steep snow (and the Ember Wastes' cinders) still slide you if you stop or head down them; crouch (or roll) while sprinting downhill to slide anywhere steep. Steer with the stick, jump out of it, bowl monsters over (once each), and mind the trees.
-- **Swimming and diving**: deep water floats you. Breaststroke, front crawl at a sprint, tread water to get your breath back. Dive with the roll button and swim where you look. Swim stamina and breath bars; out of breath, the water takes health a little at a time. Push against a pier, a bank or a boat to climb out. Your swords stay sheathed in deep water. Townsfolk never walk into deep water, and swim to shore if they end up in it.
-- **Vermilion Lake**: Lantern Bay before the keep now opens into the lotus shallows, Willow Lagoon (Willow Isle and its pavilion, the Willow Bridge) and the Deep Water, with the Moon Bridge over the narrows, reeds, lilies and lotus, fish that dart from swimmers, skiffs at a jetty anyone may take, morning mist, and water that dims at night and roughens in the rain. Somewhere under the Deep Water lies the drowned hall of the Lantern Grotto; nothing marks it on the map.
-- **A living world** (`data/world_events.json`, the World Director): over 80 things that happen without you: pickpockets, tavern brawls, a runaway cart, loose hens, weddings, a sentence read in the square, a lutenist, beggars (some genuine), children playing at swords who know your name, ambushes and duels on the roads, fake guards, a lost noble to escort, wandering storytellers and physicians, monsters fighting, falling stars, a ghostly procession, whispering lights, a sinking boat, a fishing contest, storms, a ghost ship, the Blood Moon, the Sky Shadow, the Forgotten Village, the Wandering Knight and the Black Stag. One at a time, never during a conversation, a boss fight or the siege. Some lead on to others (a rescued fisher's story -> a wreck -> a letter -> a strongbox). The island remembers: what you do changes how people greet you, what they call you, and who comes looking for you. **Settings > Gameplay > Event frequency** (Low, Normal, High, Chaotic) and toggles for rare and legendary, combat, and ambient events.
-- **Mira Vale**, the blonde lantern-maker with the red-tied braid, at her stall on Lantern Bay's shore (just west of Old Pell's pier, below the Vermilion Keep); search "Mira" on the map: fetch her lantern head from Heron Rock (by boat), bring her things she likes, take her to the Lantern Festival, and ask her under the fireworks. Her page in the journal shows how fond she is.
-- **The drinking contest** explains itself the first time, labels how drunk you are, shows your mug filling and the regular's count, lights the safe window green, wobbles and blurs the room as the mugs go down, and spills when you tap at the wrong moment. Its requirement is shown when you're not a regular yet.
+- **Walking and running**: walk, jog and sprint; your feet settle on slopes, steps and rocks.
+- **Climbing**: push into rock too steep to walk and you grab it. Climb up, down and sideways, round onto the next face,
+  leap, and pull up over ledges. It costs stamina; hold still on a face that isn't sheer to recover a little. Only the
+  island's rock can be climbed, not walls or ice.
+- **Sliding**: steep snow and the Ember Wastes' cinders slide you; crouch or roll while sprinting downhill to slide
+  anywhere steep. Steer, jump out, bowl monsters over, and mind the trees. Walking uphill never slides you back.
+- **Swimming and diving**: deep water floats you: breaststroke, front crawl at a sprint, tread water to rest. Dive and
+  swim where you look. There are stamina and breath bars; out of breath, you lose health. Climb out on piers, banks or
+  into boats. Swords stay sheathed in deep water.
+- **Horses**: a white, a black and a brown horse wait at the hitching rail near the start. Walk, trot and gallop, with
+  animated mounting and dismounting. Sharp bends slow you. A whistle brings your horse round buildings, cliffs and lava;
+  horses caught in lava, deep water or a wall are led out. The save remembers where you left them.
+- **Boats**: rent one from Old Pell at the pier, or take a skiff at the Vermilion Lake jetty. Row, pull hard, fish from
+  it and step out at a shore.
+- **Fast travel**: tap a place on the map you have already visited. Not while hunted, fighting in the Pit, in a boat or
+  during the siege. Time passes on the way and your horse comes along.
 
-- **Main story, The Shattered Island** (after the Elder's first quest): six chapters across all five regions, ending in the Ancient Sanctuary against the Ancient Guardian.
-- **10 side quests and 5 special quests** from townsfolk and travellers, or found in the world (an old map, a hole in the ground, a singing crystal).
-- **Monster contracts** from Captain Harlan, Brann the hunter and the board in the market square. New ones keep coming; pay grows with your level.
-- **Horses**: a white, a black and a brown horse wait at the hitching rail beside the path, just ahead of where you start. Ride at a walk, trot or gallop (about three times running speed). They stay where you leave them, and the save remembers where.
-- **Yellow "!"** floats over anyone (or anything, like the contract board or a found map) with a mission for you, and stays visible through buildings and from far away. A blue "?" means someone to report back to.
-- **Exploring**: 22 named places (some hidden), 12 treasures (chests, buried caches that need their map, a locked cellar, guarded hoards), 6 shrines with different puzzles, 4 rare bosses with unique weapons, random world events (raids, a travelling merchant, rare creatures, eruptions, travellers in need).
-- **Progress**: coins, experience and levels, Brickton reputation, weapons and armour (frost and fire resistance), blacksmith upgrades. Everything saves.
-- **Outfits**: the explorer's field clothes, or a long white open-front coat with silver trim, dark shirt and trousers, a wide sash and high boots. Change in Journal > Inventory > Armour ("Wear"); it's saved.
-- **Shotgun**: a six-shot pump-action shotgun. Each shell throws a spread of pellets (deadly up close, weak far away); the pump racks the next shell after every shot and spent hulls fly out; R loads shells one at a time. Buy shells from Tilly, Hale or Brann. Saves from the flintlock days get the shotgun and as many shells as they had shots.
-- **Weather**: clear, cloudy, rain, storms with lightning and thunder, snow and fog, changing every few in-game hours (and saved). Rain falls as snow in the Frost Peaks and as ash in the Ember Wastes. Rain soaks the ground, roofs and grass and leaves puddles that dry afterwards; snow settles and melts. Roofs keep it off you, and indoors the rain sounds muffled.
-- **Indoors**: sit on any chair, bench or pew, lie down on any bed (move to get up). Browse bookshelves to read the isle's books and take them home; search barrels, crates, jars and pots for small finds (they fill up again every morning); draw a mug of ale from the tavern kegs. Rooms are lit by warm lamps and window daylight so everyone is easy to see.
-- **Quest offers**: Accept, Later (it stays on offer) or Deny (no more "!"; talk to them again or use "Reconsider and accept" in the journal).
-- **Save slots**: every New Game is its own adventure in its own slot; Continue picks up the one you played last, Load Game lists them all (name, level, region, time played, when saved) and lets you rename or delete them. The game saves itself every 30 seconds, at quest steps, when you pause, sleep or quit, and writes each save crash-safely (a damaged save falls back to the previous one). Saves from before slots existed appear as "Adventure 1"; the old file is left as it was.
-- **Opening**: while the world loads, the five stones of the game's mark come home, one for every fifth of the work done; then the light binds them and the name appears (any key, click or tap skips it; Reduced motion goes straight to the menu). Before a first adventure it also tells how the oath broke. **Credits** are on the title screen.
-- **Menus**: a medieval look throughout (Cinzel and Alegreya fonts, gold-framed panels, a parchment journal with People, Discoveries, Lore and Notes pages, and a full-page map: towns and big landmarks always named, smaller places, shops and people appearing as you zoom so names never pile up, a search for any place, shop or person, filters, and a waypoint you can follow in the world). Settings > Graphics has a Preset (Auto, Low, Medium, High, Custom: Auto picks by the device) that applies straight away. Settings has Display, Graphics, Audio, Gameplay, Controls and Accessibility pages (text size, reduced motion) with Apply, Cancel and Reset.
+## Combat
 
-Design notes: `design/gdd/chapter-one.md`, `design/gdd/living-world.md`. Content is generated from `tools/content/*.py` into `game/data/` (world events: `tools/content/build_world_events.py`).
+You have 100 health; it slowly returns after a few seconds without being hit. If you fall, you wake up in the meadow.
+The sword only hurts where the blade's real path crosses a body. A dodge roll has a moment of invulnerability, and a
+block takes most of a blow.
+
+### Sword combos
+
+L = light attack, H = heavy attack.
+
+| Input | Move |
+|---|---|
+| L, L L, L L L | three light cuts |
+| L L H | overhead finisher |
+| L H | heavy sweep |
+| L H L | spinning slash |
+| H | heavy blow |
+| H H | breaking smash |
+| Sprint + L | running lunge |
+| In the air + H | leaping overhead |
+| L just after a roll | back-step slash |
+| L with three foes close | spin |
+| Any attack on a staggered foe | finisher |
+
+There are sparks, blade trails, impact shake and heavier sounds for heavy cuts. Heavy moves stagger and push back, and
+a heavy blow staggers you too.
+
+### Weapons
+
+| Weapon | Damage | Trait | How you get it |
+|---|---|---|---|
+| Explorer's Sword | ×1.0 | balanced | from the start |
+| Bay Cutlass | ×1.3 | very quick, short | forge |
+| Hunter's Falchion | ×1.45 | quick | Brann's blade |
+| Heartforged Sword | ×1.6 | heals you on each cut | the three heart-stones |
+| Keep Longsword | ×1.75 | slow, long, staggers | forge (keep reputation 25) |
+| Frostbite | ×1.9 | chills and slows | rare boss Rimeclaw |
+| Gloomfang | ×1.9 | quick, heals | rare boss Gloomhorn |
+| Cinder Edge | ×1.95 | sets foes burning | rare boss Cinderhulk |
+| Kingsblade of Caldor | ×2.15 | long, staggers | the royal chamber |
+| Dawnbreaker | ×2.6 | long, staggers, burns | the Ancient Guardian |
+
+Quick blades thrust and chain faster; long blades sweep and hit their finishers harder.
+
+### Armour
+
+Expedition Furs (cold), Ashwalker Mantle (fire and lava), Hunter's Leathers, Chitin Vest (light, faster), Pilgrim's
+Cloak, Caldor Royal Plate and the Warden's Mantle. Gear wears with use and works worse when worn; Bram repairs and
+reinforces it.
+
+### Shotgun
+
+A six-shot pump-action. Each shell throws eight pellets (deadly close, weak far), the pump racks the next, spent hulls
+fly out and shells load one at a time. Gunfire startles animals and alerts monsters. Buy shells from Tilly, Hale or
+Brann. Old flintlock saves are converted.
+
+### Healing
+
+Healing Draught (45), Glowcap Elixir (90), Vigour Tonic (80), stew, grilled fish, dumplings, skewers, cakes, bread,
+fruit, tea and juice. Inns and camp fires let you rest until morning or night.
+
+## Story and quests
+
+- **The Island's Heart**: Elder Tobin's first request, the three heart-stones.
+- **The Shattered Island** (main story): *A Strange Silence*, *The Frozen Expedition*, *Beneath the Ashes*, *The Glowing
+  Heart*, *The Five Fragments* and *The Awakening*, ending in the Ancient Sanctuary against the Ancient Guardian.
+- **The church**: *The Ancient Scriptures* (main), *The Missing Relic*, *The Pilgrim's Journey*, *Shadows over the
+  Church*.
+- **Chapter two, The Siege of Vermilion Keep**: investigate the tracks, brace the gate, carry arrows to the archers,
+  light the braziers, then hold the gate through the night, fall back when the wall is breached and bring down the
+  Gatebreaker. It earns you quarters in the keep.
+- **Side quests**: The Lost Merchant, The Blacksmith's Request, A Hunter's Challenge, The Missing Caravan, The
+  Herbalist's Collection, The Forgotten Explorer, Trouble at the Gates, The Hidden Treasure, A Strange Crystal, The
+  Golem's Secret.
+- **Special quests**: The Night of the Beasts, The Last Journal, The Queen Beneath, The Forgotten Kingdom, The Stranger
+  at Midnight.
+- **Contracts** (repeatable, from Captain Harlan, Brann or the market board): Golem Breaker, Beetle Cull, Rare Prey:
+  Ironhide Boar, Clear the Wolf Den, Track the Alpha Troll, Protect Hale's Wagon, Vent Patrol. Pay grows with your level.
+
+A yellow **!** marks anyone or anything with a mission, visible through walls and from far; a blue **?** means report
+back. Offers can be **Accepted**, left for **Later**, or **Denied** (take them up again by talking to the giver or in the
+journal).
+
+## Things to do
+
+### Exploring
+
+- **37 named places**, some hidden.
+- **12 treasures**: chests, buried caches that need their map, a locked cellar and a guarded chamber.
+- **6 shrines**, each a different puzzle: Rising Sun (order), Stillness (alignment), Forge (guardian), Light
+  (components), Memory (switches), the Hidden Shrine of the Path (route).
+- **Five ancient fragments**, one in each land, for the main story.
+- **Books** with the island's lore, keys, maps, coins and Warden sigils.
+
+### Whitecrest Downs horse racing
+
+Read the board, ride into the gate and race two laps of an oval below Whitecrest Castle against 2 to 6 rivals. Rivals
+differ in speed, bend grip, starting and finishing form, change lanes and overtake, and never rubber-band. Anything can
+happen: a surge, a stumble, a refusal, a barge, a goat on the track, a rider waving to the crowd. Positions, laps and
+times show on screen; the top three win a purse.
+
+### The Pit (fight club)
+
+Sign up with Master Gao and fight unarmed: jab, cross, hook, uppercut, front kick, roundhouse, guard and slip. Fighters
+use stamina, counter, block, punish misses and can be knocked down; a referee calls each bout. You cannot die in the
+ring.
+
+- **The ladder**: Rook the Dockhand, Corporal Varo, Mei Lin the Swift, Haldor the Ox, Old Brannoc, then the champion
+  Iron Lotus. Kessa Vane is a rival who improves each time you beat her.
+- Bet on yourself, grudge rematches, a three-bout tournament, and exhibition bouts you can bet on.
+- Rewards: coins, Pit reputation, the Pit Fighter's Garb, Iron Knuckles, the Champion's Belt and the Tournament Laurel.
+
+### Sparring
+
+Blunted-blade bouts in the training yard with Corporal Wenn, Drill Sergeant Mak and Captain Rhen, unlocked by keep
+reputation.
+
+### Fishing
+
+Cast from a shore, pier, river or boat, strike when it bites, then keep the line's tension in the green.
+
+| Fish | Where | When | Rarity |
+|---|---|---|---|
+| Bay Perch | shore, deep | day, evening | common |
+| Silver Bream | shore, deep | day, evening, night | common |
+| Mudfish | shore | evening, night | common |
+| Brook Trout | rivers | day, evening, night | common |
+| Lantern Carp | shore, deep, Heron Rock | evening, night | uncommon |
+| Striped Bass | deep, Heron Rock | day, evening | uncommon |
+| Night Eel | shore, deep, rivers | night | uncommon |
+| Vermilion Koi | deep, Heron Rock | day | rare |
+| Moon Trout | deep, Heron Rock, rivers | night | rare |
+| Old Whiskers | Heron Rock | evening, night | legendary |
+
+A fine rod bites sooner, forgives more and finds rarer fish; bait helps. Sell to the castle kitchen (best price), the
+quartermaster, the boatman or merchants.
+
+### The Lantern Festival
+
+Every fourth day, 16:00 to midnight, the keep's outer court fills with red lanterns, food stalls, dancers, a drummer
+and fireworks over the bay. Play **archery** (five arrows), **arm-wrestling** (three opponents) and the **lantern hunt**
+(five floating lanterns) for festival tokens, and trade them for a paper lantern, Vigour Tonic, the Golden Koi Charm or
+the Red Silk Sash. Pit bets pay triple.
+
+### The tavern
+
+Rowan sells food and drink, tells rumours (which can mark hidden places) and runs a drinking contest: drink only while
+the marker is steady, as the room wobbles and blurs, and outlast the regulars.
+
+### Hunting
+
+Hunt deer, boar and wolves for meat, hides and materials.
+
+## A living world
+
+The World Director runs **92 events** that happen without you, one at a time, never during a conversation, boss fight or
+the siege. Notices say where each one is and an amber marker leads you there. Some lead on to others, and several change
+the world for good (a fence mended in front of you, a hen that chooses its owner, a buckle you return or keep).
+
+<details>
+<summary>All the named events (spoilers)</summary>
+
+- **Street life**: Pickpocket!, Tavern brawl, Street performer, An old soldier, Thief!, Children playing at swords, Guard
+  inspection, A street preacher, Injured traveller, The runaway horse, A travelling storyteller, A travelling physician,
+  The hunt, Timber!, Message in a bottle, Storm coming, Wreckage on the shore, Runaway cart, A wedding procession, The
+  sentence, A lost noble, The broken footbridge, A merchant with odd wares, An abandoned camp, On the move, Boat
+  sinking!, The old wreck, The fishing contest, A missing fisher, A trader's boat, Otters at play, The beacon's gone
+  dark, A celebration on the shore, A wounded soldier.
+- **Funny**: Escaped chickens, Two merchants arguing, Goat on the stall, Whose chicken?, Dog with a shoe, A guard asleep,
+  A wizard's bargain, Your number one fan, A stubborn donkey, A legendary steed?, Commander?, Arm-wrestling challenge,
+  The broken fence, Fish thief!, Thieving gull, A singer up high, A song about you.
+- **Fights**: Caravan ambush, A wandering swordsman, A toll on the road, A friendly stranger, Monsters fighting, Wanted:
+  Red Arlo, Mercenaries recruiting, A rival, A merchant hires a guard, Hostage!, A matter of honour, After the battle,
+  Night raid, Bounty hunters.
+- **Supernatural**: Falling stars, A ghostly procession, Whispering trees, Something huge, The waking altar, A haunted
+  camp, A moonfox, A spirit follows, Singing on the water, The empty boat, Enormous footprints.
+- **Legendary**: The Black Stag, The Wandering Knight, The Blood Moon, The Sky Shadow, The Forgotten Village, The Ghost
+  Ship.
+
+Full conditions and choices: `docs/world-event-catalogue.md`.
+</details>
+
+- **Other random events**: monster raids, wolves at the crossroads, a travelling merchant, rare creatures, eruptions of
+  crystals and lava, calls for help.
+- **On the road**: sword-armed bandits who yield and drop their purse, keep patrols, and a carter attacked by wolves.
+- **The island remembers**: what you do changes greetings and gives you titles (the Duelist, Friend of the Fishers, the
+  Beast-slayer, the Good Neighbour, the Tavern Champion, the Light-Fingered, Knight-breaker), can bring thank-you gifts,
+  and can send bounty hunters.
+
+**Settings > Gameplay** sets event frequency (Low, Normal, High, Chaotic) and switches rare and legendary, combat, and
+ambient events on or off.
+
+## Progress, money and gear
+
+- Coins, experience and levels. Everything saves.
+- **Shops**: merchants, Tilly, travelling traders (starsteel, rare crystal), the hunter, the tavern, the keep's
+  quartermaster and kitchen, the boatman and the festival stalls. Merchants also buy your materials.
+- **Bram the blacksmith** tempers your sword (coins and starsteel), repairs and reinforces gear, and forges the Bay
+  Cutlass, Chitin Vest and Keep Longsword.
+- **Outfits**: field clothes, the long white open-front coat with silver trim, and the Pit Fighter's Garb. Change them in
+  Journal > Inventory.
+- **Reputation**:
+
+| Group | Unlocks |
+|---|---|
+| Vermilion Keep | sparring (10, 25, 50); quartermaster 15% off and the Keep Longsword (25) |
+| Brickton | the drinking contest (10), rumours of hidden places (25), 10% off (50) |
+| Lantern Bay | the fine rod (10), free boats (25), better fish prices (50) |
+| The Pit | grudge matches (20), the champion (35) |
+
+## Wildlife, monsters and bosses
+
+- **Animals**: deer, boar, wolves, goats, donkeys, dogs, hens, bulls, otters, gulls, cranes, peacocks, guineafowl,
+  langurs, snow monkeys, hyenas, crocodiles, cobras and tigers, in the places you'd expect them. Animals walk, graze and
+  run; birds peck; many flee, some threaten.
+- **Monsters**: ice troll and frost spirit (Frost Peaks), lava golem and fire salamander (Ember Wastes), mushroom beetle
+  (Glow Hollow). Each has its own attacks with a wind-up you can read and sidestep.
+- **Rare bosses**: Cinderhulk, Gloomhorn, Rimeclaw and the Hollow Sentinel, each with trophies or unique loot.
+- **Quest bosses**: the Ancient Guardian, the Beetle Queen, Greymane, the Mutated Guardian, the Night Terror, the Frozen
+  Sentinel and others in the story.
+
+## Menus, settings and saving
+
+- **Opening**: the five stones of the game's mark come home as the world loads, the light binds them and the name appears
+  (any key or tap skips). Before a first adventure it tells how the oath broke. Credits are on the title screen.
+- **Title**: Continue, New Game, Load Game, Settings, Credits, Quit, over the live island.
+- **Pause**: where you are and the time, Journal, Inventory, Map, Save, Load, Settings, Save and Main Menu.
+- **Journal**: Quests, People, Discoveries, Lore, Notes, Inventory (filters, sorting, a portrait of your explorer) and Map.
+- **Map**: search for any place, shop or person, filters, zoom levels, a World button for the outer lands, fast travel
+  and a waypoint you can follow.
+- **HUD**: health, stamina and breath bars, quest tracker, mission and event markers, notifications, ammunition, saving mark.
+- **Settings**:
+  - Display: fullscreen, window size, VSync, brightness.
+  - Graphics: preset (Auto, Low, Medium, High, Custom), quality, shadows, grass density, view distance, and on PC
+    anti-aliasing and laptop mode.
+  - Audio: master, music, sound effects, environment.
+  - Gameplay: camera speed, full HUD, FPS, event frequency and event types.
+  - Controls: picture guide. Accessibility: text size, reduced motion.
+- **Sound and music**: biome ambience, footsteps by surface, creature calls, weather, water, combat, menu sounds, a calm
+  exploration theme that turns to a battle loop.
+- **Save slots**: each New Game has its own slot; rename or delete them. The game saves every 30 seconds, at quest steps,
+  and when you pause, sleep or quit, and writes crash-safely (a damaged save falls back to the previous one).
+
+**Performance**: phones render at a resolution that rises and falls to hold the frame rate. Laptop mode (and `--lite` /
+`--full` launch flags) trades detail for speed. High adds bounce light and screen-space reflections. Heavy building
+detail loads only near you. If a launch crashes while loading, the next one skips the failed step and names it.
 
 ## How it's built
 
-- `game/`: the Godot project. `data/` holds the baked island (`tools/bake_world.gd` regenerates it) and tunable values.
-- Ground is drawn by the GPU from the baked height map, with less detail far away.
-- Grass travels with the player, so phones only draw what is close.
-- Ponds, brooks and waterfalls are planned from the real terrain (`tools/world_generation/plan_water.py`); you can wade into them, and Frost Peaks' tarns are walkable ice. Physics is Jolt. Terrain3D and the offline heightmap pipeline are in `docs/environment-pipeline.md` (try the test zone: `godot --path game -- --test-zone`).
-- Phones render at a lower resolution that rises or falls to keep the frame rate steady.
-- `tools/fetch_vendor.py` + `tools/asset_manifest.json`: the **Fetch assets** workflow downloads the CC0 assets and stores them on the `assets` branch; builds copy them in.
-- Combat animations for the explorer are authored on his skeleton by `tools/bake_anims.gd` (swings, guard, block, hit, death, talking); monsters animate procedurally with per-species attack moves (`data/creatures.json`).
-- People are assembled from CC0 kits on one skeleton (`scripts/explorer_body.gd`): Quaternius modular outfits dyed per person (`shaders/spatial_char_kit.gdshader`), the base body's head reshaped six ways, six skin tones, hairstyles, brows and beards; the white coat and aprons are skinned cloth made in code. Sources and licences: `game/assets/character/ASSETS.md`.
-- The shotgun is modelled in code (`ExplorerBody._shotgun_mesh`); a two-bone IK puts the stock at the shoulder and the left hand on the pump. Gun sounds: `tools/audio/synth_expansion.py`.
-- Creatures are built by `tools/creatures/*.py` (signed-distance modelling: soft primitives, rounded boxes, glossy eyes) into skinned `.glb` files.
-- The Living World's sounds (sliding, swimming, the heavy whoosh, hens, gulls, the Sky Shadow's wings...) are synthesized by `tools/audio/synth_living_world.py`; its new moves (combos, the surfing crouch, the front crawl, a wave, a kiss) are authored on the explorer's skeleton by `tools/bake_anims.gd`.
-- The name, logo, icons, loading art and sound mark: `design/art/namaroth-identity.md` (rendered in Blender by `tools/brand/`; the sound by `tools/audio/synth_namaroth.py`).
-- `.github/workflows/build.yml`: runs the world, combat, Living World and full-playthrough tests and builds Windows and Android on every push.
-- `.claude/`, `CLAUDE.md`, `project.yaml`: the [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) template (MIT, see `LICENSE-claude-code-game-studios`).
-- `.claude/skills/` also holds the Godot skills from [GodotPrompter](https://github.com/jame581/godotprompter) (MIT, see `LICENSE-godotprompter`).
+| Path | What |
+|---|---|
+| `game/` | the Godot 4.5 project (`scripts/`, `shaders/`, `world/`, `assets/`, `addons/`) |
+| `game/data/` | the baked world and all tunable values (JSON) |
+| `game/tests/` | unit, integration and performance tests |
+| `tools/content/` | scripts that write the quests, world and event data |
+| `tools/creatures/` | animal and monster builders |
+| `tools/audio/`, `tools/brand/` | synthesized sound, and the logo and loading art |
+| `tools/world_generation/` | water planning and heightmaps |
+| `design/`, `docs/` | design notes and technical docs |
+| `production/qa/` | screenshots, reference pictures and reports |
 
-## Credits (all CC0)
+**Run it locally** (Godot 4.5.1): fetch the `assets` branch and copy its `polyhaven` folder to `game/assets/vendor/`,
+then `godot --headless --path game --import` and `godot --path game`.
 
-- Explorer body and animations: Quaternius (Universal Base Characters, Universal Animation Library), via the Quaternius_IK_Rigged pack by jamesonBradfield.
-- Clothes, hairstyles, brows and beards: Quaternius (Modular Character Outfits - Fantasy, Universal Base Characters) [Standard releases]. See `game/assets/character/ASSETS.md`.
-- Textures, rocks and plants: Poly Haven (see `tools/asset_manifest.json`).
-- The same list, with the engine's and fonts' licences, is in the game: title screen > Credits (`GameMenu.CREDITS`).
+**Test**: `godot --headless --path game -s res://tests/integration/<name>_test.gd` (or `tests/unit/`; add `-- --mobile` for phone
+settings). `.github/workflows/build.yml` runs the suites, including a full playthrough of the quests, then builds Windows
+and Android on every push to `main`. A full run takes about an hour. Phone memory must stay under 800 MB, PC under 900.
+
+**Pipelines**
+
+- **World**: `tools/bake_world.gd` bakes the terrain; re-bake the grass mask with `tools/bake_grass_clear.gd` after adding
+  any floor. Water is planned from the terrain by `tools/world_generation/plan_water.py`. Physics is Jolt. Terrain3D and
+  the heightmap pipeline are in `docs/environment-pipeline.md`.
+- **Buildings**: one-off Blender models (`game/tools/blender/`: `swanmere.py`, `valcourt.py`, `church.py`, `red_fort.py`,
+  `white_castle.py`, `kwaeso_assets.py`, `mira_cottage.py`) and kits of parts laid over plain shapes (`house_kit.py`,
+  `east_kit.py`).
+- **Animals**: `tools/creatures/refmodel/` sculpts each one from reference pictures (`species.py` holds measurements,
+  `build.py` builds).
+- **People**: CC0 parts on one skeleton (`scripts/explorer_body.gd`); animations baked by `tools/bake_anims.gd`. See
+  `game/assets/character/ASSETS.md`.
+- **Data**: content is generated from `tools/content/*.py` into `game/data/`.
+- **Assets**: `tools/asset_manifest.json` and the **Fetch assets** workflow store downloads on the `assets` branch.
+- **AI tooling**: `.claude/`, `CLAUDE.md` and `project.yaml` are the
+  [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) template; `.claude/skills/` also has
+  [GodotPrompter](https://github.com/jame581/godotprompter).
+
+## Known limits
+
+- The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
+- Wild trees, rocks and bushes, market stalls, street lamps, the old ruin and small props are still simple shapes.
+- Birds hop with both feet when running, and none fly.
+- Phone memory is close to its 800 MB limit (about 783 MB), so big additions need savings first.
+
+## Update history
+
+| Date (2026) | Added |
+|---|---|
+| 22 Nov | first island test, five zones, day and night, explorer, animals, monsters, sound |
+| 23-24 Nov | combat, villagers, quests, menus, saving, bigger Brickton, the Shattered Island story, horses, mission markers |
+| 25-26 Nov | flintlock, walk-in houses, your house, the church, night lighting, townsfolk routines, new interface, save slots, Jolt, water |
+| 27-28 Nov | laptop mode, new keys, Accept/Later/Deny, modelled characters, white coat, pump shotgun, weather, usable interiors |
+| 29-30 Nov | Vermilion Keep, the Pit, the siege, your keep quarters, fishing and boats, fast travel, Lantern Festival, gear, reputation, encounters, sparring, drinking contest |
+| 2-3 Dec | sword combos, sliding, swimming and diving, Vermilion Lake, world events, Mira Vale, climbing, new world map, stability fixes |
+| 5-6 Dec | Swanmere Castle, the 2 km world, Valcourt Palace, open upper floors, Hanakawa, Kwaeso |
+| 8-9 Dec | events that physically happen, townsfolk at home, Mira's cottage, new residents, Kesargarh, Whitecrest Castle |
+| 12-15 Dec | reference-built horses and creatures, animated mounting, photo faces, horse racing, realism pass, the name NAMAROTH, new controls |
+| 16 Dec | stone-by-stone castles, palace and church, timber-framed houses, one waving meadow, new mountains, creatures sculpted whole |
+| 17 Dec | this README rewritten to cover the whole game |
+
+## Keeping this README current
+
+Every change to the game updates this file in the same commit: the section it touches, and a line in
+[Update history](#update-history).
+
+## Credits
+
+Made by Cediborn.
+
+- Engine: Godot (MIT). Terrain3D by Cory Petkovsek, Roope Palmroos and contributors (MIT).
+- Explorer body and animations: Quaternius (Universal Base Characters, Universal Animation Library, CC0), via the
+  Quaternius IK Rigged pack by jamesonBradfield.
+- Clothes, hairstyles, brows and beards: Quaternius (Modular Character Outfits - Fantasy, CC0).
+- Ground, rock and plants: Poly Haven (CC0).
+- Lettering: Cinzel and Alegreya (SIL Open Font License).
+- Buildings, furniture, animals and the name: made for the game in Blender and code; animals from reference pictures.
+- Templates and skills: Claude Code Game Studios (MIT, `LICENSE-claude-code-game-studios`), GodotPrompter (MIT,
+  `LICENSE-godotprompter`).
+
+The in-game list is under title screen > Credits.
