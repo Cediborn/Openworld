@@ -38,6 +38,7 @@ var quests: Quests
 var features: WorldFeatures
 var journal: Journal
 var services: Services
+var economy: Economy
 var audio: GameAudio
 var menu: GameMenu
 var quality: Quality
@@ -316,6 +317,8 @@ func _boot() -> void:
 		quests.features = features
 		quests.spawn_creature = features.spawn_creature
 		features.setup(data, player, hud, story, state, quests, village, sky, audio, mobile)
+		economy = Economy.new()
+		add_child(economy)
 		services = Services.new()
 		add_child(services)
 		services.state = state
@@ -455,6 +458,8 @@ func _new_game(slot_name := "") -> void:
 	playtime = 0.0
 	if state:
 		state.load_state({})
+	if economy:
+		economy.load_state({})
 	if story:
 		story.load_state({})
 	if quests:
@@ -503,6 +508,8 @@ func _load_slot(id: String) -> void:
 		player.health_changed.emit(player.health, player.max_health)
 	if state:
 		state.load_state(s.get("progress", {"items": {"potion": 3}}))
+	if economy and state:
+		economy.load_state(state.flags.get("economy", {}))
 	if story:
 		story.load_state(s.get("story", {}))
 	if quests:
@@ -563,6 +570,8 @@ func save_game() -> void:
 	last_saved_msec = Time.get_ticks_msec()
 	if hud:
 		hud.show_saving()
+	if economy and state:
+		state.flags["economy"] = economy.save_state()
 	SaveGame.save(current_slot, {
 		"playtime": playtime,
 		"player": [p.x, p.y, p.z], "yaw": player.yaw, "health": player.health,
@@ -735,6 +744,8 @@ func _process(delta: float) -> void:
 	if player == null or sky == null or hud_fps == null:
 		return
 	Villager.hour = sky.time_of_day
+	if economy and not in_title and not get_tree().paused:
+		economy.advance(sky.time_of_day, delta)
 	if not in_title and not get_tree().paused:
 		playtime += delta
 	autosave -= delta
@@ -752,6 +763,7 @@ func _process(delta: float) -> void:
 		_water_t = 0.5
 		var wc := weather.current() if weather else {}
 		Water.set_conditions(sky.night, float(wc.get("precip", 0.0)) * (1.0 if weather and weather.precip_type == "rain" else 0.3), float(wc.get("wind", 0.8)))
+		Villager.bad_weather = float(wc.get("precip", 0.0)) > 0.6
 	# Swimming: stamina and breath bars; under the surface, the water closes over the view.
 	_update_waypoint()
 	# Climbing shares the stamina bar.

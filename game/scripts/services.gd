@@ -110,9 +110,11 @@ func for_villager(v: Villager) -> Dictionary:
 	match v.role:
 		"merchant":
 			var kind: String = v.cfg.get("shop", "merchant")
-			return {"lines": lines, "choices": ["Let's trade", "Goodbye"], "on_choice": func(i: int) -> Dictionary:
+			if _danger_near(v):
+				return {"lines": [["Not now! Can't you see what's out there?", "Shop's shut till it's safe. Go!"][hash(v.id) % 2]]}
+			return {"lines": lines + _market_talk(v), "choices": ["Let's trade", "Goodbye"], "on_choice": func(i: int) -> Dictionary:
 				if i == 0:
-					open_shop(kind, v.display_name)
+					open_shop(kind, v.display_name, v.traits)
 				return {}}
 		"innkeeper":
 			return {"lines": lines, "choices": ["I'd like to rest", "Goodbye"], "on_choice": func(i: int) -> Dictionary:
@@ -179,8 +181,9 @@ func for_villager(v: Villager) -> Dictionary:
 	return {}
 
 
-func open_shop(kind: String, who: String) -> void:
+func open_shop(kind: String, who: String, seller_traits: Array = []) -> void:
 	shop_kind = kind
+	shop_traits = seller_traits
 	shop_title.text = who
 	visible = true
 	get_tree().paused = true
@@ -201,6 +204,8 @@ func _fill() -> void:
 	for id in state.shops.get(shop_kind, []):
 		if id == "fine_rod" and rep and not rep.has("bay", 10):
 			continue   # Old Pell keeps his good rod for those the bay knows
+		if Economy.instance and not Economy.instance.in_stock(shop_kind, id):
+			continue   # sold out until supplies come in
 		buy_list.add_item("%s   %d coins" % [state.item_name(id), buy_price(id)])
 		buy_ids.append(id)
 	for id in state.items:
@@ -223,6 +228,8 @@ func _buy() -> void:
 		return
 	state.add_coins(-buy_price(id), true)
 	state.add_item(id, int(state.item(id).get("pack", 1)))
+	if Economy.instance:
+		Economy.instance.traded(shop_kind, id, false)
 	_fill()
 
 
@@ -233,6 +240,8 @@ func _sell() -> void:
 	var id: String = sell_ids[sel[0]]
 	if state.remove_item(id, 1):
 		state.add_coins(sell_price(id), true)
+		if Economy.instance:
+			Economy.instance.traded(shop_kind, id, true)
 		if state.item(id).kind == "fish" and on_fish_sold.is_valid():
 			on_fish_sold.call(id, shop_kind)
 	_fill()
@@ -243,6 +252,12 @@ func _sell() -> void:
 func sell_price(id: String) -> int:
 	var it := state.item(id)
 	var v := int(it.get("value", 0))
+	if Economy.instance:
+		# Shops pay more for what their town is short of (and haggle by nature, the other way round).
+		var f := Economy.instance.shop_factor(shop_kind, id)
+		for t in shop_traits:
+			f /= float(Economy.instance.cfg.trait_prices.get(t, 1.0))
+		v = maxi(1, int(round(v * f)))
 	if it.kind != "fish":
 		return v
 	var bonus := 1.25 if shop_kind == "kitchen" and rep and rep.has("bay", 50) else 1.0
@@ -261,7 +276,43 @@ func discount() -> float:
 
 
 func buy_price(id: String) -> int:
-	return maxi(1, int(round(state.price(id) * (1.0 - discount()))))
+	var f := Economy.instance.shop_factor(shop_kind, id, shop_traits) if Economy.instance else 1.0
+	return maxi(1, int(round(state.price(id) * f * (1.0 - discount()))))
+
+
+## The seller's nature, for prices (greedy, generous): set when a shop opens.
+var shop_traits: Array = []
+
+
+## A hostile (a raider, a bandit, a monster hunting) within 25 m of this person.
+func _danger_near(v: Villager) -> bool:
+	for f in get_tree().get_nodes_in_group("foes"):
+		if f is Node3D and is_instance_valid(f) and (f as Node3D).global_position.distance_to(v.global_position) < 25.0 and (not f.has_method("is_hostile_to_player") or f.is_hostile_to_player()):
+			return true
+	return false
+
+
+## What a seller says about trade: what's dear and what's cheap in their town, and why.
+func _market_talk(v: Villager) -> Array:
+	var e := Economy.instance
+	if e == null:
+		return []
+	var s := e.settlement_at(v.global_position)
+	if s == "":
+		return []
+	var t := e.talk_of(s)
+	var goods: Dictionary = e.cfg.goods
+	var out := []
+	if float(t.dear_f) > 1.3:
+		out.append("%s is dear this week. %s" % [str(goods[t.dear].name).capitalize(),
+			"The roads aren't safe, so the carts don't come." if float(e.danger.get(s, 0.0)) > 0.3 else "We can't get enough of it."])
+	if float(t.cheap_f) < 0.85:
+		out.append("Plenty of %s, though, if you're buying." % goods[t.cheap].name)
+	if "greedy" in v.traits:
+		out.append("Prices are what they are. Take it or leave it.")
+	elif "generous" in v.traits:
+		out.append("For you, a fair price. Always.")
+	return out
 
 
 func _unhandled_input(event: InputEvent) -> void:

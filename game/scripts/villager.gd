@@ -19,6 +19,10 @@ extends Node3D
 
 ## Hour of the day (0-24), set by the world each frame.
 static var hour := 12.0
+## Rain, a storm or a blizzard heavy enough to send strollers indoors (set by the world).
+static var bad_weather := false
+## data/economy.json: occupations and people's natures (read once).
+static var _econ: Dictionary = {}
 ## Where routines lead: "tavern" and "church" spots, set when the town is built.
 static var places := {}
 ## House doors (where townsfolk go indoors at night), set when the town is built.
@@ -95,6 +99,7 @@ func setup(villager_cfg: Dictionary, seed_value: int) -> void:
 	# Own generator for habits, so everyone's other randomness stays as it was.
 	_habit_rng.seed = seed_value * 7919 + 1
 	_shift = _habit_rng.randf_range(-0.7, 0.7)
+	_set_nature()
 	_likes = {"tavern": _habit_rng.randf() < 0.65, "church": _habit_rng.randf() < 0.4}
 	var outfit := {}
 	for k in cfg.outfit:
@@ -270,6 +275,7 @@ func _process(delta: float) -> void:
 	if _routine_check <= 0.0:
 		_routine_check = 1.0
 		_follow_routine()
+		_life_check()
 		_find_seat()
 		_unstick()
 		_water_check()
@@ -279,7 +285,7 @@ func _process(delta: float) -> void:
 	if hiding:
 		_hide_update(delta)
 		return
-	if role == "guard" and _guard_fight(delta):
+	if (role == "guard" or defending) and _guard_fight(delta):
 		_stick_to_ground()
 		return
 	timer -= delta
@@ -513,6 +519,11 @@ func _surface(from: Vector3, lowest: float) -> float:
 
 
 func _idle(_delta: float) -> void:
+	if look_at_target and is_instance_valid(look_at_target) and mode in ["stroll", "wander", "visit"]:
+		var to := look_at_target.global_position - global_position
+		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 0.15)   # a word with a neighbour
+		body.play("Idle_Talking", 0.4)
+		return
 	match mode:
 		"work", "chat", "sit":
 			if look_at_target and is_instance_valid(look_at_target):
@@ -765,6 +776,14 @@ func _guard_fight(delta: float) -> bool:
 				if d < best:
 					best = d
 					foe = c
+		# Bandits attacking anyone within sight of the post.
+		var seen := 30.0
+		for c in get_tree().get_nodes_in_group("foes"):
+			if foe == null and c is Node3D and c.has_method("take_hit") and c.alive() and c.visible and c.is_hostile_to_player():
+				var d: float = c.global_position.distance_to(global_position)
+				if d < seen:
+					seen = d
+					foe = c
 		if foe == null:
 			return false
 	var to := foe.global_position - global_position
@@ -779,7 +798,7 @@ func _guard_fight(delta: float) -> bool:
 		body.play_once("Sword_Slash" + str(1 + rng.randi() % 2), 0.08, 1.0)
 		get_tree().create_timer(0.3).timeout.connect(func() -> void:
 			if is_instance_valid(foe) and foe.alive() and foe.global_position.distance_to(global_position) < reach + 0.6:
-				foe.take_hit(float(cfg.get("guard_damage", 18.0)), global_position))
+				foe.take_hit(float(cfg.get("guard_damage", 18.0 if role == "guard" else 9.0)), global_position))
 	elif not body.busy():
 		body.play("Sword_Idle", 0.2)
 	return true
@@ -853,8 +872,11 @@ func wanted_routine() -> String:
 			or (marker and marker.visible) or _home_door_index() < 0:
 		return ""
 	var h := fposmod(hour + _shift, 24.0)
-	if h >= 21.5 or h < 6.0:
+	if h >= 21.5 or h < 6.0 or (bad_weather and _base_mode in ["stroll", "wander"]):
 		return "home"
+	var o: Dictionary = _econ.get("occupations", {}).get(occupation, {})
+	if o.get("market_after", false) and places.has("market") and _near_home(places.market) and h >= float(o.hours[1]) and h < float(o.hours[1]) + 1.5:
+		return "market"   # taking the day's work to sell
 	if h >= 17.5 and _likes.tavern and places.has("tavern") and _near_home(places.tavern):
 		return "tavern"
 	if h >= 7.5 and h < 9.5 and _likes.church and places.has("church") and _near_home(places.church):
@@ -902,7 +924,7 @@ func _follow_routine() -> void:
 	match want:
 		"home":
 			_walk_to(_home_door())
-		"tavern", "church":
+		"tavern", "church", "market":
 			var spot: Vector3 = places[want] + Vector3(_habit_rng.randf_range(-3.0, 3.0), 0, _habit_rng.randf_range(-1.5, 1.5))
 			_walk_to(spot)
 		_:
@@ -941,3 +963,222 @@ func _home_door_index() -> int:
 	if best >= 0 and (doors[best] as Vector3).distance_to(home * Vector3(1, 0, 1)) > HOME_REACH:
 		return -1
 	return best
+
+
+# ---------- Nature, work and the people around them ----------
+
+## Two of: friendly, reserved, aggressive, curious, greedy, generous, cowardly,
+## brave, suspicious, ambitious, lazy, hardworking (data/economy.json "people",
+## else picked from the id so it never changes between plays).
+var traits: Array = []
+## What they do for a living (data/economy.json "occupations"): farmer, fisher, smith, merchant...
+var occupation := "villager"
+## Fighting off a raider or a bandit (guards always; brave townsfolk too).
+var defending := false
+var _last_hour := -1.0
+var _say: Label3D
+var _say_t := 0.0
+var _greet_cd := 0.0
+var _chat_cd := 0.0
+var _chat_with: Villager
+var _fled := false
+var _calm_t := 0.0
+
+
+func _set_nature() -> void:
+	if _econ.is_empty():
+		_econ = JSON.parse_string(FileAccess.get_file_as_string("res://data/economy.json"))
+	var p: Dictionary = _econ.people.get(id, {})
+	occupation = p.get("occupation", _econ.role_occupations.get(role, cfg.get("occupation", "villager")))
+	traits = p.get("traits", cfg.get("traits", []))
+	if traits.is_empty():
+		var all: Array = _econ.traits
+		var h := absi(hash(id + "nature"))
+		var a: String = all[h % all.size()]
+		var b: String = all[(h / all.size()) % all.size()]
+		var opp: Dictionary = _econ.opposites
+		if b == a or opp.get(a, "") == b or opp.get(b, "") == a:
+			b = all[(all.find(a) + 3) % all.size()]
+		traits = [a, b]
+	if "lazy" in traits:
+		_shift += 0.6     # up later, home later
+	elif "hardworking" in traits:
+		_shift -= 0.6
+
+
+func has_trait(t: String) -> bool:
+	return t in traits
+
+
+## Something said aloud (shown over their head while you're near enough to hear).
+func say(text: String, secs := 3.5) -> void:
+	if player and player.global_position.distance_to(global_position) > 22.0:
+		return
+	if _say == null:
+		_say = Label3D.new()
+		_say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_say.font_size = 40
+		_say.pixel_size = 0.004
+		_say.outline_size = 10
+		_say.outline_modulate = Color(0, 0, 0, 0.8)
+		_say.width = 900.0
+		_say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_say.position.y = 2.15 * body.scale.x
+		add_child(_say)
+	_say.text = text
+	_say.visible = true
+	_say_t = secs
+
+
+## Once a second: their trade, the danger round them, a word for you, a word with a neighbour.
+func _life_check() -> void:
+	var dh := 0.0
+	if _last_hour >= 0.0:
+		dh = fposmod(hour - _last_hour, 24.0)
+		if dh > 2.0:
+			dh = 0.0     # a rest or a load: no back pay
+	_last_hour = hour
+	_say_t -= 1.0
+	if _say and _say_t <= 0.0:
+		_say.visible = false
+	_greet_cd -= 1.0
+	_chat_cd -= 1.0
+	if talking or indoors:
+		return
+	_danger_check()
+	if hiding:
+		return
+	# At work: their trade adds to their town's goods (Economy).
+	var o: Dictionary = _econ.occupations.get(occupation, {})
+	var h := fposmod(hour + _shift, 24.0)
+	if dh > 0.0 and o.has("produces") and Economy.instance and routine == "" and h >= float(o.hours[0]) and h < float(o.hours[1]) \
+			and (global_position * Vector3(1, 0, 1)).distance_to(home * Vector3(1, 0, 1)) < 15.0:
+		Economy.instance.work(occupation, Economy.instance.settlement_near(global_position), dh * (1.25 if "hardworking" in traits else (0.7 if "lazy" in traits else 1.0)))
+	if player == null or lod > 0:
+		return
+	var dp := player.global_position.distance_to(global_position)
+	# You, passing by.
+	if dp < 4.0 and _greet_cd <= 0.0 and not walking_with_purpose():
+		_greet_cd = 90.0
+		if "friendly" in traits or "curious" in traits:
+			rotation.y = atan2(player.global_position.x - global_position.x, player.global_position.z - global_position.z)
+			say(_greeting())
+		elif "suspicious" in traits and dp < 2.5:
+			var away := (global_position - player.global_position) * Vector3(1, 0, 1)
+			if not walking and away.length() > 0.01 and mode in ["stroll", "wander"]:
+				path = [global_position + away.normalized() * 2.5]
+				walking = true
+			say(["Do I know you?", "Keep your distance, stranger.", "Hm."][hash(id) % 3])
+	# A neighbour, passing by.
+	if mode in ["stroll", "wander", "visit"] and _chat_cd <= 0.0 and routine != "home" and not ("reserved" in traits and randf() < 0.6):
+		for v: Villager in get_tree().get_nodes_in_group("villagers"):
+			if v != self and v.visible and not v.talking and not v.hiding and v._chat_cd <= 0.0 and v.mode in ["stroll", "wander", "visit"] \
+					and v.global_position.distance_to(global_position) < 3.0:
+				_chat(v)
+				break
+
+
+func walking_with_purpose() -> bool:
+	return walking and (routine != "" or mode == "patrol")
+
+
+## Stops for a word with a neighbour: face each other, talk a while (what's dear, the weather, their work, you).
+func _chat(v: Villager) -> void:
+	_chat_cd = 60.0 + rng.randf() * 60.0
+	v._chat_cd = _chat_cd
+	for p in [self, v]:
+		p.walking = false
+		p.timer = 9.0
+		p.look_at_target = v if p == self else self
+		p.body.play("Idle_Talking", 0.3)
+	var lines := _chat_lines(v)
+	say(lines[0], 4.0)
+	get_tree().create_timer(4.0).timeout.connect(func() -> void:
+		if is_instance_valid(v):
+			v.say(lines[1], 4.0))
+	get_tree().create_timer(9.0).timeout.connect(func() -> void:
+		for p in [self, v]:
+			if is_instance_valid(p):
+				p.look_at_target = null)
+
+
+func _chat_lines(v: Villager) -> Array:
+	var e := Economy.instance
+	var topics := []
+	if e:
+		var s := e.settlement_at(global_position)
+		if s != "":
+			var t := e.talk_of(s)
+			var gname: String = e.cfg.goods[t.dear].name
+			if float(e.danger.get(s, 0.0)) > 0.3:
+				topics.append(["Did you hear? Another cart set on, out on the road.", "The guards ought to ride out. %s won't get here by itself." % gname.capitalize()])
+			if float(t.dear_f) > 1.3:
+				topics.append(["%s costs the earth this week." % gname.capitalize(), "Hale says the carts can't keep up. I say Hale likes his coins."])
+	if bad_weather:
+		topics.append(["Look at this weather. I'm going in.", "Me too. My roof leaks, mind."])
+	match occupation:
+		"farmer":
+			topics.append(["The barley's coming on, if the crows leave it be.", "And the wolves leave your sheep be."])
+		"fisher":
+			topics.append(["Nets were heavy this morning.", "Heavy with weed, I'd bet."])
+		"merchant":
+			topics.append(["Trade's slow. Nobody's buying.", "Nobody's buying at your prices."])
+		"smith", "miner":
+			topics.append(["Iron's short. I can't forge air.", "Send to the keep. They dig it up by the cartload."])
+		"guard":
+			topics.append(["Quiet watch.", "Don't say that. It's never quiet after someone says that."])
+	if v.occupation != occupation and v.occupation != "villager":
+		topics.append(["How's the %s trade?" % v.occupation, "Can't complain. Well, I can. I do."])
+	if "greedy" in v.traits:
+		topics.append(["You owe me two coppers from last week.", "Do I? I don't remember that."])
+	topics.append(["Morning. Or is it afternoon already?", "Feels like evening to my feet."])
+	return topics[absi(hash(id + v.id + str(int(hour)))) % topics.size()]
+
+
+func _greeting() -> String:
+	var h := fposmod(hour, 24.0)
+	var part := "Morning" if h < 12.0 else ("Afternoon" if h < 18.0 else "Evening")
+	if "curious" in traits:
+		return ["Where are you headed? Anywhere interesting?", "That's a fine blade. Seen much use?", "You're not from here, are you?"][hash(id + str(int(h))) % 3]
+	return ["%s! Lovely to see you." % part, "%s, friend." % part, "Mind the puddles!" if bad_weather else "Fine day for it."][hash(id + str(int(h))) % 3]
+
+
+## Something dangerous near: the brave (and guards) stand and fight, the cowardly run home first, everyone else when it's close.
+func _danger_check() -> void:
+	var near := INF
+	var threat: Node3D
+	for f in get_tree().get_nodes_in_group("foes") + get_tree().get_nodes_in_group("creatures"):
+		if not (f is Node3D) or not is_instance_valid(f) or not f.visible:
+			continue
+		if f.has_method("alive") and not f.alive():
+			continue
+		if f.has_method("is_hostile_to_player") and not f.is_hostile_to_player():
+			continue
+		if f is Creature and not ((f as Creature).state == Creature.State.CHASE or (f as Creature).quest_tag.begins_with("raid")):
+			continue
+		var d := (f as Node3D).global_position.distance_to(global_position)
+		if d < near:
+			near = d
+			threat = f
+	if threat and near < 14.0 and ("brave" in traits or "aggressive" in traits) and role in ["villager", "smith", "hunter"] and threat.has_method("take_hit"):
+		defending = true
+		foe = threat
+		if "brave" in traits and near > 6.0:
+			say(["To me! Drive it off!", "Not in our town!"][hash(id) % 2], 2.5)
+		return
+	defending = false
+	var fear := 22.0 if "cowardly" in traits else (0.0 if "brave" in traits else 9.0)
+	if threat and near < fear and not hiding and role in ["villager", "merchant", "quest_giver", "traveller"] and not cfg.get("keep", false):
+		_fled = true
+		_calm_t = 12.0
+		say(["Run!", "Help! Help!", "Get inside!"][hash(id) % 3], 2.0)
+		var door := _home_door()
+		set_hiding(true, door if door != Vector3.INF and door.distance_to(global_position) < 60.0 else global_position + (global_position - threat.global_position).normalized() * 15.0)
+	elif _fled and (threat == null or near > 30.0):
+		_calm_t -= 1.0
+		if _calm_t <= 0.0:
+			_fled = false
+			set_hiding(false)
+			visible = true
+			if _col:
+				_col.set_deferred("disabled", false)

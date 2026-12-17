@@ -148,6 +148,20 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
   can see and stand in. They walk up stairs and ramps and over bridges and decks instead of through them, and their
   feet are planted on the real surface at every distance.
 
+- **Natures**: everyone has two traits (friendly, reserved, aggressive, curious, greedy, generous, cowardly, brave,
+  suspicious, ambitious, lazy, hardworking; named people in `data/economy.json`, the rest picked from their id). They
+  change what people do: friendly and curious folk greet you as you pass, suspicious ones step back ("Do I know
+  you?"), greedy sellers charge about 15% more and pay less, generous ones the reverse, the lazy start their day later
+  and work slower, the hardworking earlier and harder. When a bandit or a hunting monster comes near, the cowardly run
+  home first (everyone else when it is close), the brave and the aggressive pick up a blade and stand with the guards,
+  guards go for bandits within 30 m of their post, and merchants won't trade until it is safe.
+- **Trades and days**: people have occupations (farmer, fisher, hunter, smith, miner, herbalist, weaver, merchant,
+  baker, guard, priest). Their hours of work add to their town's goods (Gus's field makes grain, Bram turns iron into
+  tools), farmers and fishers take the day's work to Brickton's market after hours, and a storm sends strollers home.
+- **Neighbours**: two people who meet stop, face each other and talk for a while, about what is dear in town and why,
+  attacks on the roads, the weather, each other's trades and old debts; you see what they say over their heads when
+  you are near.
+
 On phones only the essential people are spawned in some places, to save memory.
 
 ## Controls
@@ -398,6 +412,14 @@ ambient events on or off.
 
 ## Progress, money and gear
 
+**The economy** (`scripts/economy.gd`, `data/economy.json`): Brickton, the keep, Lantern Bay, Hanakawa, Kwaeso,
+Swanmere and Valcourt each keep stocks of grain, fish, meat, iron, tools, herbs and cloth. Work adds to them, people
+eat every day, and travelling merchants carry a load from where something is plentiful to where it is short, walking
+the island's roads (`data/roads.json`, baked from the road map by `tools/world_generation/bake_roads.py`). Shop prices
+follow the stock of their town (scarce goods up to 1.8 times dearer, plentiful ones down to 0.7), a shop sells nothing
+whose goods have run out until supplies arrive, selling to a shop adds to its town's stock, and attacks on a town's
+roads make it dearer for a few days. Sellers tell you what is dear and why. Saved with your game.
+
 - Coins, experience and levels. Everything saves.
 - **Shops**: merchants, Tilly, travelling traders (starsteel, rare crystal), the hunter, the tavern, the keep's
   quartermaster and kitchen, the boatman and the festival stalls. Merchants also buy your materials.
@@ -513,6 +535,7 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 16 Dec | stone-by-stone castles, palace and church, timber-framed houses, one waving meadow, new mountains, creatures sculpted whole |
 | 17 Dec | this README rewritten to cover the whole game |
 | 17 Dec | people no longer walk through walls or sink into stairs and bridges; they plan their way round |
+| 17 Dec | people's natures, trades and talk; a working economy with prices that follow supply and danger |
 
 ## Keeping this README current
 
