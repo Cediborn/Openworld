@@ -466,6 +466,8 @@ func _ambush(g: Dictionary) -> void:
 	m.walking = false
 	m.cfg.idle_anim = "Crouch_Idle"
 	hud.toast("Bandits are attacking a merchant on the road!", "warn")
+	if WorldDirector.instance:
+		WorldDirector.instance.note_family("bandits")   # the director's own ambushes rest a while
 	economy.report_danger(g.journey.from, 0.3)
 
 
@@ -563,7 +565,12 @@ func _build_camp(c: Dictionary, at: Vector3) -> Dictionary:
 	Structures.crate(root, at + Vector3(2.5, data.height(at.x + 2.5, at.z + 2.0) - at.y, 2.0))
 	Structures.barrel(root, at + Vector3(3.2, data.height(at.x + 3.2, at.z + 1.2) - at.y, 1.2))
 	if c.get("ruin", false):
-		Structures.ruin(root, at + Vector3(10, 0, -6), 0.4, 14.0, hash(c.id))
+		var ruin := AncientSite.new()
+		root.add_child(ruin)
+		ruin.global_position = _on_ground(Vector2(at.x + 12.0, at.z - 8.0))
+		ruin.rotation.y = 0.4
+		ruin.setup("ruin_ashen", mobile, data)
+		ruin.load_now()
 	var bandits := []
 	var men := int(c.men) - (1 if mobile and int(c.men) > 2 else 0)
 	for k in men + 1:

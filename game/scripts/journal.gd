@@ -705,7 +705,9 @@ func _fill_inventory() -> void:
 func _show_item(id: String) -> void:
 	var it := state.item(id)
 	var eq: bool = (id == state.weapon or id == state.armor or id == state.outfit)
-	var t := "[color=%s]%s%s[/color]\n\n%s\n" % [SOFT_HEX, it.kind.capitalize(), "  ·  equipped" if eq else "", it.get("desc", "")]
+	var t := "[color=%s]%s%s%s[/color]\n\n%s\n" % [SOFT_HEX, it.kind.capitalize(), ("  ·  " + str(it.rarity).capitalize()) if it.has("rarity") else "", "  ·  equipped" if eq else "", it.get("desc", "")]
+	if it.has("source"):
+		t += "[color=%s]%s[/color]\n" % [SOFT_HEX, it.source]
 	if it.kind == "weapon":
 		t += "\n[b]Damage[/b]  ×%.2f" % float(it.get("damage", 1.0))
 	if it.kind == "armor":

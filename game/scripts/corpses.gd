@@ -303,9 +303,9 @@ func _flies(owner: Node3D) -> Node3D:
 	return p
 
 
-## What's left at the end: a skull, the ribs and the long bones (modelled in Blender: assets/props/remains.glb).
+## What is left at the end: a skull, the ribs and the long bones (modelled in Blender: assets/sites/ancient/remains.glb).
 func _bones(owner: Node3D) -> Node3D:
-	var path := "res://assets/props/remains.glb"
+	var path := "res://assets/sites/ancient/remains.glb"
 	var root: Node3D
 	if ResourceLoader.exists(path):
 		root = (load(path) as PackedScene).instantiate()

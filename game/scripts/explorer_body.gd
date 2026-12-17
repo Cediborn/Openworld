@@ -199,17 +199,35 @@ func blade_segment() -> Array:
 	return [x * Vector3(0, 0.15, 0), x * Vector3(0, 0.8, 0)]
 
 
-## Makes both copies of the blade glow (quest reward).
+## Makes both copies of the blade glow (quest reward). On a modelled sword
+## only the inlay and the stones light up ("Accent", "Gem"), never the steel.
 func set_blade_glow(c: Color) -> void:
-	if blade_mat:
-		blade_mat.emission_enabled = true
-		blade_mat.emission = c
-		blade_mat.emission_energy_multiplier = 1.6
+	_glow = c
+	for m in _glow_mats():
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = 1.6 if m == blade_mat else 0.9
 
 
 func clear_blade_glow() -> void:
+	_glow = Color(0, 0, 0, 0)
+	for m in _glow_mats():
+		m.emission_enabled = false
+
+
+var _glow := Color(0, 0, 0, 0)
+
+func _glow_mats() -> Array:
+	var out := []
 	if blade_mat:
-		blade_mat.emission_enabled = false
+		out.append(blade_mat)
+	if sword_hand:
+		for mi: MeshInstance3D in sword_hand.find_children("*", "MeshInstance3D", true, false):
+			for k in mi.get_surface_override_material_count():
+				var m := mi.get_active_material(k) as StandardMaterial3D
+				if m and m.resource_name in ["Accent", "Gem"] and not m in out:
+					out.append(m)
+	return out
 
 
 ## Shows the sword in the hand (fighting) or in its scabbard (exploring).
@@ -999,8 +1017,64 @@ static func _torus(inner: float, outer: float) -> TorusMesh:
 
 # ---------- Weapons and villager props ----------
 
-## Builds a short sword. Blade points along +Y of the returned node.
+## Which modelled sword this person carries (assets/weapons/<name>.glb, from
+## tools/blender/sword.py): the hero's red blade, or a plain arming sword.
+## A weapon can name its own (data/items.json "model").
+var sword_model := ""
+
+## Builds a sword. Blade points along +Y of the returned node.
 func _sword_mesh() -> Node3D:
+	var name := sword_model if sword_model != "" else ("hero_sword" if "explorer" in outfit.get("accessories", []) else "plain_sword")
+	var path := "res://assets/weapons/%s.glb" % name
+	if ResourceLoader.exists(path):
+		var model: Node3D = (load(path) as PackedScene).instantiate()
+		if name.begins_with("hero"):
+			# Each hero sword gets its own glow materials (the inlay and the stones).
+			for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+				for k in mi.mesh.get_surface_count():
+					var m := mi.mesh.surface_get_material(k) as StandardMaterial3D
+					if m and m.resource_name in ["Accent", "Gem"]:
+						mi.set_surface_override_material(k, _hero_mat(m))
+		return model
+	return _box_sword()
+
+
+var _hero_mats := {}
+
+func _hero_mat(m: StandardMaterial3D) -> StandardMaterial3D:
+	if not _hero_mats.has(m.resource_name):
+		var c := m.duplicate() as StandardMaterial3D
+		c.resource_name = m.resource_name
+		_hero_mats[m.resource_name] = c
+	return _hero_mats[m.resource_name]
+
+
+## Swaps the sword in hand and at the hip for another model (a different weapon).
+func set_sword_model(name: String) -> void:
+	var current := sword_model if sword_model != "" else ("hero_sword" if "explorer" in outfit.get("accessories", []) else "plain_sword")
+	if name == current or sword_hand == null:
+		sword_model = name
+		return
+	sword_model = name
+	var drawn := sword_hand.visible
+	var hand := sword_hand.get_parent()
+	var hip := sword_hip
+	sword_hand.queue_free()
+	for c in hip.get_children():
+		if not c.has_meta("scabbard"):
+			c.queue_free()
+	sword_hand = _sword_mesh()
+	sword_hand.position = Vector3(-0.01, 0.08, 0.02)
+	sword_hand.rotation = Vector3(0, 0, PI * 0.5)
+	hand.add_child(sword_hand)
+	hip.add_child(_sword_mesh())
+	set_sword_drawn(drawn)
+	if _glow.a > 0.0:
+		set_blade_glow(_glow)
+
+
+## The old sword of boxes (if the models are missing).
+func _box_sword() -> Node3D:
 	var root := Node3D.new()
 	if blade_mat == null:
 		blade_mat = StandardMaterial3D.new()
@@ -1042,8 +1116,17 @@ func _add_sword() -> void:
 	hips.add_child(sword_hip)
 	var sheathed := _sword_mesh()
 	sword_hip.add_child(sheathed)
-	var scab := _box(Vector3(0.06, 0.62, 0.025))
-	_piece(sheathed, scab, _fabric(Color(0.2, 0.13, 0.08), 0.7), Vector3(0, 0.42, 0))
+	var scab_path := "res://assets/weapons/hero_scabbard.glb"
+	if "explorer" in outfit.get("accessories", []) and ResourceLoader.exists(scab_path):
+		var scab_model: Node3D = (load(scab_path) as PackedScene).instantiate()
+		scab_model.set_meta("scabbard", true)
+		sword_hip.add_child(scab_model)
+	else:
+		var scab := _box(Vector3(0.06, 0.62, 0.025))
+		var holder := Node3D.new()
+		holder.set_meta("scabbard", true)
+		sword_hip.add_child(holder)
+		_piece(holder, scab, _fabric(Color(0.2, 0.13, 0.08), 0.7), Vector3(0, 0.42, 0))
 	sword_hip.position = Vector3(0.19, -0.02, 0.04)
 	sword_hip.rotation = Vector3(0.35, 0, PI * 0.88)
 	set_sword_drawn(false)

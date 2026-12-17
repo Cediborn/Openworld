@@ -41,6 +41,8 @@ var services: Services
 var economy: Economy
 var corpses: Corpses
 var travellers: Travellers
+var birds: Birds
+var pickups: Pickups
 var audio: GameAudio
 var menu: GameMenu
 var quality: Quality
@@ -350,6 +352,12 @@ func _boot() -> void:
 		travellers = Travellers.new()
 		add_child(travellers)
 		travellers.setup(self)
+		birds = Birds.new()
+		add_child(birds)
+		birds.setup(config, data, player, sky, lite)
+		pickups = Pickups.new()
+		add_child(pickups)
+		pickups.setup(data, player, state, hud, sky, lite)
 	if await _step("weather effects"):
 		effects = ZoneEffects.new()
 		add_child(effects)

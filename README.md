@@ -247,6 +247,13 @@ a heavy blow staggers you too.
 
 ### Weapons
 
+**The hero's sword** is modelled in Blender (`tools/blender/sword.py`, `assets/weapons/`): a polished steel blade with
+ground edges and a fuller filled with crimson enamel, a gilt guard curving towards the blade with garnets, a crimson
+leather grip bound in gilt wire, a faceted wheel pommel with garnets, and a crimson scabbard with gilt fittings. When a
+weapon glows (Frostbite, Cinder Edge...), only the inlay and the stones light up, never the steel. Guards and bandits
+carry a plain arming sword from the same kit. Each weapon in `data/items.json` names its model, rarity (common to
+legendary) and where it comes from, and the journal shows both, ready for unique swords later.
+
 | Weapon | Damage | Trait | How you get it |
 |---|---|---|---|
 | Explorer's Sword | ×1.0 | balanced | from the start |
@@ -309,6 +316,23 @@ journal).
 - **12 treasures**: chests, buried caches that need their map, a locked cellar and a guarded chamber.
 - **6 shrines**, each a different puzzle: Rising Sun (order), Stillness (alignment), Forge (guardian), Light
   (components), Memory (switches), the Hidden Shrine of the Path (route).
+- **Shrines, ruins and caves are modelled in Blender** (`tools/blender/ancient_sites.py`, `assets/sites/ancient/`), each
+  for its place: the Rising Sun is a stepped limestone platform under a horseshoe of fluted columns, a ring beam, a
+  shallow dome and a gilt sun disc; Stillness is massive granite under a steep snow-laden slab roof with a drift at its
+  back; the Forge stands among basalt hexagon columns with glowing seams in the floor; Light is a ring of curving ribs
+  meeting in a crown, with glow-moss; Memory is a ring of weathered columns, two snapped, their drums in the grass;
+  the Hidden Shrine is a sealed carved portal half swallowed by an earth mound. The Frostbound Ruins are a fortification
+  of coursed masonry with a gate, a collapsed round tower and fallen merlons; the Golem Forge a basalt hall with its
+  chimney broken off; the Ashen Hand hold a collapsed temple. Blocks are chamfered and chipped, tops broken, up-facing
+  stone gathers moss, snow or ash. The three caves (the Glacier Vault, the frost cave and the Grotto) are rock
+  outcrops with strata, a natural mouth, a winding tunnel and a chamber with a real floor, stalactites and
+  stalagmites, ice or glowing crystals and a dark pool, dim past the mouth. Each comes in when you are near and is
+  dropped when you are far; puzzles, chests, tablets and quest steps are where they were.
+- **Things to pick up** (`scripts/pickups.gd`, `data/pickups.json`, modelled in `tools/blender/pickups.py`): stones,
+  fallen branches, mushrooms, yarrow and wildflowers in the meadows, glowcaps in Glow Hollow (and moonbells, only after
+  dusk), frost shards in the snow, ember shards in the Wastes. Always the same thing in the same spot, never on roads,
+  in water or in town; the hero stoops to take it, and the spot grows back after two days. Yarrow and mushrooms sell
+  to the town's stores.
 - **Five ancient fragments**, one in each land, for the main story.
 - **Books** with the island's lore, keys, maps, coins and Warden sigils.
 
@@ -427,6 +451,14 @@ Full conditions and choices: `docs/world-event-catalogue.md`.
   Beast-slayer, the Good Neighbour, the Tavern Champion, the Light-Fingered, Knight-breaker), can bring thank-you gifts,
   and can send bounty hunters.
 
+**Events fit their place** (`WorldDirector.context_at`): every spot is read for what is around it (the zones within 25 m,
+water, a road, farmland, a town, ruins, shrines, caves, camps, people about, danger, night), and each event lists what it
+needs and can't have (`requires` / `forbids` in `data/world_events.json`). Farmers argue over a fence only by fields and
+never where the ground is turning to ash, a footbridge breaks only where a road crosses water, bay events need water,
+town scenes need people, and nothing ordinary happens in or at the edge of the Ember Wastes. Related events rest
+together (`family`): after bandits attack a merchant on the road, the director's ambushes and hostage scenes wait ten
+minutes.
+
 **Settings > Gameplay** sets event frequency (Low, Normal, High, Chaotic) and switches rare and legendary, combat, and
 ambient events on or off.
 
@@ -461,6 +493,12 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
 - **Animals**: deer, boar, wolves, goats, donkeys, dogs, hens, bulls, otters, gulls, cranes, peacocks, guineafowl,
   langurs, snow monkeys, hyenas, crocodiles, cobras and tigers, in the places you'd expect them. Animals walk, graze and
   run; birds peck; many flee, some threaten.
+- **Birds** (`scripts/birds.gd`, modelled in `tools/blender/birds.py`, sounds from `tools/audio/synth_birds.py`):
+  small flocks of songbirds settle on roofs, walls, trees or the ground around you by day in the green lands, hop and
+  peck, take off as one with a flutter when you walk up or a fight starts, fly a bobbing line (bursts of beats, then
+  a glide) and land again further on. An eagle with fingered wingtips soars in wide circles high over the mountains
+  and high ground, its scream carrying down a minute or two apart (never at night). Carrion birds circle over remains.
+  Birdsong (four kinds) comes from the trees around you every few seconds in the green, sparrows chatter in town.
 - **Monsters**: ice troll and frost spirit (Frost Peaks), lava golem and fire salamander (Ember Wastes), mushroom beetle
   (Glow Hollow). Each has its own attacks with a wind-up you can read and sidestep.
 - **Rare bosses**: Cinderhulk, Gloomhorn, Rimeclaw and the Hollow Sentinel, each with trophies or unique loot.
@@ -557,6 +595,8 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 17 Dec | people no longer walk through walls or sink into stairs and bridges; they plan their way round |
 | 17 Dec | people's natures, trades and talk; a working economy with prices that follow supply and danger |
 | 17 Dec | merchants, pilgrims, hunters and campers on the roads; the Red Wolves and the Ashen Hand; the dead stay; scavengers |
+| 17 Dec | events checked against what is around them; the hero's sword modelled in Blender |
+| 17 Dec | shrines, ruins and caves rebuilt in Blender; birds, an eagle and birdsong; things to pick up |
 
 ## Keeping this README current
 
