@@ -8,7 +8,7 @@ extends SceneTree
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0]
-	DirAccess.remove_absolute(OS.get_user_data_dir() + "/skip_steps.json")
+	# For speed on a software GPU, write user://skip_steps.json (and skip_version.txt) to leave out the towns.
 	var world: Node = load("res://main.tscn").instantiate()
 	root.add_child(world)
 	while not world.booted:

@@ -71,6 +71,11 @@ racing track (north-west) stand out there.
 
 Mountains, on the island and on the horizon, have gullies, rock layers and relief.
 
+Lands blend into each other over a wide, noise-broken band (ground textures, trees, rocks and plants all thin out by how
+much of each land is there), and the grass changes on the way: it dries and scorches brown towards the Ember Wastes
+before it gives out, and pales with frost towards the snow (`shaders/grass_common.gdshaderinc`, shared by the blades
+and the ground under them).
+
 ### Water
 
 - **Vermilion Lake**: Lantern Bay before the keep opens into the lotus shallows, Willow Lagoon (Willow Isle and its
@@ -564,7 +569,10 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
   `build.py` builds).
 - **People**: CC0 parts on one skeleton (`scripts/explorer_body.gd`); animations baked by `tools/bake_anims.gd`. See
   `game/assets/character/ASSETS.md`.
-- **Data**: content is generated from `tools/content/*.py` into `game/data/`.
+- **Data**: content is generated from `tools/content/*.py` into `game/data/`. Roads for travellers come from
+  `tools/world_generation/bake_roads.py` (`data/roads.json`).
+- **Sites, weapons, birds and pickups**: `game/tools/blender/ancient_sites.py`, `sword.py`, `birds.py`, `pickups.py`;
+  bird sounds `tools/audio/synth_birds.py`. Screenshots: `tools/sword_shot.gd`, `tools/site_shot.gd`, `tools/view_shot.gd`.
 - **Assets**: `tools/asset_manifest.json` and the **Fetch assets** workflow store downloads on the `assets` branch.
 - **AI tooling**: `.claude/`, `CLAUDE.md` and `project.yaml` are the
   [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) template; `.claude/skills/` also has
@@ -573,9 +581,15 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 ## Known limits
 
 - The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
-- Wild trees, rocks and bushes, market stalls, street lamps, the old ruin and small props are still simple shapes.
-- Birds hop with both feet when running, and none fly.
-- Phone memory is close to its 800 MB limit (about 783 MB), so big additions need savings first.
+- Wild trees, rocks and bushes, market stalls and street lamps are still simple shapes.
+- Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
+- Phone memory is at its limit: 798 MB of 800 at the Pit (measured before and after the living world 2 update; the
+  new people, birds and sites cost nothing there). Out in the wild, with travellers, a camp and bodies about, it was not
+  measured. Big additions need savings first.
+- People find their way round walls with a local grid plan when blocked, not a full navigation mesh; doors are not
+  opened by them (they walk through doorways, which are open).
+- Bandit camps and road folk use the people's bodies and animations; there is no separate death animation per
+  weapon, and no ragdoll.
 
 ## Update history
 
@@ -597,6 +611,7 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 17 Dec | merchants, pilgrims, hunters and campers on the roads; the Red Wolves and the Ashen Hand; the dead stay; scavengers |
 | 17 Dec | events checked against what is around them; the hero's sword modelled in Blender |
 | 17 Dec | shrines, ruins and caves rebuilt in Blender; birds, an eagle and birdsong; things to pick up |
+| 18 Dec | grass dries and scorches towards the Ember Wastes and frosts towards the snow |
 
 ## Keeping this README current
 
