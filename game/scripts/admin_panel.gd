@@ -45,16 +45,21 @@ func setup(w: Node) -> void:
 	world = w
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_load_places()
-	_build()
-	close()
+	# Only the small phone button is made now; the panel itself is built the
+	# first time it opens, so it costs no memory in a normal play session
+	# (the phone build sits right at its memory limit).
+	_build_button()
 
 
 func is_open() -> bool:
-	return root.visible
+	return root != null and root.visible
 
 
 func open() -> void:
+	if root == null:
+		_load_places()
+		_build()
+		root.visible = false
 	if root.visible:
 		return
 	_was_paused = get_tree().paused
@@ -65,6 +70,8 @@ func open() -> void:
 
 
 func close() -> void:
+	if root == null:
+		return
 	root.visible = false
 	if world and get_tree().paused and not _was_paused:
 		get_tree().paused = false
@@ -73,7 +80,7 @@ func close() -> void:
 
 
 func toggle() -> void:
-	if root.visible:
+	if is_open():
 		close()
 	else:
 		open()
@@ -84,7 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode in [KEY_F1, KEY_QUOTELEFT]:
 			toggle()
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_ESCAPE and root.visible:
+		elif event.keycode == KEY_ESCAPE and is_open():
 			close()
 			get_viewport().set_input_as_handled()
 
@@ -95,8 +102,8 @@ func _process(_delta: float) -> void:
 		p.health = p.max_health
 	if dev_button:
 		# Hide the phone button while the game is paused by a menu, so it never covers one.
-		dev_button.visible = not root.visible and not (get_tree().paused and not root.visible)
-	if root.visible:
+		dev_button.visible = not get_tree().paused
+	if is_open():
 		_update_stats()
 
 
@@ -195,10 +202,8 @@ func _load_places() -> void:
 			_places.append([str(e.get("name", e.id)), Vector2(e.x, e.z) + off])
 
 
-func _build() -> void:
+func _build_button() -> void:
 	var touch := DisplayServer.is_touchscreen_available() or bool(world.get("mobile"))
-	var fs := 22 if touch else 16
-
 	dev_button = Button.new()
 	dev_button.text = "DEV"
 	dev_button.focus_mode = Control.FOCUS_NONE
@@ -213,6 +218,11 @@ func _build() -> void:
 		dev_button = null
 	else:
 		add_child(dev_button)
+
+
+func _build() -> void:
+	var touch := DisplayServer.is_touchscreen_available() or bool(world.get("mobile"))
+	var fs := 22 if touch else 16
 
 	root = PanelContainer.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
