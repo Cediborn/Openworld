@@ -9,7 +9,7 @@ var world: Node
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if not args.is_empty() else "/tmp"
-	var only := args.slice(1).filter(func(a: String) -> bool: return not a.begins_with("--"))
+	var only: Array = Array(args.slice(1)).filter(func(a: String) -> bool: return not a.begins_with("--"))
 	# For speed on a software GPU, write user://skip_steps.json (and skip_version.txt) to leave out the towns.
 	world = load("res://main.tscn").instantiate()
 	root.add_child(world)
@@ -24,9 +24,17 @@ func _init() -> void:
 	var cam := Camera3D.new()
 	world.add_child(cam)
 	cam.far = 2000.0
-	var sites: Array = world.features.find_children("*", "AncientSite", true, false)
-	for s: AncientSite in sites:
-		if not only.is_empty() and not s.site in only:
+	var names := []
+	for n: AncientSite in world.features.find_children("*", "AncientSite", true, false):
+		if not n.site in names and (only.is_empty() or n.site in only):
+			names.append(n.site)
+	for name in names:
+		# Looked up each time: shrines are rebuilt after loading.
+		var s: AncientSite = null
+		for n: AncientSite in world.features.find_children("*", "AncientSite", true, false):
+			if n.site == name:
+				s = n
+		if s == null:
 			continue
 		var at := s.global_position
 		var fwd := s.global_basis.z
