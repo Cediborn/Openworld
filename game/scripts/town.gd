@@ -148,6 +148,7 @@ func route(from: Vector3, to: Vector3) -> Array:
 func _square() -> void:
 	var px: float = plaza.x
 	var pz: float = plaza.z
+	Villager.places["market"] = Vector3(px, 0, pz)   # where farmers bring the day's work
 	Structures.well(self, _ground(px, pz))
 	var awnings := [Color(0.75, 0.22, 0.18), Color(0.2, 0.45, 0.7), Color(0.85, 0.65, 0.2), Color(0.3, 0.6, 0.3), Color(0.6, 0.3, 0.6), Color(0.85, 0.85, 0.8)]
 	var goods := [

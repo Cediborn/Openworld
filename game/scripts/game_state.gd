@@ -123,7 +123,7 @@ func set_flag(name: String, value: Variant = true) -> void:
 
 
 func has_flag(name: String) -> bool:
-	return flags.has(name) and flags[name] != false
+	return flags.has(name) and not (flags[name] is bool and flags[name] == false)
 
 
 func equip(id: String) -> void:
@@ -165,6 +165,7 @@ func apply_stats() -> void:
 		var look: Dictionary = ExplorerBody.HERO_OUTFITS.get(outfit, ExplorerBody.EXPLORER)
 		if player.body.outfit != look:
 			player.body.set_outfit(look)
+		player.body.set_sword_model(str(w.get("model", "hero_sword")))
 		if glow is Array:
 			player.body.set_blade_glow(Color(glow[0], glow[1], glow[2]))
 		else:

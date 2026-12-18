@@ -1,0 +1,94 @@
+{
+ "_comment": "Things to pick up off the ground (Pickups). The island is cut into 24 m cells; each cell may hold one pickup of a kind that fits its ground, always the same one in the same spot (seeded by the cell). Picked, it grows back after 'regrow_days' game days (saved in GameState flags 'picked'). zones: the island zones it grows in (0 meadow, 1 snow, 2 lava, 3 glow, 4 volcanic). chance: how many cells of a fitting zone hold one. night_only: only after dusk (moonbells). model: object in assets/props/pickups.glb.",
+ "cell": 24.0,
+ "radius": 55.0,
+ "max": 24,
+ "max_mobile": 14,
+ "regrow_days": 2,
+ "kinds": {
+  "stone": {
+   "item": "stone",
+   "model": "stone",
+   "zones": [
+    0,
+    1,
+    4
+   ],
+   "chance": 0.15,
+   "label": "Pick up the stone"
+  },
+  "branch": {
+   "item": "branch",
+   "model": "branch",
+   "zones": [
+    0
+   ],
+   "chance": 0.15,
+   "label": "Pick up the fallen branch"
+  },
+  "mushroom": {
+   "item": "mushroom",
+   "model": "mushrooms",
+   "zones": [
+    0
+   ],
+   "chance": 0.08,
+   "label": "Pick the mushrooms"
+  },
+  "herb": {
+   "item": "wild_herbs",
+   "model": "herb",
+   "zones": [
+    0
+   ],
+   "chance": 0.12,
+   "label": "Pick the yarrow"
+  },
+  "flower": {
+   "item": "wildflower",
+   "model": "flower",
+   "zones": [
+    0
+   ],
+   "chance": 0.1,
+   "label": "Pick the wildflowers"
+  },
+  "glowcap": {
+   "item": "glowcap",
+   "model": "glowcap",
+   "zones": [
+    3
+   ],
+   "chance": 0.14,
+   "label": "Pick the glowcaps"
+  },
+  "moonbell": {
+   "item": "moonbell",
+   "model": "moonbell",
+   "zones": [
+    3
+   ],
+   "chance": 0.08,
+   "label": "Pick the moonbell",
+   "night_only": true
+  },
+  "frost_shard": {
+   "item": "frost_shard",
+   "model": "frost_shard",
+   "zones": [
+    1
+   ],
+   "chance": 0.06,
+   "label": "Take the frost shard"
+  },
+  "ember_shard": {
+   "item": "ember_shard",
+   "model": "ember_shard",
+   "zones": [
+    2
+   ],
+   "chance": 0.06,
+   "label": "Take the ember shard"
+  }
+ }
+}

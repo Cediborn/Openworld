@@ -71,6 +71,11 @@ racing track (north-west) stand out there.
 
 Mountains, on the island and on the horizon, have gullies, rock layers and relief.
 
+Lands blend into each other over a wide, noise-broken band (ground textures, trees, rocks and plants all thin out by how
+much of each land is there), and the grass changes on the way: it dries and scorches brown towards the Ember Wastes
+before it gives out, and pales with frost towards the snow (`shaders/grass_common.gdshaderinc`, shared by the blades
+and the ground under them).
+
 ### Water
 
 - **Vermilion Lake**: Lantern Bay before the keep opens into the lotus shallows, Willow Lagoon (Willow Isle and its
@@ -141,6 +146,28 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
   pier) and her own cottage. Fetch her lantern head from Heron Rock (by boat), give her things she likes, take her to the
   Lantern Festival and ask her out under the fireworks. There is a kiss, sunsets together that leave you Well Rested,
   visits to the keep, and it can break up. Her journal page shows how fond she is.
+
+- **Walls are walls**: people walk round buildings, fences, stalls and furniture at any distance, not only close to
+  you. When something solid stands across their way (a gatehouse across a patrol, a wall between two spots) they plan
+  the way round it on a 1 m grid (`scripts/people_nav.gd`, once per waypoint, cached), and only wander to spots they
+  can see and stand in. They walk up stairs and ramps and over bridges and decks instead of through them, and their
+  feet are planted on the real surface at every distance.
+
+- **Natures**: everyone has two traits (friendly, reserved, aggressive, curious, greedy, generous, cowardly, brave,
+  suspicious, ambitious, lazy, hardworking; named people in `data/economy.json`, the rest picked from their id). They
+  change what people do: friendly and curious folk greet you as you pass, suspicious ones step back ("Do I know
+  you?"), greedy sellers charge about 15% more and pay less, generous ones the reverse, the lazy start their day later
+  and work slower, the hardworking earlier and harder. When a bandit or a hunting monster comes near, the cowardly run
+  home first (everyone else when it is close), the brave and the aggressive pick up a blade and stand with the guards,
+  guards go for bandits within 30 m of their post, and merchants won't trade until it is safe.
+- **Trades and days**: people have occupations (farmer, fisher, hunter, smith, miner, herbalist, weaver, merchant,
+  baker, guard, priest). Their hours of work add to their town's goods (Gus's field makes grain, Bram turns iron into
+  tools), farmers and fishers take the day's work to Brickton's market after hours, and a storm sends strollers home.
+- **Making way**: someone standing in your path (a monk in the church aisle) steps to whichever side is clear when you
+  walk into them.
+- **Neighbours**: two people who meet stop, face each other and talk for a while, about what is dear in town and why,
+  attacks on the roads, the weather, each other's trades and old debts; you see what they say over their heads when
+  you are near.
 
 On phones only the essential people are spawned in some places, to save memory.
 
@@ -227,6 +254,13 @@ a heavy blow staggers you too.
 
 ### Weapons
 
+**The hero's sword** is modelled in Blender (`tools/blender/sword.py`, `assets/weapons/`): a polished steel blade with
+ground edges and a fuller filled with crimson enamel, a gilt guard curving towards the blade with garnets, a crimson
+leather grip bound in gilt wire, a faceted wheel pommel with garnets, and a crimson scabbard with gilt fittings. When a
+weapon glows (Frostbite, Cinder Edge...), only the inlay and the stones light up, never the steel. Guards and bandits
+carry a plain arming sword from the same kit. Each weapon in `data/items.json` names its model, rarity (common to
+legendary) and where it comes from, and the journal shows both, ready for unique swords later.
+
 | Weapon | Damage | Trait | How you get it |
 |---|---|---|---|
 | Explorer's Sword | ×1.0 | balanced | from the start |
@@ -289,6 +323,23 @@ journal).
 - **12 treasures**: chests, buried caches that need their map, a locked cellar and a guarded chamber.
 - **6 shrines**, each a different puzzle: Rising Sun (order), Stillness (alignment), Forge (guardian), Light
   (components), Memory (switches), the Hidden Shrine of the Path (route).
+- **Shrines, ruins and caves are modelled in Blender** (`tools/blender/ancient_sites.py`, `assets/sites/ancient/`), each
+  for its place: the Rising Sun is a stepped limestone platform under a horseshoe of fluted columns, a ring beam, a
+  shallow dome and a gilt sun disc; Stillness is massive granite under a steep snow-laden slab roof with a drift at its
+  back; the Forge stands among basalt hexagon columns with glowing seams in the floor; Light is a ring of curving ribs
+  meeting in a crown, with glow-moss; Memory is a ring of weathered columns, two snapped, their drums in the grass;
+  the Hidden Shrine is a sealed carved portal half swallowed by an earth mound. The Frostbound Ruins are a fortification
+  of coursed masonry with a gate, a collapsed round tower and fallen merlons; the Golem Forge a basalt hall with its
+  chimney broken off; the Ashen Hand hold a collapsed temple. Blocks are chamfered and chipped, tops broken, up-facing
+  stone gathers moss, snow or ash. The three caves (the Glacier Vault, the frost cave and the Grotto) are rock
+  outcrops with strata, a natural mouth, a winding tunnel and a chamber with a real floor, stalactites and
+  stalagmites, ice or glowing crystals and a dark pool, dim past the mouth. Each comes in when you are near and is
+  dropped when you are far; puzzles, chests, tablets and quest steps are where they were.
+- **Things to pick up** (`scripts/pickups.gd`, `data/pickups.json`, modelled in `tools/blender/pickups.py`): stones,
+  fallen branches, mushrooms, yarrow and wildflowers in the meadows, glowcaps in Glow Hollow (and moonbells, only after
+  dusk), frost shards in the snow, ember shards in the Wastes. Always the same thing in the same spot, never on roads,
+  in water or in town; the hero stoops to take it, and the spot grows back after two days. Yarrow and mushrooms sell
+  to the town's stores.
 - **Five ancient fragments**, one in each land, for the main story.
 - **Books** with the island's lore, keys, maps, coins and Warden sigils.
 
@@ -383,14 +434,50 @@ Full conditions and choices: `docs/world-event-catalogue.md`.
 - **Other random events**: monster raids, wolves at the crossroads, a travelling merchant, rare creatures, eruptions of
   crystals and lava, calls for help.
 - **On the road**: sword-armed bandits who yield and drop their purse, keep patrols, and a carter attacked by wolves.
+- **Out beyond the towns** (`scripts/travellers.gd`, `data/travellers.json`): the merchants the economy sends out walk
+  the roads for real while you are near where they have got to (sometimes with hired swords), and carry on as numbers
+  when you leave. Pilgrims walk to the church, messengers run between towns, keep patrols walk the roads near the keep,
+  Brickton and Swanmere, hunters and herb-gatherers work the open country, travellers camp by the road with a fire and
+  a tent, and adventurers head for the ruins. Each only where it fits (roads, meadows; nobody ordinary in the lava),
+  fewer where it is dangerous, at night or on a phone, a few at a time, gone again once you have left them behind.
+- **Bandit factions** (`data/factions.json`): **the Red Wolves** rob the roads; they ask for your purse first (pay
+  the toll and they let you go), fight in pairs, run when hurt and set on merchants, worse near their camps. **The
+  Ashen Hand**, deserters in an old ruin in the south, keep watch until you come close, then come at you together from
+  every side and fight to the end while their Warden stands. Each faction has its own look, armour, fighting style,
+  leaders and loot. Their camps (Wolf's Den in the west, East Ridge, the Ashen Ruin) are lived in as you come near: a
+  fire, tents, men walking their rounds. They won't follow you far from camp; cleared, a camp stays empty for three
+  days. Merchants passing a camp far from you can be robbed too (you hear about it), and guards on the road and in
+  town go for bandits.
+- **The dead** (`scripts/corpses.gd`): people and animals killed stay where they fell, people after their death
+  animation, tilted to the slope, over a dark stain that spreads (blood is restrained: a short spurt as the blow
+  lands). Search a body for what it carried. Later flies gather, then only bones are left, then nothing (a few minutes
+  each; at most 8 bodies, 5 on phones, the oldest and furthest going first). Wolves, hyenas and dogs smell remains
+  within 45 m, come in, feed and go, and back off when you walk up; a merchant killed on the road means his load
+  never arrives and both towns grow dearer.
 - **The island remembers**: what you do changes greetings and gives you titles (the Duelist, Friend of the Fishers, the
   Beast-slayer, the Good Neighbour, the Tavern Champion, the Light-Fingered, Knight-breaker), can bring thank-you gifts,
   and can send bounty hunters.
+
+**Events fit their place** (`WorldDirector.context_at`): every spot is read for what is around it (the zones within 25 m,
+water, a road, farmland, a town, ruins, shrines, caves, camps, people about, danger, night), and each event lists what it
+needs and can't have (`requires` / `forbids` in `data/world_events.json`). Farmers argue over a fence only by fields and
+never where the ground is turning to ash, a footbridge breaks only where a road crosses water, bay events need water,
+town scenes need people, and nothing ordinary happens in or at the edge of the Ember Wastes. Related events rest
+together (`family`): after bandits attack a merchant on the road, the director's ambushes and hostage scenes wait ten
+minutes.
 
 **Settings > Gameplay** sets event frequency (Low, Normal, High, Chaotic) and switches rare and legendary, combat, and
 ambient events on or off.
 
 ## Progress, money and gear
+
+**The economy** (`scripts/economy.gd`, `data/economy.json`): Brickton, the keep, Lantern Bay, Hanakawa, Kwaeso,
+Swanmere and Valcourt each keep stocks of grain, fish, meat, iron, tools, herbs and cloth. Work adds to them, people
+eat every day, and travelling merchants carry a load from where something is plentiful to where it is short, walking
+the island's roads (`data/roads.json`, baked from the road map by `tools/world_generation/bake_roads.py`). Shop prices
+follow the stock of their town (scarce goods up to 1.8 times dearer, plentiful ones down to 0.7), a shop sells nothing
+whose goods have run out until supplies arrive, selling to a shop adds to its town's stock, and attacks on a town's
+roads make it dearer for a few days. Sellers tell you what is dear and why. Saved with your game.
 
 - Coins, experience and levels. Everything saves.
 - **Shops**: merchants, Tilly, travelling traders (starsteel, rare crystal), the hunter, the tavern, the keep's
@@ -413,6 +500,12 @@ ambient events on or off.
 - **Animals**: deer, boar, wolves, goats, donkeys, dogs, hens, bulls, otters, gulls, cranes, peacocks, guineafowl,
   langurs, snow monkeys, hyenas, crocodiles, cobras and tigers, in the places you'd expect them. Animals walk, graze and
   run; birds peck; many flee, some threaten.
+- **Birds** (`scripts/birds.gd`, modelled in `tools/blender/birds.py`, sounds from `tools/audio/synth_birds.py`):
+  small flocks of songbirds settle on roofs, walls, trees or the ground around you by day in the green lands, hop and
+  peck, take off as one with a flutter when you walk up or a fight starts, fly a bobbing line (bursts of beats, then
+  a glide) and land again further on. An eagle with fingered wingtips soars in wide circles high over the mountains
+  and high ground, its scream carrying down a minute or two apart (never at night). Carrion birds circle over remains.
+  Birdsong (four kinds) comes from the trees around you every few seconds in the green, sparrows chatter in town.
 - **Monsters**: ice troll and frost spirit (Frost Peaks), lava golem and fire salamander (Ember Wastes), mushroom beetle
   (Glow Hollow). Each has its own attacks with a wind-up you can read and sidestep.
 - **Rare bosses**: Cinderhulk, Gloomhorn, Rimeclaw and the Hollow Sentinel, each with trophies or unique loot.
@@ -478,7 +571,10 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
   `build.py` builds).
 - **People**: CC0 parts on one skeleton (`scripts/explorer_body.gd`); animations baked by `tools/bake_anims.gd`. See
   `game/assets/character/ASSETS.md`.
-- **Data**: content is generated from `tools/content/*.py` into `game/data/`.
+- **Data**: content is generated from `tools/content/*.py` into `game/data/`. Roads for travellers come from
+  `tools/world_generation/bake_roads.py` (`data/roads.json`).
+- **Sites, weapons, birds and pickups**: `game/tools/blender/ancient_sites.py`, `sword.py`, `birds.py`, `pickups.py`;
+  bird sounds `tools/audio/synth_birds.py`. Screenshots: `tools/sword_shot.gd`, `tools/site_shot.gd`, `tools/view_shot.gd`.
 - **Assets**: `tools/asset_manifest.json` and the **Fetch assets** workflow store downloads on the `assets` branch.
 - **AI tooling**: `.claude/`, `CLAUDE.md` and `project.yaml` are the
   [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) template; `.claude/skills/` also has
@@ -487,9 +583,15 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 ## Known limits
 
 - The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
-- Wild trees, rocks and bushes, market stalls, street lamps, the old ruin and small props are still simple shapes.
-- Birds hop with both feet when running, and none fly.
-- Phone memory is close to its 800 MB limit (about 783 MB), so big additions need savings first.
+- Wild trees, rocks and bushes, market stalls and street lamps are still simple shapes.
+- Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
+- Phone memory is at its limit: 798 MB of 800 at the Pit (measured before and after the living world 2 update; the
+  new people, birds and sites cost nothing there). Out in the wild, with travellers, a camp and bodies about, it was not
+  measured. Big additions need savings first.
+- People find their way round walls with a local grid plan when blocked, not a full navigation mesh; doors are not
+  opened by them (they walk through doorways, which are open).
+- Bandit camps and road folk use the people's bodies and animations; there is no separate death animation per
+  weapon, and no ragdoll.
 
 ## Update history
 
@@ -506,6 +608,12 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 12-15 Dec | reference-built horses and creatures, animated mounting, photo faces, horse racing, realism pass, the name NAMAROTH, new controls |
 | 16 Dec | stone-by-stone castles, palace and church, timber-framed houses, one waving meadow, new mountains, creatures sculpted whole |
 | 17 Dec | this README rewritten to cover the whole game |
+| 17 Dec | people no longer walk through walls or sink into stairs and bridges; they plan their way round |
+| 17 Dec | people's natures, trades and talk; a working economy with prices that follow supply and danger |
+| 17 Dec | merchants, pilgrims, hunters and campers on the roads; the Red Wolves and the Ashen Hand; the dead stay; scavengers |
+| 17 Dec | events checked against what is around them; the hero's sword modelled in Blender |
+| 17 Dec | shrines, ruins and caves rebuilt in Blender; birds, an eagle and birdsong; things to pick up |
+| 18 Dec | grass dries and scorches towards the Ember Wastes and frosts towards the snow |
 
 ## Keeping this README current
 

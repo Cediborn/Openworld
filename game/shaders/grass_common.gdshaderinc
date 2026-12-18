@@ -20,7 +20,14 @@ vec3 grass_colour(vec4 b, float broad, float fine) {
 	vec3 glow = mix(vec3(0.10, 0.09, 0.25), vec3(0.15, 0.28, 0.38), broad);
 	vec3 c = mix(mix(meadow, village, b.a), glow, b.b);
 	float dry = smoothstep(0.60, 0.90, fine * 0.55 + broad * 0.45) * (1.0 - b.b);
-	return mix(c, vec3(0.42, 0.36, 0.15), dry * 0.45);
+	c = mix(c, vec3(0.42, 0.36, 0.15), dry * 0.45);
+	// Towards the Ember Wastes the grass dries and scorches before it gives out;
+	// towards the snow it pales and frosts. Patchy, so the edge is ragged, not a line.
+	float patch = fine * 0.5 + broad * 0.5;
+	float scorch = smoothstep(0.0, 0.28, b.g + (patch - 0.5) * 0.12);
+	c = mix(c, mix(vec3(0.36, 0.27, 0.11), vec3(0.20, 0.14, 0.08), smoothstep(0.15, 0.35, b.g)), scorch * 0.85);
+	float frost = smoothstep(0.05, 0.4, b.r + (patch - 0.5) * 0.15);
+	return mix(c, vec3(0.40, 0.45, 0.40), frost * 0.55);
 }
 
 // Gusts: long soft fronts that travel with the wind, 0 calm .. 1 the crest of a wave.

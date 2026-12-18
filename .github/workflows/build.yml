@@ -17,7 +17,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 95
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
@@ -175,6 +175,18 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/integration/combo_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/movement_water_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/living_world_test.gd
+
+      - name: Run living world 2 tests (walls, natures and trades, the economy, road folk and bandits, events in context, sites, birds and pickups)
+        working-directory: game
+        timeout-minutes: 60
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/unit/economy_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/npc_physics_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/npc_life_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/wilderness_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/event_context_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/ancient_sites_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/birds_pickups_test.gd
 
       - name: Run townsfolk tests (Hanakawa, Kwaeso and Lantern Bay's people, at home at night)
         working-directory: game

@@ -245,6 +245,8 @@ func _die() -> void:
 	_show_telegraph(false)
 	vocal.emit("roar")
 	killed.emit(self)
+	if Corpses.instance and not unique and not keep_body:
+		Corpses.instance.add_animal(self)   # lies where it fell until scavengers and time are done with it
 
 
 ## Topples over, sinks into the ground, then returns home after a while.
@@ -254,7 +256,7 @@ func _dead_update(delta: float) -> void:
 	model.rotation.z = lerpf(0.0, PI * 0.5 if body != "float" else 0.0, fall * fall)
 	if body == "float":
 		model.scale = Vector3.ONE * size_scale * maxf(0.01, 1.0 - dead_time * 0.6)
-	if keep_body:
+	if keep_body or corpse_hold:
 		return
 	if dead_time > 3.0:
 		model.position.y = -(dead_time - 3.0) * 0.8
@@ -524,6 +526,8 @@ func _think(delta: float) -> void:
 				if from_home < 2.0:
 					_choose_idle()
 				return
+	if _scavenge(delta):
+		return
 	match state:
 		State.IDLE, State.GRAZE:
 			if timer <= 0.0:
@@ -534,6 +538,55 @@ func _think(delta: float) -> void:
 		State.WALK:
 			if Vector2(target.x - global_position.x, target.z - global_position.z).length() < 0.8:
 				_choose_idle()
+
+
+## Remains being kept (Corpses): the body stays down instead of sinking away.
+var corpse_hold := false:
+	set(v):
+		if corpse_hold and not v:
+			dead_time = minf(dead_time, 3.0)   # now it sinks away as before
+		corpse_hold = v
+var _carrion: Dictionary = {}
+var _carrion_scan := 0.0
+var _fed_cd := 0.0
+var _feeding := 0.0
+
+## Scavengers (cfg "scavenger": wolves, hyenas, dogs) smell remains within
+## cfg "scent" metres, come in carefully, stop to look, feed a while (head
+## down) and go. Being chased off (the flee logic above) wins over feeding.
+func _scavenge(delta: float) -> bool:
+	if not cfg.get("scavenger", false) or Corpses.instance == null:
+		return false
+	_fed_cd -= delta
+	if _carrion.is_empty():
+		_carrion_scan -= delta
+		if _carrion_scan > 0.0 or _fed_cd > 0.0:
+			return false
+		_carrion_scan = 3.0
+		var e := Corpses.instance.nearest(global_position, float(cfg.get("scent", 45.0)))
+		if e.is_empty() or e.node == self:
+			return false
+		_carrion = e
+		_feeding = 0.0
+	if not Corpses.instance.list.has(_carrion) or _carrion.stage == "bones":
+		_carrion = {}
+		_choose_idle()
+		return false
+	var to: Vector3 = _carrion.pos - global_position
+	to.y = 0.0
+	if to.length() > 1.4 + 0.6 * size_scale:
+		state = State.WALK
+		target = _carrion.pos - to.normalized() * (1.0 + 0.5 * size_scale)
+		return true
+	state = State.GRAZE    # head down at the remains
+	timer = 1.0
+	_feeding += delta
+	Corpses.instance.feed(_carrion, delta * 0.01)
+	if _feeding > float(cfg.get("feed_time", 30.0)):
+		_carrion = {}
+		_fed_cd = 120.0
+		_choose_idle()
+	return true
 
 
 func _start_roar() -> void:

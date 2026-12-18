@@ -109,13 +109,18 @@ func zone_at(p: Vector3) -> String:
 
 ## Fits this spot: the event's zones (an ordinary errand never in the Ember
 ## Wastes unless it says so) and, for events that need room ("open_ground"),
-## gentle ground all round.
+## gentle ground all round; then what the event needs around it and what it
+## can't have there (context_at: "requires" / "forbids" in the event's data,
+## e.g. a farm for farmers, water for a footbridge, no lava for anything
+## ordinary even at the edge of the Wastes).
 func spot_fits(e: Dictionary, p: Vector3) -> bool:
 	var z := zone_at(p)
 	if e.has("zones"):
 		if not z in e.zones:
 			return false
 	elif z == "lava" and str(e.get("category", "")) in ["ambient", "funny"] and str(e.get("where", "")) != "bay":
+		return false
+	if not context_ok(e, context_at(p)):
 		return false
 	var r := float(e.get("open_ground", 0.0))
 	if r > 0.0:
@@ -124,6 +129,83 @@ func spot_fits(e: Dictionary, p: Vector3) -> bool:
 			if data.normal(q.x, q.z).y < 0.88 or data.is_water(q.x, q.z) or data.is_lava(q.x, q.z):
 				return false
 	return true
+
+
+## What is around a spot, as tags: zones within 25 m ("lava" if any of the
+## Ember Wastes is that close, not only where it is most of the ground),
+## "water", "road", "farm" (the fields and gardens of data/world_events.json
+## "farmland"), "settlement", "ruin", "shrine", "cave", "camp" (the island's
+## built places within 60 m), "people" (townsfolk within 40 m), "danger"
+## (something hostile within 40 m), "night".
+func context_at(p: Vector3) -> Dictionary:
+	var tags := {}
+	for k in 9:
+		var q := p if k == 0 else p + Vector3(cos(k * TAU / 8.0), 0, sin(k * TAU / 8.0)) * 25.0
+		var w := data.zone(q.x, q.z)
+		for zi in 5:
+			if float(w[zi]) > 0.2:
+				tags[ZONES[zi]] = true
+		if data.is_lava(q.x, q.z):
+			tags["lava"] = true
+		if data.is_water(q.x, q.z) or Water.depth_at(Vector3(q.x, data.height(q.x, q.z), q.z)) > 0.2:
+			tags["water"] = true
+	for k in 5:
+		var q := p + Vector3(cos(k * 1.3), 0, sin(k * 1.3)) * (k * 3.0)
+		if data.on_path(q.x, q.z) > 0.3:
+			tags["road"] = true
+	for f in cfg.get("farmland", []):
+		if Vector2(p.x - f[0], p.z - f[1]).length() < float(f[2]):
+			tags["farm"] = true
+	if Economy.instance and Economy.instance.settlement_at(p) != "":
+		tags["settlement"] = true
+	if world.features:
+		for st in world.features.cfg.get("structures", []):
+			var at: Array = st.get("pos", st.get("at", [INF, INF]))
+			if Vector2(p.x - at[0], p.z - at[1]).length() < 60.0:
+				var kind := str(st.get("kind", ""))
+				tags[{"ruin": "ruin", "ruined_camp": "camp", "camp": "camp", "cave": "cave", "temple": "shrine", "sanctuary": "shrine", "caldor": "ruin", "stones": "shrine"}.get(kind, kind)] = true
+		for sh in world.features.cfg.get("shrines", []):
+			var at2: Array = sh.get("pos", sh.get("at", [INF, INF]))
+			if Vector2(p.x - at2[0], p.z - at2[1]).length() < 60.0:
+				tags["shrine"] = true
+	if story:
+		var n := 0
+		for v in story.villagers:
+			if is_instance_valid(v) and v.visible and v.global_position.distance_to(p) < 40.0:
+				n += 1
+		if n >= 2:
+			tags["people"] = true
+	for f in get_tree().get_nodes_in_group("foes"):
+		if f is Node3D and f.global_position.distance_to(p) < 40.0 and (not f.has_method("is_hostile_to_player") or f.is_hostile_to_player()):
+			tags["danger"] = true
+	var h: float = Villager.hour
+	if h < 5.5 or h > 21.0:
+		tags["night"] = true
+	return tags
+
+
+## The event's "requires" (every tag present) and "forbids" (none present).
+## Anything ordinary (not supernatural or legendary) forbids lava unless it
+## names the Wastes among its zones.
+static func context_ok(e: Dictionary, tags: Dictionary) -> bool:
+	for t in e.get("requires", []):
+		if not tags.has(t):
+			return false
+	var forbids: Array = e.get("forbids", [])
+	if not "lava" in e.get("zones", []) and not str(e.get("category", "")) in ["supernatural", "legendary"] and str(e.get("kind", "")) != "feature":
+		forbids = forbids + ["lava"]
+	for t in forbids:
+		if tags.has(t):
+			return false
+	return true
+
+
+## Something like this has just happened (a family of events: "bandits",
+## "farm"...): its kin rest a while, so the same story doesn't repeat at once.
+func note_family(family: String, secs := 600.0) -> void:
+	for id in events:
+		if str(events[id].get("family", "")) == family:
+			_cooldown[id] = maxf(float(_cooldown.get(id, 0.0)), secs)
 
 
 ## Settings: "low", "normal", "high" or "chaotic", and the three category toggles.
@@ -397,6 +479,9 @@ func start(id: String, at := Vector3.INF) -> bool:
 		return false
 	_last = id
 	_cooldown[id] = float(e.get("cooldown", cfg.get("cooldown", 900)))
+	if e.has("family"):
+		note_family(str(e.family), 600.0)
+		_cooldown[id] = float(e.get("cooldown", cfg.get("cooldown", 900)))
 	match str(e.get("kind", "")):
 		"feature":
 			var ok: bool = world.features.start_event(str(e.feature))

@@ -38,6 +38,11 @@ var quests: Quests
 var features: WorldFeatures
 var journal: Journal
 var services: Services
+var economy: Economy
+var corpses: Corpses
+var travellers: Travellers
+var birds: Birds
+var pickups: Pickups
 var audio: GameAudio
 var menu: GameMenu
 var quality: Quality
@@ -68,7 +73,7 @@ var skip: Array = []
 ## The same steps with the share of the loading time each takes (tenths of a second on a PC, measured), for the loading screen's bar.
 const STEPS := {"world data": 1, "quality settings": 1, "sky and lighting": 1, "ground photo textures": 1, "ground": 2, "water": 1, "trees": 1, "rocks": 8,
 	"plants": 4, "mushrooms and crystals": 1, "village": 2, "town streets": 1, "your house and the church": 46, "player": 3, "grass": 2, "wildlife": 1, "horses": 1,
-	"sound": 1, "weather": 1, "villagers": 9, "quests": 1, "world features": 2, "interiors, firearm and lights": 20, "weather effects": 4, "first frame": 8}
+	"sound": 1, "weather": 1, "villagers": 9, "quests": 1, "world features": 2, "interiors, firearm and lights": 20, "travellers": 1, "weather effects": 4, "first frame": 8}
 var opening: Opening
 var crash_note := ""
 var booted := false
@@ -316,6 +321,14 @@ func _boot() -> void:
 		quests.features = features
 		quests.spawn_creature = features.spawn_creature
 		features.setup(data, player, hud, story, state, quests, village, sky, audio, mobile)
+		economy = Economy.new()
+		add_child(economy)
+		corpses = Corpses.new()
+		add_child(corpses)
+		corpses.setup(config, lite, player, data.height, data.normal)
+		corpses.story = story
+		corpses.state = state
+		corpses.hud = hud
 		services = Services.new()
 		add_child(services)
 		services.state = state
@@ -335,6 +348,16 @@ func _boot() -> void:
 			journal.travel_block = expansion.travel_block
 	if expansion and features and await _step("interiors, firearm and lights"):
 		expansion.wire(self)
+	if economy and await _step("travellers"):
+		travellers = Travellers.new()
+		add_child(travellers)
+		travellers.setup(self)
+		birds = Birds.new()
+		add_child(birds)
+		birds.setup(config, data, player, sky, lite)
+		pickups = Pickups.new()
+		add_child(pickups)
+		pickups.setup(data, player, state, hud, sky, lite)
 	if await _step("weather effects"):
 		effects = ZoneEffects.new()
 		add_child(effects)
@@ -455,6 +478,8 @@ func _new_game(slot_name := "") -> void:
 	playtime = 0.0
 	if state:
 		state.load_state({})
+	if economy:
+		economy.load_state({})
 	if story:
 		story.load_state({})
 	if quests:
@@ -503,6 +528,8 @@ func _load_slot(id: String) -> void:
 		player.health_changed.emit(player.health, player.max_health)
 	if state:
 		state.load_state(s.get("progress", {"items": {"potion": 3}}))
+	if economy and state:
+		economy.load_state(state.flags.get("economy", {}))
 	if story:
 		story.load_state(s.get("story", {}))
 	if quests:
@@ -563,6 +590,8 @@ func save_game() -> void:
 	last_saved_msec = Time.get_ticks_msec()
 	if hud:
 		hud.show_saving()
+	if economy and state:
+		state.flags["economy"] = economy.save_state()
 	SaveGame.save(current_slot, {
 		"playtime": playtime,
 		"player": [p.x, p.y, p.z], "yaw": player.yaw, "health": player.health,
@@ -735,6 +764,8 @@ func _process(delta: float) -> void:
 	if player == null or sky == null or hud_fps == null:
 		return
 	Villager.hour = sky.time_of_day
+	if economy and not in_title and not get_tree().paused:
+		economy.advance(sky.time_of_day, delta)
 	if not in_title and not get_tree().paused:
 		playtime += delta
 	autosave -= delta
@@ -752,6 +783,7 @@ func _process(delta: float) -> void:
 		_water_t = 0.5
 		var wc := weather.current() if weather else {}
 		Water.set_conditions(sky.night, float(wc.get("precip", 0.0)) * (1.0 if weather and weather.precip_type == "rain" else 0.3), float(wc.get("wind", 0.8)))
+		Villager.bad_weather = float(wc.get("precip", 0.0)) > 0.6
 	# Swimming: stamina and breath bars; under the surface, the water closes over the view.
 	_update_waypoint()
 	# Climbing shares the stamina bar.

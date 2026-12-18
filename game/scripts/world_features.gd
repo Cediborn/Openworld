@@ -244,18 +244,17 @@ func _build_structure(st: Dictionary) -> void:
 			_rest_point(root.global_position + Vector3(3.5, 0, 1.5), "Rest by the fire")
 		"ruin":
 			var tint: Array = st.get("tint", [0.72, 0.72, 0.68])
-			Structures.ruin(root, Vector3.ZERO, 0.3, float(st.get("size", 10.0)), hash(st.id), Color(tint[0], tint[1], tint[2]))
+			_ancient(root, "ruin_fort", Color(tint[0], tint[1], tint[2]) * 1.15)
 		"cave":
 			var ct: Array = st.get("tint", [0.75, 0.78, 0.85])
-			Structures.cave(root, Vector3.ZERO, 0.0, Color(ct[0], ct[1], ct[2]))
+			# The floor sits on the highest ground under it, so no hillside pokes through.
+			root.global_position.y = AncientSite.floor_height(data, root.global_position + Basis(Vector3.UP, yaw) * Vector3(0, 0, -1.0), yaw, Vector2(6.0, 9.0))
+			_ancient(root, {"glacier_vault": "cave_glacier", "grotto": "cave_grotto"}.get(st.id, "cave_frost"), Color(ct[0], ct[1], ct[2]) * 1.15)
 		"temple":
 			_temple(root)
 		"forge":
-			Structures.ruin(root, Vector3.ZERO, 0.2, 14.0, 77, Color(0.45, 0.38, 0.35))
-			Structures.cyl(root, 1.6, 2.2, 4.0, Vector3(4.0, 2.0, -2.0), Structures.old_stone(Color(0.35, 0.3, 0.28)), Vector3.ZERO, true, 10)
+			_ancient(root, "ruin_forge")   # the hall, its broken chimney and the anvil stones
 			Structures.box(root, Vector3(1.2, 1.0, 0.3), Vector3(4.0, 0.9, -0.2), Structures.glow_mat(Color(1.0, 0.4, 0.1), 2.0))
-			for i in 3:
-				Structures.box(root, Vector3(1.6, 0.5, 2.4), Vector3(-5.0, 0.25, -4.0 + i * 3.0), Structures.old_stone(Color(0.4, 0.36, 0.33)), Vector3.ZERO, true)
 		"nest":
 			for i in 7:
 				var a := TAU * i / 7.0
@@ -558,6 +557,19 @@ func _guardians() -> void:
 var shrine_nodes := {}
 
 
+const SHRINE_MODELS := {"hub_shrine": "shrine_hub", "frost_shrine": "shrine_frost", "ember_shrine": "shrine_ember",
+	"glow_shrine": "shrine_glow", "west_shrine": "shrine_west", "hidden_shrine": "shrine_hidden"}
+
+
+## A shrine, ruin or cave modelled in Blender, streamed in near you (AncientSite).
+func _ancient(root: Node3D, name: String, tint := Color.WHITE) -> AncientSite:
+	var a := AncientSite.new()
+	a.name = "Site"
+	root.add_child(a)
+	a.setup(name, mobile, data, tint)
+	return a
+
+
 func _sync_shrine(sh: Dictionary) -> void:
 	# Rebuilt from the saved flags every time (after loading or a new game).
 	if shrine_nodes.has(sh.id):
@@ -570,12 +582,8 @@ func _sync_shrine(sh: Dictionary) -> void:
 	holder.add_child(root)
 	root.global_position = _g(sh.pos)
 	shrine_nodes[sh.id] = root
-	var m := Structures.old_stone(Color(0.66, 0.66, 0.7))
-	Structures.box(root, Vector3(7.0, 0.4, 7.0), Vector3(0, 0.2, 0), m)
-	for c in [[-3, -3], [3, -3], [-3, 3], [3, 3]]:
-		Structures.pillar(root, Vector3(c[0], 0.4, c[1]), 3.2, 0.3, false, m)
-	Structures.box(root, Vector3(7.6, 0.4, 7.6), Vector3(0, 4.1, 0), m)
-	Structures.box(root, Vector3(1.2, 2.4, 0.6), Vector3(0, 1.6, -2.4), m, Vector3.ZERO, true)
+	# Each shrine has its own architecture (tools/blender/ancient_sites.py): platform, altar at the back, entrance to +z.
+	_ancient(root, SHRINE_MODELS.get(sh.id, "shrine_hub"))
 	var glow := Structures.box(root, Vector3(0.7, 0.7, 0.1), Vector3(0, 2.2, -2.08), Structures.glow_mat(Color(0.6, 0.8, 1.0), 0.4 if not state.has_flag("shrine:" + sh.id) else 3.0))
 	glow.name = "Glow"
 	Structures.label(root, sh.name, Vector3(0, 3.3, -2.05), 40, Color(0.95, 0.9, 0.8))

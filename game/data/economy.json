@@ -1,0 +1,595 @@
+{
+ "_comment": "The island's economy (Economy). Goods are stocked per settlement; workers produce them each working hour, people eat food each day, smiths turn iron into tools, and travelling merchants carry surplus along the roads to where it is short. A good's price in a settlement is base * clamp((target / stock) ^ elasticity, min, max), raised further while its roads are dangerous. Shop items map to goods ('item_goods'); an item whose good has run out is not for sale there. 'people': occupation and traits for named townsfolk (anyone not listed gets an occupation from their role and two traits from their id). Saved in GameState flags 'economy'.",
+ "goods": {
+  "grain": {
+   "name": "grain and bread",
+   "base": 1.0,
+   "target": 60,
+   "food": true
+  },
+  "fish": {
+   "name": "fish",
+   "base": 1.0,
+   "target": 40,
+   "food": true
+  },
+  "meat": {
+   "name": "meat and hides",
+   "base": 1.0,
+   "target": 30,
+   "food": true
+  },
+  "iron": {
+   "name": "iron",
+   "base": 1.0,
+   "target": 30
+  },
+  "tools": {
+   "name": "tools and blades",
+   "base": 1.0,
+   "target": 20
+  },
+  "herbs": {
+   "name": "herbs and remedies",
+   "base": 1.0,
+   "target": 25
+  },
+  "cloth": {
+   "name": "cloth",
+   "base": 1.0,
+   "target": 20
+  }
+ },
+ "elasticity": 0.5,
+ "price_min": 0.7,
+ "price_max": 1.8,
+ "danger_markup": 0.25,
+ "danger_decay_per_day": 0.5,
+ "food_per_person_day": 0.6,
+ "item_goods": {
+  "potion": "herbs",
+  "elixir": "herbs",
+  "herbal_tea": "herbs",
+  "bait_worms": "fish",
+  "iron_ore": "iron",
+  "shotgun_shell": "tools",
+  "fishing_rod": "tools",
+  "fine_rod": "tools",
+  "hearty_stew": "meat",
+  "honey_cake": "grain",
+  "apple_juice": "grain",
+  "festival_dumplings": "grain",
+  "lantern_skewers": "meat",
+  "sweet_moon_bun": "grain",
+  "wild_herbs": "herbs",
+  "mushroom": "grain"
+ },
+ "shop_settlement": {
+  "merchant": "brickton",
+  "hunter": "brickton",
+  "tavern": "brickton",
+  "quartermaster": "keep",
+  "boatman": "lantern_bay",
+  "kitchen": "swanmere",
+  "festival": "lantern_bay",
+  "travelling": ""
+ },
+ "settlements": {
+  "brickton": {
+   "name": "Brickton",
+   "at": [
+    -300,
+    -20
+   ],
+   "radius": 90,
+   "people": 40,
+   "stock": {
+    "grain": 70,
+    "fish": 20,
+    "meat": 25,
+    "iron": 20,
+    "tools": 22,
+    "herbs": 25,
+    "cloth": 22
+   }
+  },
+  "keep": {
+   "name": "the Vermilion Keep",
+   "at": [
+    -130,
+    145
+   ],
+   "radius": 70,
+   "people": 30,
+   "stock": {
+    "grain": 30,
+    "fish": 25,
+    "meat": 30,
+    "iron": 25,
+    "tools": 25,
+    "herbs": 15,
+    "cloth": 10
+   }
+  },
+  "lantern_bay": {
+   "name": "Lantern Bay",
+   "at": [
+    -60,
+    120
+   ],
+   "radius": 35,
+   "people": 6,
+   "stock": {
+    "grain": 10,
+    "fish": 40,
+    "meat": 5,
+    "iron": 2,
+    "tools": 6,
+    "herbs": 4,
+    "cloth": 4
+   }
+  },
+  "hanakawa": {
+   "name": "Hanakawa",
+   "at": [
+    -452,
+    452
+   ],
+   "radius": 80,
+   "people": 14,
+   "stock": {
+    "grain": 40,
+    "fish": 35,
+    "meat": 10,
+    "iron": 10,
+    "tools": 14,
+    "herbs": 20,
+    "cloth": 25
+   }
+  },
+  "kwaeso": {
+   "name": "Kwaeso",
+   "at": [
+    470,
+    470
+   ],
+   "radius": 70,
+   "people": 14,
+   "stock": {
+    "grain": 35,
+    "fish": 8,
+    "meat": 30,
+    "iron": 6,
+    "tools": 8,
+    "herbs": 30,
+    "cloth": 12
+   }
+  },
+  "swanmere": {
+   "name": "Swanmere Castle",
+   "at": [
+    -90,
+    -92
+   ],
+   "radius": 60,
+   "people": 10,
+   "stock": {
+    "grain": 25,
+    "fish": 20,
+    "meat": 15,
+    "iron": 8,
+    "tools": 10,
+    "herbs": 10,
+    "cloth": 15
+   }
+  },
+  "valcourt": {
+   "name": "Valcourt Palace",
+   "at": [
+    -632,
+    -112
+   ],
+   "radius": 70,
+   "people": 12,
+   "stock": {
+    "grain": 25,
+    "fish": 10,
+    "meat": 15,
+    "iron": 6,
+    "tools": 10,
+    "herbs": 12,
+    "cloth": 20
+   }
+  }
+ },
+ "occupations": {
+  "farmer": {
+   "produces": {
+    "grain": 1.0
+   },
+   "hours": [
+    6.5,
+    17.0
+   ],
+   "anim": "Interact",
+   "market_after": true
+  },
+  "fisher": {
+   "produces": {
+    "fish": 1.2
+   },
+   "hours": [
+    5.0,
+    15.0
+   ],
+   "anim": "Interact",
+   "market_after": true
+  },
+  "hunter": {
+   "produces": {
+    "meat": 0.8
+   },
+   "hours": [
+    6.0,
+    16.0
+   ],
+   "anim": "Idle"
+  },
+  "smith": {
+   "produces": {
+    "tools": 0.5
+   },
+   "consumes": {
+    "iron": 0.6
+   },
+   "hours": [
+    7.5,
+    18.0
+   ],
+   "anim": "Interact"
+  },
+  "miner": {
+   "produces": {
+    "iron": 0.8
+   },
+   "hours": [
+    7.0,
+    17.0
+   ],
+   "anim": "Interact"
+  },
+  "herbalist": {
+   "produces": {
+    "herbs": 0.6
+   },
+   "hours": [
+    7.0,
+    16.0
+   ],
+   "anim": "Kneel_Pray"
+  },
+  "weaver": {
+   "produces": {
+    "cloth": 0.5
+   },
+   "hours": [
+    8.0,
+    18.0
+   ],
+   "anim": "Interact"
+  },
+  "merchant": {
+   "hours": [
+    8.0,
+    19.5
+   ],
+   "anim": "Idle"
+  },
+  "baker": {
+   "produces": {
+    "grain": 0.4
+   },
+   "consumes": {
+    "grain": 0.3
+   },
+   "hours": [
+    5.0,
+    14.0
+   ],
+   "anim": "Interact"
+  },
+  "guard": {
+   "hours": [
+    0.0,
+    24.0
+   ]
+  },
+  "priest": {
+   "hours": [
+    6.0,
+    21.0
+   ]
+  },
+  "villager": {
+   "hours": [
+    8.0,
+    20.0
+   ]
+  }
+ },
+ "town_production": {
+  "_comment": "Work done by the people of each place who are not on the island as individuals (per working hour, 6:00-18:00).",
+  "brickton": {
+   "grain": 2.0,
+   "meat": 0.4,
+   "herbs": 0.3,
+   "cloth": 0.3
+  },
+  "keep": {
+   "iron": 0.6,
+   "tools": 0.4,
+   "meat": 0.5
+  },
+  "lantern_bay": {
+   "fish": 1.2
+  },
+  "hanakawa": {
+   "fish": 0.8,
+   "grain": 0.8,
+   "cloth": 0.5,
+   "herbs": 0.3
+  },
+  "kwaeso": {
+   "meat": 1.0,
+   "herbs": 0.6,
+   "grain": 0.6
+  },
+  "swanmere": {
+   "grain": 0.5,
+   "fish": 0.3
+  },
+  "valcourt": {
+   "grain": 0.5,
+   "cloth": 0.4
+  }
+ },
+ "people": {
+  "gus": {
+   "occupation": "farmer",
+   "traits": [
+    "hardworking",
+    "suspicious"
+   ]
+  },
+  "nell": {
+   "occupation": "farmer",
+   "traits": [
+    "friendly",
+    "cowardly"
+   ]
+  },
+  "pell": {
+   "occupation": "merchant",
+   "traits": [
+    "generous",
+    "friendly"
+   ]
+  },
+  "marta": {
+   "occupation": "merchant",
+   "traits": [
+    "friendly",
+    "hardworking"
+   ]
+  },
+  "joss": {
+   "occupation": "weaver",
+   "traits": [
+    "ambitious",
+    "reserved"
+   ]
+  },
+  "henna": {
+   "occupation": "herbalist",
+   "traits": [
+    "friendly",
+    "curious"
+   ]
+  },
+  "dorn": {
+   "occupation": "merchant",
+   "traits": [
+    "greedy",
+    "lazy"
+   ]
+  },
+  "ivo": {
+   "occupation": "villager",
+   "traits": [
+    "hardworking",
+    "brave"
+   ]
+  },
+  "sela": {
+   "occupation": "hunter",
+   "traits": [
+    "brave",
+    "reserved"
+   ]
+  },
+  "baker": {
+   "occupation": "baker",
+   "traits": [
+    "generous",
+    "hardworking"
+   ]
+  },
+  "hale": {
+   "occupation": "merchant",
+   "traits": [
+    "greedy",
+    "ambitious"
+   ]
+  },
+  "smith": {
+   "occupation": "smith",
+   "traits": [
+    "hardworking",
+    "brave"
+   ]
+  },
+  "tilly": {
+   "occupation": "merchant",
+   "traits": [
+    "friendly",
+    "generous"
+   ]
+  },
+  "wat": {
+   "occupation": "smith",
+   "traits": [
+    "curious",
+    "lazy"
+   ]
+  },
+  "lb_bram": {
+   "occupation": "fisher",
+   "traits": [
+    "reserved",
+    "hardworking"
+   ]
+  },
+  "lb_wren": {
+   "occupation": "fisher",
+   "traits": [
+    "friendly",
+    "brave"
+   ]
+  },
+  "kw_hunter": {
+   "occupation": "hunter",
+   "traits": [
+    "brave",
+    "reserved"
+   ]
+  },
+  "kw_healer": {
+   "occupation": "herbalist",
+   "traits": [
+    "generous",
+    "friendly"
+   ]
+  },
+  "hester": {
+   "occupation": "villager",
+   "traits": [
+    "suspicious",
+    "lazy"
+   ]
+  },
+  "ayla": {
+   "occupation": "priest",
+   "traits": [
+    "curious",
+    "generous"
+   ]
+  },
+  "kit": {
+   "occupation": "villager",
+   "traits": [
+    "curious",
+    "cowardly"
+   ]
+  },
+  "wim": {
+   "occupation": "villager",
+   "traits": [
+    "ambitious",
+    "brave"
+   ]
+  }
+ },
+ "role_occupations": {
+  "merchant": "merchant",
+  "smith": "smith",
+  "hunter": "hunter",
+  "guard": "guard",
+  "soldier": "guard",
+  "captain": "guard",
+  "boatman": "fisher",
+  "innkeeper": "merchant",
+  "bartender": "merchant"
+ },
+ "traits": [
+  "friendly",
+  "reserved",
+  "aggressive",
+  "curious",
+  "greedy",
+  "generous",
+  "cowardly",
+  "brave",
+  "suspicious",
+  "ambitious",
+  "lazy",
+  "hardworking"
+ ],
+ "opposites": {
+  "friendly": "reserved",
+  "greedy": "generous",
+  "cowardly": "brave",
+  "lazy": "hardworking",
+  "curious": "suspicious",
+  "aggressive": "cowardly"
+ },
+ "trait_prices": {
+  "greedy": 1.15,
+  "generous": 0.9
+ },
+ "routes": [
+  [
+   "brickton",
+   "keep"
+  ],
+  [
+   "brickton",
+   "hanakawa"
+  ],
+  [
+   "brickton",
+   "valcourt"
+  ],
+  [
+   "brickton",
+   "swanmere"
+  ],
+  [
+   "keep",
+   "kwaeso"
+  ],
+  [
+   "keep",
+   "lantern_bay"
+  ],
+  [
+   "hanakawa",
+   "valcourt"
+  ],
+  [
+   "swanmere",
+   "kwaeso"
+  ]
+ ],
+ "caravans": {
+  "max": 3,
+  "every_hours": [
+   3.0,
+   7.0
+  ],
+  "load": [
+   8,
+   16
+  ],
+  "speed": 1.3
+ }
+}

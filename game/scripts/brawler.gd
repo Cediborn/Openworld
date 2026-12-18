@@ -70,7 +70,7 @@ func setup(fighter: Dictionary, fight_rules: Dictionary, foe, seed_value := 1) -
 	var outfit := {}
 	for k in cfg.outfit:
 		var v = cfg.outfit[k]
-		outfit[k] = Color(v[0], v[1], v[2]) if v is Array and v.size() == 3 else v
+		outfit[k] = Color(v[0], v[1], v[2]) if v is Array and v.size() == 3 and (v[0] is float or v[0] is int) else v
 	outfit["seed"] = hash(cfg.id)
 	body = ExplorerBody.new()
 	body.outfit = outfit

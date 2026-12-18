@@ -60,6 +60,14 @@ func stand_where_fits(id: String) -> bool:
 			if dir.zone_at(at) in e.get("zones", ["meadow"]) and dir.spot_fits(e, at) and not world.data.is_water(at.x, at.z) and world.data.on_path(at.x, at.z) < 0.2:
 				put(ground(at.x, at.z))
 				return true
+	# Farm events need fields: try round the farmland (data/world_events.json "farmland").
+	for f in dir.cfg.get("farmland", []):
+		for k in 24:
+			var a := k * TAU / 24.0
+			var at := Vector3(f[0] + cos(a) * f[2] * 0.6, 0, f[1] + sin(a) * f[2] * 0.6)
+			if dir.spot_fits(e, at) and not world.data.is_water(at.x, at.z) and world.data.on_path(at.x, at.z) < 0.2:
+				put(ground(at.x, at.z))
+				return true
 	return false
 
 
@@ -101,7 +109,7 @@ func _init() -> void:
 	check(dir.memory.times("sinking_boat") == 0, "and isn't remembered as having happened")
 
 	# ================= The broken fence =================
-	check(stand_where_fits("farmers_fence"), "found open meadow for the fence")
+	check(stand_where_fits("farmers_fence"), "found a field for the fence")
 	await wait(0.4)
 	check(dir.start("farmers_fence"), "two farmers are shouting over a broken fence")
 	var ev: WorldEvent = dir.active
@@ -270,7 +278,9 @@ func _init() -> void:
 	await wait(0.4)
 	var tried := false
 	for k in 12:
-		var at := Vector3(60 + k * 25, 0, -120)
+		# Along the island's roads (it needs a road), out of town.
+		var q: Vector2 = world.economy.road_path(Vector2(60 + k * 25, -120), Vector2(60 + k * 25, -120))[1]
+		var at := Vector3(q.x, 0, q.y)
 		put(ground(at.x, at.z))
 		await wait(0.2)
 		if dir.start("injured_traveller"):

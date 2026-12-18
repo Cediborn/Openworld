@@ -1,5 +1,5 @@
 {
- "_comment": "Everything the explorer can carry. kind: potion (heal = hit points), material, quest (cannot be sold), key, collectible, trophy, weapon (damage = sword multiplier, glow = blade colour), armor (armor = damage taken multiplier, frost/fire = extra multiplier against that element and for fire also lava). value = coins a merchant pays; price = coins to buy. firearm = the pump-action shotgun (see game_config.json firearm); ammo = shotgun shells; food heals like a small potion and can be eaten from the inventory. food heals like a weaker potion (eaten with H once potions are gone). outfit = clothes for the explorer, always carried; equip one to wear it.",
+ "_comment": "Everything the explorer can carry. kind: potion (heal = hit points), material, quest (cannot be sold), key, collectible, trophy, weapon (damage = sword multiplier, glow = blade colour), armor (armor = damage taken multiplier, frost/fire = extra multiplier against that element and for fire also lava). value = coins a merchant pays; price = coins to buy. firearm = the pump-action shotgun (see game_config.json firearm); ammo = shotgun shells; food heals like a small potion and can be eaten from the inventory. food heals like a weaker potion (eaten with H once potions are gone). outfit = clothes for the explorer, always carried; equip one to wear it. Weapons: model (assets/weapons/<model>.glb, the sword the hero carries), rarity (common, uncommon, rare, epic, legendary) and source (where it comes from) are shown in the journal; damage, speed, reach, element, stagger and glow work as before.",
  "items": {
   "potion": {
    "name": "Healing Draught",
@@ -268,7 +268,10 @@
    "speed": 1.0,
    "reach": 1.0,
    "trait": "Balanced.",
-   "style": "normal"
+   "style": "normal",
+   "model": "hero_sword",
+   "rarity": "common",
+   "source": "You set out with it."
   },
   "heart_blade": {
    "name": "Heartforged Sword",
@@ -284,7 +287,10 @@
    "reach": 1.05,
    "element": "drain",
    "trait": "Each cut heals you a little (8% of the damage).",
-   "style": "normal"
+   "style": "normal",
+   "model": "hero_sword",
+   "rarity": "rare",
+   "source": "Forged by Bram from the three heart-stones (The Island's Heart)."
   },
   "hunter_blade": {
    "name": "Hunter's Falchion",
@@ -299,7 +305,10 @@
    "speed": 1.22,
    "reach": 0.95,
    "trait": "Quick: swings 22% faster.",
-   "style": "quick"
+   "style": "quick",
+   "model": "hero_sword",
+   "rarity": "uncommon",
+   "source": "Brann the hunter's gift."
   },
   "cinder_edge": {
    "name": "Cinder Edge",
@@ -315,7 +324,10 @@
    "reach": 1.05,
    "element": "fire",
    "trait": "Sets what it cuts burning.",
-   "style": "normal"
+   "style": "normal",
+   "model": "hero_sword",
+   "rarity": "epic",
+   "source": "Forged from the Cinderhulk's core."
   },
   "frostbite": {
    "name": "Frostbite",
@@ -331,7 +343,10 @@
    "reach": 1.05,
    "element": "frost",
    "trait": "Chills: struck enemies move at half speed for a few seconds.",
-   "style": "normal"
+   "style": "normal",
+   "model": "hero_sword",
+   "rarity": "epic",
+   "source": "Carved from Rimeclaw's claw."
   },
   "gloomfang": {
    "name": "Gloomfang",
@@ -347,7 +362,10 @@
    "reach": 1.0,
    "element": "drain",
    "trait": "Quick, and each cut heals you a little.",
-   "style": "quick"
+   "style": "quick",
+   "model": "hero_sword",
+   "rarity": "epic",
+   "source": "Honed from Gloomhorn's horn."
   },
   "kingsblade": {
    "name": "Kingsblade of Caldor",
@@ -363,7 +381,10 @@
    "reach": 1.18,
    "stagger": true,
    "trait": "Long and heavy: reaches further and staggers what it hits.",
-   "style": "long"
+   "style": "long",
+   "model": "hero_sword",
+   "rarity": "epic",
+   "source": "The royal chamber of Caldor."
   },
   "dawnbreaker": {
    "name": "Dawnbreaker",
@@ -380,7 +401,10 @@
    "stagger": true,
    "element": "fire",
    "trait": "Long reach, staggers, and burns.",
-   "style": "long"
+   "style": "long",
+   "model": "hero_sword",
+   "rarity": "legendary",
+   "source": "The Ancient Guardian's crown."
   },
   "frost_coat": {
    "name": "Expedition Furs",
@@ -847,7 +871,10 @@
    "value": 60,
    "trait": "Very quick, short reach.",
    "desc": "A sailor's curved blade, short and fast. Forged by the blacksmith.",
-   "style": "quick"
+   "style": "quick",
+   "model": "hero_sword",
+   "rarity": "uncommon",
+   "source": "Forged at the smithy."
   },
   "keep_longsword": {
    "name": "Keep Longsword",
@@ -859,7 +886,10 @@
    "value": 140,
    "trait": "Slow, long reach, staggers.",
    "desc": "A red-hilted longsword in the keep's pattern. The blacksmith makes them for those the garrison trusts.",
-   "style": "long"
+   "style": "long",
+   "model": "hero_sword",
+   "rarity": "uncommon",
+   "source": "Forged at the smithy."
   },
   "chitin_vest": {
    "name": "Chitin Vest",
@@ -956,6 +986,37 @@
    "price": 0,
    "value": 3,
    "desc": "A silver belt buckle from Bertram's stall in Brickton. It isn't yours."
+  },
+  "stone": {
+   "name": "Smooth Stone",
+   "kind": "material",
+   "value": 1,
+   "desc": "A fist-sized stone. Builders and slingers both have a use for it."
+  },
+  "branch": {
+   "name": "Fallen Branch",
+   "kind": "material",
+   "value": 1,
+   "desc": "Dry wood, good for a fire or a handle."
+  },
+  "mushroom": {
+   "name": "Field Mushrooms",
+   "kind": "food",
+   "heal": 8,
+   "value": 2,
+   "desc": "Brown-capped, found where the grass is damp. Better cooked."
+  },
+  "wild_herbs": {
+   "name": "Yarrow",
+   "kind": "material",
+   "value": 3,
+   "desc": "A white-headed herb that stops bleeding. Healers buy it."
+  },
+  "wildflower": {
+   "name": "Wildflowers",
+   "kind": "material",
+   "value": 1,
+   "desc": "A small bunch of meadow flowers."
   }
  },
  "shop": {
