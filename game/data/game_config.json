@@ -1,4 +1,5 @@
 {
+  "admin_panel": true,
   "_comment": "Tunable gameplay values. Speeds in metres per second, day length in real minutes.",
   "walk_speed": 2.2,
   "jog_speed": 4.6,
