@@ -18,6 +18,8 @@ var gravity := 18.0
 var camera_distance := 4.0
 
 var move_input := Vector2.ZERO     # set by touch joystick
+## Stick and keys together this frame (what the player is trying to do, even when blocked).
+var move_intent := Vector2.ZERO
 var look_input := Vector2.ZERO     # set by touch drag, consumed each frame
 var sprint_held := false
 var jump_pressed := false
@@ -325,6 +327,7 @@ func _physics_process(delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
 	var stick: Vector2 = (move_input + kb).limit_length(1.0)
+	move_intent = stick
 	var running: bool = sprint_held or Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_SHIFT)
 	var walking: bool = Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_ALT)
 	var want_jump: bool = jump_pressed or Input.is_physical_key_pressed(KEY_SPACE)

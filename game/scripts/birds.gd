@@ -137,10 +137,12 @@ func _manage(p: Vector3) -> void:
 			flocks.erase(f)
 	var limit := int(cfg.flocks_mobile if mobile else cfg.flocks)
 	if flocks.size() < limit:
-		var a := rng.randf() * TAU
-		var at := p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(30.0, float(cfg.near))
-		if songbird_ground(at):
-			spawn_flock(at)
+		for k in 5:
+			var a := rng.randf() * TAU
+			var at := p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(30.0, float(cfg.near))
+			if songbird_ground(at):
+				spawn_flock(at)
+				break
 	# The eagle lives over high, wild ground; it leaves when you go down into the towns.
 	var high := data.height(p.x, p.z) > 40.0 or float(data.zone(p.x, p.z)[1]) > 0.3
 	if eagle == null and high and day():

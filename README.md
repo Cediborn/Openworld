@@ -163,6 +163,8 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
 - **Trades and days**: people have occupations (farmer, fisher, hunter, smith, miner, herbalist, weaver, merchant,
   baker, guard, priest). Their hours of work add to their town's goods (Gus's field makes grain, Bram turns iron into
   tools), farmers and fishers take the day's work to Brickton's market after hours, and a storm sends strollers home.
+- **Making way**: someone standing in your path (a monk in the church aisle) steps to whichever side is clear when you
+  walk into them.
 - **Neighbours**: two people who meet stop, face each other and talk for a while, about what is dear in town and why,
   attacks on the roads, the weather, each other's trades and old debts; you see what they say over their heads when
   you are near.

@@ -9,8 +9,8 @@ var world: Node
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if not args.is_empty() else "/tmp"
-	var only := args.slice(1)
-	DirAccess.remove_absolute(OS.get_user_data_dir() + "/skip_steps.json")
+	var only := args.slice(1).filter(func(a: String) -> bool: return not a.begins_with("--"))
+	# For speed on a software GPU, write user://skip_steps.json (and skip_version.txt) to leave out the towns.
 	world = load("res://main.tscn").instantiate()
 	root.add_child(world)
 	while not world.booted:

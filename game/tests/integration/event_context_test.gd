@@ -58,7 +58,7 @@ func _init() -> void:
 
 	# Farms, water, roads, towns.
 	check(fits("farmers_fence", Vector3(-320, 0, -128)) or fits("farmers_fence", Vector3(-300, 0, -140)), "the fence argument fits Brickton's fields")
-	check(not fits("farmers_fence", Vector3(-150, 0, -150)), "but not open meadow far from any farm")
+	check(not fits("farmers_fence", Vector3(-100, 0, 0)), "but not open meadow far from any farm")
 	var bridge_ok := false
 	for pts in world.data.water.rivers:
 		for q in pts.points:
@@ -67,13 +67,13 @@ func _init() -> void:
 				if data.on_path(p.x, p.z) > 0.3 and fits("broken_bridge", p):
 					bridge_ok = true
 	check(bridge_ok, "a footbridge breaks where a road crosses water")
-	check(not fits("broken_bridge", Vector3(-150, 0, -150)), "and never on dry meadow")
+	check(not fits("broken_bridge", Vector3(-100, 0, 0)), "and never on dry meadow")
 	check(fits("otters", Vector3(-62, 0, 138)) and not fits("otters", Vector3(-300, 0, -20)), "otters play by the bay, not in Brickton's square")
 	var square := Vector3(-311, 0, -50)
 	world.player.global_position = square + Vector3(0, data.height(square.x, square.z) + 0.3, 0)
 	await wait(1.5)
 	check(fits("merchant_argument", square), "merchants argue in Brickton's market, among people")
-	check(not fits("merchant_argument", Vector3(-150, 0, -150)), "not out in an empty meadow")
+	check(not fits("merchant_argument", Vector3(-100, 0, 0)), "not out in an empty meadow")
 
 	# Every event can still happen somewhere.
 	var spots := [square, Vector3(-62, 0, 138), Vector3(-320, 0, -128), Vector3(-150, 0, -150), Vector3(-380, 0, 200), Vector3(45, 0, -300),

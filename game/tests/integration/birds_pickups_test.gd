@@ -45,7 +45,7 @@ func _init() -> void:
 	check(b != null and pk != null, "the world has birds and things to pick up")
 
 	# Songbirds.
-	var meadow := Vector3(-150, 0, -150)
+	var meadow := Vector3(-100, 0, 0)
 	put(meadow)
 	await wait(5.0)
 	check(not b.flocks.is_empty() and b.flocks.all(func(f: Dictionary) -> bool: return b.songbird_ground(f.home)), "songbird flocks settle around you in the meadow (%d)" % b.flocks.size())

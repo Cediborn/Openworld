@@ -1077,6 +1077,7 @@ func _life_check() -> void:
 	if player == null or lod > 0:
 		return
 	var dp := player.global_position.distance_to(global_position)
+	_give_way(dp)
 	# You, passing by.
 	if dp < 4.0 and _greet_cd <= 0.0 and not walking_with_purpose():
 		_greet_cd = 90.0
@@ -1202,3 +1203,22 @@ func _danger_check() -> void:
 			visible = true
 			if _col:
 				_col.set_deferred("disabled", false)
+
+
+## Standing in your way while you walk into them: a step to one side (the clear one).
+func _give_way(dp: float) -> void:
+	if walking or talking or _seated or mode == "sit" or dp > 1.6:
+		return
+	var pushing: bool = player.move_intent.length() > 0.3 or (player.velocity * Vector3(1, 0, 1)).length() > 0.5
+	if not pushing:
+		return
+	var at: Vector3 = (global_position - player.global_position) * Vector3(1, 0, 1)
+	var side := Vector3(-at.z, 0, at.x).normalized()
+	for sgn in [1.0, -1.0]:
+		var to: Vector3 = global_position + side * sgn * 1.4
+		to.y = height_at.call(to.x, to.z)
+		if spot_clear(to):
+			path = [to]
+			walking = true
+			timer = 4.0
+			return
