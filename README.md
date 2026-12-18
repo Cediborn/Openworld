@@ -179,6 +179,7 @@ On phones only the essential people are spawned in some places, to save memory.
 | Look | Mouse (click to lock, Esc to free) | Drag on the right side |
 | Sprint | W or Shift | Runner button: on / off |
 | Jump | Space | Up arrow |
+| Admin panel (test builds) | F1 or ` | DEV button, top left |
 | Light attack | A, left click or F | Sword (the big button) |
 | Heavy attack | X or middle mouse | Broad blade, left of the sword |
 | Block | Hold D or right mouse | Hold the shield |
@@ -582,6 +583,8 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 
 ## Known limits
 
+- The admin panel is switched on in every build for now (`admin_panel` in `data/game_config.json`); switch it off before a public release.
+
 - The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
 - Wild trees, rocks and bushes, market stalls and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
@@ -614,6 +617,7 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 17 Dec | events checked against what is around them; the hero's sword modelled in Blender |
 | 17 Dec | shrines, ruins and caves rebuilt in Blender; birds, an eagle and birdsong; things to pick up |
 | 18 Dec | grass dries and scorches towards the Ember Wastes and frosts towards the snow |
+| 18 Dec | admin panel for testing (F1 / DEV button): travel to every town and site or the map waypoint, spawn any creature or boss, start any world event, set time and weather, god mode, levels, coins and items, live FPS and memory readout. On while `admin_panel` is true in game_config.json; turn it off for a public release |
 
 ## Keeping this README current
 

@@ -85,6 +85,9 @@ jobs:
       - name: Run identity test (the name everywhere, saves and app id untouched by it, loading, intro, credits)
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/brand_test.gd
+      - name: Admin panel test (travel, spawn, events, time, weather, player cheats)
+        working-directory: game
+        run: ~/godot/godot --headless --path . -s res://tests/integration/admin_panel_test.gd
 
       - name: Run on-screen controls test (real touches in every situation, the Pit, nothing overlapping or stuck; PC keys)
         working-directory: game
