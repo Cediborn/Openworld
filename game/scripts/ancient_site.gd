@@ -99,7 +99,7 @@ static func slot_material(slot: String, site_tint := Color.WHITE, is_mobile := f
 		"crystal":
 			return Structures.glow_mat(Color(0.45, 0.95, 1.0), 2.2)
 		"glowmoss":
-			return Structures.glow_mat(Color(0.3, 1.0, 0.78), 0.9)
+			return Structures.glow_mat(Color(0.12, 0.42, 0.33), 0.22)   # faint: moss, not a lamp
 		"gilt":
 			return Structures.plain(Color(0.62, 0.43, 0.15), 0.35, 0.9)
 		"ice":
