@@ -1,0 +1,61 @@
+class_name Preloader
+extends RefCounted
+## Background loading for the big models the boot needs (castles, sites, kits).
+## world.gd calls start() before the first boot step; each model then comes off
+## storage on a worker thread while the loading screen keeps moving. Builders
+## call fetch() instead of load(), and the boot waits frame by frame (wait_for)
+## so the screen never freezes on a model that is still loading.
+##
+## Only models the boot loads anyway are listed, so this costs no extra memory.
+
+## Paths the boot always loads (besides the blender sites from landmarks.json).
+const ALWAYS := [
+	"res://assets/sites/church_far.glb",
+	"res://assets/sites/swanmere_far.glb",
+	"res://assets/sites/valcourt_far.glb",
+	"res://assets/sites/house_kit.glb",
+	"res://assets/sites/east_kit.glb",
+	"res://assets/village/roundhall.glb",
+	"res://assets/village/pavilion.glb",
+	"res://assets/village/roundhouse.glb",
+	"res://assets/village/palm.glb",
+]
+
+static var _requested: Dictionary = {}   # path -> true while not yet fetched
+
+
+## Asks the worker threads for every boot model. Safe to call more than once.
+static func start() -> void:
+	var paths: Array = ALWAYS.duplicate()
+	var lm = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
+	if lm is Dictionary:
+		for e: Dictionary in lm.get("landmarks", []):
+			if str(e.get("kind", "")) == "blender_site":
+				paths.append("res://assets/sites/%s.glb" % e.site)
+	for p: String in paths:
+		if _requested.has(p) or not ResourceLoader.exists(p):
+			continue
+		if ResourceLoader.load_threaded_request(p, "", true) == OK:
+			_requested[p] = true
+
+
+## True while a requested model is still coming off storage.
+static func loading(path: String) -> bool:
+	return _requested.has(path) and \
+		ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
+## Waits, a frame at a time, until the model is loaded (the screen keeps drawing).
+static func wait_for(tree: SceneTree, path: String) -> void:
+	while loading(path):
+		await tree.process_frame
+
+
+## The model: from the background load if one was asked for, else a plain load().
+static func fetch(path: String) -> Resource:
+	if _requested.has(path):
+		_requested.erase(path)
+		var r := ResourceLoader.load_threaded_get(path)
+		if r:
+			return r
+	return load(path)

@@ -37,7 +37,7 @@ func setup(path: String, mats: Dictionary, tint: Color) -> void:
 	_near_path = path
 	_mats = mats
 	_tint = tint
-	_dress((load(path.replace(".glb", "_far.glb")) as PackedScene).instantiate())
+	_dress((Preloader.fetch(path.replace(".glb", "_far.glb")) as PackedScene).instantiate())
 	_show_far(false)
 
 

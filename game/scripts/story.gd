@@ -47,7 +47,9 @@ var line_i := -1
 var dialogue_with: Villager
 
 
-func setup(world_data: WorldData, p: Player, h: Hud, is_touch: bool, t: Town = null, is_mobile := false) -> void:
+## With paced = true it waits a frame every few villagers (await it), so the
+## loading screen keeps drawing.
+func setup(world_data: WorldData, p: Player, h: Hud, is_touch: bool, t: Town = null, is_mobile := false, paced := false) -> void:
 	data = world_data
 	player = p
 	hud = h
@@ -69,6 +71,8 @@ func setup(world_data: WorldData, p: Player, h: Hud, is_touch: bool, t: Town = n
 				continue
 		spawn_villager(v, 77 + i)
 		i += 1
+		if paced and i % 4 == 0:
+			await get_tree().process_frame
 	hud.interact_pressed.connect(interact)
 	hud.dialogue_advanced.connect(_advance)
 	hud.choice_made.connect(_choose)

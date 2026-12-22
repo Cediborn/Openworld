@@ -28,7 +28,7 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 	position = Vector3(entry.x, data.terrain_height(entry.x, entry.z), entry.z)
 	rotation.y = float(entry.rot)
 	site = JSON.parse_string(FileAccess.get_file_as_string("res://data/sites/%s.json" % entry.site))
-	model = (load("res://assets/sites/%s.glb" % entry.site) as PackedScene).instantiate()
+	model = (Preloader.fetch("res://assets/sites/%s.glb" % entry.site) as PackedScene).instantiate()
 	add_child(model)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.name.ends_with("_inside"):
@@ -36,9 +36,10 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 			mi.visibility_range_end_margin = 10.0
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	# One static body for the whole site, a box shape per collider.
+	# The body joins the world only once all its shapes are in: adding thousands of
+	# shapes to a body already in the world rebuilt it every time (2 s per castle).
 	var body := StaticBody3D.new()
 	body.name = "Colliders"
-	add_child(body)
 	for c: Dictionary in site.colliders:
 		var col := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -46,6 +47,7 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 		col.shape = box
 		col.transform = Transform3D(Basis.from_euler(Vector3(c.r[0], c.r[1], 0.0)), Vector3(c.c[0], c.c[1], c.c[2]))
 		body.add_child(col)
+	add_child(body)
 	var turn := Basis(Vector3.UP, rotation.y)
 	for f: Dictionary in site.floors:
 		var g := position + turn * Vector3(f.c[0], 0.0, f.c[1])

@@ -85,12 +85,18 @@ func _wire_reputation(w: Node) -> void:
 
 
 ## Your house and the church (they reserve their ground in data/landmarks.json).
+## A coroutine: it waits a frame between landmarks (await it).
 func build_landmarks(w: Node) -> void:
 	world = w
 	data = w.data
 	village = w.village
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
 	for e: Dictionary in cfg.landmarks:
+		# One landmark per frame, so the loading screen keeps drawing (and says which).
+		if w.has_method("sub_step"):
+			await w.sub_step(str(e.get("name", e.get("id", e.kind))))
+		if str(e.kind) == "blender_site":
+			await Preloader.wait_for(get_tree(), "res://assets/sites/%s.glb" % e.site)
 		var h := e.duplicate()
 		h["y"] = data.terrain_height(float(e.x), float(e.z))
 		match str(e.kind):
@@ -106,7 +112,7 @@ func build_landmarks(w: Node) -> void:
 			"fortress":
 				fortress = Fortress.new()
 				add_child(fortress)
-				fortress.setup(data, h)
+				await fortress.setup(data, h, true)
 			"chateau":
 				chateau = Chateau.new()
 				add_child(chateau)
@@ -118,7 +124,7 @@ func build_landmarks(w: Node) -> void:
 			"edo_town":
 				hanakawa = Hanakawa.new()
 				add_child(hanakawa)
-				hanakawa.setup_town(data, h, village)
+				await hanakawa.setup_town(data, h, village, true)
 			"african_village":
 				kwaeso = Kwaeso.new()
 				add_child(kwaeso)
@@ -135,6 +141,7 @@ func build_landmarks(w: Node) -> void:
 
 
 ## Everything that needs the player, HUD, sound, quests and story.
+## A coroutine: it lets the loading screen draw between its parts (await it).
 func wire(w: Node) -> void:
 	world = w
 	player = w.player
@@ -144,6 +151,8 @@ func wire(w: Node) -> void:
 		if audio:
 			audio.sfx(n, db, pitch)
 	# Interiors (after the house exists, so it is furnished too).
+	if world.has_method("sub_step"):
+		await world.sub_step("the furniture")
 	interiors = Interiors.new()
 	add_child(interiors)
 	interiors.setup(data, village, player)
@@ -209,6 +218,8 @@ func wire(w: Node) -> void:
 		festival.sfx = sfx
 		festival.setup(fortress, w)
 	# Fishing, boats and the islands of Lantern Bay.
+	if world.has_method("sub_step"):
+		await world.sub_step("fishing and the lake")
 	fishing = Fishing.new()
 	fishing.add_to_group("fishing")
 	add_child(fishing)
@@ -223,6 +234,8 @@ func wire(w: Node) -> void:
 			lake.setup(w, e.bay)
 	# Standing with the keep, Brickton, the bay and the Pit, and what it opens up;
 	# the blacksmith's gear, the road's encounters and sparring, the tavern.
+	if world.has_method("sub_step"):
+		await world.sub_step("the roads and the tavern")
 	rep = Reputation.new()
 	add_child(rep)
 	rep.setup(w)
@@ -237,12 +250,16 @@ func wire(w: Node) -> void:
 	tavern.setup(w, rep)
 	tavern.sfx = sfx
 	# The World Director (random events, the world's memory) and Mira Vale.
+	if world.has_method("sub_step"):
+		await world.sub_step("world events")
 	director = WorldDirector.new()
 	add_child(director)
 	director.setup(w, rep)
 	if w.settings is Dictionary and not w.settings.is_empty():
 		var s: Dictionary = w.settings
 		director.set_settings(str(s.get("event_frequency", "normal")), bool(s.get("events_rare", true)), bool(s.get("events_combat", true)), bool(s.get("events_ambient", true)))
+	if world.has_method("sub_step"):
+		await world.sub_step("the townsfolk")
 	mira = Mira.new()
 	add_child(mira)
 	mira.setup(w)
@@ -265,6 +282,8 @@ func wire(w: Node) -> void:
 		if w.story:
 			church.open_text = func(c: Dictionary) -> void: w.story.open(c)
 	# The shotgun.
+	if world.has_method("sub_step"):
+		await world.sub_step("your gear")
 	var gun := Firearm.new()
 	player.add_child(gun)
 	gun.setup(player, w.state, w.config.get("firearm", {}))
@@ -274,16 +293,20 @@ func wire(w: Node) -> void:
 	_build_weapon_hud()
 	gun.ammo_changed.connect(_update_weapon_hud)
 	w.state.changed.connect(_update_weapon_hud)
+	if world.has_method("sub_step"):
+		await world.sub_step("your horse")
 	# Whistle for your horse.
 	if w.stable:
 		w.stable.notify = func(t: String) -> void: hud.toast(t, "item")
 		w.stable.play_sfx = sfx
-		w.stable._ensure_nav()
+		await w.stable.ensure_nav_paced()
 		player.whistled.connect(func() -> void: w.stable.whistle())
 	# Hunting: animals and monsters drop meat, hides and materials.
 	for c in get_tree().get_nodes_in_group("creatures"):
 		if c is Creature and not c is Horse:
 			c.killed.connect(_on_kill)
+	if world.has_method("sub_step"):
+		await world.sub_step("the lamps")
 	# Street lamps and lanterns share a few real lights (nearest to you, at night).
 	lamps = LightPool.new()
 	add_child(lamps)

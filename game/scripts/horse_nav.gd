@@ -24,7 +24,13 @@ func _init(world_data: WorldData) -> void:
 
 
 ## Marks every cell. `scene_root` is searched for solid bodies (buildings, walls, rocks).
-func build(scene_root: Node) -> void:
+## With a tree it waits a frame every few rows (await it), so the loading
+## screen keeps drawing; without one it builds in one go.
+## Grid rows scanned between two drawn frames when paced.
+const ROWS_PER_FRAME := 24
+
+
+func build(scene_root: Node, tree: SceneTree = null) -> void:
 	grid.region = Rect2i(0, 0, n, n)
 	grid.cell_size = Vector2(CELL, CELL)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -36,6 +42,8 @@ func build(scene_root: Node) -> void:
 			var w := cell_center(Vector2i(i, j))
 			if _ground_blocked(w.x, w.y):
 				grid.set_point_solid(Vector2i(i, j), true)
+		if tree and j % ROWS_PER_FRAME == ROWS_PER_FRAME - 1:
+			await tree.process_frame
 	if scene_root:
 		_block_bodies(scene_root)
 	built = true

@@ -618,6 +618,7 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 17 Dec | shrines, ruins and caves rebuilt in Blender; birds, an eagle and birdsong; things to pick up |
 | 18 Dec | grass dries and scorches towards the Ember Wastes and frosts towards the snow |
 | 18 Dec | admin panel for testing (F1 / DEV button): travel to every town and site or the map waypoint, spawn any creature or boss, start any world event, set time and weather, god mode, levels, coins and items, live FPS and memory readout. On while `admin_panel` is true in game_config.json; turn it off for a public release |
+| 22 Dec | loading no longer freezes: the castle and site models load on background threads from the start (Preloader), the landmarks, the Vermilion Keep, Hanakawa, the villagers, the interiors and the horses' path grid are built a piece per frame with the loading screen naming each, castle colliders are added before their body joins the world (was 2 s per castle), and the camera turns once round behind the loading screen so the shaders are ready before play. Longest freeze on a desktop: 5.7 s before, under 1 s after; test boot_freeze_test.gd |
 
 ## Keeping this README current
 
