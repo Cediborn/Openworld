@@ -35,7 +35,8 @@ static func start() -> void:
 	for p: String in paths:
 		if _requested.has(p) or not ResourceLoader.exists(p):
 			continue
-		if ResourceLoader.load_threaded_request(p, "", true) == OK:
+		# No sub-threads: they are faster but have crashed the engine (CI, Dec 2026).
+		if ResourceLoader.load_threaded_request(p, "", false) == OK:
 			_requested[p] = true
 
 
@@ -49,6 +50,14 @@ static func loading(path: String) -> bool:
 static func wait_for(tree: SceneTree, path: String) -> void:
 	while loading(path):
 		await tree.process_frame
+
+
+## Waits (frame by frame) for every load still in flight and collects it, so no
+## background loading overlaps the rest of the boot. Called after the landmarks.
+static func finish(tree: SceneTree) -> void:
+	for p: String in _requested.keys():
+		await wait_for(tree, p)
+		fetch(p)
 
 
 ## The model: from the background load if one was asked for, else a plain load().

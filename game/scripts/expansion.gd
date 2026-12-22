@@ -134,6 +134,8 @@ func build_landmarks(w: Node) -> void:
 				add_child(s)
 				s.setup(data, h)
 				sites.append(s)
+	# Nothing may still be loading in the background past this point.
+	await Preloader.finish(get_tree())
 	if FileAccess.file_exists("res://data/horse_race.json"):
 		race = HorseRace.new()
 		add_child(race)
