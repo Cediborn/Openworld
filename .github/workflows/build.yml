@@ -91,6 +91,9 @@ jobs:
       - name: Loading never freezes (longest frame gap while the world loads)
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/boot_freeze_test.gd
+      - name: Region streaming (castles load near you, free their memory when you leave)
+        working-directory: game
+        run: ~/godot/godot --headless --path . -s res://tests/integration/region_streaming_test.gd
 
       - name: Run on-screen controls test (real touches in every situation, the Pit, nothing overlapping or stuck; PC keys)
         working-directory: game

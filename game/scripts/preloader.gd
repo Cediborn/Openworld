@@ -30,14 +30,14 @@ static var threaded: bool = DisplayServer.get_name() != "headless"
 
 ## Asks the worker threads for every boot model. Safe to call more than once.
 static func start() -> void:
-	var paths: Array = ALWAYS.duplicate()
+	for p: String in ALWAYS:
+		request(p)
+	# Blender sites with no far form yet are built whole at boot: load those too.
 	var lm = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
 	if lm is Dictionary:
 		for e: Dictionary in lm.get("landmarks", []):
-			if str(e.get("kind", "")) == "blender_site":
-				paths.append("res://assets/sites/%s.glb" % e.site)
-	for p: String in paths:
-		request(p)
+			if str(e.get("kind", "")) == "blender_site" and not ResourceLoader.exists("res://assets/sites/%s_far.res" % e.site):
+				request("res://assets/sites/%s.glb" % e.site)
 
 
 ## Asks a worker thread for one resource (no-op if already asked, missing, or

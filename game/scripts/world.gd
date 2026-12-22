@@ -77,6 +77,8 @@ const STEPS := {"world data": 1, "quality settings": 1, "sky and lighting": 1, "
 var opening: Opening
 ## The developer panel (F1 / DEV button) when game_config.json has "admin_panel": true.
 var admin: AdminPanel
+## Loads and frees the heavy parts of places as the player moves (Phase 1).
+var streamer: RegionStreamer
 ## Loading progress (0..1) at the current boot step.
 var _progress := 0.0
 ## Camera headings the shader warm-up looks along (2 frames each).
@@ -411,6 +413,10 @@ func _boot() -> void:
 	await get_tree().process_frame
 	_mark("done")
 	StoneModel.may_stream = true
+	# Places load their heavy parts only while the player is near (from here on).
+	streamer = RegionStreamer.new()
+	add_child(streamer)
+	streamer.player = player
 	if AdminPanel.enabled(config):
 		admin = AdminPanel.new()
 		add_child(admin)
