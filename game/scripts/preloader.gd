@@ -22,6 +22,10 @@ const ALWAYS := [
 ]
 
 static var _requested: Dictionary = {}   # path -> true while not yet fetched
+## Background loading needs the real renderer: the dummy one used by headless runs
+## (CI tests) is not safe to create meshes on two threads at once (it corrupted its
+## resource ids and crashed later, Dec 2026). Headless, everything loads directly.
+static var threaded: bool = DisplayServer.get_name() != "headless"
 
 
 ## Asks the worker threads for every boot model. Safe to call more than once.
@@ -32,6 +36,8 @@ static func start() -> void:
 		for e: Dictionary in lm.get("landmarks", []):
 			if str(e.get("kind", "")) == "blender_site":
 				paths.append("res://assets/sites/%s.glb" % e.site)
+	if not threaded:
+		return
 	for p: String in paths:
 		if _requested.has(p) or not ResourceLoader.exists(p):
 			continue
