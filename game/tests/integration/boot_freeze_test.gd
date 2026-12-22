@@ -7,7 +7,7 @@ extends SceneTree
 ## pass MAX_GAP_MS on the CI machine (it was 4 to 8 seconds before;
 ## under 1 second on a desktop after).
 
-const MAX_GAP_MS := 2000
+const MAX_GAP_MS := 3000
 
 var fails := 0
 

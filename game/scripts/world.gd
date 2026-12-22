@@ -207,6 +207,7 @@ func _step(name: String) -> bool:
 func _boot() -> void:
 	# The big models start coming off storage on worker threads right away.
 	Preloader.start()
+	StoneModel.may_stream = false
 	if await _step("world data"):
 		if not data.load_data():
 			opening.note.text = "World data missing."
@@ -409,6 +410,7 @@ func _boot() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_mark("done")
+	StoneModel.may_stream = true
 	if AdminPanel.enabled(config):
 		admin = AdminPanel.new()
 		add_child(admin)

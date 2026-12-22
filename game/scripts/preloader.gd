@@ -36,14 +36,18 @@ static func start() -> void:
 		for e: Dictionary in lm.get("landmarks", []):
 			if str(e.get("kind", "")) == "blender_site":
 				paths.append("res://assets/sites/%s.glb" % e.site)
-	if not threaded:
-		return
 	for p: String in paths:
-		if _requested.has(p) or not ResourceLoader.exists(p):
-			continue
-		# No sub-threads: they are faster but have crashed the engine (CI, Dec 2026).
-		if ResourceLoader.load_threaded_request(p, "", false) == OK:
-			_requested[p] = true
+		request(p)
+
+
+## Asks a worker thread for one resource (no-op if already asked, missing, or
+## headless, where fetch() then simply loads it).
+static func request(p: String) -> void:
+	if not threaded or _requested.has(p) or not ResourceLoader.exists(p):
+		return
+	# No sub-threads: they are faster but have crashed the engine (CI, Dec 2026).
+	if ResourceLoader.load_threaded_request(p, "", false) == OK:
+		_requested[p] = true
 
 
 ## True while a requested model is still coming off storage.
