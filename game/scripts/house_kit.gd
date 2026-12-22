@@ -23,7 +23,7 @@ static func _load() -> void:
 	if not _pieces.is_empty():
 		return
 	for path in MODELS:
-		var scene: Node3D = (load(path) as PackedScene).instantiate()
+		var scene: Node3D = (Preloader.fetch(path) as PackedScene).instantiate()
 		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			var part := str(mi.name).split("_")
 			_pieces.get_or_add(part[0], {})[part[2]] = mi.mesh

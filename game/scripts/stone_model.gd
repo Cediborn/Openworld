@@ -19,6 +19,10 @@ const UPPER := 1 << 12
 const SUNLESS := 1 << 13
 
 ## Rooms inside (the In... chunks) draw this much of the near range.
+## False while the world is loading (world.gd): the cut stones come in only once
+## the boot is done, after the interiors and people they carry are set up.
+static var may_stream := true
+
 var indoor_range := 0.7
 var ground_layer := GROUND     ## the layer of the rooms that are not InUpper...
 ## The model's objects by chunk (Gate, Bridge, TowerNE, Kerb0...).
@@ -37,7 +41,7 @@ func setup(path: String, mats: Dictionary, tint: Color) -> void:
 	_near_path = path
 	_mats = mats
 	_tint = tint
-	_dress((load(path.replace(".glb", "_far.glb")) as PackedScene).instantiate())
+	_dress((Preloader.fetch(path.replace(".glb", "_far.glb")) as PackedScene).instantiate())
 	_show_far(false)
 
 
@@ -87,15 +91,20 @@ func _show_far(with_near: bool) -> void:
 ## Brings the cut stones in (loading in the background) as the player comes near,
 ## and lets them go again behind him: two palaces' worth is too much for a phone.
 func stream(viewer: Vector3) -> void:
+	if not may_stream:
+		return
 	var d := Vector2(viewer.x - global_position.x, viewer.z - global_position.z).length()
 	var reach := near_range() + STREAM_AHEAD
 	if _near == null and d < reach:
+		# Through the Preloader: in the background on phones and PCs, directly in
+		# headless runs (whose dummy renderer must not make meshes on two threads).
 		if not _loading:
-			_loading = ResourceLoader.load_threaded_request(_near_path) == OK
+			Preloader.request(_near_path)
+			_loading = true
 		# At the door already (fast travel, a saved game): wait for it.
-		if _loading and (d < STREAM_AHEAD or ResourceLoader.load_threaded_get_status(_near_path) == ResourceLoader.THREAD_LOAD_LOADED):
+		if _loading and (d < STREAM_AHEAD or not Preloader.loading(_near_path)):
 			_loading = false
-			_near = (ResourceLoader.load_threaded_get(_near_path) as PackedScene).instantiate()
+			_near = (Preloader.fetch(_near_path) as PackedScene).instantiate()
 			_dress(_near)
 			stones_in.emit()
 			_show_far(true)

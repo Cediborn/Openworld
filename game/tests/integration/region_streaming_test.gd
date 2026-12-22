@@ -1,0 +1,83 @@
+extends SceneTree
+## Region streaming (run: godot --headless --path game -s res://tests/integration/region_streaming_test.gd).
+## Kesargarh and Whitecrest boot as their far forms (no full model in memory), with
+## all their colliders in. Arriving at one loads its full model within a few seconds
+## (the far form hides), and riding away frees it again, giving the memory back.
+
+var world: Node
+var fails := 0
+
+
+func check(ok: bool, msg: String) -> void:
+	print(("PASS " if ok else "FAIL ") + msg)
+	if not ok:
+		fails += 1
+
+
+func mem() -> float:
+	return Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+
+
+func wait_until(cond: Callable, secs: float) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < secs * 1000.0:
+		if cond.call():
+			return true
+		await process_frame
+	return cond.call()
+
+
+func _init() -> void:
+	world = load("res://main.tscn").instantiate()
+	root.add_child(world)
+	var t0 := Time.get_ticks_msec()
+	while not world.booted and Time.get_ticks_msec() - t0 < 300000:
+		await process_frame
+	check(world.booted, "world booted")
+	world._new_game("Streaming test")
+	for i in 20:
+		await process_frame
+	var p: Player = world.player
+	check(world.streamer != null and RegionStreamer.instance == world.streamer, "the region streamer runs")
+	var by_id := {}
+	for s: BlenderSite in world.expansion.sites:
+		by_id[s.name] = s
+	var fort: BlenderSite = by_id.get("red_fort")
+	var castle: BlenderSite = by_id.get("white_castle")
+	check(fort != null and castle != null, "both sites exist")
+	if fort == null or castle == null:
+		quit(1)
+		return
+
+	# At the start (Brickton) both are far away: far forms only, colliders in.
+	for s in [fort, castle]:
+		check(not s.is_streamed_in() and s.far != null and s.far.visible, "%s starts as its far form" % s.info.name)
+		check(s.get_node("Colliders").get_child_count() == s.site.colliders.size(), "%s has all its colliders even unloaded" % s.info.name)
+
+	# Arrive at Kesargarh: its full model loads, the far form hides.
+	var before := mem()
+	p.respawn(fort.spot("gate_out") + Vector3(0, 0.3, 0))
+	check(await wait_until(func(): return fort.is_streamed_in(), 15.0), "arriving at Kesargarh loads its full model")
+	check(not fort.far.visible, "and its far form hides")
+	check(not castle.is_streamed_in(), "Whitecrest, far away, stays unloaded")
+	for i in 10:
+		await process_frame
+	var loaded := mem()
+	print("  memory: %.1f MB before, %.1f MB with Kesargarh loaded" % [before, loaded])
+
+	# Ride away (back to Brickton): it unloads and the memory comes back.
+	p.respawn(Vector3(0, world.data.height(0, 40) + 0.3, 40))
+	check(await wait_until(func(): return not fort.is_streamed_in(), 5.0), "leaving Kesargarh unloads it")
+	check(fort.far.visible, "and its far form is back")
+	for i in 30:
+		await process_frame
+	var after := mem()
+	print("  memory after leaving: %.1f MB" % after)
+	check(after < loaded - 3.0, "the memory comes back (%.1f -> %.1f MB)" % [loaded, after])
+
+	# Fast travel waits for the place to load behind the fade.
+	await world.streamer.load_around(castle.global_position)
+	check(castle.is_streamed_in(), "load_around() loads Whitecrest straight away")
+
+	print("region streaming: %d failures" % fails)
+	quit(1 if fails else 0)

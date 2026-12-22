@@ -77,6 +77,12 @@ const STEPS := {"world data": 1, "quality settings": 1, "sky and lighting": 1, "
 var opening: Opening
 ## The developer panel (F1 / DEV button) when game_config.json has "admin_panel": true.
 var admin: AdminPanel
+## Loads and frees the heavy parts of places as the player moves (Phase 1).
+var streamer: RegionStreamer
+## Loading progress (0..1) at the current boot step.
+var _progress := 0.0
+## Camera headings the shader warm-up looks along (2 frames each).
+const WARMUP_TURNS := 8
 var crash_note := ""
 var booted := false
 
@@ -165,7 +171,32 @@ func _mark(step: String) -> void:
 			if k == step:
 				break
 			done += STEPS[k]
-		opening.set_progress(done / STEPS.values().reduce(func(a, b): return a + b), "Loading " + step)
+		_progress = done / STEPS.values().reduce(func(a, b): return a + b)
+		opening.set_progress(_progress, "Loading " + step)
+
+
+## Inside a long step: names the part being built and lets the screen draw a frame.
+func sub_step(what: String) -> void:
+	if opening:
+		opening.set_progress(_progress, "Loading " + what)
+	await get_tree().process_frame
+
+
+## Turns the camera once round behind the loading screen, so the graphics card
+## prepares the shaders of everything near the start before play begins (they
+## would otherwise stutter the first minutes of play).
+func _warm_up_shaders() -> void:
+	if player == null or DisplayServer.get_name() == "headless":
+		return
+	var pivot: Node3D = player.get("cam_pivot")
+	if pivot == null:
+		return
+	var yaw := pivot.rotation.y
+	for i in WARMUP_TURNS:
+		pivot.rotation.y = yaw + TAU * float(i) / WARMUP_TURNS
+		await get_tree().process_frame
+		await get_tree().process_frame
+	pivot.rotation.y = yaw
 
 
 func _step(name: String) -> bool:
@@ -176,6 +207,9 @@ func _step(name: String) -> bool:
 
 
 func _boot() -> void:
+	# The big models start coming off storage on worker threads right away.
+	Preloader.start()
+	StoneModel.may_stream = false
 	if await _step("world data"):
 		if not data.load_data():
 			opening.note.text = "World data missing."
@@ -227,7 +261,7 @@ func _boot() -> void:
 	if village and await _step("your house and the church"):
 		expansion = Expansion.new()
 		add_child(expansion)
-		expansion.build_landmarks(self)
+		await expansion.build_landmarks(self)
 	_mark("player")
 	await get_tree().process_frame
 	_spawn_player()
@@ -280,7 +314,7 @@ func _boot() -> void:
 		story.state = state
 		story.on_heart_blade = func(quiet: bool) -> void:
 			state.add_item("heart_blade", 1, quiet)
-		story.setup(data, player, hud, touch, town, mobile)
+		await story.setup(data, player, hud, touch, town, mobile, true)
 		if lite and not mobile:
 			story.draw_cap = 30
 		story.progress_changed.connect(save_game)
@@ -349,7 +383,7 @@ func _boot() -> void:
 			journal.on_travel = expansion.fast_travel
 			journal.travel_block = expansion.travel_block
 	if expansion and features and await _step("interiors, firearm and lights"):
-		expansion.wire(self)
+		await expansion.wire(self)
 	if economy and await _step("travellers"):
 		travellers = Travellers.new()
 		add_child(travellers)
@@ -373,10 +407,16 @@ func _boot() -> void:
 	Quality.fade_lights(self, lite)
 	_build_ui()
 	_mark("first frame")
+	await _warm_up_shaders()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_mark("done")
+	StoneModel.may_stream = true
+	# Places load their heavy parts only while the player is near (from here on).
+	streamer = RegionStreamer.new()
+	add_child(streamer)
+	streamer.player = player
 	if AdminPanel.enabled(config):
 		admin = AdminPanel.new()
 		add_child(admin)

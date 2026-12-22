@@ -44,7 +44,9 @@ var _lot := RandomNumberGenerator.new()    ## which tile, what tone (the same on
 var _check := 0.0
 
 
-func setup(world_data: WorldData, entry: Dictionary) -> void:
+## With paced = true it waits a frame between its parts (await it), so the
+## loading screen keeps drawing; without, it builds in one go (tests).
+func setup(world_data: WorldData, entry: Dictionary, paced := false) -> void:
 	data = world_data
 	info = entry
 	position = Vector3(entry.x, 0.0, entry.z)
@@ -54,14 +56,10 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 	for t in [[Vector3(0, 0, -28), Vector2(88, 68), L1], [Vector3(0, 0, -42), Vector2(76, 40), L2]]:
 		var c := to_global(t[0])
 		data.add_floor(Vector2(c.x, c.z), rotation.y, t[1], t[2])
-	_terraces()
-	_stairs()
-	_walls()
-	_gatehouse()
-	_halls()
-	_training_yard()
-	_garden()
-	_pier()
+	for part: Callable in [_terraces, _stairs, _walls, _gatehouse, _halls, _training_yard, _garden, _pier]:
+		part.call()
+		if paced:
+			await get_tree().process_frame
 	_commit()
 
 

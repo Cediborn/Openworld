@@ -69,7 +69,9 @@ var _kx := Transform3D()     ## keep space to town space
 var _check_t := 0.0
 
 
-func setup_town(world_data: WorldData, entry: Dictionary, v: Village) -> void:
+## With paced = true it waits a frame now and then (await it), so the loading
+## screen keeps drawing; without, it builds in one go (tests).
+func setup_town(world_data: WorldData, entry: Dictionary, v: Village, paced := false) -> void:
 	data = world_data
 	info = entry
 	village = v
@@ -84,12 +86,20 @@ func setup_town(world_data: WorldData, entry: Dictionary, v: Village) -> void:
 	_floors()
 	_street()
 	_river()
+	if paced:
+		await get_tree().process_frame
+	var n := 0
 	for b in buildings:
 		if b.kind == "tower":
 			_watchtower(b)
 		else:
 			_building(b)
+		n += 1
+		if paced and n % 6 == 0:
+			await get_tree().process_frame
 	_keep()
+	if paced:
+		await get_tree().process_frame
 	_trees()
 	_commit()
 

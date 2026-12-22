@@ -98,6 +98,14 @@ func _ensure_nav() -> void:
 		nav.build(get_parent())
 
 
+## The same at boot, a few rows per frame (await it).
+func ensure_nav_paced() -> void:
+	if nav == null:
+		nav = HorseNav.new(data)
+	if not nav.built:
+		await nav.build(get_parent(), get_tree())
+
+
 ## Answers the player's whistle. Returns what happened: "coming", "here",
 ## "riding", "too_far", "near" (comes as close as it can), "no_way" or "none".
 func whistle() -> String:

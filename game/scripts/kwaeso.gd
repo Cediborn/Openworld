@@ -87,7 +87,7 @@ func frame(phi: float, r: float) -> Transform3D:
 
 
 func _place(file: String, xf: Transform3D) -> Node3D:
-	var n: Node3D = (load(ASSETS + file) as PackedScene).instantiate()
+	var n: Node3D = (Preloader.fetch(ASSETS + file) as PackedScene).instantiate()
 	n.transform = xf
 	add_child(n)
 	return n
@@ -233,7 +233,7 @@ func clear_of_buildings(p: Vector2, gap: float) -> bool:
 
 
 func _palms() -> void:
-	var src: Node = (load(ASSETS + "palm.glb") as PackedScene).instantiate()
+	var src: Node = (Preloader.fetch(ASSETS + "palm.glb") as PackedScene).instantiate()
 	var mesh: Mesh = (src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	src.free()
 	var rng := RandomNumberGenerator.new()

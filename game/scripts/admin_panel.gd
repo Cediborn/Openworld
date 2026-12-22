@@ -386,8 +386,9 @@ func _update_stats() -> void:
 	if stats == null or world == null or world.player == null:
 		return
 	var pos: Vector3 = world.player.global_position
-	stats.text = "FPS %d   ·   memory %.0f MB   ·   position %.0f, %.0f, %.0f   ·   %s" % [
+	stats.text = "FPS %d   ·   memory %.0f MB   ·   places loaded %d   ·   position %.0f, %.0f, %.0f   ·   %s" % [
 		Engine.get_frames_per_second(),
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		RegionStreamer.instance.loaded_count() if RegionStreamer.instance else 0,
 		pos.x, pos.y, pos.z,
 		world.sky.clock_text() if world.sky else ""]
