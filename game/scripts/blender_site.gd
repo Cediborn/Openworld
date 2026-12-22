@@ -6,16 +6,26 @@ extends Node3D
 ## named rooms come from data/sites/<site>.json, written by the same Blender
 ## script in the site's own (game) coordinates, so they always match the model.
 ## Interior chunks (mesh names ending "_inside") draw only when you are near.
+##
+## Streamed (RegionStreamer): the full model loads only within STREAM_RADIUS and is
+## freed again when you ride away; until then a cheap far form stands in
+## (assets/sites/<site>_far.res, made by tools/make_far_site.gd). The colliders,
+## floors and named spots are always there, so horses, creatures and teleports
+## behave the same whether the model is loaded or not.
 
 const INSIDE_RANGE := 75.0   ## metres: furniture and interiors draw within this
 const LIGHT_RANGE := 55.0    ## metres: night lights this close to the player are lit
+const STREAM_RADIUS := 340.0 ## metres: the full model loads within this
 
 var data: WorldData
 var info := {}
 ## The site's JSON: colliders, floors, lights, spots, rooms.
 var site := {}
 var model: Node3D
+## The cheap stand-in shown while the full model is not loaded (null if none was made).
+var far: MeshInstance3D
 var player: Node3D
+var _model_path := ""
 var lights: Array[OmniLight3D] = []
 var _night := 0.0
 var _check := 0.0
@@ -28,13 +38,16 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 	position = Vector3(entry.x, data.terrain_height(entry.x, entry.z), entry.z)
 	rotation.y = float(entry.rot)
 	site = JSON.parse_string(FileAccess.get_file_as_string("res://data/sites/%s.json" % entry.site))
-	model = (Preloader.fetch("res://assets/sites/%s.glb" % entry.site) as PackedScene).instantiate()
-	add_child(model)
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		if mi.name.ends_with("_inside"):
-			mi.visibility_range_end = INSIDE_RANGE
-			mi.visibility_range_end_margin = 10.0
-			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	_model_path = "res://assets/sites/%s.glb" % entry.site
+	var far_path := "res://assets/sites/%s_far.res" % entry.site
+	if ResourceLoader.exists(far_path):
+		far = MeshInstance3D.new()
+		far.name = "Far"
+		far.mesh = load(far_path)
+		add_child(far)
+		add_to_group(RegionStreamer.GROUP)
+	else:
+		_add_model(Preloader.fetch(_model_path))   # no far form made yet: always loaded, as before
 	# One static body for the whole site, a box shape per collider.
 	# The body joins the world only once all its shapes are in: adding thousands of
 	# shapes to a body already in the world rebuilt it every time (2 s per castle).
@@ -56,6 +69,51 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 		var o := Structures.flame_light(self, Vector3(l[0], l[1], l[2]), Color(1.0, 0.62, 0.32), 0.0, float(l[3]))
 		o.visible = false
 		lights.append(o)
+
+
+func _add_model(scene: PackedScene) -> void:
+	model = scene.instantiate()
+	add_child(model)
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.name.ends_with("_inside"):
+			mi.visibility_range_end = INSIDE_RANGE
+			mi.visibility_range_end_margin = 10.0
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	if far:
+		far.visible = false
+
+
+# --- Streaming (RegionStreamer) ---
+
+func stream_center() -> Vector3:
+	return global_position
+
+
+func stream_radius() -> float:
+	return STREAM_RADIUS
+
+
+func is_streamed_in() -> bool:
+	return model != null
+
+
+## Loads the full model on a worker thread (the game keeps running), then shows it.
+func stream_in() -> void:
+	if model:
+		return
+	Preloader.request(_model_path)
+	await Preloader.wait_for(get_tree(), _model_path)
+	if model == null and is_inside_tree():
+		_add_model(Preloader.fetch(_model_path))
+
+
+## Frees the full model; the far form stands in again.
+func stream_out() -> void:
+	if model == null or far == null:
+		return
+	model.queue_free()
+	model = null
+	far.visible = true
 
 
 ## World position of a named spot in the site's JSON (gate, throne, roofs...).

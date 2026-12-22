@@ -95,8 +95,6 @@ func build_landmarks(w: Node) -> void:
 		# One landmark per frame, so the loading screen keeps drawing (and says which).
 		if w.has_method("sub_step"):
 			await w.sub_step(str(e.get("name", e.get("id", e.kind))))
-		if str(e.kind) == "blender_site":
-			await Preloader.wait_for(get_tree(), "res://assets/sites/%s.glb" % e.site)
 		var h := e.duplicate()
 		h["y"] = data.terrain_height(float(e.x), float(e.z))
 		match str(e.kind):
@@ -469,6 +467,8 @@ func fast_travel(place: String, at: Vector2) -> String:
 	player.stand_up(true)
 	player.global_position = dest
 	player.velocity = Vector3.ZERO
+	if RegionStreamer.instance:
+		await RegionStreamer.instance.load_around(dest)   # (behind the fade)
 	if h and is_instance_valid(h):
 		var hs := arrival_spot(Vector2(dest.x + 3.0, dest.z + 3.0))
 		if hs != Vector3.INF:
