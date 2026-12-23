@@ -14,6 +14,8 @@ permissions:
 env:
   GODOT_VERSION: 4.5.1
 
+# Every test step has its own time limit. A test whose script breaks does not end by itself:
+# the game it started just goes on running (23 Dec 2026: two and a half hours, no build).
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -76,6 +78,7 @@ jobs:
           ~/godot/godot --headless --import --path . || true
 
       - name: Run world data tests
+        timeout-minutes: 30
         working-directory: game
         run: |
           ~/godot/godot --headless --path . -s res://tests/unit/world/world_data_test.gd
@@ -83,45 +86,56 @@ jobs:
           ~/godot/godot --headless --path . -s res://tests/unit/world/outer_lands_test.gd
 
       - name: Run identity test (the name everywhere, saves and app id untouched by it, loading, intro, credits)
+        timeout-minutes: 15
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/brand_test.gd
       - name: Admin panel test (travel, spawn, events, time, weather, player cheats)
+        timeout-minutes: 15
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/admin_panel_test.gd
       - name: Loading never freezes (longest frame gap while the world loads)
+        timeout-minutes: 20
         working-directory: game
         run: |
           ~/godot/godot --headless --path . -s res://tests/integration/boot_freeze_test.gd
           ~/godot/godot --headless --path . -s res://tests/unit/boot_guard_test.gd
       - name: The opening leads you to Maren, then Elara, on foot
+        timeout-minutes: 15
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/opening_test.gd
       - name: Region streaming (castles load near you, free their memory when you leave)
+        timeout-minutes: 15
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/region_streaming_test.gd
       - name: Townsfolk bodies only near you; paths round walls; saves split by realm
+        timeout-minutes: 20
         working-directory: game
         run: |
           ~/godot/godot --headless --path . -s res://tests/integration/simulation_lod_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/world_nav_test.gd
       - name: The Brickton slice, both ways (farm, raid, den, choice, barrow, mending, save and load)
+        timeout-minutes: 15
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/brickton_slice_test.gd
       - name: Combat feel (weapon families, hit-stop, parry and riposte, packs that take turns)
+        timeout-minutes: 15
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/combat_feel_test.gd
 
       - name: Run on-screen controls test (real touches in every situation, the Pit, nothing overlapping or stuck; PC keys)
+        timeout-minutes: 15
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/touch_controls_test.gd -- --mobile
 
       - name: Run combat tests (every species attacks for real, sword hits only where the blade connects)
+        timeout-minutes: 20
         working-directory: game
         run: |
           ~/godot/godot --headless --path . -s res://tests/integration/combat_test.gd
           ~/godot/godot --headless --path . -s res://tests/integration/sword_test.gd
 
       - name: Run character and dialogue tests (faces, outfits, the white coat, Accept / Later / Deny)
+        timeout-minutes: 20
         working-directory: game
         run: |
           ~/godot/godot --headless --path . -s res://tests/integration/characters_test.gd
