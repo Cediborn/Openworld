@@ -491,4 +491,5 @@ def main():
         np.savez_compressed("/tmp/hart_ring.npz", v=PP.reshape(-1, 3), f=np.arange(PP.shape[0] * 3).reshape(-1, 3), uv=UU.reshape(-1, 2))
 
 
-main()
+if __name__ == "__main__":
+    main()

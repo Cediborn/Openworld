@@ -875,6 +875,41 @@ def yard():
     emit(p, "wool", P, N, C, [(i * 11 + k, i * 11 + k + 1, (i + 1) * 11 + k + 1, (i + 1) * 11 + k) for i in range(8) for k in range(10)])
     for i, d in ((0, -1), (8, 1)):
         emit(p, "wool", P[i * 11:i * 11 + 10], [V3(d, 0, 0)] * 10, [(0.45, 0.42, 0.38)] * 10, [tuple(range(10))])
+    a = At("Bones")     # what is left of somebody's goat, 1.6 m about
+    p = a.part
+    XF[1] = a.o
+    ivory = (0.50, 0.43, 0.31)
+    def long_bone(c, yaw, l, r):
+        d = V3(math.cos(yaw), rnd.uniform(-0.04, 0.04), math.sin(yaw))
+        s_ = V3(-d[2], 0, d[0])
+        q = [np.asarray(c, float) + d * l * t + s_ * 0.05 * l * math.sin(t * math.pi) for t in (-0.5, -0.46, -0.38, 0.0, 0.38, 0.46, 0.5)]
+        rod(p, "paint", q, [r * 0.9, r * 1.6, r * 0.85, r * 0.75, r * 0.85, r * 1.5, r * 0.9], mul(ivory, rnd.uniform(0.75, 1.0)), 6)
+    for c, yw, l, r_ in (((-0.35, 0.02, 0.3), 0.3, 0.27, 0.013), ((0.42, 0.02, 0.35), 2.0, 0.22, 0.011), ((0.1, 0.02, -0.55), 1.1, 0.25, 0.012), ((-0.6, 0.02, -0.2), 2.6, 0.18, 0.010), ((0.65, 0.02, -0.3), 0.6, 0.20, 0.010)):
+        long_bone(c, yw, l, r_)
+    spine = [V3(-0.42 + 0.075 * k, 0.045 + 0.012 * math.sin(k * 0.8), 0.02 + 0.05 * math.sin(k * 0.45)) for k in range(12)]
+    rod(p, "paint", spine, [0.016 + 0.007 * (k % 2) for k in range(12)], mul(ivory, 0.85), 6)
+    for k in range(1, 8):       # ribs, half of them standing
+        c_ = spine[k + 1]
+        for s_ in (-1, 1):
+            if (k * 3 + s_) % 5 == 0:
+                continue
+            h_ = 0.13 * math.sin(0.5 + k * 0.28) if s_ > 0 else 0.03
+            rod(p, "paint", [c_, c_ + V3(0.01, h_ * 0.75, s_ * 0.05), c_ + V3(0.02, h_, s_ * 0.13), c_ + V3(0.035, h_ * 0.55, s_ * 0.20)], [0.007, 0.007, 0.006, 0.004], mul(ivory, rnd.uniform(0.7, 0.95)), 4)
+    k0 = V3(0.62, 0.0, 0.12)    # its skull, with the horns still on
+    prof = [(0.0, 0.026, 0.026, 0.030), (0.045, 0.036, 0.034, 0.036), (0.11, 0.050, 0.045, 0.050), (0.17, 0.066, 0.056, 0.064), (0.23, 0.058, 0.058, 0.070), (0.275, 0.022, 0.026, 0.062)]
+    P, N, C = [], [], []
+    for x_, w_, h_, y_ in prof:
+        for i in range(9):
+            q = math.tau * i / 8
+            d = V3(0, math.sin(q), math.cos(q))
+            eye_ = 0.45 if x_ == 0.17 and i in (1, 3) else 1.0
+            P.append(k0 + V3(0.14 - x_, y_ + d[1] * h_ * eye_, d[2] * w_ * (0.8 + 0.2 * eye_)))
+            N.append(unit(d + V3(0.25 if x_ < 0.1 else (-0.4 if x_ > 0.22 else 0), 0, 0)))
+            C.append(mul(ivory, 0.18 if eye_ < 1 else rnd.uniform(0.82, 1.0)))
+    emit(p, "paint", P, N, C, [(j * 9 + i, j * 9 + i + 1, (j + 1) * 9 + i + 1, (j + 1) * 9 + i) for j in range(5) for i in range(8)])
+    emit(p, "paint", P[:8], [V3(1, 0, 0)] * 8, [mul(ivory, 0.35)] * 8, [tuple(range(8))])
+    for s_ in (-1, 1):
+        rod(p, "paint", [k0 + V3(-0.085, 0.115, s_ * 0.026), k0 + V3(-0.12, 0.19, s_ * 0.045), k0 + V3(-0.19, 0.235, s_ * 0.075), k0 + V3(-0.27, 0.225, s_ * 0.11)], [0.018, 0.015, 0.010, 0.003], (0.24, 0.20, 0.15), 6)
     a = At("Herbs")     # a bunch hung up to dry by its stalks (y = 0), 0.42 m long; the game dyes it
     p = a.part
     XF[1] = a.o
@@ -1035,6 +1070,142 @@ def yard():
     level()
 
 
+def old_things():
+    """What stands about in camps and barrows."""
+    a = At("Firepit")       # stones round burnt logs, 1.6 m across; the flame is the game's
+    p = a.part
+    for i in range(10):
+        q = math.tau * i / 10 + rnd.uniform(-0.12, 0.12)
+        s_ = rnd.uniform(0.85, 1.2)
+        t, u = rnd.uniform(-0.25, 0.25), q + rnd.uniform(-0.4, 0.4)
+        ax = V3(math.cos(u), t, math.sin(u))
+        ax = unit(ax)
+        up = unit(UP - ax * float(UP @ ax) + V3(rnd.uniform(-0.15, 0.15), 0, rnd.uniform(-0.15, 0.15)))
+        up = unit(up - ax * float(up @ ax))
+        block(p, "ashlar", a.p(math.cos(q) * 0.66, 0.085, math.sin(q) * 0.66), (0.24 * s_, 0.24 * s_, 0.33 * s_), mul(GREY, rnd.uniform(0.55, 0.95)), axes=(ax, up, np.cross(ax, up)), b=0.055)
+    XF[1] = a.o
+    for i in range(6):
+        q = math.tau * i / 6 + rnd.uniform(-0.2, 0.2)
+        d = V3(math.cos(q), 0, math.sin(q))
+        k = rnd.uniform(0.6, 1.0)
+        rod(p, "bark", [d * 0.44 * k + UP * 0.05, d * 0.18 * k + UP * 0.20, -d * 0.05 + UP * (0.30 + 0.05 * k)], [0.050, 0.047, 0.030], mul((0.24, 0.21, 0.19), rnd.uniform(0.5, 1.2)), 7)
+    P, N, C = [V3(0, 0.055, 0)], [UP], [(0.16, 0.15, 0.145)]
+    for i in range(14):
+        q = math.tau * i / 14
+        P.append(V3(math.cos(q), 0, math.sin(q)) * 0.62 + UP * 0.012)
+        N.append(UP)
+        C.append((0.07, 0.065, 0.06))
+    emit(p, "paint", P, N, C, [(0, 1 + i, 1 + (i + 1) % 14) for i in range(14)])
+
+    a = At("Brazier")       # an iron basket of coals on three feet, 1.05 m; the flame is the game's (y = 1.0)
+    p = a.part
+    XF[1] = a.o
+    turned_ring(p, "metal", [(0.0, 0.80), (0.12, 0.80), (0.24, 0.88), (0.29, 1.01)], 14, mul(IRON_, 1.3), "y")
+    turned_ring(p, "metal", [(0.29, 1.01), (0.305, 1.01), (0.305, 1.045), (0.275, 1.045), (0.235, 0.92), (0.0, 0.88)], 14, mul(IRON_, 1.6), "y")
+    for i in range(3):
+        q = math.tau * i / 3 + 0.4
+        d = V3(math.cos(q), 0, math.sin(q))
+        rod(p, "metal", [d * 0.33, d * 0.27 + UP * 0.05, d * 0.07 + UP * 0.46, d * 0.17 + UP * 0.78, d * 0.29 + UP * 1.02, d * 0.34 + UP * 1.10], [0.022, 0.017, 0.015, 0.016, 0.014, 0.008], mul(IRON_, 1.5), 6)
+    turned_ring(p, "metal", [(0.06, 0.43), (0.10, 0.44), (0.10, 0.49), (0.06, 0.50)], 10, mul(IRON_, 1.5), "y")
+    for i in range(13):
+        q, d = i * 2.4, 0.03 + 0.17 * math.sqrt(i / 13)
+        c_ = V3(math.cos(q) * d, 0.95 + rnd.uniform(-0.01, 0.025), math.sin(q) * d)
+        axis = unit(V3(rnd.uniform(-1, 1), rnd.uniform(-0.3, 0.3), rnd.uniform(-1, 1)))
+        rod(p, "paint", [c_ - axis * 0.05, c_ + axis * 0.05], [0.034, 0.030], mul((0.10, 0.09, 0.095), rnd.uniform(0.6, 1.5)), 5)
+
+    a = At("Chest")         # 1 m wide, its front towards +z
+    p = a.part
+    XF[1] = a.o
+    dark = (0.62, 0.52, 0.42)
+    for z, n in ((0.29, 1), (-0.29, -1)):
+        for k in range(3):
+            plank(p, "oak", (-0.47, 0.10 + 0.155 * k, z), (0.47, 0.10 + 0.155 * k, z), 0.15, 0.035, (0, 0, n), mul(dark, rnd.uniform(0.75, 1.05)), segs=2)
+    for x in (-0.47, 0.47):
+        for k in range(3):
+            plank(p, "oak", (x, 0.10 + 0.155 * k, -0.27), (x, 0.10 + 0.155 * k, 0.27), 0.15, 0.035, (np.sign(x), 0, 0), mul(dark, rnd.uniform(0.75, 1.05)))
+    plank(p, "oak", (-0.46, 0.05, 0), (0.46, 0.05, 0), 0.56, 0.03, (0, 1, 0), mul(dark, 0.6))
+    for k in range(7):      # a rounded lid of narrow staves
+        q = math.pi * (k + 0.5) / 7
+        d = V3(0, math.sin(q) * 0.75, math.cos(q))
+        plank(p, "oak", V3(-0.50, 0.49, 0) + d * 0.295, V3(0.50, 0.49, 0) + d * 0.295, 0.135, 0.03, unit(V3(0, math.sin(q) / 0.75, math.cos(q))), mul(dark, rnd.uniform(0.75, 1.05)))
+    for x in (-0.485, 0.485):
+        P = [V3(x, 0.49, 0)] + [V3(x, 0.49 + math.sin(math.pi * k / 8) * 0.21, math.cos(math.pi * k / 8) * 0.285) for k in range(9)]
+        emit(p, "oak", P, [V3(np.sign(x), 0, 0)] * 10, [mul(dark, 0.7)] * 10, [(0, k + 1, k + 2) for k in range(8)], [(0.1 + q[2] * 0.2, 0.6 + q[1] * 0.05) for q in P])
+    for x in (-0.33, 0.33):
+        for z in (-1, 1):
+            strap(p, V3(x, 0.02, z * 0.312), V3(x, 0.49, z * 0.312), 0.07, 0.012, (0, 0, z), mul(IRON_, 1.4))
+        arc = [V3(x, 0.49, 0) + V3(0, math.sin(math.pi * k / 8) * 0.237, math.cos(math.pi * k / 8) * 0.314) for k in range(9)]
+        for u, v in zip(arc, arc[1:]):
+            strap(p, u, v, 0.07, 0.012, unit((u + v) / 2 - V3(x, 0.45, 0)), mul(IRON_, 1.4))
+        for k in range(4):
+            rod(p, "metal", [V3(x, 0.08 + 0.12 * k, 0.316), V3(x, 0.08 + 0.12 * k, 0.330)], 0.013, mul(IRON_, 2.2), 6)
+    strap(p, V3(0, 0.36, 0.316), V3(0, 0.53, 0.316), 0.13, 0.016, (0, 0, 1), mul(IRON_, 1.7))
+    rod(p, "metal", [V3(0, 0.43, 0.322), V3(0, 0.43, 0.345)], 0.028, mul(IRON_, 2.4), 8)
+    for x in (-1, 1):
+        rod(p, "metal", [V3(x * 0.50, 0.34, -0.09), V3(x * 0.535, 0.27, -0.07), V3(x * 0.535, 0.27, 0.07), V3(x * 0.50, 0.34, 0.09)], 0.011, mul(IRON_, 1.6), 5)
+
+    a = At("Satchel")       # a herbalist's bag slumped on the floor
+    p = a.part
+    XF[1] = a.o
+    hide = (0.30, 0.17, 0.09)
+    P, N, C = [], [], []
+    for j in range(9):
+        t = j / 8
+        for i in range(17):
+            q = math.tau * i / 16
+            w_, d_ = 0.215 * (1 - 0.10 * t), 0.10 * (1 - 0.35 * t)
+            c_, s_ = math.cos(q), math.sin(q)
+            sq = 1.0 / max(abs(c_) ** 4 + abs(s_) ** 4, 1e-6) ** 0.25
+            P.append(V3(c_ * w_ * sq * 0.92, 0.30 * t - 0.03 * t * abs(c_), s_ * d_ * sq + 0.03 * t))
+            N.append(unit(V3(c_ / w_ * 0.1, 0.12, s_ / d_ * 0.1)))
+            C.append(mul(hide, rnd.uniform(0.7, 1.1)))
+    emit(p, "wool", P, N, C, [(j * 17 + i, j * 17 + i + 1, (j + 1) * 17 + i + 1, (j + 1) * 17 + i) for j in range(8) for i in range(16)])
+    P, N, C = [], [], []        # its flap
+    for j in range(6):
+        t = j / 5
+        for i in range(9):
+            u = i / 4 - 1
+            P.append(V3(u * 0.205 * (1 - 0.12 * t * t), 0.305 + 0.012 * math.sin(t * 3) - 0.19 * t ** 1.6, -0.035 + 0.155 * math.sin(min(1.0, t * 1.4) * math.pi / 2) + 0.014))
+            N.append(unit(V3(0, 1 - t, t + 0.1)))
+            C.append(mul(hide, (0.55 if i in (0, 8) or j == 5 else 0.95) * rnd.uniform(0.85, 1.1)))
+    emit(p, "wool", P, N, C, [(j * 9 + i, j * 9 + i + 1, (j + 1) * 9 + i + 1, (j + 1) * 9 + i) for j in range(5) for i in range(8)])
+    rod(p, "metal", [V3(0, 0.135, 0.133), V3(0, 0.135, 0.146)], 0.022, (0.42, 0.33, 0.16), 8)
+    rod(p, "wool", [V3(-0.20, 0.27, 0.02), V3(-0.33, 0.13, 0.05), V3(-0.40, 0.02, 0.10), V3(-0.28, 0.012, 0.24), V3(0.02, 0.012, 0.30), V3(0.30, 0.015, 0.20), V3(0.34, 0.10, 0.08), V3(0.20, 0.27, 0.02)], 0.013, mul(hide, 0.8), 5)
+    for k in range(9):          # yarrow, still tied
+        rod(p, "bark", [V3(-0.05 + 0.012 * k, 0.29, 0.0), V3(-0.12 + 0.03 * k, 0.42 + rnd.uniform(-0.02, 0.03), -0.03)], 0.003, (0.5, 0.46, 0.3), 3)
+
+    a = At("Lantern")       # iron and horn, 0.34 m
+    p = a.part
+    XF[1] = a.o
+    turned_ring(p, "metal", [(0.0, 0.0), (0.085, 0.0), (0.085, 0.03), (0.07, 0.04), (0.0, 0.04)], 8, mul(IRON_, 1.6), "y")
+    turned_ring(p, "metal", [(0.08, 0.22), (0.095, 0.225), (0.03, 0.29), (0.02, 0.31), (0.0, 0.312)], 8, mul(IRON_, 1.6), "y")
+    for i in range(8):
+        q = math.tau * i / 8
+        d = V3(math.cos(q), 0, math.sin(q))
+        rod(p, "metal", [d * 0.076 + UP * 0.035, d * 0.079 + UP * 0.225], 0.005, mul(IRON_, 1.6), 4)
+    turned_ring(p, "paint", [(0.070, 0.04), (0.072, 0.222)], 8, (0.55, 0.44, 0.24), "y")
+    rod(p, "metal", [V3(math.cos(t) * 0.06, 0.30 + 0.09 * math.sin(t), 0) for t in [math.pi * k / 8 for k in range(9)]], 0.005, mul(IRON_, 1.6), 5)
+
+    a = At("Roots")         # hanging through a roof: from y = 0 down, 1.1 m
+    p = a.part
+    XF[1] = a.o
+    def hang(at, l, rr, way, deep):
+        P = [np.asarray(at, float)]
+        n = max(3, int(l / 0.11))
+        w = np.asarray(way, float)
+        for i in range(n):
+            w = unit(w + V3(rnd.uniform(-0.45, 0.45), -0.28, rnd.uniform(-0.45, 0.45)))
+            P.append(P[-1] + w * l / n)
+        rod(p, "bark", P, [max(0.0022, rr * (1 - k / n) ** 0.8) for k in range(n + 1)], mul((0.55, 0.45, 0.34), rnd.uniform(0.6, 1.1)), 5 if deep == 0 else 3)
+        if deep < 2:
+            for k in range(1, n):
+                if rnd.random() < (0.55 if deep == 0 else 0.35):
+                    hang(P[k], l * rnd.uniform(0.22, 0.5), rr * 0.45, V3(rnd.uniform(-1, 1), -0.5, rnd.uniform(-1, 1)), deep + 1)
+    for k in range(6):
+        hang((rnd.uniform(-0.5, 0.5), 0.06, rnd.uniform(-0.4, 0.4)), rnd.uniform(0.5, 1.1), rnd.uniform(0.010, 0.024), (rnd.uniform(-0.4, 0.4), -1, rnd.uniform(-0.4, 0.4)), 0)
+    level()
+
+
 def cabbage(p, c, r):
     """A tight heart in loose, veined leaves."""
     green = (0.15, 0.27, 0.075)
@@ -1085,6 +1256,6 @@ def weather(chunk, slot, v, n, c):
 
 
 if __name__ == "__main__":
-    for make in (barn, wheel, wagon, well, hays, barrel_, crate_, yard):
+    for make in (barn, wheel, wagon, well, hays, barrel_, crate_, yard, old_things):
         make()
     finish(OUT, weather, [(o[0] - 7, o[2] - 7, o[0] + 7, o[2] + 7, -0.02) for o in origins.values()], {"ashlar": 0.45, "oak": 0.42, "board": 0.42, "grey": 0.45, "hay": 0.5, "thatch": 0.45, "bark": 0.5, "cloth": 0.5}, origins, uv_slots=("oak", "board", "grey", "hay", "thatch", "bark"))

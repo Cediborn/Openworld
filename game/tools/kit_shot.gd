@@ -1,6 +1,7 @@
 extends SceneTree
 ## Pieces of the modelled kits (HouseKit.piece) stood on a green, with a man beside them for size.
 ## godot --path game -s res://tools/kit_shot.gd -- <outdir> "piece,piece:eye x;y;z:look x;y;z[:gap]" ...
+## "den/Den" or "barrow/Door" shows a carved one (assets/sites/crowns/, wild_places.py).
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(a[0])
@@ -49,7 +50,8 @@ func _init() -> void:
 		var gap := float(part[3]) if part.size() > 3 else 2.4
 		var names := part[0].split(",")
 		for i in names.size():
-			held.append(HouseKit.piece(names[i], stage, Transform3D(Basis(), Vector3((i - (names.size() - 1) * 0.5) * gap, 0, 0))))
+			var at := Transform3D(Basis(), Vector3((i - (names.size() - 1) * 0.5) * gap, 0, 0))
+			held.append(_carved(names[i], stage, at) if "/" in names[i] else HouseKit.piece(names[i], stage, at))
 		man.position = Vector3(-(names.size() - 1) * 0.5 * gap - gap * 0.75, 0, 0.4)
 		var e := part[1].split_floats(";")
 		var l := part[2].split_floats(";")
@@ -58,7 +60,19 @@ func _init() -> void:
 		for i in 8:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		var file := "%s_%d" % [names[0], a.find(s)]
+		var file := "%s_%d" % [names[0].get_file(), a.find(s)]
 		root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [a[0], file])
 		print("shot ", file)
 	quit()
+
+
+func _carved(what: String, stage: Node3D, at: Transform3D) -> Node3D:
+	var dir := "res://assets/sites/crowns/" + what.get_slice("/", 0)
+	var from: Node3D = load(dir + ".glb").instantiate()
+	var mi := MeshInstance3D.new()
+	mi.mesh = (from.find_child(what.get_slice("/", 1), true, false) as MeshInstance3D).mesh
+	from.free()
+	mi.material_override = CarvedStone.material(what.get_slice("/", 0))
+	stage.add_child(mi)
+	mi.transform = at
+	return mi

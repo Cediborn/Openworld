@@ -210,6 +210,7 @@ func stream_out() -> void:
 	if _dress:
 		_dress.queue_free()
 	_dress = null
+	CarvedStone.forget("den")
 	_breach = null
 	_signs = null
 	fields.clear()
@@ -219,6 +220,12 @@ func stream_out() -> void:
 func stream_in() -> void:
 	if _dress:
 		return
+	# (The den's pictures come off storage in the background; the rest is there already.)
+	for f: String in CarvedStone.files("den"):
+		Preloader.request(f)
+		await Preloader.wait_for(get_tree(), f)
+		if not is_inside_tree() or _dress:
+			return
 	_dress = Node3D.new()
 	add_child(_dress)
 	for f: Dictionary in cfg.fields:
@@ -413,38 +420,39 @@ func _lay_yard() -> void:
 
 
 ## One of the yard's modelled things (HouseKit.piece), standing on the ground at `at`.
+const DEN_SUNK := -0.12       # the ground falls away a little before its mouth
+
 func _put_piece(what: String, at: Vector3, yaw: float, reach := 110.0) -> Node3D:
 	var n := HouseKit.piece(what, _dress, Transform3D(), reach)
 	n.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
 	return n
 
 
-## The wolves' den: boulders leaning together against the foot of the mountain, bones outside.
+## The wolves' den: slabs of limestone fallen against the foot of the hill, with a dry
+## hollow under them (tools/blender/wild_places.py), and what the pack has carried home.
 func _lay_den() -> void:
 	var at := _at(cfg.den.at)
-	var yaw := deg_to_rad(float(cfg.den.yaw))
 	var n := Node3D.new()
 	_dress.add_child(n)
-	n.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	var tint := Color(0.66, 0.67, 0.64)
-	# Two shoulders of rock, a back, and great stones fallen across the top.
-	var rocks := [["rock_face_01", Vector3(-3.1, -0.9, -1.8), 1.35, 1.4, Vector3(1.8, 3.6, 4.2)], ["rock_face_02", Vector3(3.1, -0.9, -1.8), 1.35, -1.5, Vector3(1.8, 3.6, 4.2)],
-		["rock_face_01", Vector3(0, -0.7, -4.9), 1.6, 0.1, Vector3(5.4, 4.0, 1.4)], ["namaqualand_boulder_04", Vector3(-0.9, 2.15, -1.7), 1.15, 0.5, Vector3.ZERO],
-		["namaqualand_boulder_04", Vector3(1.6, 2.3, -2.9), 1.1, 2.3, Vector3.ZERO], ["rock_moss_set_01", Vector3(-2.2, 2.7, -3.4), 1.1, 1.2, Vector3.ZERO],
-		["rock_07", Vector3(-4.4, -0.05, 0.9), 1.5, 0.8, Vector3.ZERO], ["rock_09", Vector3(4.3, -0.05, 1.2), 1.1, 2.2, Vector3.ZERO]]
-	for r in rocks:
-		Structures.rock(n, r[0], r[1], r[2], r[3], tint, r[4])
-	Structures.collider(n, Vector3(6.0, 1.0, 4.6), Vector3(0, 3.0, -2.3))
-	# The dark of it, and earth trodden bare in front.
-	Structures.box(n, Vector3(5.0, 3.0, 0.1), Vector3(0, 1.2, -3.4), Structures.plain(Color(0.012, 0.011, 0.012), 1.0))
-	Structures.box(n, Vector3(4.6, 0.1, 3.4), Vector3(0, 2.75, -1.9), Structures.plain(Color(0.03, 0.028, 0.026), 1.0))
-	var bone := Structures.plain(Color(0.78, 0.73, 0.62), 0.9)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	for k in 9:
-		var p := Vector3(rng.randf_range(-2.6, 2.6), 0.05, rng.randf_range(0.6, 3.4))
-		var w := n.global_transform * p
-		Structures.cyl(n, 0.02, 0.028, rng.randf_range(0.2, 0.45), Vector3(p.x, data.terrain_height(w.x, w.z) - at.y + 0.04, p.z), bone, Vector3(PI * 0.5, rng.randf() * TAU, 0), false, 6)
+	n.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(cfg.den.yaw))), at)
+	var den := CarvedStone.put("den", "Den", n, Transform3D(Basis(), Vector3(0, DEN_SUNK, 0)))
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = den.mesh.create_trimesh_shape()
+	b.add_child(cs)
+	den.add_child(b)
+	var on_ground := func(x: float, z: float, up := 0.0) -> Vector3:
+		var w := n.global_transform * Vector3(x, 0, z)
+		return Vector3(x, data.terrain_height(w.x, w.z) - at.y + up, z)
+	# Ferns in the wet places, a bed of dead grass, bones.
+	for e in [[-5.2, 1.9, 1.1, 0.4], [-4.0, 2.2, 0.8, 2.2], [5.1, 0.5, 1.0, 1.2], [3.3, 2.5, 0.7, 3.4], [-6.2, 0.2, 1.2, 5.0], [5.2, -1.6, 1.1, 4.1]]:
+		Structures.rock(n, "fern_02", on_ground.call(e[0], e[1], -0.03), e[2], e[3], Color.WHITE)
+	for e in [[-2.6, 3.02, -1.1, 0.8, 0.9], [1.5, 3.05, -2.2, 0.7, 2.6], [-0.4, 2.98, -2.6, 0.6, 4.4]]:
+		Structures.rock(n, "fern_02", Vector3(e[0], e[1] + DEN_SUNK, e[2]), e[3], e[4], Color.WHITE)
+	for e in [[0.3, -2.3, 0.4, 1.15], [-0.7, -3.1, 1.9, 1.0]]:
+		HouseKit.piece("LooseHay", n, Transform3D(Basis(Vector3.UP, e[2]).scaled(Vector3.ONE * float(e[3])), on_ground.call(e[0], e[1], 0.0)), 45.0)
+	for e in [[1.9, 1.7, 0.5, 1.0], [-1.7, 2.6, 2.4, 0.9]]:
+		HouseKit.piece("Bones", n, Transform3D(Basis(Vector3.UP, e[2]).scaled(Vector3.ONE * float(e[3])), on_ground.call(e[0], e[1], 0.01)), 60.0)
 
 
 ## The stretch of fence the wolves came through: whole, broken, or mended in pale new wood.
