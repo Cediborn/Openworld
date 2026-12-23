@@ -3,7 +3,7 @@ extends CanvasLayer
 ## What townsfolk do for you beyond quests: merchants trade (buy potions and
 ## supplies, sell materials), the innkeeper and camp fires let you rest until
 ## night or morning, the captain and the hunter hand out monster contracts,
-## and Bram upgrades your sword for coins and starsteel. Also the shop window.
+## and Bram works on your gear (Gear, Smithy). Also the shop window.
 
 var state: GameState
 var quests: Quests
@@ -143,19 +143,7 @@ func for_villager(v: Villager) -> Dictionary:
 					open_shop("hunter", v.display_name)
 				return {}}
 		"smith":
-			var lvl := state.smith_level
-			var upgrade := Callable()
-			if story.stage == "done" and lvl < 3:
-				var cost := 150 * (lvl + 1)
-				upgrade = func() -> Dictionary:
-					if state.coins < cost or state.count("starsteel") < 1:
-						return {"lines": ["Tempering costs %d coins and a starsteel ingot. You have %d coins and %d starsteel." % [cost, state.coins, state.count("starsteel")]]}
-					state.add_coins(-cost)
-					state.remove_item("starsteel")
-					state.smith_level += 1
-					state.apply_stats()
-					return {"lines": ["*clang* *clang* *hiss* ... There. Sharper than ever. (+12% damage)"]}
-			return gear.smith_menu(lines, upgrade) if gear else {}
+			return gear.smith_menu(lines) if gear else {}
 		"drill":
 			return encounters.spar_menu(v) if encounters else {}
 		"fight_master":

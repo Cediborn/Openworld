@@ -29,6 +29,8 @@ var house_index := -1
 var weapon_hud: CanvasLayer
 var crosshair: Control
 var ammo_label: Label
+var tech_mark: Control
+var _tech_icon: Texture2D
 var lamps: LightPool
 var night := 0.0
 ## A soft light near the camera at night so you can always see your explorer
@@ -315,8 +317,16 @@ func wire(w: Node) -> void:
 	gun.play_sfx = sfx
 	gun.message.connect(func(t: String) -> void: hud.toast(t, "warn"))
 	player.gun = gun
+	var bow := Bow.new()
+	player.add_child(bow)
+	bow.setup(player, w.state, w.config.get("bow", {}))
+	bow.play_sfx = sfx
+	bow.message.connect(func(t: String) -> void: hud.toast(t, "warn"))
+	player.bow = bow
+	player.guns = [bow, gun]
 	_build_weapon_hud()
 	gun.ammo_changed.connect(_update_weapon_hud)
+	bow.ammo_changed.connect(_update_weapon_hud)
 	w.state.changed.connect(_update_weapon_hud)
 	if world.has_method("sub_step"):
 		await world.sub_step("your horse")
@@ -398,6 +408,11 @@ func on_loaded() -> void:
 
 func _give_kit(quiet: bool) -> void:
 	var state: GameState = world.state
+	# A hunter from before there were bows is owed one.
+	if state.hero.get("class", "") == "hunter" and not state.hero.get("legacy", false) and state.ranged == "" and not state.has_flag("got_bow"):
+		state.set_flag("got_bow")
+		state.add_item("hunting_bow", 1, true)
+		state.add_item(Bow.ARROW_ITEM, 40, true)
 	if state.has_flag("got_shotgun"):
 		return
 	state.set_flag("got_shotgun")
@@ -549,7 +564,7 @@ func _on_kill(c: Creature) -> void:
 		var r: Array = drops[id]
 		var n := rng.randi_range(int(r[0]), int(r[1]))
 		if n > 0:
-			world.state.add_item(id, n)
+			world.state.add_item(id, n + int(world.player.perk("loot", 0.0)))
 
 
 # ---------- Your house's garden ----------
@@ -647,6 +662,8 @@ func _build_weapon_hud() -> void:
 		var c := Color(1, 1, 1, 0.85)
 		var gun: Firearm = player.gun
 		var r := 6.0 if gun and gun.aiming else 12.0
+		if gun is Bow:   # it closes as the bow is drawn
+			r = lerpf(20.0, 4.0, (gun as Bow).draw_t)
 		for v in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			crosshair.draw_line(v * r, v * (r + 9.0), Color(0, 0, 0, 0.5), 4.0)
 			crosshair.draw_line(v * r, v * (r + 9.0), c, 2.0)
@@ -663,6 +680,26 @@ func _build_weapon_hud() -> void:
 	ammo_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	ammo_label.add_theme_constant_override("outline_size", 6)
 	weapon_hud.add_child(ammo_label)
+	# The technique, with its key and what is left of the wait (phones have a button for it).
+	tech_mark = Control.new()
+	tech_mark.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	tech_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tech_mark.draw.connect(func() -> void:
+		var t := Skills.technique(player.technique)
+		if t.is_empty():
+			return
+		var at := Vector2(214, -56)
+		var wait := player.tech_cd
+		tech_mark.draw_circle(at, 25, Color(Brand.BASALT, 0.72))
+		tech_mark.draw_arc(at, 25, -PI / 2, -PI / 2 + TAU * (1.0 - clampf(wait / maxf(1.0, float(t.get("cooldown", 10.0))), 0.0, 1.0)), 40, UiTheme.GOLD, 2.0, true)
+		if _tech_icon == null or _tech_icon.resource_path.get_file().get_basename() != t.icon:
+			_tech_icon = load("res://assets/ui/touch/%s.svg" % t.icon)   # (kept: a texture nobody holds draws as a white square)
+		tech_mark.draw_texture_rect(_tech_icon, Rect2(at - Vector2(15, 15), Vector2(30, 30)), false, Color(UiTheme.CREAM, 0.35 if wait > 0.0 else 1.0))
+		var txt := str(ceili(wait)) if wait > 0.0 else "Z"
+		var f := UiTheme.bold_font()
+		tech_mark.draw_string_outline(f, at + Vector2(30, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color.BLACK)
+		tech_mark.draw_string(f, at + Vector2(30, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.CREAM))
+	weapon_hud.add_child(tech_mark)
 	world.hud.visibility_changed.connect(func() -> void: weapon_hud.visible = world.hud.visible)   # not over the pause menu
 
 
@@ -671,12 +708,19 @@ func _process(_delta: float) -> void:
 		crosshair.visible = player.gun.drawn and world.hud.visible
 		ammo_label.visible = crosshair.visible and not world.touch   # on phones the buttons carry the numbers
 		crosshair.queue_redraw()
+	if tech_mark and player:
+		tech_mark.visible = not world.touch and player.technique != "" and player.brawl.is_empty()
+		if tech_mark.visible:
+			tech_mark.queue_redraw()
 
 
 func _update_weapon_hud() -> void:
 	if ammo_label == null or player == null or player.gun == null:
 		return
 	var gun: Firearm = player.gun
+	if gun is Bow:
+		ammo_label.text = "Arrows × %d" % gun.ammo()
+		return
 	var tube := "●".repeat(gun.shells) + "○".repeat(maxi(gun.capacity() - gun.shells, 0))
 	var state_txt := "Loading..." if gun.reloading() else ("Pumping..." if gun.pumping() else ("" if gun.shells > 0 else "Empty (R)"))
 	ammo_label.text = "Shotgun   %s  %s   Shells × %d" % [tube, state_txt, gun.ammo()]

@@ -99,6 +99,16 @@ func set_drawn(on: bool) -> void:
 	ammo_changed.emit()
 
 
+## The pose the body holds while it is drawn.
+func pose() -> String:
+	return "Pistol_Aim" if aiming else "Pistol_Idle"
+
+
+## The moment of that pose to hold.
+func pose_time() -> float:
+	return 0.0
+
+
 ## Called every physics frame by the player while on foot.
 func update(delta: float, want_fire: bool, want_aim: bool, want_reload: bool) -> void:
 	cooldown -= delta

@@ -287,9 +287,8 @@ func _give_rewards(id: String) -> void:
 	for f in r.get("flags", []):
 		state.set_flag(f)
 	if r.has("smith"):
-		state.smith_level += int(r.smith)
-		state.apply_stats()
-		hud.toast("Sword upgraded (+%d%% damage)" % int(12 * int(r.smith)), "item")
+		state.raise_level(state.weapon, int(r.smith))
+		hud.toast("%s improved to level %d" % [state.item_name(state.weapon), state.level_of(state.weapon)], "item")
 
 
 func _reward_text(r: Dictionary) -> String:

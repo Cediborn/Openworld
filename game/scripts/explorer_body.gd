@@ -19,14 +19,16 @@ const ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump_Start", "Jump", "Jump
 	"Bow_Aim", "Bow_Shoot", "Fish_Wait", "Fish_Cast", "Fish_Reel", "Row", "Arm_Wrestle", "Drink",
 	"Sword_Slash4", "Sword_Thrust", "Sword_Lunge", "Sword_Heavy", "Sword_Break", "Sword_Spin", "Sword_Backstep", "Sword_Finisher",
 	"Slide", "Swim_Crawl", "Spill", "Wave", "Kiss", "Climb_Idle", "Climb_Up", "Climb_Side", "Climb_PullUp",
-	"Mount", "Dismount", "Mount_R", "Dismount_R"]
+	"Mount", "Dismount", "Mount_R", "Dismount_R",
+	"Shield_Bash", "Earthsplitter", "Flash_Cut", "Rising_Fist", "Ground_Punch", "Bow_Draw", "Pull_Free", "Vigil", "Reeling"]
 ## Animations that play once and then hand control back to locomotion.
 const ONE_SHOTS := ["Climb_PullUp", "Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
 	"Whistle", "Pistol_Shoot", "Pistol_Reload",
 	"Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut", "Kick_Front", "Kick_Round", "Fight_Slip", "Hit_Head", "Knockdown", "Get_Up", "Cheer", "Taunt",
 	"Bow_Shoot", "Fish_Cast", "Drink",
 	"Sword_Slash4", "Sword_Thrust", "Sword_Lunge", "Sword_Heavy", "Sword_Break", "Sword_Spin", "Sword_Backstep", "Sword_Finisher", "Spill",
-	"Mount", "Dismount", "Mount_R", "Dismount_R"]
+	"Mount", "Dismount", "Mount_R", "Dismount_R",
+	"Shield_Bash", "Earthsplitter", "Flash_Cut", "Rising_Fist", "Ground_Punch", "Pull_Free"]
 ## The explorer's look; villagers pass their own outfit before being added.
 ## kit: "ranger" or "peasant" (Quaternius modular outfits); hair: a style from
 ## HAIR_FILES; skin: index into SKIN_TONES. Colours tint the clothes (see
@@ -98,6 +100,10 @@ var _grip_ik: ForeGripIK
 ## Foot planting on uneven ground (FootPlant): the owner switches it on while
 ## standing or walking on the ground, and says what to ignore in the raycasts.
 var foot_plant := false
+## An animation whose arms are held while the legs do something else (a raised guard or a
+## drawn bow on the move): its name ("" for none) and the moment of it.
+var upper_pose := ""
+var upper_time := 0.0
 var plant_exclude: Array[RID] = []
 var _plant: FootPlant
 var blade_mat: StandardMaterial3D
@@ -189,6 +195,9 @@ func _assemble() -> void:
 	_plant = FootPlant.new()
 	skeleton.add_child(_plant)
 	_plant.body = self
+	var upper := UpperPose.new()
+	upper.body = self
+	skeleton.add_child(upper)
 
 
 static var _library: AnimationLibrary
@@ -360,20 +369,24 @@ func hold(kind: String) -> void:
 			held.add_child(tip)
 		"bow":
 			_attach("LeftHand").add_child(held)
-			held.position = Vector3(0, 0.06, 0)
+			held.position = Vector3(0, 0.07, 0.01)
+			var model := WeaponModels.build("bow")
+			model.position.z = -0.045
+			held.add_child(model)
+			var cord := StandardMaterial3D.new()
+			cord.albedo_color = Color(0.78, 0.74, 0.62)
+			cord.roughness = 0.8
+			_string.clear()
 			for k in 2:
-				var limb := CylinderMesh.new()
-				limb.top_radius = 0.008
-				limb.bottom_radius = 0.016
-				limb.height = 0.72
-				limb.radial_segments = 6
-				var sgn := 1.0 if k == 0 else -1.0
-				_piece(held, limb, wood, Vector3(0, sgn * 0.36, -0.06), Vector3(sgn * 0.3, 0, 0))
-			var string := CylinderMesh.new()
-			string.top_radius = 0.002
-			string.bottom_radius = 0.002
-			string.height = 1.34
-			_piece(held, string, _fabric(Color(0.9, 0.88, 0.8), 0.8), Vector3(0, 0, -0.165))
+				var half := CylinderMesh.new()
+				half.top_radius = 0.0018
+				half.bottom_radius = 0.0018
+				half.height = 1.0
+				half.radial_segments = 4
+				half.rings = 0
+				_string.append(_piece(held, half, cord, Vector3.ZERO))
+			_nocked = WeaponModels.build("arrow")
+			held.add_child(_nocked)
 		"mug":
 			_attach("RightHand").add_child(held)
 			held.position = Vector3(0.0, 0.06, 0.05)
@@ -384,12 +397,52 @@ func hold(kind: String) -> void:
 			_piece(held, mug, _fabric(Color(0.55, 0.38, 0.2), 0.7), Vector3.ZERO, Vector3(PI * 0.5, 0, 0))
 
 
-## The bow stands upright whatever the wrist does (bows are held that way).
+## The two halves of the bowstring, and the arrow on it.
+var _string: Array = []
+var _nocked: Node3D
+var _bow_t := 0.0
+var _bow_ready := true
+const BOW_TIP := Vector3(0, 0.666, -0.145)
+
+
+## How far the bow is drawn (0..1; the pose Bow_Draw follows) and whether an arrow is on the string.
+func set_bow(t: float, ready := true) -> void:
+	_bow_t = t
+	_bow_ready = ready
+
+
+## Where an arrow leaves the bow.
+func bow_position() -> Vector3:
+	return held.global_position + global_transform.basis.z * 0.25 if held and held_kind == "bow" else global_position + Vector3.UP * 1.45
+
+
+## The bow stands upright whatever the wrist does (bows are held that way); the string
+## follows the hand that draws it.
 func _process_held() -> void:
-	if held and held_kind == "bow":
-		var fwd := global_transform.basis.z * Vector3(1, 0, 1)
-		if fwd.length() > 0.01:
-			held.global_basis = Basis.looking_at(-fwd.normalized(), Vector3.UP)
+	if held == null or held_kind != "bow":
+		return
+	var fwd := global_transform.basis.z * Vector3(1, 0, 1)
+	if fwd.length() > 0.01:
+		held.global_basis = Basis.looking_at(-fwd.normalized(), Vector3.UP)
+	if current == "Bow_Draw" and anim:
+		anim.seek(clampf(_bow_t, 0.0, 0.97), true)
+	var pulled := (current in ["Bow_Draw", "Bow_Aim"] or upper_pose == "Bow_Draw") and skeleton != null
+	var nock := Vector3(0, 0.0, BOW_TIP.z)
+	if pulled:
+		var hand := skeleton.find_bone("RightHand")
+		if hand >= 0:
+			var at: Vector3 = held.global_transform.affine_inverse() * (skeleton.global_transform * (skeleton.get_bone_global_pose(hand) * Vector3(0, 0.075, 0.02)))
+			nock = Vector3(clampf(at.x, -0.12, 0.12), clampf(at.y, -0.08, 0.10), minf(at.z, BOW_TIP.z))
+	for k in _string.size():
+		var tip := BOW_TIP * Vector3(1, 1.0 if k == 0 else -1.0, 1)
+		var seg: MeshInstance3D = _string[k]
+		var way := nock - tip
+		seg.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), tip + way * 0.5)
+	if _nocked:
+		_nocked.visible = pulled and _bow_ready
+		if _nocked.visible:
+			var to := Vector3(0.012, 0.02, 0.0) - nock
+			_nocked.transform = Transform3D(Basis.looking_at(to.normalized(), Vector3.UP), nock + to.normalized() * 0.36)
 
 
 func set_sword_drawn(drawn: bool) -> void:
@@ -490,9 +543,25 @@ func set_outfit(o: Dictionary) -> void:
 		_build_outfit()
 
 
+## Armour worn over the clothes: [{"set", "slot", "level", "wear"}, ...] (see Armour).
+var armour: Array = []
+## More of the set's meshes to show (an empty knight's "visor" and "light").
+var armour_extra: Array = []
+## Nobody inside: only the armour is drawn, round something black (the Oathless).
+var empty := false
+
+func set_armour(pieces: Array) -> void:
+	if armour == pieces:
+		return
+	armour = pieces.duplicate(true)
+	if _model:
+		set_outfit(outfit)
+
+
 func _build_outfit() -> void:
 	var g: String = outfit.get("model", "male")
 	var acc: Array = outfit.get("accessories", [])
+	var covered := Armour.hidden(armour)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(outfit.get("seed", 1))
 	var skin_i := clampi(int(outfit.get("skin", rng.randi() % SKIN_TONES.size())), 0, SKIN_TONES.size() - 1)
@@ -510,6 +579,8 @@ func _build_outfit() -> void:
 	var armoured: bool = "helmet" in acc or "armor" in acc
 	for part in _kit_parts(KIT_DIR + OUTFIT_FILES[g][cloth_kit]):
 		var nm: String = part.name
+		if covered.any(func(e: String) -> bool: return nm.ends_with(e)):
+			continue
 		if nm.ends_with("Hood") and not ("hood" in acc or "headscarf" in acc):
 			continue
 		if (nm.contains("Pauldron") or nm.contains("Bracer")) and not armoured:
@@ -546,6 +617,9 @@ func _build_outfit() -> void:
 	elif style == "":
 		var pool: Array = ["parted", "parted", "buzzed", "long"] if g == "male" else ["long", "long", "buns", "buzzed_f"]
 		style = pool[rng.randi() % pool.size()]
+	var under := Armour.hair(armour)
+	if under != "":
+		style = under if under == "none" else ("buzzed" if g == "male" else "buzzed_f")
 	if style != "none":
 		_add_hair(style, hair_col)
 	# A photo face already has its own brows (and beard, if any): the kit's
@@ -555,6 +629,27 @@ func _build_outfit() -> void:
 	var beard: bool = g == "male" and photo.is_empty() and ("beard" in acc or outfit.get("beard", rng.randf() < 0.3 and not "explorer" in acc))
 	if beard:
 		_add_hair("beard", hair_col)
+	if empty:
+		for n in _outfit_nodes:
+			n.free()
+		_outfit_nodes.clear()
+		for part in _kit_parts(MODELS[g]):
+			if part.name.to_lower().begins_with("superhero"):
+				var dark := MeshInstance3D.new()
+				dark.mesh = part.mesh
+				dark.skin = part.skin
+				dark.material_override = _shadow_flesh()
+				skeleton.add_child(dark)
+				dark.skeleton = NodePath("..")
+				_outfit_nodes.append(dark)
+	for a: Dictionary in Armour.meshes(armour, g, armour_extra):
+		var mi := MeshInstance3D.new()
+		mi.mesh = a.mesh
+		mi.skin = a.skin
+		mi.material_override = a.material
+		skeleton.add_child(mi)
+		mi.skeleton = NodePath("..")
+		_outfit_nodes.append(mi)
 	look = {"kit": kit, "face": face_i, "skin": skin_i, "hair": style, "beard": beard, "photo_face": photo.get("id", "")}
 	_add_villager_props(acc)
 
@@ -575,8 +670,33 @@ func _cloth_colour(part_name: String, kit: String) -> Dictionary:
 			if kit == "coat":
 				# Under the coat: dark shirt and sleeves, dark trousers, black boots.
 				c = {"jacket": outfit.get("shirt", Color(0.07, 0.07, 0.08)), "pants": outfit.pants, "boots": outfit.boots}.get(key, c)
-			return {"tint": c, "green_only": kit == "ranger" and key != "boots", "keep_dark": k == "Arms"}
+			return {"tint": c, "green_only": kit == "ranger" and key != "boots", "keep_dark": k == "Arms", "no_hands": k == "Arms" and "hands" in Armour.hidden(armour)}
 	return {}
+
+
+static var _dark: StandardMaterial3D
+
+## What fills an empty suit of armour: nothing that light comes back from.
+static func _shadow_flesh() -> StandardMaterial3D:
+	if _dark == null:
+		_dark = StandardMaterial3D.new()
+		_dark.albedo_color = Color(0.006, 0.004, 0.010)
+		_dark.roughness = 1.0
+		_dark.metallic_specular = 0.0
+		_dark.grow = true
+		_dark.grow_amount = -0.012
+	return _dark
+
+
+static var _none: ShaderMaterial
+
+## A material that draws nothing (the bare hands inside a gauntlet).
+static func _nothing() -> ShaderMaterial:
+	if _none == null:
+		_none = ShaderMaterial.new()
+		_none.shader = Shader.new()
+		_none.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled;\nvoid vertex() { VERTEX = vec3(0.0); }\nvoid fragment() { discard; }\n"
+	return _none
 
 
 ## Adds one skinned mesh to the skeleton with per-person materials.
@@ -593,7 +713,9 @@ func _add_part(part: Dictionary, style: Dictionary) -> MeshInstance3D:
 		var src := mesh.surface_get_material(s)
 		var nm := src.resource_name if src else ""
 		var m: Material = src
-		if (nm.contains("Regular") or nm.contains("Superhero")) and style.get("photo", "") != "":
+		if style.get("no_hands", false) and nm.contains("Regular"):
+			m = _nothing()
+		elif (nm.contains("Regular") or nm.contains("Superhero")) and style.get("photo", "") != "":
 			m = _photo_material(src, style.photo)
 		elif nm.contains("Regular") or nm.contains("Superhero"):
 			m = _skin_material(src, style.get("skin_tone", _tone))
@@ -1358,7 +1480,13 @@ var sword_model := ""
 func _sword_mesh() -> Node3D:
 	var name := sword_model if sword_model != "" else ("hero_sword" if "explorer" in outfit.get("accessories", []) else "plain_sword")
 	if WeaponModels.has(name):
-		return WeaponModels.build(name)
+		var made := WeaponModels.build(name)
+		for mi: MeshInstance3D in made.find_children("*", "MeshInstance3D", true, false):
+			for k in mi.get_surface_override_material_count():
+				var m := mi.get_surface_override_material(k) as StandardMaterial3D
+				if m and m.resource_name == "Accent":
+					mi.set_surface_override_material(k, _hero_mat(m))   # its glow is this body's own
+		return made
 	var path := "res://assets/weapons/%s.glb" % name
 	if ResourceLoader.exists(path):
 		var model: Node3D = (load(path) as PackedScene).instantiate()
@@ -1953,6 +2081,38 @@ class FootPlant:
 				_reach(sk, leg, target)
 				_set_global_basis(sk, leg[2], foot_basis)
 			planted[k] = xf * sk.get_bone_global_pose(leg[2]).origin
+
+
+## Holds the arms (and the set of the chest) in one animation's pose while another walks.
+class UpperPose:
+	extends SkeletonModifier3D
+	const BONES := {"LeftShoulder": 1.0, "LeftUpperArm": 1.0, "LeftLowerArm": 1.0, "LeftHand": 1.0, "RightShoulder": 1.0, "RightUpperArm": 1.0, "RightLowerArm": 1.0, "RightHand": 1.0,
+		"Spine": 0.5, "Chest": 0.6, "UpperChest": 0.6, "Head": 0.8}
+	var body: ExplorerBody
+	var weight := 0.0
+	var _anim: Animation
+	var _name := ""
+	var _tracks := {}
+
+	func _process_modification() -> void:
+		if body == null:
+			return
+		weight = move_toward(weight, 1.0 if body.upper_pose != "" else 0.0, 0.14)
+		if weight <= 0.0:
+			return
+		var sk := get_skeleton()
+		if body.upper_pose != "" and body.upper_pose != _name:
+			_name = body.upper_pose
+			_anim = body.anim.get_animation(_name) if body.anim and body.anim.has_animation(_name) else null
+			_tracks.clear()
+			for t in _anim.get_track_count() if _anim else 0:
+				var b := str(_anim.track_get_path(t)).get_slice(":", 1)
+				if _anim.track_get_type(t) == Animation.TYPE_ROTATION_3D and BONES.has(b):
+					_tracks[sk.find_bone(b)] = [t, BONES[b]]
+		if _anim == null:
+			return
+		for i: int in _tracks:
+			sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).slerp(_anim.rotation_track_interpolate(_tracks[i][0], body.upper_time), weight * float(_tracks[i][1])))
 
 
 ## Leans the upper body to aim up or down (SkeletonModifier3D, after the animation).

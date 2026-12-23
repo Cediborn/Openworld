@@ -15,7 +15,18 @@ const INFO := {
 	"spear": {"blade": [0.75, 1.5], "carry": "back", "off": ""},
 	"staff": {"blade": [0.35, 1.15], "carry": "back", "off": ""},
 	"gauntlets": {"blade": [0.0, 0.16], "carry": "worn", "off": ""},
+	"crown_sword": {"blade": [0.14, 0.9], "carry": "hip", "off": ""},
+	"longsword": {"blade": [0.15, 1.07], "carry": "back", "off": ""},
+	"kingsblade": {"blade": [0.15, 1.07], "carry": "back", "off": ""},
+	"dawnbreaker": {"blade": [0.16, 1.05], "carry": "back", "off": ""},
+	"falchion": {"blade": [0.12, 0.78], "carry": "hip", "off": ""},
+	"cutlass": {"blade": [0.12, 0.74], "carry": "hip", "off": ""},
+	"cinder_edge": {"blade": [0.13, 0.89], "carry": "hip", "off": ""},
+	"frostbite": {"blade": [0.12, 0.86], "carry": "hip", "off": ""},
+	"gloomfang": {"blade": [0.12, 0.8], "carry": "hip", "off": ""},
 }
+## Modelled in Blender (tools/blender/weapons.py), all in one painted material.
+const MODELLED := ["crown_sword", "longsword", "kingsblade", "dawnbreaker", "falchion", "cutlass", "cinder_edge", "frostbite", "gloomfang", "bow", "arrow", "snare"]
 const DEFAULT_INFO := {"blade": [0.15, 0.8], "carry": "hip", "off": ""}
 
 static var _mats := {}
@@ -30,8 +41,15 @@ static func has(id: String) -> bool:
 	return INFO.has(id)
 
 
+## A blade that needs both hands: no shield beside it.
+static func two_handed(id: String) -> bool:
+	return float(info(id).blade[1]) > 1.0
+
+
 ## A fresh copy of the weapon (its meshes are shared).
 static func build(id: String) -> Node3D:
+	if id in MODELLED:
+		return _modelled(id)
 	var n := Node3D.new()
 	match id:
 		"katana":
@@ -47,7 +65,55 @@ static func build(id: String) -> Node3D:
 	return n
 
 
+static func _modelled(id: String) -> Node3D:
+	var path := "res://assets/weapons/%s.glb" % id
+	if not ResourceLoader.exists(path):
+		return Node3D.new()
+	var n: Node3D = (load(path) as PackedScene).instantiate()
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(k)
+			mi.set_surface_override_material(k, accent() if m and m.resource_name == "Accent" else painted())
+	return n
+
+
 # ---------- Materials ----------
+
+## The painted sheet every modelled weapon wears (steel, leather, horn, ice ...).
+static func painted() -> StandardMaterial3D:
+	if not _mats.has("painted"):
+		var m := StandardMaterial3D.new()
+		m.resource_name = "Weapon"
+		m.albedo_texture = load("res://assets/weapons/weapons_albedo.png")
+		m.albedo_color = Color(1.24, 1.24, 1.24)   # the tints are kept at 1/1.6 of their strength
+		m.vertex_color_use_as_albedo = true
+		m.normal_enabled = true
+		m.normal_texture = load("res://assets/weapons/weapons_normal.png")
+		m.roughness_texture = load("res://assets/weapons/weapons_orm.png")
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		m.metallic = 1.0
+		m.metallic_texture = m.roughness_texture
+		m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+		m.ao_enabled = true
+		m.ao_texture = m.roughness_texture
+		m.emission_enabled = true
+		m.emission_texture = load("res://assets/weapons/weapons_glow.png")
+		m.emission_energy_multiplier = 1.6
+		_mats["painted"] = m
+	return _mats["painted"]
+
+
+## Inlay and stones: gold until the weapon's own glow lights them (ExplorerBody.set_blade_glow).
+static func accent() -> StandardMaterial3D:
+	if not _mats.has("accent"):
+		var m := StandardMaterial3D.new()
+		m.resource_name = "Accent"
+		m.albedo_color = Color(0.86, 0.66, 0.3)
+		m.metallic = 0.9
+		m.roughness = 0.32
+		_mats["accent"] = m
+	return _mats["accent"]
+
 
 static func _mat(key: String, c: Color, rough: float, metal := 0.0) -> StandardMaterial3D:
 	if not _mats.has(key):
