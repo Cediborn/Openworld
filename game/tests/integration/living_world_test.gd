@@ -363,7 +363,7 @@ func _init() -> void:
 	var mira: Mira = ex.mira
 	var mv: Villager = mira.v
 	check(mv != null and mv.display_name == "Mira Vale" and mira.stage() == "", "Mira Vale, the lantern-maker")
-	world.weather.set_weather("clear")   # a random storm keeps her home all evening
+	world.weather.set_weather("clear", 1000.0)   # long enough for the clock jumps below: a storm keeps her home
 	hour(10.0)
 	await wait(1.2)
 	check(mira.place == "stall", "by day she's at her lantern stall (%s)" % mira.place)
@@ -464,7 +464,7 @@ func _init() -> void:
 	check(p.controller == null and p.spring.spring_length > 2.0, "the scene fades and play goes on")
 	fest.end()
 	world.sky.day += 1   # the festival runs from 16:00 on its own day
-	world.weather.set_weather("clear")   # (a random storm would keep her home)
+	world.weather.set_weather("clear", 1000.0)   # (a random storm would keep her home)
 	hour(18.5)
 	await wait(1.5)
 	mc = mira.talk(mv)
