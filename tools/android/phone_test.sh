@@ -1,0 +1,68 @@
+#!/bin/bash
+# Tries the real Android app on the running emulator (called by phone-test.yml).
+#   1. Starts it and kills it while it loads the farm, as a phone short of memory would.
+#   2. Starts it again: everything has to be there. A picture and a memory reading at every stop.
+# Writes everything to $OUT.
+APK=$1
+OUT=${OUT:-phone-test}
+PKG=com.cediborn.openworld2
+mkdir -p $OUT
+log() { echo "[phone test] $*"; }
+
+adb logcat -G 16M
+adb shell settings put system screen_off_timeout 3600000
+adb shell svc power stayon true
+adb install -r -g "$APK" || exit 1
+ACT=$(adb shell cmd package resolve-activity --brief $PKG | tail -1 | tr -d '\r')
+log "activity $ACT; $(adb shell getprop ro.build.version.release | tr -d '\r'); $(adb shell cat /proc/meminfo | head -3 | tr -d '\r' | tr '\n' ' ')"
+
+start() { adb logcat -c; adb shell am start -n "$ACT" > /dev/null; }
+said() { adb logcat -d -s godot:V Godot:V godot4:V 2>/dev/null | grep -a DEVICECHECK | sed 's/.*DEVICECHECK //' | tr -d '\r'; }
+alive() { adb shell pidof $PKG | tr -d '\r'; }
+mem() { adb shell dumpsys meminfo $PKG | tr -d '\r' | grep -E "TOTAL PSS|TOTAL RSS|Native Heap|GL mtrack|EGL mtrack|\.so mmap|Unknown" | head -8; }
+
+# wait_for <text> <seconds>
+wait_for() {
+  local e=$((SECONDS+$2))
+  while [ $SECONDS -lt $e ]; do
+    if said | grep -qF "$1"; then return 0; fi
+    if [ -z "$(alive)" ]; then log "the app is gone while waiting for '$1'"; return 2; fi
+    sleep 2
+  done
+  log "timed out waiting for '$1'"; return 1
+}
+
+log "first launch, to be cut off in the middle"
+start
+wait_for "loading the farm and the wood" 900
+r=$?
+adb exec-out screencap -p > $OUT/0_loading.png
+said > $OUT/first_launch.txt; tail -3 $OUT/first_launch.txt
+if [ $r != 0 ]; then adb logcat -d > $OUT/logcat_first.txt; fi
+mem | tee $OUT/mem_loading.txt
+adb shell am force-stop $PKG
+sleep 3
+
+log "second launch: everything has to be there"
+start
+wait_for "booted" 900 || { adb logcat -d > $OUT/logcat.txt; adb exec-out screencap -p > $OUT/stuck.png; said | tail; echo "FAIL the app did not finish loading" > $OUT/RESULT; exit 1; }
+seen=""
+e=$((SECONDS+1500))
+while [ $SECONDS -lt $e ]; do
+  for s in $(said | grep -oE "^at [a-z]+" | cut -d' ' -f2); do
+    case " $seen " in *" $s "*) ;; *)
+      seen="$seen $s"
+      adb exec-out screencap -p > $OUT/$(echo $seen | wc -w)_$s.png
+      { echo "== $s"; mem; } >> $OUT/mem.txt
+      log "$(said | grep "^at $s" | tail -1)" ;;
+    esac
+  done
+  if said | grep -q "^DONE"; then break; fi
+  if [ -z "$(alive)" ]; then log "THE APP CLOSED BY ITSELF"; echo "FAIL the app closed by itself after:$seen" > $OUT/RESULT; break; fi
+  sleep 2
+done
+adb logcat -d > $OUT/logcat.txt
+said > $OUT/said.txt
+[ -f $OUT/RESULT ] || { if grep -q "^DONE fails=0" $OUT/said.txt; then echo "PASS" ; else echo "FAIL $(grep -c '^FAIL' $OUT/said.txt) checks"; fi > $OUT/RESULT; }
+cat $OUT/said.txt | tail -60; cat $OUT/mem.txt; cat $OUT/RESULT
+grep -q PASS $OUT/RESULT

@@ -641,7 +641,7 @@ func _shade(at: Vector3, health := 1.0) -> Creature:
 
 ## If you spared the pack, she is waiting at the barrow, and comes in with you.
 func _call_ally() -> void:
-	if ally or world.features == null:
+	if ally or world.features == null or BricktonFarm.instance == null:
 		return
 	ally = BricktonFarm.instance._animal("wolf", spot(-3.0, 5.0), 2.0, {"flee_radius": 0.0, "calm_radius": 1.0, "scale": [1.28, 1.28], "health": 260, "walk_speed": 3.6, "damage": 15, "scavenger": false, "leash": 200.0})
 	if ally:

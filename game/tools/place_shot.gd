@@ -1,0 +1,70 @@
+extends SceneTree
+## Pictures of places as a player meets them: the player is put there and the world
+## is left to load whatever it loads (nothing is forced in). Needs a display.
+## godot --path game -s res://tools/place_shot.gd -- <outdir> [--mobile] [--leave-out="part,part"] name[,name...]
+const SHOTS := {
+	# name: [eye x, height above ground, z, look x, look height, z, hour]
+	"farm": [-372, 7.5, 150, -372, 1.0, 100, 9.5],
+	"den": [-371, 2.0, 208, -384, 1.0, 216, 11.0],
+	"church": [-268, 6.0, 192, -290, 7.0, 148, 11.0],
+	"church_near": [-290, 2.0, 184, -290, 7.0, 160, 11.0],
+	"valcourt": [-632, 9.0, -6, -632, 8.0, -90, 11.0],
+	"valcourt_near": [-632, 2.2, -40, -632, 6.0, -80, 11.0],
+	"swanmere": [-90, 8.0, -20, -90, 9.0, -80, 11.0],
+	"barrow": [-334, 3.2, 234, -322, 2.6, 254, 9.5],
+	"elara": [-352, 2.0, 146, -337, 1.8, 160, 11.0],
+	"kesargarh": [500, 9.0, 206, 620, 8.0, 206, 11.0],
+	"whitecrest": [-388, 9.0, -420, -388, 16.0, -520, 11.0],
+	"kwaeso": [470, 7.0, 380, 470, 3.0, 450, 11.0],
+	"hanakawa": [-452, 7.0, 372, -452, 4.0, 440, 11.0],
+	"keep": [-130, 8.0, 60, -130, 9.0, 130, 11.0],
+	"glow": [-150, 3.0, 330, -116, 5.0, 311, 20.5],
+}
+
+
+func _init() -> void:
+	var out := ""
+	var names := []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--"):
+			pass
+		elif out == "":
+			out = a
+		else:
+			names = a.split(",")
+	var t0 := Time.get_ticks_msec()
+	var w = load("res://main.tscn").instantiate()
+	root.add_child(w)
+	while not w.booted:
+		await process_frame
+	print("booted in %.1f s; stopped before in: %s; left out: %s" % [(Time.get_ticks_msec() - t0) / 1000.0, w.guard.stopped_in, w.guard.left_out])
+	w._new_game("shots")
+	await create_timer(0.5).timeout
+	if w.opening and is_instance_valid(w.opening):
+		w.opening.queue_free()
+	for n in w.find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	if w.weather:
+		w.weather.set_weather("clear", 1000.0)
+	w.player.process_mode = Node.PROCESS_MODE_DISABLED
+	w.player.body.visible = false
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.fov = 62
+	cam.far = 1200
+	for name in names:
+		var s: Array = SHOTS[name]
+		w.sky.time_of_day = s[6]
+		Villager.hour = s[6]
+		var at := Vector3(s[0], w.data.height(s[0], s[2]) + s[1], s[2])
+		w.player.global_position = at - Vector3(0, s[1], 0)
+		cam.global_position = at
+		cam.look_at(Vector3(s[3], w.data.height(s[3], s[5]) + s[4], s[5]))
+		cam.current = true
+		var t := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t < 9000:
+			w.sky.time_of_day = s[6]
+			await process_frame
+		root.get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
+		print("shot %s, %d MB, video %d MB" % [name, OS.get_static_memory_usage() / 1048576, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
+	quit()

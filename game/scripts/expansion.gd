@@ -86,6 +86,18 @@ func _wire_reputation(w: Node) -> void:
 	scan.call()
 
 
+## Places the game can run without, if loading one has stopped it twice running
+## (BootGuard): every landmark but your own house, and the farm and the barrow.
+static func can_leave_out() -> Array:
+	var out := ["the farm and the wood", "the old barrow"]
+	var cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
+	if cfg is Dictionary:
+		for e: Dictionary in cfg.landmarks:
+			if e.kind != "player_house":
+				out.append(str(e.get("name", e.get("id", e.kind))))
+	return out
+
+
 ## Your house and the church (they reserve their ground in data/landmarks.json).
 ## A coroutine: it waits a frame between landmarks (await it).
 func build_landmarks(w: Node) -> void:
@@ -95,8 +107,8 @@ func build_landmarks(w: Node) -> void:
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
 	for e: Dictionary in cfg.landmarks:
 		# One landmark per frame, so the loading screen keeps drawing (and says which).
-		if w.has_method("sub_step"):
-			await w.sub_step(str(e.get("name", e.get("id", e.kind))))
+		if w.has_method("sub_step") and not await w.sub_step(str(e.get("name", e.get("id", e.kind)))):
+			continue
 		var h := e.duplicate()
 		h["y"] = data.terrain_height(float(e.x), float(e.z))
 		match str(e.kind):
@@ -272,16 +284,14 @@ func wire(w: Node) -> void:
 	add_child(townsfolk)
 	townsfolk.populate(self)
 	# Hollow Farm, the wood behind it and the Old Barrow (the first story of the First Oath).
-	if world.has_method("sub_step"):
-		await world.sub_step("the farm and the wood")
-	farm = BricktonFarm.new()
-	add_child(farm)
-	farm.setup(w)
-	if world.has_method("sub_step"):
-		await world.sub_step("the old barrow")
-	barrow = OldBarrow.new()
-	add_child(barrow)
-	barrow.setup(w)
+	if not world.has_method("sub_step") or await world.sub_step("the farm and the wood"):
+		farm = BricktonFarm.new()
+		add_child(farm)
+		farm.setup(w)
+	if not world.has_method("sub_step") or await world.sub_step("the old barrow"):
+		barrow = OldBarrow.new()
+		add_child(barrow)
+		barrow.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep

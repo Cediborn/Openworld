@@ -1,0 +1,143 @@
+name: Phone test
+
+# Installs the real Android app on an emulator, cuts it off while it loads, starts it
+# again and walks it round the world, with a picture and a memory reading at each stop.
+# Results: the "phone-test-results" branch. Run it before every release.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["phone-test/**"]
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.5.1
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get downloaded assets (assets branch)
+        run: |
+          git fetch --depth 1 origin assets
+          mkdir -p /tmp/assets && git archive FETCH_HEAD | tar -x -C /tmp/assets
+          mkdir -p game/assets/vendor
+          cp -r /tmp/assets/polyhaven game/assets/vendor/
+          rm -f game/assets/vendor/polyhaven/models/jacaranda_tree/*.gltf
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot and export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          cd ~/godot
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          curl -sL -o g.zip $base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -q g.zip && mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot && rm g.zip
+          curl -sL -o t.tpz $base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          unzip -q t.tpz && mv templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/ && rm -rf t.tpz templates
+
+      - name: Point Godot at the Android SDK
+        run: |
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.5.tres <<EOF2
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF2
+          cp tools/android/debug.keystore $HOME/debug.keystore
+
+      - name: Import project
+        working-directory: game
+        run: |
+          ~/godot/godot --headless --import --path . || true
+          ~/godot/godot --headless --import --path . || true
+
+      - name: Build the app for the emulator (same files, Intel processor, walks by itself)
+        working-directory: game
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: /home/runner/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
+        run: |
+          sed -i "s|^config/version=.*|config/version=\"0.2.0+${GITHUB_SHA::7}\"|" project.godot
+          sed -i 's/^architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/; s/^architectures\/x86_64=false/architectures\/x86_64=true/' export_presets.cfg
+          if grep -q '^command_line/extra_args' export_presets.cfg; then
+            sed -i 's|^command_line/extra_args=.*|command_line/extra_args="-- --device-check"|' export_presets.cfg
+          else
+            sed -i '/^version\/code=1/i command_line/extra_args="-- --device-check"' export_presets.cfg
+          fi
+          grep -nE "architectures|extra_args" export_presets.cfg
+          mkdir -p android/build
+          unzip -q ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip -d android/build
+          printf '%s' "${GODOT_VERSION}.stable" > android/.build_version
+          touch android/build/.gdignore
+          mkdir -p ../build/android
+          ~/godot/godot --headless --path . --export-release "Android" ../build/android/phone-test.apk > export.log 2>&1 || tail -40 export.log
+          ls -la ../build/android
+          test -f ../build/android/phone-test.apk
+
+      - name: Make room, and let the emulator use the processor directly
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          rm -rf game/android /tmp/assets
+          df -h / | tail -1
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Try it
+        id: try
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 6000M
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash tools/android/phone_test.sh build/android/phone-test.apk
+
+      - name: Put the results on the phone-test-results branch
+        if: always()
+        run: |
+          mkdir -p phone-test
+          cd phone-test
+          ls -la
+          for f in *.png; do [ -s "$f" ] && convert "$f" -resize 960x -quality 80 "${f%.png}.jpg" 2>/dev/null; rm -f "$f"; done
+          [ -f logcat.txt ] && { grep -aE "odot|DEBUG|libc|ActivityManager|lowmemory|am_kill|vulkan|cediborn" logcat.txt | tail -4000 > log.txt; rm -f logcat.txt; }
+          echo "${GITHUB_SHA} ${GITHUB_REF_NAME} run ${GITHUB_RUN_ID}" > WHICH
+          git init -q -b phone-test-results . && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Phone test of ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" phone-test-results
+
+      - name: Result
+        run: cat phone-test/RESULT && grep -q PASS phone-test/RESULT
