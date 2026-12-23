@@ -84,6 +84,8 @@ var _tail_vel := Vector2.ZERO
 var _last_yaw := 0.0
 var _last_speed := 0.0
 signal killed(c: Creature)
+## Touched by the Breach (species "blighted"): some blades bite deeper (Player.blow_mult).
+var blighted := false
 
 
 ## Builds the creature from its species config. seed_value varies size, tint and timing.
@@ -93,6 +95,7 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 	body = cfg.get("body", "quad")
 	temper = cfg.get("temper", "flee")
 	health = cfg.get("health", 60.0)
+	blighted = cfg.get("blighted", false)
 	add_to_group("creatures")
 	model = load(cfg.model).instantiate()
 	add_child(model)

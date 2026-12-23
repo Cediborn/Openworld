@@ -1,0 +1,16 @@
+{
+ "_comment": "The Stone Hart, first guardian (scripts/stone_hart.gd). Metres, seconds, radians. crystals: what each growth takes before it breaks; bare = how much of a blow counts while it is not laid open. kneel / stunned: how long it stays down. relief: what the bare wound takes before the Hart goes down on its knees again. attacks: windup (the warning), strike, recover; reach and arc or aoe; damage; when = metres at which it is used; side = front or back.",
+ "name": "The Stone Hart",
+ "crystals": {"leg": 420.0, "shoulder": 560.0, "neck": 620.0}, "bare": 0.35, "relief": 190.0,
+ "kneel": 9.0, "stunned": 9.5, "arena": 34.0, "wake": 13.0,
+ "walk": 2.3, "run": 11.5, "turn": 0.95, "stride": 5.6, "gallop": 13.0,
+ "attacks": {
+  "stomp": {"windup": 1.15, "strike": 0.24, "recover": 1.35, "aoe": 4.4, "ahead": 2.6, "damage": 30, "when": [0.0, 7.0], "side": "front", "weight": 1.5},
+  "sweep": {"windup": 0.95, "strike": 0.50, "recover": 0.95, "reach": 7.4, "arc": 165, "damage": 24, "when": [2.5, 8.5], "side": "front", "weight": 1.3},
+  "kick": {"windup": 0.55, "strike": 0.22, "recover": 0.80, "reach": 6.2, "arc": 100, "damage": 26, "when": [0.0, 7.5], "side": "back", "weight": 3.0},
+  "charge": {"windup": 1.45, "strike": 2.6, "recover": 1.4, "damage": 38, "when": [6.0, 40.0], "side": "front", "weight": 1.8, "from": 1},
+  "rain": {"windup": 1.3, "strike": 0.6, "recover": 1.2, "count": 7, "aoe": 2.1, "damage": 16, "when": [7.0, 40.0], "side": "front", "weight": 0.9, "from": 1}
+ },
+ "rest": [[1.1, 2.0], [0.7, 1.4], [0.5, 1.0]],
+ "pull": {"radius": 3.4}
+}
