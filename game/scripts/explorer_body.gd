@@ -110,7 +110,64 @@ var look := {}
 var _tone: Color = SKIN_TONES[1]
 
 
+## Set before adding to the tree: start as light data, with no skeleton, clothes
+## or animation (far townsfolk, simulation LOD). wake() builds the person.
+var start_asleep := false
+var _wanted := "Idle"      # the looped animation asked for while asleep
+
+
 func _ready() -> void:
+	if start_asleep:
+		set_process(false)
+		return
+	_assemble()
+
+
+## True while there is no body to draw or animate: play() and the rest are
+## remembered or ignored, so the owner's logic can run on without checking.
+func is_asleep() -> bool:
+	return _model == null
+
+
+## Builds the person again from the outfit (about a millisecond or two each).
+func wake() -> void:
+	if _model:
+		return
+	set_process(true)
+	_assemble()
+	if _wanted != "Idle":
+		play(_wanted, 0.0)
+
+
+## Frees skeleton, clothes, animation and anything in the hands (about 0.2 MB
+## and 25 nodes a person on phones); the outfit is kept, so wake() brings the
+## same person back.
+func sleep() -> void:
+	if _model == null:
+		return
+	_wanted = current if current != "" and not current in ONE_SHOTS else "Idle"
+	_busy_left = 0.0
+	current = ""
+	for c in get_children():
+		c.queue_free()
+	_model = null
+	skeleton = null
+	anim = null
+	_outfit_nodes.clear()
+	sword_hand = null
+	sword_hip = null
+	gun_hand = null
+	gun_hip = null
+	held = null
+	held_kind = ""
+	blade_mat = null
+	_aim_mod = null
+	_grip_ik = null
+	_plant = null
+	set_process(false)
+
+
+func _assemble() -> void:
 	var g: String = outfit.get("model", "male")
 	# Any kit file gives the skeleton: every outfit shares the same rest pose.
 	_model = load(KIT_DIR + OUTFIT_FILES[g]["peasant"]).instantiate()
@@ -152,6 +209,9 @@ static func _shared_library() -> AnimationLibrary:
 
 ## Loops or continues a locomotion animation. Ignored while a one-shot plays.
 func play(name: String, blend := 0.2, speed := 1.0) -> void:
+	if anim == null:
+		_wanted = name
+		return
 	if busy():
 		return
 	anim.speed_scale = speed
@@ -163,7 +223,7 @@ func play(name: String, blend := 0.2, speed := 1.0) -> void:
 
 ## Plays an action (attack, hit, death, pick up) once; locomotion waits for it.
 func play_once(name: String, blend := 0.1, speed := 1.0) -> float:
-	if not anim.has_animation(name):
+	if anim == null or not anim.has_animation(name):
 		return 0.0
 	anim.speed_scale = speed
 	current = name
@@ -238,7 +298,7 @@ var held: Node3D
 var held_kind := ""
 
 func hold(kind: String) -> void:
-	if kind == held_kind:
+	if kind == held_kind or _model == null:
 		return
 	if held:
 		held.get_parent().queue_free()
@@ -351,7 +411,8 @@ func set_outfit(o: Dictionary) -> void:
 			n.free()
 	_outfit_nodes.clear()
 	outfit = o
-	_build_outfit()
+	if _model:
+		_build_outfit()
 
 
 func _build_outfit() -> void:

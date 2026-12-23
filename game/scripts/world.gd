@@ -79,6 +79,8 @@ var opening: Opening
 var admin: AdminPanel
 ## Loads and frees the heavy parts of places as the player moves (Phase 1).
 var streamer: RegionStreamer
+## Navigation mesh tiles round the player (creatures, foes and people walk round things).
+var nav: WorldNav
 ## Loading progress (0..1) at the current boot step.
 var _progress := 0.0
 ## Camera headings the shader warm-up looks along (2 frames each).
@@ -426,6 +428,9 @@ func _boot() -> void:
 	streamer = RegionStreamer.new()
 	add_child(streamer)
 	streamer.player = player
+	nav = WorldNav.new()
+	add_child(nav)
+	nav.setup(data, player)
 	if AdminPanel.enabled(config):
 		admin = AdminPanel.new()
 		add_child(admin)
@@ -531,6 +536,7 @@ func _new_game(slot_name := "") -> void:
 	current_slot = SaveGame.new_slot(slot_name)
 	self.slot_name = slot_name
 	playtime = 0.0
+	RegionStore.clear()
 	if state:
 		state.load_state({})
 	if economy:
@@ -571,6 +577,7 @@ func _load_slot(id: String) -> void:
 	if current_slot != "" and current_slot != id and not in_title:
 		save_game()
 	current_slot = id
+	RegionStore.load_slot(id)
 	slot_name = str(s.get("meta", {}).get("name", "Adventure"))
 	playtime = float(s.get("playtime", s.get("meta", {}).get("playtime", 0.0)))
 	if features:
@@ -647,6 +654,7 @@ func save_game() -> void:
 		hud.show_saving()
 	if economy and state:
 		state.flags["economy"] = economy.save_state()
+	RegionStore.save(current_slot)
 	SaveGame.save(current_slot, {
 		"playtime": playtime,
 		"player": [p.x, p.y, p.z], "yaw": player.yaw, "health": player.health,

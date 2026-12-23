@@ -667,7 +667,15 @@ func _move(delta: float) -> void:
 	roar_mix = move_toward(roar_mix, 1.0 if state == State.ROAR else 0.0, delta * 4.0)
 	var to := target - global_position
 	to.y = 0
-	var face_target := (state == State.ROAR or state == State.CHASE) and threat != null
+	# Round walls, fences and houses rather than through them (WorldNav).
+	var by_path := false
+	if speed > 0.01 and body != "float" and state in [State.CHASE, State.RETURN, State.WALK, State.FLEE]:
+		var way := WorldNav.next_point(self, global_position, target) - global_position
+		way.y = 0
+		if way.length() > 0.05 and way.normalized().dot(to.normalized()) < 0.97:
+			to = way
+			by_path = true
+	var face_target := not by_path and (state == State.ROAR or state == State.CHASE) and threat != null
 	if face_target:
 		to = threat.global_position - global_position
 		to.y = 0

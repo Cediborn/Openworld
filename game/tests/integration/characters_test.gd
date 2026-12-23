@@ -54,6 +54,7 @@ func _townsfolk() -> void:
 	var all_tris_ok := true
 	for v: Villager in people:
 		var b: ExplorerBody = v.body
+		b.wake()   # far townsfolk have no body until you come near (simulation LOD)
 		var parts := _parts(b)
 		var has_eyes := parts.any(func(mi): return mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name.contains("Eyes"))
 		var has_head := parts.any(func(mi): return mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name.contains("Superhero"))

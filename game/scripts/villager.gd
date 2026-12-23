@@ -110,6 +110,7 @@ func setup(villager_cfg: Dictionary, seed_value: int) -> void:
 	body = ExplorerBody.new()
 	body.outfit = outfit
 	body.scale = Vector3.ONE * float(cfg.get("scale", 1.0))
+	body.start_asleep = true   # Story wakes it when the player is near enough to see it
 	add_child(body)
 	home = Vector3(cfg.home[0], 0, cfg.home[1])
 	target = home
