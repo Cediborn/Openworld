@@ -544,9 +544,10 @@ func _new_game(slot_name := "", hero := {}) -> void:
 	if features:
 		features.end_event()
 		features.refresh()
-	var sp: Array = config.get("spawn", [0, 0, 40])
-	player.respawn(Vector3(sp[0], data.height(sp[0], sp[2]) + 0.3, sp[2]))
-	player.yaw = 0.0
+	# You begin at your own front gate, looking down the lane to Hollow Farm.
+	var begin := home() + (Vector3(-6.5, 0, -1.6) if expansion and expansion.house_index >= 0 else Vector3.ZERO)
+	player.respawn(Vector3(begin.x, data.height(begin.x, begin.z) + 0.3, begin.z))
+	player.yaw = PI * 0.5 if expansion and expansion.house_index >= 0 else 0.0
 	if stable:
 		stable.reset()
 	if sky:
@@ -555,7 +556,12 @@ func _new_game(slot_name := "", hero := {}) -> void:
 	if expansion and expansion.player:
 		expansion.on_new_game()
 	_resume()
-	hud.show_notice("Find the village to the west.\nSomeone there needs your help.")
+	if quests and expansion and expansion.farm:
+		for id in ["maren", "garrick", "colm", "tansy", "elara"]:
+			state.flags["met:" + id] = true   # you grew up here: they are in your journal from the start
+		hud.show_notice("Morning, on the edge of Brickton.\nMaren is expecting you at Hollow Farm. Follow the gold arrow down the lane.")
+	else:
+		hud.show_notice("Find the village to the west.\nSomeone there needs your help.")
 	save_game()
 
 
@@ -685,10 +691,19 @@ func _update_stats() -> void:
 func _on_player_died() -> void:
 	hud.show_defeated(true)
 	await get_tree().create_timer(player.combat.get("respawn_delay", 3.5)).timeout
-	var sp: Array = config.get("spawn", [0, 0, 40])
-	player.respawn(Vector3(sp[0], data.height(sp[0], sp[2]) + 0.3, sp[2]))
+	player.respawn(home() + Vector3(0, 0.3, 0))
 	hud.show_defeated(false)
-	hud.show_notice("You wake up in the meadow.")
+	hud.show_notice("You wake at home. Somebody carried you back.")
+
+
+## Where you begin, and wake after a fall: your own front gate (or the meadow,
+## if your house didn't load).
+func home() -> Vector3:
+	var gate := expansion.home_gate() if expansion else Vector3.INF
+	if gate != Vector3.INF:
+		return gate
+	var sp: Array = config.get("spawn", [0, 0, 40])
+	return Vector3(sp[0], data.height(sp[0], sp[2]), sp[2])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -705,12 +720,15 @@ func _update_waypoint() -> void:
 	if not wp is Dictionary or wp.is_empty():
 		hud.waypoint_pos = Vector3.INF
 		return
+	var who: Villager = story.by_id.get(str(wp.get("npc", ""))) if story and wp.has("npc") else null
+	if who and is_instance_valid(who):   # a person, not a place: the way moves with them
+		wp.pos = [who.global_position.x, who.global_position.z]
 	var at := Vector2(wp.pos[0], wp.pos[1])
 	hud.waypoint_pos = Vector3(at.x, data.height(at.x, at.y), at.y)
 	hud.waypoint_name = str(wp.get("name", ""))
-	if Vector2(player.global_position.x, player.global_position.z).distance_to(at) < 12.0:
+	if Vector2(player.global_position.x, player.global_position.z).distance_to(at) < (5.0 if wp.has("npc") else 12.0):
 		state.flags.erase("waypoint")
-		hud.toast("Arrived: %s" % hud.waypoint_name, "quest")
+		hud.toast(("Here is %s" if wp.has("npc") else "Arrived: %s") % hud.waypoint_name, "quest")
 		hud.waypoint_pos = Vector3.INF
 
 
@@ -872,8 +890,11 @@ func _process(delta: float) -> void:
 			hud_zone.text = WorldData.ZONE_NAMES[z]
 			zone_timer = 3.5
 		last_zone = z
-	zone_timer -= delta
-	hud_zone.modulate.a = clampf(minf(zone_timer, 3.5 - zone_timer) * 2.0, 0.0, 1.0)
+	if hud.busy():   # the place's name waits for its turn
+		hud_zone.modulate.a = 0.0
+	else:
+		zone_timer -= delta
+		hud_zone.modulate.a = clampf(minf(zone_timer, 3.5 - zone_timer) * 2.0, 0.0, 1.0)
 
 	if tour.size() > 0:
 		if booted:

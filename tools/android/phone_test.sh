@@ -9,6 +9,9 @@ PKG=com.cediborn.openworld2
 mkdir -p $OUT
 log() { echo "[phone test] $*"; }
 
+# A small screen: the emulator draws with the processor.
+adb shell wm size 480x854
+adb shell wm density 200
 adb logcat -G 16M
 adb shell settings put system screen_off_timeout 3600000
 adb shell svc power stayon true
@@ -16,16 +19,25 @@ adb install -r -g "$APK" || exit 1
 ACT=$(adb shell cmd package resolve-activity --brief $PKG | tail -1 | tr -d '\r')
 log "activity $ACT; $(adb shell getprop ro.build.version.release | tr -d '\r'); $(adb shell cat /proc/meminfo | head -3 | tr -d '\r' | tr '\n' ' ')"
 
-start() { adb logcat -c; adb shell am start -n "$ACT" > /dev/null; }
+start() {
+  adb logcat -c; adb shell am start -n "$ACT" > /dev/null
+  for i in $(seq 30); do [ -n "$(alive)" ] && return; sleep 1; done
+  log "the app did not even start"
+}
 said() { adb logcat -d -s godot:V Godot:V godot4:V 2>/dev/null | grep -a DEVICECHECK | sed 's/.*DEVICECHECK //' | tr -d '\r'; }
 alive() { adb shell pidof $PKG | tr -d '\r'; }
 mem() { adb shell dumpsys meminfo $PKG | tr -d '\r' | grep -E "TOTAL PSS|TOTAL RSS|Native Heap|GL mtrack|EGL mtrack|\.so mmap|Unknown" | head -8; }
 
 # wait_for <text> <seconds>
 wait_for() {
-  local e=$((SECONDS+$2))
+  local e=$((SECONDS+$2)) t0=$SECONDS last="" now next=$((SECONDS+20))
   while [ $SECONDS -lt $e ]; do
     if said | grep -qF "$1"; then return 0; fi
+    now=$(said | tail -1)
+    if [ "$now" != "$last" ] || [ $SECONDS -gt $next ]; then
+      log "$((SECONDS-t0)) s: $now | $(mem | grep -E 'TOTAL PSS' | tr -s ' ' | cut -c1-60) | $(adb shell cat /proc/meminfo | grep MemAvailable | tr -d '\r' | tr -s ' ')"
+      last="$now"; next=$((SECONDS+60))
+    fi
     if [ -z "$(alive)" ]; then log "the app is gone while waiting for '$1'"; return 2; fi
     sleep 2
   done
@@ -34,7 +46,7 @@ wait_for() {
 
 log "first launch, to be cut off in the middle"
 start
-wait_for "loading the farm and the wood" 900
+wait_for "loading the farm and the wood" 1200
 r=$?
 adb exec-out screencap -p > $OUT/0_loading.png
 said > $OUT/first_launch.txt; tail -3 $OUT/first_launch.txt
@@ -45,7 +57,7 @@ sleep 3
 
 log "second launch: everything has to be there"
 start
-wait_for "booted" 900 || { adb logcat -d > $OUT/logcat.txt; adb exec-out screencap -p > $OUT/stuck.png; said | tail; echo "FAIL the app did not finish loading" > $OUT/RESULT; exit 1; }
+wait_for "booted" 1200 || { adb logcat -d > $OUT/logcat.txt; adb exec-out screencap -p > $OUT/stuck.png; said | tail; echo "FAIL the app did not finish loading" > $OUT/RESULT; exit 1; }
 seen=""
 e=$((SECONDS+1500))
 while [ $SECONDS -lt $e ]; do

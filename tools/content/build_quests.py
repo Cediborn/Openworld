@@ -33,6 +33,36 @@ Q["island_heart"] = {
 
 # ------------------------------------------------------------------ THE FIRST OATH, ACT 1: HOLLOW FARM
 
+# The morning before: a new game starts here, at your own door. It leads to
+# everyone the first act needs (Maren, the farm, Elara) and to your own bed, and
+# shows the way of doing things: talk, use, fight, rest. Starts by itself.
+Q["last_quiet_day"] = {
+    "title": "The Last Quiet Day", "type": "main", "chapter": 1, "region": "Hollow Farm", "auto": True, "unless_flags": ["farm_raided"],
+    "description": "The harvest is close and Hollow Farm is two hands short. Maren Holloway is expecting you, as she does every year. The farm lies on Brickton's western edge, down the lane from your own door.",
+    "steps": [
+        {"id": "maren", "type": "talk", "text": "Go to Hollow Farm and speak with Maren", "npc": "maren",
+         "lines": ["There you are. I'd started to think you'd found honest work.",
+                   "Garrick wants to cut the wheat in four days and we're two hands short. So it's the usual: coin, bread, and his opinions for free.",
+                   "Goats first. Draw a bucket from the well, would you, and fill their trough. They've been odd this morning. Off their feed."]},
+        {"id": "well", "type": "inspect", "text": "Draw a bucket of water from the well", "pos": [-367.8, 100.6], "model": "", "label": "Draw water", "range": 3.2,
+         "lines": ["The rope is cold and the bucket comes up full. For a moment the water in it trembles, ring inside ring, as if something very far down had turned over in its sleep."]},
+        {"id": "trough", "type": "inspect", "text": "Fill the goats' trough", "pos": [-390.5, 85.2], "model": "", "label": "Fill the trough", "range": 3.2,
+         "lines": ["Button shoves the others aside to drink. Then all six of them lift their heads at once, and stare at the wood."]},
+        {"id": "boar", "type": "kill", "text": "Drive the boar out of the cabbages", "spawn": {"species": "boar", "count": 1, "pos": [-351, 126], "radius": 1.5},
+         "speaker": "Tansy", "on_start_lines": ["Boar! There's a boar in the cabbages! It's eating the good ones!"]},
+        {"id": "elara", "type": "talk", "text": "Take a loaf to Elara, at her cottage by the trees", "npc": "elara", "set_flag": "knows_elara", "give": {"potion": 2},
+         "speaker": "Maren", "on_start_lines": [
+             "That's the third this week, and in broad daylight. They've never come out of the wood by day.",
+             "You've earned your bread. Take a loaf up to Elara as well, would you? The cottage by the trees, south of the field. She'll tell you she's eaten. She hasn't."],
+         "lines": ["You've got straw in your hair. No, leave it. It suits you.",
+                   "Maren sends bread because she thinks I forget to eat. ...What day is it?",
+                   "It's six weeks since Grandmother walked into that wood with her notebook and her good lantern. You searched with me, you know how far we got. Everyone else has stopped asking.",
+                   "And now the deer are coming out of it, and boars by daylight, and last night the wolves were singing all wrong. That isn't hunger. I know how it sounds.",
+                   "Here, two draughts, for when you do something foolish. You always do. Go home before dark, will you? Promise me."]},
+        {"id": "sleep", "type": "flag", "flag": "farm_raided", "text": "Go home, and sleep in your own bed", "pos": [-238.2, 90.8]},
+    ],
+    "rewards": {"coins": 15, "xp": 40, "items": {"bread": 1}}}
+
 # What drove the wolves out of the wood, and what you do about it. The farm
 # itself (scripts/brickton_farm.gd) raises the flag "farm_raided" the morning
 # after the raid; the choice is kept in the flag "den_choice" and counts
@@ -45,7 +75,15 @@ Q["empty_pen"] = {
               "Wolves don't do this. Not in autumn, not with the wood full of deer. Garrick wants to take a torch to the lot of them. I'd rather know why first. Will you look?"],
     "accept": ["Start with the fence. And if you go into those trees, go while there's light."],
     "progress_lines": ["The trail goes south, into the wood. Please be careful."],
+    # rev 2 (23 Dec 2026): starts by itself the morning after (BricktonFarm), so what
+    # Maren tells you is now its first step. Quests.load_state moves older saves on by one.
+    "rev": 2,
     "steps": [
+        {"id": "hear", "type": "talk", "text": "Speak with Maren at the broken pen", "npc": "maren",
+         "lines": ["They came straight through the fence. I heard the rail go and thought it was thunder.",
+                   "Four goats gone. Two dead by the look of it, and two dragged off alive, God help them.",
+                   "Wolves don't do this. Not in autumn, not with the wood full of deer. Garrick wants to take a torch to the lot of them. I'd rather know why first. Will you look?",
+                   "Start with the fence. And if you go into those trees, go while there's light."]},
         {"id": "fence", "text": "Look over the broken pen", "goals": [
             {"type": "inspect", "text": "Examine the broken fence", "pos": [-399, 105.6], "model": "", "label": "Examine the broken fence",
              "lines": ["The middle post has snapped at the knee. It was pushed from the outside, all at once, by more than one animal.",

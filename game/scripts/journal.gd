@@ -409,6 +409,16 @@ func _action() -> void:
 		"inventory":
 			state.equip(id)
 			_fill_inventory()
+		"people":
+			var wp = state.flags.get("waypoint", {})
+			if wp is Dictionary and wp.get("npc", "") == id:
+				state.flags.erase("waypoint")
+			else:
+				var v: Villager = quests.story.by_id.get(id)
+				if v:
+					# The way to them, wherever they have got to (World._update_waypoint).
+					state.flags["waypoint"] = {"name": v.display_name, "npc": id, "pos": [v.global_position.x, v.global_position.z]}
+			_show_person(id)
 
 
 # ---------- Quests ----------
@@ -557,7 +567,15 @@ func _show_person(id: String) -> void:
 		t += "[b]Quests[/b]\n• " + "\n• ".join(theirs) + "\n"
 	if id == "mira_vale" and Mira.instance:
 		t += "\n" + Mira.instance.journal_text()
+	var wp = state.flags.get("waypoint", {})
+	var led: bool = wp is Dictionary and wp.get("npc", "") == id
+	if player:
+		var away := int(Vector2(player.global_position.x - v.global_position.x, player.global_position.z - v.global_position.z).length())
+		t += "\n[color=%s]%s, %d m away%s[/color]\n" % [SOFT_HEX, "Indoors or asleep" if v.hiding else "Out and about", away, ". Follow the blue-green arrow." if led else ""]
 	_detail(v.display_name, t, false)
+	action_btn.visible = true
+	action_btn.text = "Stop leading me there" if led else "Show me the way"
+	action_btn.icon = UiTheme.icon("pin")
 
 
 # ---------- Discoveries ----------

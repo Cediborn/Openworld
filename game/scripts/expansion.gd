@@ -527,6 +527,16 @@ func sleep(hour := 7.0) -> void:
 	await hud.fade(false, 0.8)
 
 
+## The gate of your own front garden, where the lane to Hollow Farm begins
+## (Vector3.INF if you have no house).
+func home_gate() -> Vector3:
+	if house_index < 0:
+		return Vector3.INF
+	var b: Dictionary = village.buildings[house_index]
+	var p: Vector3 = b.root.to_global(b.door_local + Vector3(0, 0, 7.4))
+	return Vector3(p.x, data.height(p.x, p.z), p.z)
+
+
 func _on_kill(c: Creature) -> void:
 	if director and c.temper != "flee":
 		director.memory.add("monsters", 1)

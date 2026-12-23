@@ -132,8 +132,17 @@ jobs:
           mkdir -p phone-test
           cd phone-test
           ls -la
-          for f in *.png; do [ -s "$f" ] && convert "$f" -resize 960x -quality 80 "${f%.png}.jpg" 2>/dev/null; rm -f "$f"; done
-          [ -f logcat.txt ] && { grep -aE "odot|DEBUG|libc|ActivityManager|lowmemory|am_kill|vulkan|cediborn" logcat.txt | tail -4000 > log.txt; rm -f logcat.txt; }
+          pip install -q pillow || true
+          python3 -c "
+          import glob, os
+          from PIL import Image
+          for f in glob.glob('*.png'):
+              if os.path.getsize(f):
+                  Image.open(f).convert('RGB').save(f[:-4] + '.jpg', quality=85)
+              os.remove(f)" || true
+          for l in logcat logcat_first; do
+            if [ -f $l.txt ]; then grep -aE "odot|DEBUG|libc |ActivityManager|lowmem|am_kill|ulkan|cediborn" $l.txt | tail -4000 > $l.log || true; rm -f $l.txt; fi
+          done
           echo "${GITHUB_SHA} ${GITHUB_REF_NAME} run ${GITHUB_RUN_ID}" > WHICH
           git init -q -b phone-test-results . && git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Phone test of ${GITHUB_SHA::7}"
