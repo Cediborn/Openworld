@@ -610,8 +610,10 @@ the title screen says which and offers *Load it all*.
 then `godot --headless --path game --import` and `godot --path game`.
 
 **Test**: `godot --headless --path game -s res://tests/integration/<name>_test.gd` (or `tests/unit/`; add `-- --mobile` for phone
-settings). `.github/workflows/build.yml` runs the suites, including a full playthrough of the quests, then builds Windows
-and Android on every push to `main`. A full run takes about an hour. Phone memory must stay under 800 MB, PC under 900.
+settings). Every test is listed in `tools/ci/tests.txt`. On every push to `main`, `.github/workflows/build.yml` runs them in
+five groups side by side (`tools/ci/run_tests.sh <group>`), including a full playthrough of the quests, builds Windows and
+Android at the same time, and publishes both only if everything passed: about 25 minutes. A test that fails is run once
+more; one that only passes the second time shows up as a warning on the run. Phone memory must stay under 800 MB, PC under 900.
 `.github/workflows/phone-test.yml` (push a branch named `phone-test/...`, or start it by hand) installs the real Android
 app on an emulator, cuts it off while it loads the farm, starts it again, checks that everything is there and walks it
 round the world with a memory reading at each stop; the results go to the `phone-test-results` branch. The emulator can
@@ -685,6 +687,7 @@ only run it on OpenGL, not the phone's Vulkan.
 | 23 Dec | the Brickton slice: character creation (five origins, four classes), weapon families, parry and riposte, hit-stop, packs that take turns, Hollow Farm and its wolves, a choice that lasts, the Old Barrow, Rowan and Elara from their sheets, giant fungi in Glow Hollow |
 | 23 Dec, later | creatures no longer slip through walls when they circle you, spring back, lunge or get knocked away: they slide along them |
 | 23 Dec, evening | phone fixes. A launch cut off while loading no longer makes the next one leave out the farm, the den, Maren, Elara and the finished stonework of Valcourt and the church (`scripts/boot_guard.gd`); models load one at a time, because two at once could lock up a phone for good; a place that fails to load no longer stops the others. A new opening leads you to Maren, then Elara; markers name people; Journal > People > *Show me the way*; messages take turns. Valcourt, Swanmere and the church look finished from afar, windows lit at night. Settings > Help > *Copy report*. The real Android app is tried in an emulator (tests boot_guard_test.gd, opening_test.gd) |
+| 24 Dec | builds take about 25 minutes instead of 75: the tests run in five groups side by side, next to the export. The riding test measures movement against the time really shown, so a stall on the build server no longer fails it |
 
 ## Keeping this README current
 
