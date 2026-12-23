@@ -339,18 +339,7 @@ func _process(delta: float) -> void:
 		hurt_amount = maxf(0.0, hurt_amount - delta * 1.6)
 	(hurt_rect.material as ShaderMaterial).set_shader_parameter("amount", hurt_amount)
 	(hurt_rect.material as ShaderMaterial).set_shader_parameter("tint", hurt_color)
-	if notice_time > 0.0:
-		notice_time -= delta
-		notice.modulate.a = clampf(minf(notice_time, 4.0 - notice_time) * 2.0, 0.0, 1.0)
-	elif not notices.is_empty():
-		notice.text = notices.pop_front()
-		notice_time = 4.0
-	if banner_time > 0.0:
-		banner_time -= delta
-		var a := clampf(minf(banner_time, 5.0 - banner_time) * 1.5, 0.0, 1.0)
-		banner.modulate.a = a
-		banner_sub.modulate.a = a
-		banner_rule.modulate.a = a
+	_messages(delta)
 	for t in toasts.get_children():
 		var left: float = t.get_meta("left") - delta
 		t.set_meta("left", left)
@@ -518,11 +507,53 @@ func show_defeated(on: bool) -> void:
 	defeated.visible = on
 
 
+const BANNER := 5.0          ## seconds a banner stays
+var banners: Array = []      ## waiting for their turn: [title, line under it]
+var _notice_len := 4.0       ## how long this notice stays: longer for more words
+
+
+## The middle of the screen says one thing at a time: a banner first, then any notice,
+## and a notice waits while somebody is talking.
+func _messages(delta: float) -> void:
+	var a := 0.0
+	if banner_time > 0.0:
+		banner_time -= delta
+		if not banners.is_empty() and banner_time < BANNER - 2.8:
+			banner_time = minf(banner_time, 0.6)   # somebody is waiting: make way
+		a = clampf(minf(banner_time, BANNER - banner_time) * 1.5, 0.0, 1.0)
+		if banner_time <= 0.0 and not banners.is_empty():
+			var b: Array = banners.pop_front()
+			banner.text = b[0]
+			banner_sub.text = b[1]
+			banner_time = BANNER
+	banner.modulate.a = a
+	banner_sub.modulate.a = a
+	banner_rule.modulate.a = a
+	quest_box.modulate.a = 1.0 - a   # (a long title would run into the quest beside it)
+	if banner_time > 0.0 or dialogue.visible:
+		notice.modulate.a = 0.0
+	elif notice_time > 0.0:
+		notice_time -= delta
+		notice.modulate.a = clampf(minf(notice_time, _notice_len - notice_time) * 2.0, 0.0, 1.0)
+	elif not notices.is_empty():
+		_put_notice(notices.pop_front())
+
+
+## Is something written across the middle of the screen now?
+func busy() -> bool:
+	return banner_time > 0.0 or notice_time > 0.0 or not notices.is_empty()
+
+
+func _put_notice(text: String) -> void:
+	notice.text = text
+	_notice_len = clampf(2.2 + text.length() * 0.042, 4.0, 8.0)
+	notice_time = _notice_len
+
+
 ## Shows a short centred message for a few seconds (queued behind others).
 func show_notice(text: String) -> void:
 	if notice_time <= 0.0:
-		notice.text = text
-		notice_time = 4.0
+		_put_notice(text)
 	elif notices.size() < 6 and not text in notices and notice.text != text:
 		notices.append(text)
 
@@ -552,17 +583,20 @@ func toast(text: String, kind := "") -> void:
 		row.position.x = -40.0
 		var tw := row.create_tween()
 		tw.tween_property(row, "position:x", 0.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	while toasts.get_child_count() > 6:
+	while toasts.get_child_count() > 4:   # (more would run down into the stick)
 		var old := toasts.get_child(0)
 		toasts.remove_child(old)
 		old.queue_free()
 
 
-## Large title for discoveries and quest milestones.
+## Large title for discoveries and quest milestones (queued behind others).
 func show_banner(title: String, sub := "") -> void:
-	banner.text = title
-	banner_sub.text = sub
-	banner_time = 5.0
+	if banner_time > 0.0 and banner.modulate.a > 0.0 and banner.text != title and banners.size() < 5:
+		banners.append([title, sub])
+	else:
+		banner.text = title
+		banner_sub.text = sub
+		banner_time = BANNER
 	banner_shown.emit(title)
 
 
@@ -604,7 +638,7 @@ func _draw_marker() -> void:
 	if cam == null:
 		return
 	if objective_pos != Vector3.INF:
-		_draw_target(cam, objective_pos, Color(1.0, 0.85, 0.3, 0.95), "")
+		_draw_target(cam, objective_pos, Color(1.0, 0.85, 0.3, 0.95), objective_text)
 	if waypoint_pos != Vector3.INF:
 		_draw_target(cam, waypoint_pos, Color(0.35, 0.95, 0.85, 0.95), waypoint_name)
 	if event_pos != Vector3.INF:

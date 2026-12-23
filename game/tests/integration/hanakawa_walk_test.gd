@@ -19,15 +19,31 @@ func check(ok: bool, msg: String) -> void:
 
 
 ## Steers with the stick towards `to` (world, flat) until within 0.6 m or `secs` pass.
+## Someone standing in the way is stepped round, as a player would.
 func walk_to(to: Vector3, secs := 12.0) -> bool:
 	var t0 := Time.get_ticks_msec()
+	var best := INF
+	var held := 0        # physics frames without getting any nearer
+	var step := 0        # frames left of a step to the side
+	var side := 1.0
 	while Time.get_ticks_msec() - t0 < secs * 1000.0:
 		var d := (to - p.global_position) * Vector3(1, 0, 1)
 		if d.length() < 0.6:
 			p.move_input = Vector2.ZERO
 			return true
 		p.yaw = atan2(-d.x, -d.z)
-		p.move_input = Vector2(0, -1)
+		if d.length() < best - 0.05:
+			best = d.length()
+			held = 0
+		else:
+			held += 1
+		if held > 45 and step <= 0:
+			step = 24
+			held = 0
+			best = INF
+			side = -side
+		step -= 1
+		p.move_input = Vector2(side, -0.25) if step > 0 else Vector2(0, -1)
 		while world.story.in_dialogue():   # the discovery's lines: read and closed
 			world.story._finish({})
 		await physics_frame

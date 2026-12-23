@@ -316,6 +316,8 @@ func _lay_barn() -> void:
 ## map (tools/bake_grass_clear.gd) reads these, so no grass grows through them.
 func _lay_ground() -> void:
 	var mat := Structures.tex_mat_any(["rocky_trail", "dirt_floor", "forest_floor"], Color(0.6, 0.5, 0.4), 0.4)
+	for l: Dictionary in cfg.lanes:
+		_lay_lane(l.points, float(l.half), mat)
 	for e: Array in cfg.bare:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -346,6 +348,45 @@ func _lay_ground() -> void:
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_dress.add_child(mi)
+
+
+## A lane worn by feet and carts, curving through these points: two ruts and a
+## low crown between them, its edges sinking under the turf.
+func _lay_lane(points: Array, half: float, mat: Material) -> void:
+	var curve := Curve3D.new()
+	for i in points.size():
+		var here := _v2(points[i])
+		var way := (_v2(points[mini(i + 1, points.size() - 1)]) - _v2(points[maxi(i - 1, 0)])) / 6.0
+		curve.add_point(Vector3(here.x, 0, here.y), Vector3(-way.x, 0, -way.y), Vector3(way.x, 0, way.y))
+	var n := maxi(4, int(curve.get_baked_length() / 1.2))
+	var across := [[-1.0, -0.09], [-0.8, 0.035], [-0.48, 0.02], [0.0, 0.055], [0.48, 0.02], [0.8, 0.035], [1.0, -0.09]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n + 1:
+		var at := curve.sample_baked(curve.get_baked_length() * i / n, true)
+		var on := curve.sample_baked(minf(curve.get_baked_length(), curve.get_baked_length() * i / n + 0.4), true)
+		var back := curve.sample_baked(maxf(0.0, curve.get_baked_length() * i / n - 0.4), true)
+		var dir := (on - back).normalized()
+		var side := Vector3(-dir.z, 0, dir.x)
+		for e: Array in across:
+			var wide := half * (1.0 + 0.16 * sin(at.x * 0.9 + e[0] * 2.0) + 0.1 * sin(at.z * 1.7 + at.x))
+			var p := at + side * float(e[0]) * wide
+			p.y = data.terrain_height(p.x, p.z) + float(e[1])
+			st.set_normal(data.normal(p.x, p.z))
+			st.set_uv(Vector2(p.x, p.z) * 0.4)
+			st.add_vertex(p)
+	var w := across.size()
+	for i in n:
+		for k in w - 1:
+			var a := i * w + k
+			for q: int in [a, a + w, a + 1, a + 1, a + w, a + w + 1]:
+				st.add_index(q)
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_dress.add_child(mi)
 
 
 func _lay_yard() -> void:
@@ -668,10 +709,19 @@ func _process(delta: float) -> void:
 		set_v("seen", true)
 		set_v("seen_day", day)
 	_raid_check(day, d)
-	if stage() == "raided" and not get_v("told", false) and Villager.hour > 6.0 and Villager.hour < 21.0 and not world.in_title and not story.in_dialogue():
+	if stage() == "raided" and not get_v("told", false) and Villager.hour > 6.0 and Villager.hour < 21.0 and not world.in_title and not story.in_dialogue() and not player.dead \
+			and not quests.is_active("last_quiet_day"):
 		set_v("told", true)
-		if d > 60.0 and quests.status("empty_pen") == "available":
-			hud.show_notice("Word from Hollow Farm, on Brickton's western edge:\nwolves broke in overnight. Maren Holloway is asking for help.")
+		if quests.status("empty_pen") == "available":
+			quests.start("empty_pen")
+			var home: Vector3 = world.expansion.home_gate()
+			if home != Vector3.INF and player.global_position.distance_to(home) < 30.0:
+				# You wake to someone hammering on the door.
+				if world.audio:
+					world.audio.sfx("knock", -2.0)
+				story.open({"speaker": "Tansy", "lines": ["Are you awake? Are you awake? Mama says come. The wolves got in, in the night.", "They took Button."]})
+			elif d > 60.0:
+				hud.show_notice("Word from Hollow Farm, on Brickton's western edge:\nwolves broke in overnight. Maren Holloway is asking for you.")
 	_howls(d)
 	_place_people()
 	if verdict() == "" and wolves.any(func(w): return is_instance_valid(w) and w.temper == "threaten"):
@@ -704,6 +754,8 @@ func raid() -> void:
 	set_v("trampled", 1.0)
 	set_v("trample_x", 0.0)
 	set_v("raid_day", sky.day)
+	if quests and quests.is_active("last_quiet_day") and not quests.at_step("last_quiet_day", ["sleep"]):
+		quests.overtaken("last_quiet_day")   # you never came: the quiet day has been and gone
 	state.set_flag("farm_raided")
 	if Economy.instance:
 		Economy.instance.report_danger("brickton", 0.6)
@@ -754,10 +806,19 @@ func _door_of(p: Dictionary) -> Vector3:
 	return _at(cfg.places.barn)
 
 
-## Elara goes where the story needs her; "" = her own day.
+## Maren and Elara go where the story needs them, whatever the hour, so the marker
+## never leads you to somebody asleep; "" = their own day.
 func _story_place(id: String) -> String:
-	if id != "elara" or quests == null:
+	if quests == null:
 		return ""
+	if id == "maren":
+		if quests.at_step("last_quiet_day", ["maren"]):
+			return "yard"
+		return "gap" if quests.at_step("empty_pen", ["hear", "report"]) else ""
+	if id != "elara":
+		return ""
+	if quests.at_step("last_quiet_day", ["elara"]):
+		return "doorstep"
 	if quests.is_active("under_the_hill"):
 		return "barrow"
 	if quests.is_active("empty_pen") and quests.at_step("empty_pen", ["den", "ask", "choose", "wolves", "hill"]):
