@@ -69,6 +69,11 @@ func enter(part: String) -> void:
 	_write()
 
 
+## The part being loaded at this moment (DONE once the world is up).
+func part_now() -> String:
+	return str(_s.get("part", ""))
+
+
 ## The world is up: nothing that loaded this time counts against anything.
 func finish() -> void:
 	enter(DONE)

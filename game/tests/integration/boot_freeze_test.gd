@@ -30,7 +30,7 @@ func _init() -> void:
 		var now := Time.get_ticks_msec()
 		if now - last > worst:
 			worst = now - last
-			worst_step = FileAccess.get_file_as_string(w.BOOT_FILE)
+			worst_step = w.guard.part_now()
 		last = now
 	check(w.booted, "the world booted (%d ms)" % (Time.get_ticks_msec() - t0))
 	print("longest frame gap: %d ms, during '%s'" % [worst, worst_step])
