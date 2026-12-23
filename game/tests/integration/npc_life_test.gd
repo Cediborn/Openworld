@@ -22,6 +22,14 @@ func wait(s: float) -> void:
 	await create_timer(s).timeout
 
 
+## People far from you doze (simulation LOD); waits until these have noticed you've come.
+func awake(people: Array) -> void:
+	for i in 50:
+		await wait(0.2)
+		if i > 0 and people.all(func(v: Villager) -> bool: return v.lod == 0 and v.visible):
+			return
+
+
 func put(at: Vector3) -> void:
 	p.velocity = Vector3.ZERO
 	p.global_position = Vector3(at.x, world.data.height(at.x, at.z) + 0.3, at.z)
@@ -77,14 +85,23 @@ func _init() -> void:
 	# Neighbours.
 	var a: Villager = by.tobias
 	var b: Villager = by.rosa
-	put(a.global_position + Vector3(2, 0, 0))
-	b.global_position = a.global_position + Vector3(1.2, 0, 0)
-	await wait(0.4)
-	a._chat_cd = 0.0
-	b._chat_cd = 0.0
 	a.traits = ["friendly", "curious"]
-	a._life_check()
-	check(a.look_at_target == b and b.look_at_target == a and a._say and a._say.visible and a._say.text != "", "two strollers who meet stop for a word (\"%s\")" % (a._say.text if a._say else ""))
+	put(a.global_position + Vector3(2, 0, 0))
+	# They notice each other on their once-a-second look round, a moment after you
+	# arrive (people far from you doze): give them up to five.
+	var met := false
+	for k in 25:
+		b.global_position = a.global_position + Vector3(1.2, 0, 0)
+		a._chat_cd = 0.0
+		b._chat_cd = 0.0
+		a._life_check()
+		met = a.look_at_target == b and b.look_at_target == a
+		if met:
+			break
+		if k == 0:
+			print("  not at once: ", [a, b].map(func(v: Villager) -> String: return "%s lod %d visible %s mode %s routine '%s' talking %s hiding %s indoors %s" % [v.id, v.lod, v.visible, v.mode, v.routine, v.talking, v.hiding, v.indoors]))
+		await wait(0.2)
+	check(met and a._say and a._say.visible and a._say.text != "", "two strollers who meet stop for a word (\"%s\")" % (a._say.text if a._say else ""))
 
 	# Danger.
 	var nell: Villager = by.nell
@@ -92,7 +109,7 @@ func _init() -> void:
 	var dorn: Villager = by.dorn
 	put(nell.global_position + Vector3(4, 0, 0))
 	ivo.global_position = nell.global_position + Vector3(3, 0, 3)
-	await wait(0.4)
+	await awake([nell, ivo])
 	var bandit := Encounters.Bandit.new()
 	world.add_child(bandit)
 	bandit.setup_bandit(world.expansion.encounters.cfg.bandit, p, 7)
