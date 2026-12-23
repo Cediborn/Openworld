@@ -19,6 +19,12 @@ var info: Dictionary = {}
 var lights: Array[Light3D] = []
 var lantern_mat: StandardMaterial3D
 var _batch := {}    # Material -> SurfaceTool
+## The batched meshes _commit() made (their mesh data is what streaming frees).
+var _visuals: Array[MeshInstance3D] = []
+## The cheap stand-in shown while streamed out (assets/sites/<id>_far.res).
+var far: MeshInstance3D
+var _streamed_in := true
+var _stream_id := ""
 ## Modelled parts waiting to be laid, by 28 m cell (_piece). They show near you, over
 ## the plain shapes, which are what you see from far off and what casts the shadows.
 var _kit := {}
@@ -151,10 +157,80 @@ func _commit() -> void:
 		mi.mesh = st.commit()
 		mi.material_override = mat
 		add_child(mi)
+		_visuals.append(mi)
 	_batch.clear()
 	for cell in _kit:
 		add_child(HouseKit.lay(_kit[cell], StoneModel.near_range() * 0.85))
 	_kit.clear()
+
+
+# --- Streaming (RegionStreamer) ---
+# Built whole at boot (its colliders, doors, rooms and people need the build);
+# streamed out, the batched meshes are written to a cache for this run and their
+# data freed, and the far form stands in. Streamed back in, they are read back.
+
+## Metres: the batched meshes come back within this.
+const STREAM_RADIUS := 420.0
+const STREAM_CACHE := "user://stream_cache/"
+
+## Turns streaming on if a far form was made for this place (tools/make_far_site.gd).
+func enable_streaming(id: String) -> void:
+	var far_path := "res://assets/sites/%s_far.res" % id
+	if not ResourceLoader.exists(far_path):
+		return
+	_stream_id = id
+	far = MeshInstance3D.new()
+	far.name = "Far"
+	far.mesh = load(far_path)
+	far.visible = false
+	add_child(far)
+	add_to_group(RegionStreamer.GROUP)
+
+
+func stream_center() -> Vector3:
+	return global_position
+
+
+func stream_radius() -> float:
+	return STREAM_RADIUS
+
+
+func is_streamed_in() -> bool:
+	return _streamed_in
+
+
+func stream_out() -> void:
+	if not _streamed_in or far == null:
+		return
+	DirAccess.make_dir_recursive_absolute(STREAM_CACHE)
+	for i in _visuals.size():
+		var mi := _visuals[i]
+		if mi.mesh == null:
+			continue
+		var path := "%s%s_%d.res" % [STREAM_CACHE, _stream_id, i]
+		if not mi.has_meta("cache"):
+			ResourceSaver.save(mi.mesh, path)
+			mi.set_meta("cache", path)
+		mi.mesh = null
+	far.visible = true
+	_streamed_in = false
+
+
+func stream_in() -> void:
+	if _streamed_in:
+		return
+	for mi in _visuals:
+		if mi.has_meta("cache"):
+			Preloader.request(mi.get_meta("cache"))
+	for mi in _visuals:
+		if mi.has_meta("cache"):
+			var path: String = mi.get_meta("cache")
+			await Preloader.wait_for(get_tree(), path)
+			if is_instance_valid(mi):
+				mi.mesh = Preloader.fetch(path)
+	if far:
+		far.visible = false
+	_streamed_in = true
 
 
 ## One part of the kit (HouseKit), by name.

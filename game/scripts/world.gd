@@ -175,6 +175,13 @@ func _mark(step: String) -> void:
 		opening.set_progress(_progress, "Loading " + step)
 
 
+func _clear_stream_cache() -> void:
+	var d := DirAccess.open(Fortress.STREAM_CACHE)
+	if d:
+		for f in d.get_files():
+			d.remove(f)
+
+
 ## Inside a long step: names the part being built and lets the screen draw a frame.
 func sub_step(what: String) -> void:
 	if opening:
@@ -207,6 +214,8 @@ func _step(name: String) -> bool:
 
 
 func _boot() -> void:
+	# Streamed places cache their meshes per run: start each run with none.
+	_clear_stream_cache()
 	# The big models start coming off storage on worker threads right away.
 	Preloader.start()
 	StoneModel.may_stream = false

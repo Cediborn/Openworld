@@ -111,6 +111,7 @@ func build_landmarks(w: Node) -> void:
 				fortress = Fortress.new()
 				add_child(fortress)
 				await fortress.setup(data, h, true)
+				fortress.enable_streaming("vermilion_keep")
 			"chateau":
 				chateau = Chateau.new()
 				add_child(chateau)
@@ -123,6 +124,7 @@ func build_landmarks(w: Node) -> void:
 				hanakawa = Hanakawa.new()
 				add_child(hanakawa)
 				await hanakawa.setup_town(data, h, village, true)
+				hanakawa.enable_streaming("hanakawa")
 			"african_village":
 				kwaeso = Kwaeso.new()
 				add_child(kwaeso)
