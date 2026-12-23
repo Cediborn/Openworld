@@ -74,7 +74,9 @@ func _init() -> void:
 		await process_frame
 	var after := mem()
 	print("  memory after leaving: %.1f MB" % after)
-	check(after < loaded - 3.0, "the memory comes back (%.1f -> %.1f MB)" % [loaded, after])
+	# Back to where it was: comparing only with the peak would also count the
+	# townsfolk who fall asleep and wake as you travel (simulation LOD).
+	check(after < loaded and after <= before + 2.0, "the memory comes back (%.1f before, %.1f loaded, %.1f after)" % [before, loaded, after])
 
 	# Hanakawa and the Vermilion Keep (built in code): their meshes stream through a cache.
 	var hk: Hanakawa = world.expansion.hanakawa
