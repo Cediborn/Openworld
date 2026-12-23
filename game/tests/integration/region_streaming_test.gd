@@ -3,6 +3,7 @@ extends SceneTree
 ## Kesargarh and Whitecrest boot as their far forms (no full model in memory), with
 ## all their colliders in. Arriving at one loads its full model within a few seconds
 ## (the far form hides), and riding away frees it again, giving the memory back.
+## Hanakawa and the Vermilion Keep stream their batched meshes the same way.
 
 var world: Node
 var fails := 0
@@ -74,6 +75,22 @@ func _init() -> void:
 	var after := mem()
 	print("  memory after leaving: %.1f MB" % after)
 	check(after < loaded - 3.0, "the memory comes back (%.1f -> %.1f MB)" % [loaded, after])
+
+	# Hanakawa and the Vermilion Keep (built in code): their meshes stream through a cache.
+	var hk: Hanakawa = world.expansion.hanakawa
+	var keep: Fortress = world.expansion.fortress
+	for t: Fortress in [hk, keep]:
+		check(t.is_in_group(RegionStreamer.GROUP) and t.far != null, "%s streams (far form made)" % t.info.get("id", t.name))
+	world.streamer.update_now()
+	for i in 30:
+		await process_frame
+	check(not hk.is_streamed_in() and hk.far.visible, "far from Brickton, Hanakawa is streamed out (far form up)")
+	check(hk._visuals.all(func(mi): return mi.mesh == null), "and its %d batched meshes are freed" % hk._visuals.size())
+	var shapes := hk.find_children("*", "CollisionShape3D", true, false).size()
+	check(shapes > 100, "its colliders stay (%d)" % shapes)
+	p.respawn(hk.global_position + Vector3(0, 0.3, 0))
+	check(await wait_until(func(): return hk.is_streamed_in(), 15.0), "arriving at Hanakawa brings its meshes back")
+	check(hk._visuals.all(func(mi): return mi.mesh != null) and not hk.far.visible, "every batched mesh is back and the far form hides")
 
 	# Fast travel waits for the place to load behind the fade.
 	await world.streamer.load_around(castle.global_position)

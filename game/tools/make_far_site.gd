@@ -25,18 +25,32 @@ func _init() -> void:
 		push_error("name the sites, e.g. -- red_fort white_castle")
 		quit(1)
 		return
+	await process_frame   # (code-built places need the tree to be running)
 	for site in sites:
 		_make(site)
+		await process_frame
 	quit()
 
 
 func _make(site: String) -> void:
-	var src := "res://assets/sites/%s.glb" % site
-	var root: Node3D = (load(src) as PackedScene).instantiate()
+	var root: Node3D
+	var meshes: Array = []
+	if ResourceLoader.exists("res://assets/sites/%s.glb" % site):
+		root = (load("res://assets/sites/%s.glb" % site) as PackedScene).instantiate()
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			if not mi.name.ends_with("_inside"):
+				meshes.append(mi)
+	else:
+		# A place built in code (Fortress family): build it, take its batched meshes.
+		root = _build_coded(site)
+		if root == null:
+			push_error("unknown site " + site)
+			return
+		meshes = root._visuals
 	var groups := {}   # colour key -> {colour, verts, normals, indices}
 	var tris_in := 0
-	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if mi.name.ends_with("_inside") or mi.mesh == null:
+	for mi: MeshInstance3D in meshes:
+		if mi.mesh == null:
 			continue
 		var xf := _to_root(mi, root)
 		var nb := xf.basis.inverse().transposed()
@@ -58,7 +72,7 @@ func _make(site: String) -> void:
 			for i in idx:
 				g.indices.append(base + i)
 			tris_in += (idx as PackedInt32Array).size() / 3
-	root.free()
+	root.queue_free()
 
 	var out := ArrayMesh.new()
 	var tris_out := 0
@@ -94,6 +108,34 @@ func _make(site: String) -> void:
 	var dst := "res://assets/sites/%s_far.res" % site
 	ResourceSaver.save(out, dst, ResourceSaver.FLAG_COMPRESS)
 	print("%s: %d -> %d triangles in %d colour groups, %s (%.2f MB)" % [site, tris_in, tris_out, groups.size(), dst, FileAccess.get_file_as_bytes(dst).size() / 1e6])
+
+
+## Builds a code-made place standalone, as its unit test does (landmarks.json entry by id).
+func _build_coded(id: String) -> Node3D:
+	var data := WorldData.new()
+	data.load_data()
+	var lm: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
+	var entry := {}
+	for e: Dictionary in lm.landmarks:
+		if str(e.get("id", "")) == id:
+			entry = e.duplicate()
+	if entry.is_empty():
+		return null
+	entry["y"] = data.terrain_height(float(entry.x), float(entry.z))
+	match str(entry.kind):
+		"edo_town":
+			var village := Village.new()
+			root.add_child(village)
+			var t := Hanakawa.new()
+			root.add_child(t)
+			t.setup_town(data, entry, village)
+			return t
+		"fortress":
+			var f := Fortress.new()
+			root.add_child(f)
+			f.setup(data, entry)
+			return f
+	return null
 
 
 ## The node's transform relative to the scene root (the scene is not in a tree).
