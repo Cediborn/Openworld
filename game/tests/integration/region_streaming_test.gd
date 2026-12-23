@@ -74,7 +74,19 @@ func _init() -> void:
 		await process_frame
 	var after := mem()
 	print("  memory after leaving: %.1f MB" % after)
-	check(after < loaded - 3.0, "the memory comes back (%.1f -> %.1f MB)" % [loaded, after])
+	# A second visit leaves nothing more behind. (The first one also fills
+	# caches everyone shares, and wakes and sleeps the townsfolk on the way.)
+	p.respawn(fort.spot("gate_out") + Vector3(0, 0.3, 0))
+	await wait_until(func(): return fort.is_streamed_in(), 15.0)
+	for i in 30:
+		await process_frame
+	var again := mem()
+	p.respawn(Vector3(0, world.data.height(0, 40) + 0.3, 40))
+	await wait_until(func(): return not fort.is_streamed_in(), 5.0)
+	for i in 30:
+		await process_frame
+	var after2 := mem()
+	check(after2 < again and after2 <= after + 2.0, "the memory comes back (%.1f after one visit, %.1f loaded again, %.1f after the second)" % [after, again, after2])
 
 	# Hanakawa and the Vermilion Keep (built in code): their meshes stream through a cache.
 	var hk: Hanakawa = world.expansion.hanakawa

@@ -157,6 +157,24 @@ func _furnish(kind: String, g: int) -> void:
 				var f := Structures.sphere(room, 0.08, Vector3(1.0 + k * 0.25, 0.35, D * 0.5 - T - 0.12), Structures.plain([Color(0.8, 0.2, 0.15), Color(0.9, 0.85, 0.7)][k % 2], 0.6))
 				f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			Furniture.shelf(room, Vector3(-2.8, 0, -0.1), PI * 0.5, wood, rng, "jars")
+		"farm":
+			# Seed sacks, a spare yoke on the wall, a shelf of crocks, a child's cot.
+			for k in 3:
+				Structures.sphere(room, 0.26, Vector3(-2.65 + k * 0.12, 0.24, 1.0 + k * 0.42), Structures.plain(Color(0.6, 0.5, 0.36), 1.0), Vector3(1.0, 1.15, 0.9))
+			Structures.cyl(room, 0.045, 0.045, 1.3, Vector3(1.4, 1.75, D * 0.5 - T - 0.08), wood, Vector3(0, 0, PI * 0.5), false, 8)
+			Furniture.shelf(room, Vector3(1.2, 0, 1.95), PI, wood, rng, "jars")
+			Structures.box(room, Vector3(0.7, 0.3, 1.2), Vector3(-1.15, 0.2, -1.55), wood)
+			Structures.box(room, Vector3(0.62, 0.12, 1.1), Vector3(-1.15, 0.38, -1.55), Structures.plain(Color(0.55, 0.35, 0.4), 1.0))
+		"herbs":
+			# A herbalist's bench, jars to the ceiling, bunches hung to dry, her grandmother's books.
+			Furniture.workbench(room, Vector3(1.4, 0, 1.75), PI, wood)
+			Furniture.shelf(room, Vector3(-2.8, 0, 1.4), PI * 0.5, wood, rng, "jars")
+			Furniture.shelf(room, Vector3(-2.8, 0, -0.1), PI * 0.5, wood, rng, "books")
+			for k in 9:
+				var bunch := Structures.cyl(room, 0.07, 0.015, 0.3, Vector3(-1.8 + k * 0.42, 2.35, 0.9 + 0.5 * (k % 2)), Structures.plain([Color(0.3, 0.4, 0.2), Color(0.5, 0.42, 0.6), Color(0.62, 0.55, 0.3)][k % 3], 1.0), Vector3.ZERO, false, 7)
+				bunch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for k in 4:
+				Structures.cyl(room, 0.05, 0.05, 0.16, Vector3(0.85 + k * 0.3, 1.0, 1.72), Structures.glow_mat([Color(0.5, 0.8, 0.4), Color(0.8, 0.6, 0.3), Color(0.55, 0.45, 0.8), Color(0.4, 0.7, 0.75)][k], 0.25), Vector3.ZERO, false, 9)
 
 
 ## Opens (true) or shuts the door (it swings into the room).

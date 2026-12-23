@@ -79,6 +79,8 @@ var opening: Opening
 var admin: AdminPanel
 ## Loads and frees the heavy parts of places as the player moves (Phase 1).
 var streamer: RegionStreamer
+## Navigation mesh tiles round the player (creatures, foes and people walk round things).
+var nav: WorldNav
 ## Loading progress (0..1) at the current boot step.
 var _progress := 0.0
 ## Camera headings the shader warm-up looks along (2 frames each).
@@ -333,7 +335,13 @@ func _boot() -> void:
 			var snd := "sword_heavy" if kind == "heavy" else ("sword_quick" if player.weapon_style == "quick" else "sword_swing_%d" % (player.swing % 3))
 			var pitch := 0.88 if player.weapon_style == "long" else 1.0
 			get_tree().create_timer(0.12).timeout.connect(func() -> void: audio.sfx(snd, -6.0, randf_range(0.95, 1.05) * pitch)))
+		player.parried.connect(func(_by: Node3D) -> void:
+			audio.sfx("block", 0.0, 1.45)
+			audio.sfx("sword_hit", -4.0, 1.3))
 		player.struck.connect(func(_t: Node3D, _p: Vector3) -> void:
+			if player.move.get("limb", "") != "":
+				audio.sfx("punch_heavy" if player.move.get("kind", "") == "heavy" else ("kick_hit" if "Foot" in str(player.move.limb) else "punch_hit"), -2.0, randf_range(0.92, 1.08))
+				return
 			audio.sfx("finisher" if player.move_id == "finisher" else "sword_hit", -2.0, randf_range(0.9, 1.1) * (0.85 if player.move.get("kind", "") == "heavy" else 1.0)))
 		player.struck_shield.connect(func(_t: Node3D, _p: Vector3) -> void: audio.sfx("block", -3.0, randf_range(1.05, 1.2)))
 		player.sfx_hook = func(n: String, db: float) -> void: audio.sfx(n, db)
@@ -426,6 +434,9 @@ func _boot() -> void:
 	streamer = RegionStreamer.new()
 	add_child(streamer)
 	streamer.player = player
+	nav = WorldNav.new()
+	add_child(nav)
+	nav.setup(data, player)
 	if AdminPanel.enabled(config):
 		admin = AdminPanel.new()
 		add_child(admin)
@@ -523,7 +534,8 @@ func _apply_settings(raw: Dictionary) -> void:
 
 
 ## Starts a new adventure in a new save slot (other slots are never touched).
-func _new_game(slot_name := "") -> void:
+## hero: what the creation screen made (Hero.clean fills in the rest).
+func _new_game(slot_name := "", hero := {}) -> void:
 	if current_slot != "" and not in_title:
 		save_game()   # keep the adventure we are leaving
 	if slot_name.strip_edges() == "":
@@ -531,8 +543,16 @@ func _new_game(slot_name := "") -> void:
 	current_slot = SaveGame.new_slot(slot_name)
 	self.slot_name = slot_name
 	playtime = 0.0
+	RegionStore.clear()
 	if state:
+		var made := Hero.clean(hero)
 		state.load_state({})
+		if made != state.hero:
+			state.items = {"potion": 3}
+			state.hero = made
+			Hero.outfit_start(made, state)
+			state.apply_stats()
+			state.changed.emit()
 	if economy:
 		economy.load_state({})
 	if story:
@@ -571,6 +591,7 @@ func _load_slot(id: String) -> void:
 	if current_slot != "" and current_slot != id and not in_title:
 		save_game()
 	current_slot = id
+	RegionStore.load_slot(id)
 	slot_name = str(s.get("meta", {}).get("name", "Adventure"))
 	playtime = float(s.get("playtime", s.get("meta", {}).get("playtime", 0.0)))
 	if features:
@@ -647,6 +668,7 @@ func save_game() -> void:
 		hud.show_saving()
 	if economy and state:
 		state.flags["economy"] = economy.save_state()
+	RegionStore.save(current_slot)
 	SaveGame.save(current_slot, {
 		"playtime": playtime,
 		"player": [p.x, p.y, p.z], "yaw": player.yaw, "health": player.health,

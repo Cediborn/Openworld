@@ -77,6 +77,14 @@ func apply() -> void:
 	player.weapon_element = str(w.get("element", ""))
 	player.weapon_stagger = bool(w.get("stagger", false))
 	player.weapon_style = str(w.get("style", "normal"))
+	# What the class adds: its own weapons in practised hands, a shield, and the rest.
+	var hero: Dictionary = state.hero
+	player.perks = {} if hero.get("legacy", false) else Hero.class_of(hero).get("perks", {})
+	if not hero.get("legacy", false) and player.weapon_style in Hero.class_of(hero).get("styles", []):
+		player.damage_mult *= player.perk("mastery")
+	player.has_shield = not Hero.shield(hero).is_empty() and WeaponModels.info(str(w.get("model", ""))).off == "" and WeaponModels.info(str(w.get("model", ""))).carry != "worn"
+	if player.body:
+		player.body.set_shield(Hero.shield(hero))
 	if state.armor != "":
 		var a := state.item(state.armor)
 		var prot := 1.0 - float(a.get("armor", 1.0))
@@ -87,6 +95,7 @@ func apply() -> void:
 	else:
 		player.armor_mult = 1.0 - 0.04 * int(state.flags.get("armor_level", 0))
 		player.move_mult = 1.0
+	player.move_mult *= player.perk("move")
 
 
 ## What a full repair of everything you carry would cost.

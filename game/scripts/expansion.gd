@@ -22,6 +22,8 @@ var kwaeso: Kwaeso
 var sites: Array[BlenderSite] = []
 ## The people of the other towns (Hanakawa, Kwaeso, Lantern Bay).
 var townsfolk: Townsfolk
+var farm: BricktonFarm
+var barrow: OldBarrow
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -269,6 +271,17 @@ func wire(w: Node) -> void:
 	townsfolk = Townsfolk.new()
 	add_child(townsfolk)
 	townsfolk.populate(self)
+	# Hollow Farm, the wood behind it and the Old Barrow (the first story of the First Oath).
+	if world.has_method("sub_step"):
+		await world.sub_step("the farm and the wood")
+	farm = BricktonFarm.new()
+	add_child(farm)
+	farm.setup(w)
+	if world.has_method("sub_step"):
+		await world.sub_step("the old barrow")
+	barrow = OldBarrow.new()
+	add_child(barrow)
+	barrow.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep

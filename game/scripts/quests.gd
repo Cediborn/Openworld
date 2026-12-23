@@ -26,9 +26,16 @@ extends Node3D
 ##   flag {flag}                     a world-feature event (puzzle solved...)
 ##   night {}                        wait for night (rest at an inn or a camp)
 ##   encounter {npc, pos, night}     meet someone who only appears there
+##   choose {npc, flag, lines, options: [{id, text, lines, event}]}   a decision made in
+##                                   conversation; the option's id is kept in the flag
+## A step may have an "id" (Quests.at_step), and "when": {flag, is}: it is only
+## walked when that flag has that value, so a choice can lead different ways.
 ## States: locked (prerequisites missing), available, active, completed.
 
 signal quest_changed
+## Something a quest does to the world ("mend_fence", "choose:spare"...): the
+## place it happens to listens (BricktonFarm, OldBarrow).
+signal quest_event(what: String)
 
 var cfg: Dictionary = {}
 var defs: Dictionary = {}          # id -> quest definition
@@ -181,6 +188,8 @@ func _check_step(id: String) -> void:
 			return
 	_leave_step(id)
 	q[id].step += 1
+	while q[id].step < defs[id].steps.size() and not _applies(current_step(id)):
+		q[id].step += 1
 	if q[id].step >= defs[id].steps.size():
 		_complete(id)
 		_sync_quest_npcs(id)
@@ -190,6 +199,34 @@ func _check_step(id: String) -> void:
 	_enter_step(id)
 	if nxt.has("on_start_lines"):
 		narrate(nxt.on_start_lines, nxt.get("speaker", ""))
+
+
+## Does this step belong to the way the player went? (its "when" flag)
+func _applies(step: Dictionary) -> bool:
+	if not step.has("when"):
+		return true
+	return str(state.flags.get(step.when.flag, "")) == str(step.when["is"])
+
+
+func is_active(id: String) -> bool:
+	return q.has(id) and q[id].state == "active"
+
+
+## Is this quest at one of the steps with these ids?
+func at_step(id: String, ids: Array) -> bool:
+	return is_active(id) and current_step(id).get("id", "") in ids
+
+
+## Looks at every active quest again now (a choice or flag was just set elsewhere).
+func nudge() -> void:
+	for id in active_ids():
+		var goals := goals_of(current_step(id))
+		for gi in goals.size():
+			var g: Dictionary = goals[gi]
+			if g.type == "choose" and state.flags.has(g.flag) and not goal_done(id, gi):
+				_bump(id, gi)
+				break
+	quest_changed.emit()
 
 
 func _complete(id: String) -> void:
@@ -329,7 +366,7 @@ func marker_for(v: Villager) -> String:
 		if q[id].state != "active":
 			continue
 		for g in goals_of(current_step(id)):
-			if g.get("npc", "") == v.id and g.type in ["talk", "deliver"]:
+			if g.get("npc", "") == v.id and g.type in ["talk", "deliver", "choose"]:
 				return "?"
 	if story.stage == "intro" and v.id == "elder":
 		return "!"
@@ -358,10 +395,15 @@ func handle_talk(v: Villager) -> Dictionary:
 				var qid: String = id
 				var gidx: int = gi
 				var gift: Dictionary = g.get("give", {})
+				var sets: String = g.get("set_flag", "")
 				return {"lines": g.get("lines", ["..."]), "on_end": func() -> void:
 					for it in gift:
 						state.add_item(it, int(gift[it]))
+					if sets != "":
+						state.set_flag(sets)
 					_bump(qid, gidx)}
+			if g.type == "choose":
+				return _choice(id, gi, g)
 			if g.type == "deliver" and g.has("items"):
 				var all_there := true
 				for it in g.items:
@@ -425,6 +467,26 @@ func handle_talk(v: Villager) -> Dictionary:
 		if d.get("giver", "") == v.id and d.has("progress_lines"):
 			return {"lines": d.progress_lines}
 	return {}
+
+
+## A decision: every option is said aloud, kept in the goal's flag, and may do
+## something to the world (its "event").
+func _choice(id: String, gi: int, g: Dictionary) -> Dictionary:
+	var opts: Array = g.options
+	return {"lines": g.lines, "choices": opts.map(func(o): return o.text),
+		"on_choice": func(i: int) -> Dictionary:
+			if i < 0 or i >= opts.size():
+				return {}
+			var o: Dictionary = opts[i]
+			if o.get("id", "") == "":
+				return {"lines": o.get("lines", [])}   # not yet: think about it
+			var step_i: int = q[id].step
+			state.flags[g.flag] = o.id
+			if o.has("event"):
+				quest_event.emit(o.event)
+			if is_active(id) and q[id].step == step_i:
+				_bump(id, gi)   # (unless what it set off has already moved the quest on)
+			return {"lines": o.lines} if o.has("lines") else {}}
 
 
 ## Offer choices: Accept starts the quest, Later leaves it on offer, Deny turns it down.
@@ -637,6 +699,8 @@ func _use_inspect(id: String, gi: int, g: Dictionary, node: Interactable) -> voi
 	var finish := func() -> void:
 		if g.has("set_flag"):
 			state.set_flag(g.set_flag)
+		if g.has("event"):
+			quest_event.emit(g.event)
 		if g.has("give"):
 			for it in g.give:
 				state.add_item(it, int(g.give[it]))
@@ -738,7 +802,7 @@ func objective_position() -> Vector3:
 		var g: Dictionary = goals[gi]
 		var cands: Array = []
 		match g.type:
-			"talk", "deliver":
+			"talk", "deliver", "choose":
 				if story.by_id.has(g.npc):
 					cands.append(story.by_id[g.npc].global_position)
 			"collect":

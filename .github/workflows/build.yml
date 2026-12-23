@@ -94,6 +94,17 @@ jobs:
       - name: Region streaming (castles load near you, free their memory when you leave)
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/region_streaming_test.gd
+      - name: Townsfolk bodies only near you; paths round walls; saves split by realm
+        working-directory: game
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/integration/simulation_lod_test.gd
+          ~/godot/godot --headless --path . -s res://tests/integration/world_nav_test.gd
+      - name: The Brickton slice, both ways (farm, raid, den, choice, barrow, mending, save and load)
+        working-directory: game
+        run: ~/godot/godot --headless --path . -s res://tests/integration/brickton_slice_test.gd
+      - name: Combat feel (weapon families, hit-stop, parry and riposte, packs that take turns)
+        working-directory: game
+        run: ~/godot/godot --headless --path . -s res://tests/integration/combat_feel_test.gd
 
       - name: Run on-screen controls test (real touches in every situation, the Pit, nothing overlapping or stuck; PC keys)
         working-directory: game

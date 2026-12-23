@@ -249,6 +249,8 @@ func _ready() -> void:
 	camera.position.x = 0.55   # over-the-shoulder
 	spring.add_child(camera)
 	camera.current = true
+	fx = ImpactFx.new()
+	add_child(fx)
 	trail = SwordTrail.new()
 	trail.body = body
 	add_child(trail)
@@ -631,6 +633,33 @@ var weapon_style := "normal"
 signal swung_move(id: String, kind: String)
 ## The blade met a raised guard or shield.
 signal struck_shield(target: Node3D, pos: Vector3)
+## A blow turned aside by a guard raised at the right moment.
+signal parried(from: Node3D)
+
+## What the hero's class adds (Hero.class_of(hero).perks; Gear sets it).
+var perks: Dictionary = {}
+## Is there a shield on the arm? (Gear sets it: knights, with a one-handed weapon.)
+var has_shield := false
+## Effects where blows land (made with the player).
+var fx: ImpactFx
+## Seconds a blow holds both fighters still (hit-stop).
+var _hold_t := 0.0
+## Seconds since the guard went up, and how long a riposte stays open after a parry.
+var _guard_age := 99.0
+var riposte_t := 0.0
+## The second blade of a pair, a moment behind the first: [[target, damage, seconds left], ...].
+var _echoes: Array = []
+
+
+func perk(name: String, fallback := 1.0) -> float:
+	return float(perks.get(name, fallback))
+
+
+## Freezes the swing (and what it hit) for a moment: the weight of the blow.
+func hit_stop(secs: float, other: Node3D = null) -> void:
+	_hold_t = maxf(_hold_t, secs)
+	if other and "hold_t" in other:
+		other.hold_t = maxf(other.hold_t, secs)
 
 
 ## The combat state, for tests, the HUD and debugging: idle, windup,
@@ -664,6 +693,8 @@ func tree_move(seq: String) -> String:
 ## A move that the situation calls for, ahead of the combo tree ("" = none).
 func _context_move(want: String, aim: Vector3) -> String:
 	var tgt := _pick_target(aim)
+	if riposte_t > 0.0 and tgt:
+		return "riposte"
 	if tgt and tgt.has_method("is_staggered") and tgt.is_staggered():
 		return "finisher"
 	if want == "H" and not is_on_floor() and air_time > 0.1:
@@ -693,6 +724,12 @@ func invulnerable() -> bool:
 
 
 func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_block: bool, want_potion: bool, wish: Vector3, want_heavy := false) -> void:
+	riposte_t = maxf(0.0, riposte_t - delta)
+	if _hold_t > 0.0:
+		_hold_t -= delta
+		delta *= 0.05   # the blade bites: everything about the swing all but stops
+	if body.anim:
+		body.anim.speed_scale = 0.05 if _hold_t > 0.0 else 1.0
 	# Health comes back slowly once you've been out of harm for a while.
 	well_rested = maxf(0.0, well_rested - delta)
 	if not dead and brawl.is_empty() and since_damage > combat.get("regen_delay", 6.0) and health < max_health:
@@ -736,7 +773,11 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 		body.play_once("Roll", 0.06, combat.get("dodge_anim_speed", 1.5))
 		dodged.emit()
 		return
+	var was_blocking := blocking
 	blocking = want_block and dodge_t < 0.0 and swing < 0 and is_on_floor() and not dead and stagger_t <= 0.0
+	_guard_age = _guard_age + delta if blocking and was_blocking else 0.0
+	if not blocking:
+		_guard_age = 99.0
 	if blocking:
 		body.set_sword_drawn(true)
 		since_attack = 0.0
@@ -753,9 +794,21 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 				_start_move(tree_move(combo_seq), wish)
 		elif swing_t > swing_len * 0.15 and _queued.length() < 2:
 			_queued += want   # quick taps queue up (two at most)
+	for e in _echoes.duplicate():
+		e[2] -= delta
+		if e[2] <= 0.0:
+			_echoes.erase(e)
+			_second_cut(e[0], e[1])
 	if swing >= 0:
 		swing_t += delta
 		var f := swing_t / swing_len
+		# The step in covers its gap and no more (a quick jab must not run through its target).
+		if _step_left < INF:
+			_step_left -= Vector2(velocity.x, velocity.z).length() * delta
+			if _step_left <= 0.0:
+				swing_step = Vector3.ZERO
+				velocity.x *= 0.5
+				velocity.z *= 0.5
 		# Step in during the wind-up, then plant the feet (a lunge keeps driving).
 		var settle: float = float(swing_live[0]) if not move.has("lunge") else float(swing_live[1])
 		swing_step = swing_step.move_toward(Vector3.ZERO, delta * 6.0) if f > settle else swing_step
@@ -767,10 +820,12 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 		if f >= float(swing_live[0]) and f <= float(swing_live[1]):
 			_blade_sweep(move)
 			if trail:
+				trail.limb = move.get("limb", "")
+				trail.strength = 1.0 if move.get("kind", "") == "heavy" else 0.0
 				trail.emitting = true
 		elif trail:
 			trail.emitting = false
-		prev_blade = body.blade_segment()
+		prev_blade = body.blade_segment(move.get("limb", ""))
 		# Chain into the next move once this one has cut through.
 		if _queued != "" and f >= float(_style().get("chain_at", combat.get("combo_chain_at", 0.6))):
 			var aim2 := wish.normalized() if wish.length() > 0.1 else -Vector3(sin(yaw), 0, cos(yaw))
@@ -804,11 +859,19 @@ func move_def(id: String) -> Dictionary:
 	_variant_n[id] = n + 1
 	m["anim"] = v.anim
 	m["live"] = v.live
+	m["limb"] = v.get("limb", "")
 	m["speed"] = float(combat.get("sword_anim_speed", 1.0)) * weapon_speed * float(st.get("speed", 1.0))
 	var mult := float(st.get("damage", 1.0))
 	if id in ["overhead", "break", "finisher", "leap"]:
 		mult *= float(st.get("finisher_mult", 1.0))
+	if id == "riposte":
+		mult *= perk("riposte")
 	m["damage"] = float(m.get("damage", 1.0)) * mult
+	if st.get("stagger", false) and str(m.get("kind", "")) == "heavy":
+		m["stagger"] = true
+	if st.has("knock"):
+		m["knock"] = float(m.get("knock", 0.0)) + float(st.knock)
+	m["hits"] = int(st.get("hits", 1))
 	return m
 
 
@@ -822,6 +885,8 @@ func _start_move(id: String, wish: Vector3) -> void:
 	_last_swing = swing
 	swing_t = 0.0
 	swing_hit.clear()
+	if id == "riposte":
+		riposte_t = 0.0
 	swing_live = c.live
 	body.cancel_action()
 	swing_len = body.play_once(c.anim, 0.06, c.speed)
@@ -840,15 +905,19 @@ func _start_move(id: String, wish: Vector3) -> void:
 		var to: Vector3 = tgt.global_position - global_position
 		to.y = 0
 		face = to.normalized()
-		var gap: float = to.length() - tgt.hit_radius() - combat.get("ideal_gap", 1.15)
+		var gap: float = to.length() - tgt.hit_radius() - float(_style().get("gap", combat.get("ideal_gap", 1.15)))
 		if gap > 0.0 and not c.has("back") and not c.has("spin"):
 			swing_step = face * clampf(gap, 0.0, maxf(float(c.get("step", 0.6)) * 1.6, 0.3)) / reach_t
 	elif c.get("step", 0.0) > 0.0:
 		swing_step = face * float(c.step) * 0.5 / reach_t
+	_step_left = swing_step.length() * reach_t
+	swing_step = swing_step.limit_length(6.5)
 	if c.has("back"):
 		swing_step = -face * float(c.back) / reach_t
+		_step_left = INF
 	if c.has("lunge"):
 		swing_step = face * float(c.lunge)
+		_step_left = INF
 	if c.has("leap"):
 		velocity.y = maxf(velocity.y, float(c.leap)) if is_on_floor() else minf(velocity.y, -2.0)
 	swing_yaw = atan2(face.x, face.z)
@@ -857,6 +926,8 @@ func _start_move(id: String, wish: Vector3) -> void:
 
 
 var _last_swing := -1
+## Metres of the step-in still to go (INF: a lunge or a back-step runs its own course).
+var _step_left := INF
 
 
 func _end_swing() -> void:
@@ -893,15 +964,28 @@ func _pick_target(aim: Vector3) -> Node3D:
 
 ## Damages creatures the blade passes through this frame (once per swing).
 func _blade_sweep(c: Dictionary) -> void:
-	var seg := body.blade_segment()
+	var seg := body.blade_segment(c.get("limb", ""))
 	seg[1] = seg[0] + (seg[1] - seg[0]) * weapon_reach   # longer and shorter blades
 	var segs := [seg]
+	var off := body.off_blade_segment()
+	if not off.is_empty():
+		segs.append(off)
+	# A thrust, punch or kick goes where it is aimed: down at a wolf, up at a troll.
+	if c.get("limb", "") != "" or "Thrust" in str(c.get("anim", "")) or "Lunge" in str(c.get("anim", "")):
+		var fwd := Vector3(sin(body.rotation.y), 0, cos(body.rotation.y))
+		var tgt := _pick_target(fwd)
+		if tgt:
+			var axis: Array = tgt.body_axis()
+			var to: Vector3 = Geometry3D.get_closest_point_to_segment(seg[0], axis[0], axis[1]) - seg[0]
+			var flat := Vector3(to.x, 0, to.z)
+			if flat.length() < 0.3 or flat.normalized().dot(fwd) > 0.75:
+				segs.append([seg[0], seg[0] + to.normalized() * (seg[1] - seg[0]).length()])
 	if prev_blade.size() == 2:
 		# Fast swings travel far between frames; also test the swept area.
 		segs.append([prev_blade[1], seg[1]])
 		segs.append([(prev_blade[0] + prev_blade[1]) * 0.5, (seg[0] + seg[1]) * 0.5])
 	for cr in get_tree().get_nodes_in_group("creatures") + get_tree().get_nodes_in_group("foes"):
-		if swing_hit.has(cr) or not cr.visible or not cr.alive():
+		if swing_hit.has(cr) or not cr.visible or not cr.alive() or cr.get("ally") == true:
 			continue
 		var a: Vector3 = cr.body_axis()[0]
 		var b: Vector3 = cr.body_axis()[1]
@@ -915,19 +999,39 @@ func _blade_sweep(c: Dictionary) -> void:
 					mult = 1.6   # the foe got its guard back: a hard blow, not a finisher
 				var dmg: float = combat.get("sword_damage", 34.0) * damage_mult * mult
 				var guarded := _guarding_against(cr)
+				var way: Vector3 = seg[1] - (prev_blade[1] if prev_blade.size() == 2 else global_position)
 				cr.take_hit(dmg, global_position)
 				_weapon_effect(cr, dmg)
+				if int(c.get("hits", 1)) > 1:
+					_echoes.append([cr, dmg, 0.1])
 				if c.get("stagger", false) and cr.has_method("stagger") and not guarded:
 					cr.stagger()
+					if "stagger_t" in cr:
+						cr.stagger_t *= perk("stagger")
 				if c.has("knock") and cr is Creature and cr.alive():
 					var away: Vector3 = (cr.global_position - global_position) * Vector3(1, 0, 1)
-					cr.global_position += away.normalized() * float(c.knock) / maxf(float(cr.cfg.get("mass", 1.0)), 0.5)
+					cr.shove += away.normalized() * float(c.knock) / maxf(float(cr.cfg.get("mass", 1.0)), 0.5)
 				shake = maxf(shake, float(c.get("shake", 0.05)) + minf(dmg / 600.0, 0.12))
-				_spark(pts[0], guarded)
+				# The weight of it: heavier moves (and the last blow) hold longer.
+				var power := clampf(float(c.get("shake", 0.05)) * 2.4 + (0.2 if not cr.alive() else 0.0), 0.0, 1.0)
+				hit_stop(lerpf(float(combat.get("hit_stop", 0.05)), float(combat.get("hit_stop_heavy", 0.12)), power), cr)
+				fx.hit(pts[0], way, ImpactFx.made_of(cr), power, guarded)
+				if c.has("leap") or move_id == "break":
+					fx.slam(Vector3(pts[0].x, data.height(pts[0].x, pts[0].z) if data else global_position.y, pts[0].z), 1.6)
 				if guarded:
 					struck_shield.emit(cr, pts[0])
 				struck.emit(cr, pts[0])
 				break
+
+
+func _second_cut(cr: Node3D, dmg: float) -> void:
+	if not is_instance_valid(cr) or not cr.alive() or cr.global_position.distance_to(global_position) - cr.hit_radius() > 2.8:
+		return
+	cr.take_hit(dmg, global_position)
+	var axis: Array = cr.body_axis()
+	var at: Vector3 = (axis[0] + axis[1]) * 0.5 + (global_position - cr.global_position).normalized() * cr.hit_radius()
+	fx.hit(at, cr.global_position - global_position, ImpactFx.made_of(cr), 0.15)
+	struck.emit(cr, at)
 
 
 ## Is this foe's guard up and facing the blade (bandits, sparring partners)?
@@ -937,45 +1041,6 @@ func _guarding_against(cr: Node3D) -> bool:
 	var to := global_position - cr.global_position
 	to.y = 0
 	return Vector3(sin(cr.rotation.y), 0, cos(cr.rotation.y)).dot(to.normalized()) > 0.2
-
-
-var _sparks: Array[CPUParticles3D] = []
-var _spark_i := 0
-
-## A burst of sparks where the blade bit (white-gold on flesh and hide, blue-white off a guard).
-func _spark(at: Vector3, guarded: bool) -> void:
-	if _sparks.is_empty():
-		for k in 3:
-			var p := CPUParticles3D.new()
-			p.top_level = true
-			p.emitting = false
-			p.one_shot = true
-			p.amount = 14
-			p.lifetime = 0.35
-			p.explosiveness = 0.95
-			p.direction = Vector3.UP
-			p.spread = 80.0
-			p.initial_velocity_min = 2.5
-			p.initial_velocity_max = 6.0
-			p.gravity = Vector3(0, -9.0, 0)
-			p.scale_amount_min = 0.03
-			p.scale_amount_max = 0.07
-			var q := QuadMesh.new()
-			q.size = Vector2(1, 1)
-			var mat := StandardMaterial3D.new()
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-			mat.vertex_color_use_as_albedo = true
-			mat.albedo_color = Color(1, 1, 1)
-			q.material = mat
-			p.mesh = q
-			add_child(p)
-			_sparks.append(p)
-	var sp := _sparks[_spark_i % _sparks.size()]
-	_spark_i += 1
-	sp.global_position = at
-	sp.color = Color(0.75, 0.88, 1.0) if guarded else Color(1.0, 0.82, 0.45)
-	sp.restart()
 
 
 ## The blade's element and weight on whatever it cut.
@@ -1023,7 +1088,12 @@ func take_damage(amount: float, from_pos: Vector3, burn := false, element := "")
 			to.y = 0
 			var fwd := Vector3(sin(body.rotation.y), 0, cos(body.rotation.y))
 			if fwd.dot(to.normalized()) > 0.25:
-				amount *= combat.get("block_factor", 0.25)
+				if _guard_age <= perk("parry", float(combat.get("parry_window", 0.14))):
+					_parry(from_pos)
+					return
+				amount *= perk("block", float(combat.get("block_factor", 0.25))) if has_shield else float(combat.get("block_factor", 0.25))
+				fx.hit(global_position + fwd * 0.5 + Vector3.UP * 1.2, -fwd, "flesh", 0.0, true)
+				shake = maxf(shake, 0.06)
 				blocked_hit.emit()
 	health -= amount
 	since_damage = 0.0
@@ -1047,6 +1117,31 @@ func take_damage(amount: float, from_pos: Vector3, burn := false, element := "")
 		stagger_t = float(combat.get("player_stagger_time", 0.5))
 		_end_swing()
 		body.play_once("Hit_Chest", 0.05)
+
+
+## The guard met the blow just as it came in: no harm done, the attacker is
+## thrown off balance and the next attack is a riposte.
+func _parry(from_pos: Vector3) -> void:
+	var by: Node3D = null
+	var near := 2.5
+	for c in get_tree().get_nodes_in_group("creatures") + get_tree().get_nodes_in_group("foes"):
+		var d: float = c.global_position.distance_to(from_pos)
+		if d < near and c.alive():
+			near = d
+			by = c
+	var dir := (from_pos - global_position) * Vector3(1, 0, 1)
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3(sin(body.rotation.y), 0, cos(body.rotation.y))
+	fx.parry(global_position + dir * 0.6 + Vector3.UP * 1.25, dir)
+	riposte_t = float(combat.get("riposte_window", 1.3))
+	_guard_age = 0.0   # a second blow close behind is turned aside too
+	shake = maxf(shake, 0.1)
+	if by:
+		if by.has_method("stagger"):
+			by.stagger()
+			if "stagger_t" in by:
+				by.stagger_t *= perk("stagger")
+	hit_stop(float(combat.get("hit_stop_heavy", 0.12)), by)
+	parried.emit(by)
 
 
 func _die() -> void:
@@ -1120,13 +1215,13 @@ func _animate(speed: float, delta: float) -> void:
 			body.play("Walk", 0.2, speed / ANIM_SPEED.Walk)
 		return
 	if blocking:
-		body.play("Sword_Block", 0.12)
+		body.play("Fight_Block" if weapon_style == "fists" else "Sword_Block", 0.12)
 	elif air_time > 0.2:
 		body.play("Jump", 0.2)
 	elif land_timer > 0.0:
 		body.play("Jump_Land", 0.08)
 	elif speed < 0.25:
-		body.play("Sword_Idle" if drawn else "Idle", 0.25)
+		body.play(("Fight_Idle" if weapon_style == "fists" else "Sword_Idle") if drawn else "Idle", 0.25)
 	elif speed < walk_speed + 0.4:
 		body.play("Walk", 0.25, speed / ANIM_SPEED.Walk)
 	elif speed < jog_speed + 0.8:

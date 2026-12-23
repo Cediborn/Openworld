@@ -527,6 +527,7 @@ func _events() -> void:
 		await _goto(where)
 		var ok := f.start_event(id)
 		check(ok and not f.event.is_empty(), "world event %s starts" % id)
+		var mine := f.event   # the World Director may start the next one as soon as this is over
 		await frames(5)
 		match id:
 			"raid", "hub_raid", "rare":
@@ -534,11 +535,12 @@ func _events() -> void:
 					if is_instance_valid(c) and c is Creature:
 						await _kill(c)
 				await wait(1.2)
-				check(f.event.is_empty(), "event %s resolves when its creatures are defeated" % id)
+				check(not is_same(f.event, mine), "event %s resolves when its creatures are defeated (now %s, %.1f s old, creatures %s)" % [id, f.event.get("id", "none"), float(f.event.get("t", 0.0)),
+					f.event_nodes.filter(func(c: Variant) -> bool: return is_instance_valid(c) and c is Creature).map(func(c: Creature) -> String: return "%s %d" % [c.state, c.health])])
 			"traveller":
 				await _talk("lost_traveller")
 				await wait(1.2)
-				check(f.event.is_empty(), "helping the traveller ends the event")
+				check(not is_same(f.event, mine), "helping the traveller ends the event")
 			"merchant":
 				check(world.story.by_id.has("zara"), "a travelling merchant appears")
 				f.end_event()

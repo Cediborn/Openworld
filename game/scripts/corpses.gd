@@ -66,6 +66,7 @@ func add_human(owner: Node3D, body: ExplorerBody, loot := {}, from_pos := Vector
 		var away := (owner.global_position - from_pos) * Vector3(1, 0, 1)
 		if away.length() > 0.01:
 			owner.rotation.y = atan2(-away.x, -away.z)   # falls back, away from the blow
+	body.wake()   # (if they died out of sight, their body was asleep)
 	body.foot_plant = false
 	body.cancel_action()
 	var t := body.play_once("Death01", 0.08)

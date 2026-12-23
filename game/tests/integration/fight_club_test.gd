@@ -132,7 +132,7 @@ func _init() -> void:
 	await seconds(4.0)
 	check(st.count("pit_fighter_garb") == 1, "won the Pit Fighter's Garb")
 	st.equip("pit_fighter_garb")
-	check(p.body.outfit == ExplorerBody.PIT_FIGHTER, "and can wear it")
+	check(p.body.outfit.kit == "coat" and p.body.outfit.jacket == ExplorerBody.PIT_FIGHTER.jacket and p.body.outfit.photo_face == Hero.head(st.hero).photo_face, "and can wear it, with your own face")
 	# The champion needs reputation: still locked with three wins short.
 	check(not str(club.menu(gao).choices).contains("Iron Lotus"), "champion still locked at %d reputation" % club.record().rep)
 	club.record().rep = 40

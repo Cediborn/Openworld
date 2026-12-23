@@ -363,7 +363,7 @@ func _init() -> void:
 	var mira: Mira = ex.mira
 	var mv: Villager = mira.v
 	check(mv != null and mv.display_name == "Mira Vale" and mira.stage() == "", "Mira Vale, the lantern-maker")
-	world.weather.set_weather("clear")   # a random storm keeps her home all evening
+	world.weather.set_weather("clear", 1000.0)   # long enough for the clock jumps below: a storm keeps her home
 	hour(10.0)
 	await wait(1.2)
 	check(mira.place == "stall", "by day she's at her lantern stall (%s)" % mira.place)
@@ -464,7 +464,7 @@ func _init() -> void:
 	check(p.controller == null and p.spring.spring_length > 2.0, "the scene fades and play goes on")
 	fest.end()
 	world.sky.day += 1   # the festival runs from 16:00 on its own day
-	world.weather.set_weather("clear")   # (a random storm would keep her home)
+	world.weather.set_weather("clear", 1000.0)   # (a random storm would keep her home)
 	hour(18.5)
 	await wait(1.5)
 	mc = mira.talk(mv)
@@ -473,7 +473,7 @@ func _init() -> void:
 	var sun := opts.find("Watch the sunset with her")
 	if sun >= 0:
 		mc.on_choice.call(sun)
-	check(p.well_rested > 0.0, "sunset on the pier together: Well Rested (place %s, opts %s)" % [mira.place, opts])
+	check(p.well_rested > 0.0, "sunset on the pier together: Well Rested (place %s, weather %s, event %s, hour %.1f, opts %s)" % [mira.place, world.weather.kind, WorldDirector.instance.active.def.id if WorldDirector.instance.active else "none", Villager.hour, opts])
 	# Saving and loading keep all of it.
 	world.save_game()
 	var slot: String = world.current_slot

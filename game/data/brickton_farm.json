@@ -1,0 +1,78 @@
+{
+ "_comment": "Hollow Farm, the wood behind it, the wolves' den and Elara's cottage (scripts/brickton_farm.gd). Positions are [x, z] world metres. The farm has a life of its own, kept per save in RegionStore western_crowns: stage well -> raided (the wolves break in one night) -> mended. grow_per_day: how much of a crop's life passes in a day; harvest puts grain in Brickton's stores.",
+ "centre": [-372, 108],
+ "farmhouse": {"at": [-344, 86], "yaw": -90},
+ "elara_home": {"at": [-337, 160], "yaw": 180},
+ "barn": {"at": [-343, 106], "yaw": -90, "size": [11, 7.5]},
+ "pen": {"rect": [-412, 80, -386, 104], "gate": [-386, 92]},
+ "breach": {"at": [-399, 104], "yaw": 0},
+ "yard_gate": [-364, 77],
+ "fences": [
+  [[-412, 80], [-386, 80]], [[-412, 80], [-412, 104]], [[-386, 80], [-386, 90]], [[-386, 94], [-386, 104]],
+  [[-412, 104], [-402, 104]], [[-396, 104], [-386, 104]],
+  [[-386, 80], [-366, 77]], [[-361, 77], [-336, 79]],
+  [[-413, 109], [-413, 140]], [[-413, 140], [-372, 140]], [[-366, 140], [-333, 140]], [[-333, 140], [-333, 116]]
+ ],
+ "fields": [
+  {"id": "wheat", "crop": "wheat", "rect": [-411, 110, -374, 138], "row": 0.8, "step": 0.5, "start": 0.72},
+  {"id": "cabbage", "crop": "cabbage", "rect": [-364, 118, -336, 137], "row": 1.0, "step": 0.75, "start": 0.45},
+  {"id": "herbs", "crop": "herbs", "rect": [-333, 164, -326, 170], "row": 0.8, "step": 0.5, "start": 0.8}
+ ],
+ "bare": [[-357, 97, 15, 13, 0], [-364, 64, 2.4, 19, 4], [-366, 112, 5.5, 7, 0], [-388.5, 92, 4.5, 5, 0], [-399, 107.2, 14, 1.8, 0], [-391, 84.4, 3.4, 2.4, 0], [-337.5, 153.4, 3.6, 3.2, 0], [-380.4, 217.6, 5.0, 4.6, 0], [-323.5, 238.5, 5.5, 7, 0]],
+ "grow_per_day": 0.2,
+ "goats": 6,
+ "den": {"at": [-383, 216], "yaw": 60},
+ "tracks": [[-400, 112], [-397, 146], [-392, 172], [-388, 194]],
+ "raid": {"hours": [22.0, 5.0], "keep_away": 75.0, "first_day": 1},
+ "places": {
+  "yard": [-362, 96], "well": [-366, 100], "barn": [-352, 106], "pen": [-383, 92], "in_pen": [-394, 92], "gap": [-396, 107.5], "gap2": [-402, 107.5],
+  "wheat": [-392, 108.4], "wheat2": [-373, 124], "cabbage": [-366, 124], "cabbage2": [-350, 116.5], "gate": [-363, 80], "hens": [-355, 97],
+  "herbs": [-331, 162.6], "wood_edge": [-352, 172], "wood": [-362, 206], "doorstep": [-337.5, 154], "den": [-374, 210], "barrow": [-325, 241]
+ },
+ "people": [
+  {"id": "maren", "name": "Maren Holloway", "sleeps": "farmhouse",
+   "outfit": {"model": "female", "kit": "peasant", "jacket": [0.62, 0.55, 0.46], "sleeves": [0.62, 0.55, 0.46], "pants": [0.24, 0.2, 0.17], "boots": [0.25, 0.17, 0.11], "hair": [0.42, 0.3, 0.2], "hair_style": "buns", "skin": 1, "photo_face": "villager_woman", "vest_color": [0.4, 0.2, 0.14], "skirt_color": [0.32, 0.27, 0.22], "apron_color": [0.78, 0.74, 0.65], "accessories": ["bodice", "skirt", "apron"]},
+   "day": [[5.8, "hens", "Interact"], [7.5, "pen", "Interact"], [9.5, "cabbage", "Interact"], [12.0, "yard", "Idle_Talking"], [13.2, "cabbage2", "Interact"], [16.5, "well", "Interact"], [18.5, "doorway", "Idle"], [21.0, "bed", ""]],
+   "raided": [[5.8, "gap", "Idle_Talking"], [20.5, "bed", ""]],
+   "lines": {
+    "well": ["Mind the cabbages. They're the only thing on this farm that does as it's told.", "Six goats, two fields and a husband. The goats are the least trouble.", "If you want honest work there's always some here. You know where the gate is."],
+    "signs": ["You heard them last night? The wolves. Three nights running, and closer each time.", "Our goats won't go near the south fence. They stand in the far corner and stare at the wood."],
+    "raided": ["They came straight through the fence. I heard the rail go and thought it was thunder."],
+    "mended": ["Listen to that. Goats complaining. I never thought I'd be glad of it.", "The new rail's a different colour. Good. I want to remember it."]}},
+  {"id": "garrick", "name": "Garrick Holloway", "sleeps": "farmhouse",
+   "outfit": {"model": "male", "kit": "peasant", "jacket": [0.5, 0.45, 0.36], "sleeves": [0.5, 0.45, 0.36], "pants": [0.42, 0.35, 0.27], "boots": [0.26, 0.17, 0.11], "hair": [0.35, 0.27, 0.2], "skin": 1, "photo_face": "villager_man", "vest_color": [0.24, 0.17, 0.11], "hat_color": [0.45, 0.34, 0.2], "accessories": ["vest", "belt", "hat"]},
+   "day": [[5.5, "barn", "Interact"], [7.0, "wheat", "Interact"], [12.0, "yard", "Idle_Talking"], [13.0, "wheat2", "Interact"], [17.0, "barn", "Interact"], [19.0, "gate", "Idle"], [21.3, "bed", ""]],
+   "raided": [[5.5, "gap2", "Idle"], [20.8, "bed", ""]],
+   "lines": {
+    "well": ["Wheat's coming on. Four or five good days and we cut.", "My grandfather broke this ground. He said it hummed when he put the plough in. Daft old man."],
+    "signs": ["There's something off about that wood. The deer have come out of it. Deer don't leave cover for nothing."],
+    "raided": ["Twenty years I've farmed under that wood and never lost so much as a kid to it."],
+    "mended": ["That fence will outlast me now. Good hands you've got.", "Colm says he can hear the birds in the wood again. So can I."]}},
+  {"id": "colm", "name": "Colm", "sleeps": "barn",
+   "outfit": {"model": "male", "kit": "peasant", "jacket": [0.42, 0.46, 0.5], "sleeves": [0.42, 0.46, 0.5], "pants": [0.36, 0.32, 0.26], "boots": [0.24, 0.17, 0.12], "hair": [0.55, 0.38, 0.2], "hair_style": "buzzed", "skin": 0, "photo_face": "", "face": 4, "accessories": ["belt"]},
+   "day": [[5.6, "in_pen", "Interact"], [8.0, "wheat2", "Interact"], [12.0, "yard", "Sitting_Idle"], [13.0, "wheat", "Interact"], [17.5, "in_pen", "Interact"], [19.5, "well", "Idle"], [21.8, "bed", ""]],
+   "raided": [[5.6, "in_pen", "Interact"], [13.0, "wheat2", "Interact"], [21.0, "bed", ""]],
+   "lines": {
+    "well": ["You used to have my job, didn't you? Garrick still says you stacked hay better.", "I sleep in the barn. It's warm, and the goats don't snore. Much."],
+    "signs": ["I'm not going down to the south fence after dark. You can't make me and neither can Garrick."],
+    "raided": ["I should have been awake. I heard them scream, the goats, and I pulled the blanket up."],
+    "mended": ["I check the fence every night now. Twice."]}},
+  {"id": "tansy", "name": "Tansy", "sleeps": "farmhouse", "scale": 0.72,
+   "outfit": {"model": "female", "kit": "peasant", "jacket": [0.68, 0.6, 0.48], "sleeves": [0.68, 0.6, 0.48], "pants": [0.3, 0.25, 0.2], "boots": [0.28, 0.19, 0.13], "hair": [0.6, 0.42, 0.24], "hair_style": "buns", "skin": 0, "photo_face": "", "face": 5, "skirt_color": [0.42, 0.3, 0.34], "accessories": ["skirt"]},
+   "day": [[7.0, "hens", "Interact"], [10.0, "well", "Idle"], [12.0, "yard", "Idle_Talking"], [14.0, "pen", "Wave"], [17.0, "hens", "Idle"], [19.0, "bed", ""]],
+   "raided": [[7.0, "pen", "Idle"], [18.0, "bed", ""]],
+   "lines": {
+    "well": ["That one's Button. That one's Turnip. That one bit a priest.", "Elara gave me a flower that closes when you shout at it. I've been very quiet all day."],
+    "signs": ["Button won't eat. She keeps looking at the trees."],
+    "raided": ["They took Button."],
+    "mended": ["Elara says goats don't remember bad things for long. I'm going to be like a goat."]}},
+  {"id": "elara", "name": "Elara", "sleeps": "elara_home", "cast": "ELARA",
+   "outfit": {"model": "female"},
+   "day": [[6.2, "herbs", "Interact"], [9.0, "wood_edge", "Interact"], [12.0, "doorstep", "Idle"], [13.5, "wood", "Interact"], [16.5, "herbs", "Interact"], [19.0, "doorstep", "Idle"], [21.5, "bed", ""]],
+   "lines": {
+    "well": ["You've got straw in your hair. No, leave it. It suits you.", "Yarrow for bleeding, willow for pain, comfrey for bones. Grandmother used to test me on the way to market.", "Six weeks since she went into that wood with her notebook. Everyone's stopped asking. I haven't."],
+    "signs": ["The wolves are singing the wrong song. I know how that sounds. But listen to them tonight: that isn't hunger."],
+    "raided": ["I heard about the goats. Something drove those wolves out of the deep wood, and I mean to find out what."],
+    "mended": ["I keep turning her last page over. She knew what was under that hill, and she went anyway.", "Is your hand still warm? Let me see. No, it isn't a burn. It isn't anything I know."]}}
+ ]
+}

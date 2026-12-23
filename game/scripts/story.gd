@@ -17,6 +17,13 @@ const STAGES := ["intro", "hunt", "return", "forge", "done"]
 
 ## How far away (metres) a mission giver's "!" can still be seen.
 const MARKER_RANGE := 600.0
+## Townsfolk bodies (simulation LOD): how many wake per half-second pass, the
+## distance (metres) within which one wakes at once, how far past the drawing
+## distance a body is let go, and how many beyond the drawn ones are kept ready.
+const WAKES_PER_PASS := 4
+const WAKE_NOW := 25.0
+const SLEEP_MARGIN := 20.0
+const SLEEP_SPARE := 6
 var data: WorldData
 var player: Player
 var hud: Hud
@@ -93,7 +100,15 @@ func spawn_villager(v: Dictionary, seed_value: int) -> Villager:
 		vil.rotation.y = PI if vil.home.z < -2.0 else 0.0   # face the street
 	villagers.append(vil)
 	by_id[vil.id] = vil
+	# People made for a scene, or right in front of you, need their body now.
+	if vil.role == "event" or (player and player.global_position.distance_to(vil.global_position) < float(npc_cfg.get("active_distance", 95.0))):
+		vil.body.wake()
 	return vil
+
+
+## How many townsfolk have a body right now (admin panel, tests).
+func awake_bodies() -> int:
+	return villagers.reduce(func(n: int, v: Villager) -> int: return n + (0 if v.body == null or v.body.is_asleep() else 1), 0)
 
 
 func remove_villager(id: String) -> void:
@@ -253,6 +268,7 @@ func _cull_villagers() -> void:
 		list.append([v.global_position.distance_squared_to(p), v])
 	list.sort_custom(func(a, b): return a[0] < b[0])
 	var cap := draw_cap if draw_cap > 0 else (18 if mobile else 60)
+	var wakes := 0
 	for i in list.size():
 		var v: Villager = list[i][1]
 		var d := sqrt(list[i][0])
@@ -266,6 +282,15 @@ func _cull_villagers() -> void:
 		v.visible = on or (v.hiding and v.visible) or beacon
 		if v.body:
 			v.body.visible = on or v.hiding
+			# Simulation LOD: only people in range have a body. The nearest wake
+			# first, a few per pass, so riding into a town never hitches; close
+			# ones wake at once (teleports, doors). Far ones let theirs go.
+			if v.body.is_asleep():
+				if (on or v.hiding) and (wakes < WAKES_PER_PASS or d < WAKE_NOW):
+					v.body.wake()
+					wakes += 1
+			elif not on and not v.hiding and v.role != "event" and (d > far + SLEEP_MARGIN or i >= cap + SLEEP_SPARE):
+				v.body.sleep()
 		var awake := on or v.hiding
 		if awake and v.process_mode == Node.PROCESS_MODE_DISABLED:
 			v.catch_up()   # back in range: where their day has taken them meanwhile
@@ -274,7 +299,7 @@ func _cull_villagers() -> void:
 		var cam := get_viewport().get_camera_3d()
 		Villager.fit_marker(v.marker, v.marker.global_position.distance_to(cam.global_position) if cam else d)
 		v.lod = 0 if d < 35.0 else 1
-		if v.body:
+		if v.body and on and not v.body.is_asleep():
 			for mi: GeometryInstance3D in v.body.find_children("*", "MeshInstance3D", true, false):
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if d < 30.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

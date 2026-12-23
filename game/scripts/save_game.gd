@@ -14,6 +14,9 @@ extends RefCounted
 ## Where slots live; tests point these at a scratch folder.
 static var save_dir := "user://saves"
 static var legacy_path := "user://save.json"
+## The main save's layout. 1: before Dec 2026 (no "version" key). 2: adds "hero"
+## (origin, class) and the realm files (RegionStore). migrate() brings old ones up.
+const VERSION := 2
 const LEGACY_SLOT := "adventure_1"
 const SETTINGS_PATH := "user://settings.json"
 const DEFAULT_SETTINGS := {
@@ -105,6 +108,7 @@ static func save(slot: String, state: Dictionary, meta: Dictionary = {}) -> void
 	m.merge(meta, true)
 	m["saved_at"] = Time.get_unix_time_from_system()
 	d["meta"] = m
+	d["version"] = VERSION
 	_write(_path(slot), d)
 
 
@@ -115,7 +119,19 @@ static func load_save(slot := "") -> Dictionary:
 		if slot == "":
 			return {}
 	var d := _read(_path(slot))
-	return d if not d.is_empty() else _read(_path(slot) + ".bak")
+	return migrate(d if not d.is_empty() else _read(_path(slot) + ".bak"))
+
+
+## Brings an older save up to VERSION. Adventures from before character creation
+## become a Knight of the Western Crowns: the sword they always had.
+static func migrate(d: Dictionary) -> Dictionary:
+	if d.is_empty() or int(d.get("version", 1)) >= VERSION:
+		return d
+	var progress: Dictionary = d.get("progress", {})
+	if not progress.is_empty() and not progress.has("hero"):
+		progress["hero"] = {"origin": "western_crowns", "class": "knight", "sex": "male", "name": "Rowan", "legacy": true}
+		d["progress"] = progress
+	return d
 
 
 static func rename_slot(slot: String, slot_name: String) -> void:
@@ -130,6 +146,7 @@ static func rename_slot(slot: String, slot_name: String) -> void:
 
 ## Permanently removes a slot (and its backup). The menu confirms first.
 static func delete_slot(slot: String) -> void:
+	RegionStore.delete_slot(slot)
 	for p in [_path(slot), _path(slot) + ".bak"]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
@@ -193,3 +210,12 @@ static func _read(path: String) -> Dictionary:
 		return {}
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if parsed is Dictionary else {}
+
+
+## Crash-safe write and read of any save file (RegionStore's realm files use these).
+static func write_file(path: String, d: Dictionary) -> void:
+	_write(path, d)
+
+
+static func read_file(path: String) -> Dictionary:
+	return _read(path)

@@ -82,6 +82,10 @@ func _decorate(def: Dictionary) -> void:
 		mat.set_shader_parameter("glow_color", Color(t[0], t[1], t[2]))
 
 
+func uses_tactics() -> bool:
+	return false
+
+
 func fraction() -> float:
 	return clampf(health / max_health, 0.0, 1.0)
 
