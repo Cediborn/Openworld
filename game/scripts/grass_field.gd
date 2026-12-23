@@ -163,7 +163,33 @@ static func _blade(put: Callable, idx: PackedInt32Array, first: int, at: Vector3
 	idx.append_array([tip - 2, tip - 1, tip])
 
 
+## Ground where the grass is sick (BlightScar): owner -> (x, z, radius, how bad 0..1). The first three count.
+static var _scars := {}
+static var _scars_new := true
+
+
+static func mark_scar(owner_id: String, where: Vector4) -> void:
+	if where.w <= 0.0:
+		_scars.erase(owner_id)
+	else:
+		_scars[owner_id] = where
+	_scars_new = true
+
+
+func _send_scars() -> void:
+	_scars_new = false
+	var list := PackedVector4Array()
+	for v: Vector4 in _scars.values().slice(0, 3):
+		list.append(v)
+	while list.size() < 3:
+		list.append(Vector4(0, 0, 1, 0))
+	for m in materials:
+		m.set_shader_parameter("scars", list)
+
+
 func _process(_delta: float) -> void:
+	if _scars_new:
+		_send_scars()
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or data == null:
 		return

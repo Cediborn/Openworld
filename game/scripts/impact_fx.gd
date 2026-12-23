@@ -220,6 +220,12 @@ func slam(at: Vector3, r: float) -> void:
 	_burst("chip", at + Vector3.UP * 0.1, Vector3.UP, Color(0.32, 0.26, 0.2))
 
 
+## A ring of light that runs out over the ground as fast as it looks (a blighted heart).
+func wave(at: Vector3, r: float, life: float, c: Color) -> void:
+	if is_inside_tree():
+		_ring(at, true, r, life, c)
+
+
 ## A round flash in the air (a shield driven forward).
 func ring(at: Vector3, r: float, c: Color) -> void:
 	if is_inside_tree():

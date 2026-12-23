@@ -353,10 +353,16 @@ func _lay_ground() -> void:
 ## A lane worn by feet and carts, curving through these points: two ruts and a
 ## low crown between them, its edges sinking under the turf.
 func _lay_lane(points: Array, half: float, mat: Material) -> void:
+	lane(_dress, data, points, half, mat)
+
+
+static func lane(under: Node3D, data: WorldData, points: Array, half: float, mat: Material) -> MeshInstance3D:
 	var curve := Curve3D.new()
 	for i in points.size():
-		var here := _v2(points[i])
-		var way := (_v2(points[mini(i + 1, points.size() - 1)]) - _v2(points[maxi(i - 1, 0)])) / 6.0
+		var here := Vector2(points[i][0], points[i][1])
+		var ahead: Array = points[mini(i + 1, points.size() - 1)]
+		var behind: Array = points[maxi(i - 1, 0)]
+		var way := Vector2(ahead[0] - behind[0], ahead[1] - behind[1]) / 6.0
 		curve.add_point(Vector3(here.x, 0, here.y), Vector3(-way.x, 0, -way.y), Vector3(way.x, 0, way.y))
 	var n := maxi(4, int(curve.get_baked_length() / 1.2))
 	var across := [[-1.0, -0.09], [-0.8, 0.035], [-0.48, 0.02], [0.0, 0.055], [0.48, 0.02], [0.8, 0.035], [1.0, -0.09]]
@@ -386,7 +392,8 @@ func _lay_lane(points: Array, half: float, mat: Material) -> void:
 	mi.mesh = st.commit()
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_dress.add_child(mi)
+	under.add_child(mi)
+	return mi
 
 
 func _lay_yard() -> void:

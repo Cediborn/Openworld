@@ -20,6 +20,9 @@ signal hoof(at: Vector3, hard: float)
 
 const PARTS := ["leg", "shoulder", "neck"]
 const HANG := {"leg": ["F2_L", Vector3(0.69, 2.06, -0.1)], "shoulder": ["Chest", Vector3(0.83, 3.65, -0.29)], "neck": ["Neck", Vector3(0.5, 4.3, -1.07)]}
+## Where the last shard sits in its brow (rest pose), and which way it points.
+const BROW := Vector3(0.0, 6.22, -1.60)
+const BROW_WAY := Vector3(0.10, 0.74, -0.66)
 const REST := {"F1": Vector3(0.53, 3.9, -0.29), "F3": Vector3(0.54, 1.59, -0.21), "H1": Vector3(0.51, 3.96, 1.66), "H3": Vector3(0.54, 1.92, 2.06)}
 const HOOF := {"F": Vector3(0.55, 0.0, -0.2), "H": Vector3(0.55, 0.0, 2.0)}
 
@@ -32,6 +35,8 @@ var crystals := {}                ## part -> HartCrystal (while it lives)
 var player: Player
 ## The standing stones: Callable(from, to) -> the one hit first, or null (HartRing).
 var stone_hit: Callable = Callable()
+## How many of them can still stop it: Callable() -> int.
+var stones_left: Callable = Callable()
 var centre := Vector3.ZERO
 var gold := 0.0
 ## Pose numbers, and where they are going.
@@ -55,6 +60,7 @@ var _sway_v := Vector2.ZERO
 var _wounds := Vector3.ONE
 var _step_was := {}
 var _last := ""
+var _shard: Node3D
 
 
 static func data() -> Dictionary:
@@ -159,6 +165,32 @@ func _hang_parts() -> void:
 				_runes.append([n, 0.8 + 0.11 * _runes.size()])
 	from.free()
 	mat.set_shader_parameter("wounds", _wounds)
+	# The one that started it: a long splinter somebody drove into its brow.
+	_shard = Node3D.new()
+	head.add_child(_shard)
+	_shard.position = BROW - head_rest
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/spatial_blight_crystal.gdshader")
+	_crystal_mats["shard"] = sm
+	var b: Node3D = load("res://assets/sites/crowns/blight.glb").instantiate()
+	var mi2 := MeshInstance3D.new()
+	mi2.mesh = (b.find_child("Shard", true, false) as MeshInstance3D).mesh
+	b.free()
+	mi2.material_override = sm
+	_shard.add_child(mi2)
+	mi2.basis = Basis(Quaternion(Vector3.UP, BROW_WAY.normalized())).scaled(Vector3.ONE * 1.35)
+
+
+## The last shard, on its brow (what HartRing hangs its prompt on).
+func shard_node() -> Node3D:
+	return _shard
+
+
+## It is out: broken violet for a breath, then nothing.
+func lose_shard() -> void:
+	for c in _shard.get_children():
+		if c is MeshInstance3D:
+			c.queue_free()
 
 
 static var _rope_mat: StandardMaterial3D
@@ -185,6 +217,10 @@ func alive() -> bool:
 
 
 func is_hostile_to_player() -> bool:
+	return alive()
+
+
+func hunting() -> bool:
 	return alive()
 
 
@@ -226,7 +262,8 @@ func take_hit(amount: float, from_pos: Vector3) -> void:
 func _feel(amount: float) -> void:
 	_relief += amount
 	if _relief >= float(data().relief) and stage in [1, 2] and mode in ["stalk", "attack"]:
-		_go("kneel")
+		# With no stone left standing to run into, pain alone has to bring its neck down.
+		_go("stunned" if stage == 2 and stones_left.is_valid() and stones_left.call() == 0 else "kneel")
 
 
 func hit_crystal(c: HartCrystal, amount: float) -> void:
@@ -325,7 +362,7 @@ func _process(delta: float) -> void:
 	var before := global_position
 	match mode:
 		"asleep":
-			if player and not player.dead and player.global_position.distance_to(global_position) < float(data().wake):
+			if player and not player.dead and not player.in_conversation and player.global_position.distance_to(global_position) < float(data().wake):
 				wake()
 		"waking":
 			if mt > 0.9 and p_to.fold_h > 0.5:
@@ -648,6 +685,7 @@ func restore(broken: int, is_free: bool) -> void:
 	stage = broken
 	mat.set_shader_parameter("wounds", _wounds)
 	if is_free:
+		lose_shard()
 		gold = 0.85
 		mode = "peace"
 		remove_from_group("bosses")
@@ -666,6 +704,7 @@ func _shine(delta: float) -> void:
 	mat.set_shader_parameter("gold", gold)
 	mat.set_shader_parameter("violet_energy", move_toward(float(mat.get_shader_parameter("violet_energy")), 1.0 + 1.8 * awake, delta * 1.5))
 	_rune_mat.set_shader_parameter("glow", clampf(gold * 1.2, 0.0, 1.0) if mode in ["freed", "peace"] else 0.10 * stage + (0.25 if mode == "charge" else 0.0))
+	(_crystal_mats.shard as ShaderMaterial).set_shader_parameter("energy", 1.0 + (3.0 + 1.6 * sin(t * 4.0) if mode == "fallen" else 0.8 * awake))
 	for k in crystals:
 		var m: ShaderMaterial = _crystal_mats[k]
 		var f := float(m.get_shader_parameter("hit_flash")) if m.get_shader_parameter("hit_flash") != null else 0.0
@@ -824,18 +863,20 @@ class HartCrystal extends Node3D:
 class Shatter extends Node3D:
 	var t := 0.0
 	var bits: Array = []
-	var m: ShaderMaterial
 
 	static func of(hart: StoneHart, c: HartCrystal) -> void:
+		burst(hart.get_parent(), c.global_position, hart.player)
+
+	## n splinters of violet from `at`, size times as big as a growth on the Hart throws.
+	static func burst(parent: Node, at: Vector3, player: Player, n := 22, size := 1.0) -> void:
 		var s := Shatter.new()
-		hart.get_parent().add_child(s)
-		s.global_position = c.global_position
-		s.m = hart._crystal_mats[c.part]
+		parent.add_child(s)
+		s.global_position = at
 		var r := RandomNumberGenerator.new()
-		for i in 22:
+		for i in n:
 			var mi := MeshInstance3D.new()
 			var pm := PrismMesh.new()
-			pm.size = Vector3(0.10, 0.26, 0.10) * r.randf_range(0.6, 1.9)
+			pm.size = Vector3(0.10, 0.26, 0.10) * r.randf_range(0.6, 1.9) * size
 			mi.mesh = pm
 			var sm := StandardMaterial3D.new()
 			sm.albedo_color = Color(0.36, 0.17, 0.6)
@@ -854,9 +895,9 @@ class Shatter extends Node3D:
 		l.omni_range = 11.0
 		s.add_child(l)
 		s.create_tween().tween_property(l, "light_energy", 0.0, 0.7)
-		if hart.player and hart.player.fx:
-			hart.player.fx.hit(c.global_position, Vector3.UP, "corrupt", 1.0)
-			hart.player.shake = maxf(hart.player.shake, 0.5)
+		if player and player.fx:
+			player.fx.hit(at, Vector3.UP, "corrupt", 1.0)
+			player.shake = maxf(player.shake, 0.5)
 
 	func _process(delta: float) -> void:
 		t += delta

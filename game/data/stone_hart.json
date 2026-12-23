@@ -12,5 +12,9 @@
   "rain": {"windup": 1.3, "strike": 0.6, "recover": 1.2, "count": 7, "aoe": 2.1, "damage": 16, "when": [7.0, 40.0], "side": "front", "weight": 0.9, "from": 1}
  },
  "rest": [[1.1, 2.0], [0.7, 1.4], [0.5, 1.0]],
- "pull": {"radius": 3.4}
+ "pull": {"radius": 3.4},
+ "_comment_ring": "Its ring (scripts/hart_ring.gd). at: the middle. road: where the avenue meets the road. stones: which of the three carved stones stands at each place, counted round from the avenue; broken: the one that already lies broken when you first come. stone_radius: how near its path a charge has to pass a stone to meet it. avenue: metres between the pairs of small stones. fragments: how long pieces fall before they lie still. xp, coins, items: for setting it free. rest: how much a hand laid on the Hart heals (1 = all), once a day.",
+ "ring": {"at": [-790, -320], "road": [-694, -300], "radius": 21.0, "stones": "BACABCACB", "broken": 7, "stone_radius": 1.9, "stream": 215.0,
+  "avenue": {"from": 27.0, "step": 11.0, "pairs": 6, "half": 3.4, "scale": [0.27, 0.36]}, "fragments": 3.4,
+  "xp": 900, "coins": 300, "items": {"oath_gold": 3, "starsteel": 1, "hart_tine": 1}, "rest": 1.0}
 }

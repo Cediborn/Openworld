@@ -2,6 +2,7 @@ extends SceneTree
 ## Pictures of places as a player meets them: the player is put there and the world
 ## is left to load whatever it loads (nothing is forced in). Needs a display.
 ## godot --path game -s res://tools/place_shot.gd -- <outdir> [--mobile] [--leave-out="part,part"] name[,name...]
+## (or name:x;height;z;look x;height;z;hour for a spot of your own)
 const SHOTS := {
 	# name: [eye x, height above ground, z, look x, look height, z, hour]
 	"farm": [-372, 7.5, 150, -372, 1.0, 100, 9.5],
@@ -22,6 +23,10 @@ const SHOTS := {
 	"hanakawa": [-452, 7.0, 372, -452, 4.0, 440, 11.0],
 	"keep": [-130, 8.0, 60, -130, 9.0, 130, 11.0],
 	"glow": [-150, 3.0, 330, -116, 5.0, 311, 20.5],
+	"ring": [-742, 5.0, -304, -790, 2.5, -320, 9.0],
+	"field": [-612, 4.0, 58, -640, 0.5, 70, 17.5],
+	"hollow": [-690, 4.0, 240, -663, 1.0, 250, 17.5],
+	"muster": [-640, 4.0, -318, -615, 1.0, -335, 17.0],
 }
 
 
@@ -56,7 +61,11 @@ func _init() -> void:
 	cam.fov = 62
 	cam.far = 1200
 	for name in names:
-		var s: Array = SHOTS[name]
+		# "any name:eye x;height;z;look x;height;z;hour" for a spot of your own.
+		var s: Array = SHOTS.get(name, [])
+		if ":" in name:
+			s = Array(name.get_slice(":", 1).split_floats(";"))
+			name = name.get_slice(":", 0)
 		w.sky.time_of_day = s[6]
 		Villager.hour = s[6]
 		var at := Vector3(s[0], w.data.height(s[0], s[2]) + s[1], s[2])

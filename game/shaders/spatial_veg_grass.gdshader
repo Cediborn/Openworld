@@ -28,6 +28,7 @@ uniform sampler2D variation : filter_linear_mipmap, repeat_enable;
 uniform float night = 0.0;             // 0 day .. 1 night, makes Glow Hollow grass shine
 uniform vec3 eye;                      // the camera GrassField laid the rings round
 uniform vec3 walker;                   // grass parts round the hero
+uniform vec4 scars[3];                 // sick ground (BlightScar): x, z, radius, how bad 0..1
 group_uniforms;
 
 global uniform float wind;
@@ -64,6 +65,13 @@ void vertex() {
 	// Short at the edges of paths and floors, lower lawns round houses, taller drifts in the open.
 	float tall = blade_height * mix(0.72, 1.22, r1) * mix(0.75, 1.3, smoothstep(0.3, 0.7, broad * 0.6 + clump * 0.4)) * mix(1.0, 0.62, b.a);
 	tall *= grown * smoothstep(0.02, 0.75, cover - r2 * 0.12) * (1.0 - snow_cover * 0.55);
+	// Where the Breach has got into the ground it stands short, black and brittle.
+	float sick = 0.0;
+	for (int i = 0; i < 3; i++) {
+		sick = max(sick, scars[i].w * (1.0 - smoothstep(0.62, 0.98, distance(xz, scars[i].xy) / max(scars[i].z, 0.1) + (clump - 0.5) * 0.35)));
+	}
+	tall *= 1.0 - sick * mix(0.55, 0.95, smoothstep(0.25, 0.6, clump));
+	flower = flower && sick < 0.1;
 	// Flowers come in drifts.
 	tall *= flower ? 1.12 * smoothstep(0.50, 0.60, texture(variation, xz * 0.013 + 0.57).r + r2 * 0.12) * (1.0 - b.b) : 1.0;
 
@@ -98,7 +106,8 @@ void vertex() {
 
 	up = t;
 	tint = grass_colour(b, broad, clump * 0.6 + r1 * 0.4) * mix(0.80, 1.18, r2);
-	sheen = vec3(gust * smoothstep(0.3, 1.0, t), b.b, flower && length(CUSTOM0.xyz) > 0.001 ? 1.0 : 0.0);
+	tint = mix(tint, vec3(0.050, 0.040, 0.052), sick * 0.93);
+	sheen = vec3(gust * smoothstep(0.3, 1.0, t) * (1.0 - sick * 0.8), b.b, flower && length(CUSTOM0.xyz) > 0.001 ? 1.0 : 0.0);
 	if (flower && t > 0.99) {
 		float pick = fract(texture(variation, xz * 0.006 + 0.11).r * 3.1 + r1 * 0.25);
 		tint = pick < 0.35 ? vec3(0.90, 0.88, 0.80) : (pick < 0.6 ? vec3(0.92, 0.66, 0.10) : (pick < 0.8 ? vec3(0.50, 0.32, 0.74) : vec3(0.80, 0.20, 0.16)));

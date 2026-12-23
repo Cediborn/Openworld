@@ -85,6 +85,15 @@ func refresh() -> void:
 
 # ---------- Spawning creatures and bosses ----------
 
+## What a kill is worth, whoever put the creature there: Callable(creature) (Expansion._on_kill).
+var on_kill: Callable = Callable()
+
+
+func _killed(c: Creature) -> void:
+	if on_kill.is_valid():
+		on_kill.call(c)
+
+
 ## A creature for quests, events, trials and guardians. elite: {tint, scale, health, damage, name}.
 func spawn_creature(sp: String, pos: Vector3, tag := "", elite: Dictionary = {}) -> Creature:
 	if not species.has(sp):
@@ -126,10 +135,7 @@ func spawn_creature(sp: String, pos: Vector3, tag := "", elite: Dictionary = {})
 	if audio:
 		audio.attach_creature(c)
 	spawned.append(c)
-	if sc.get("temper", "") != "flee":
-		c.killed.connect(func(_k) -> void:
-			if WorldDirector.instance:
-				WorldDirector.instance.memory.add("monsters", 1))
+	c.killed.connect(_killed)
 	return c
 
 
@@ -154,6 +160,7 @@ func spawn_boss(id: String, pos: Vector3, tag := "") -> Boss:
 		return m
 	if audio:
 		audio.attach_creature(b)
+	b.killed.connect(_killed)
 	b.killed.connect(func(_c: Creature) -> void: _boss_down(b, def))
 	return b
 

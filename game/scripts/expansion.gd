@@ -24,6 +24,9 @@ var sites: Array[BlenderSite] = []
 var townsfolk: Townsfolk
 var farm: BricktonFarm
 var barrow: OldBarrow
+var ring: HartRing
+var scars: Array[BlightScar] = []
+var muster: LastMuster
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -91,7 +94,7 @@ func _wire_reputation(w: Node) -> void:
 ## Places the game can run without, if loading one has stopped it twice running
 ## (BootGuard): every landmark but your own house, and the farm and the barrow.
 static func can_leave_out() -> Array:
-	var out := ["the farm and the wood", "the old barrow"]
+	var out := ["the farm and the wood", "the old barrow", "the standing stones"]
 	var cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
 	if cfg is Dictionary:
 		for e: Dictionary in cfg.landmarks:
@@ -294,6 +297,20 @@ func wire(w: Node) -> void:
 		barrow = OldBarrow.new()
 		add_child(barrow)
 		barrow.setup(w)
+	# The Hart's Ring, west of the road between Valcourt and Whitecrest: the first guardian.
+	if not world.has_method("sub_step") or await world.sub_step("the standing stones"):
+		ring = HartRing.new()
+		add_child(ring)
+		ring.setup(w)
+		# What the broken seal has let out over the western meadows, and who still stands guard there.
+		for d: Dictionary in BlightScar.config().scars:
+			var scar := BlightScar.new()
+			add_child(scar)
+			scar.setup(w, d)
+			scars.append(scar)
+		muster = LastMuster.new()
+		add_child(muster)
+		muster.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep
@@ -337,8 +354,10 @@ func wire(w: Node) -> void:
 		await w.stable.ensure_nav_paced()
 		player.whistled.connect(func() -> void: w.stable.whistle())
 	# Hunting: animals and monsters drop meat, hides and materials.
+	if w.features:
+		w.features.on_kill = _on_kill
 	for c in get_tree().get_nodes_in_group("creatures"):
-		if c is Creature and not c is Horse:
+		if c is Creature and not c is Horse and not (w.features and c.get_parent() == w.features):
 			c.killed.connect(_on_kill)
 	if world.has_method("sub_step"):
 		await world.sub_step("the lamps")
@@ -555,6 +574,7 @@ func home_gate() -> Vector3:
 func _on_kill(c: Creature) -> void:
 	if director and c.temper != "flee":
 		director.memory.add("monsters", 1)
+	world.state.add_xp(int(c.cfg.get("xp", 0)))
 	var drops: Dictionary = c.cfg.get("drops", {})
 	if drops.is_empty():
 		return

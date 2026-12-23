@@ -185,6 +185,11 @@ func alive() -> bool:
 	return state != State.DEAD
 
 
+## Is it after someone right now (the battle music listens)?
+func hunting() -> bool:
+	return state in [State.CHASE, State.ATTACK, State.ROAR]
+
+
 ## Monsters, and animals that fight back once provoked.
 func is_hostile_to_player() -> bool:
 	return not ally and (temper == "threaten" or cfg.get("fights_back", false))
@@ -574,6 +579,11 @@ func _resolve_impact() -> void:
 			hit = vertical and d < reach and (d < hit_radius() + 0.3 or atk_dir.dot(to.normalized()) >= arc)
 		if hit:
 			threat.take_damage(float(cfg.get("damage", 10.0)) * float(atk.get("damage", 1.0)), global_position, false, cfg.get("element", ""))
+	if atk.has("burst") and threat is Player and threat.fx:      # light and splinters flung out all round it
+		var at := _impact_point() + Vector3.UP * 0.15
+		at.y = height_at.call(at.x, at.z) + 0.15
+		threat.fx.wave(at, float(atk.get("aoe", 2.5)) * (0.75 + 0.25 * size_scale), 0.3, Color(atk.burst[0], atk.burst[1], atk.burst[2], 0.9))
+		threat.fx.hit(global_position + Vector3.UP * model_size.y * size_scale * 0.7, Vector3.UP, "corrupt", 0.7)
 	attack_landed.emit(hit, atk.get("name", ""))
 
 
@@ -1102,6 +1112,44 @@ func _attack_pose(move: String, ph: Vector3) -> void:
 			_add("Head", Vector3((0.4 * w - 0.3 * snap) * k, 0, 0))
 			_add("Tail", Vector3(-0.5 * snap * k, 0, 0))
 			atk_hips = Vector3(0, 0.25 * w * (1.0 - snap) * k, -0.2 * snap * k) * size_scale
+		"antler_sweep":
+			# Stag: the head goes down and to one side, then the whole crown rakes across.
+			var rake := lerpf(0.95 * w, -1.0, snap) * k
+			_add("Neck", Vector3(-0.85 * maxf(w, snap) * k, rake * 0.75, 0))
+			_add("Head", Vector3(-0.30 * w * k, rake * 0.45, rake * 0.35))
+			_add("Chest", Vector3(-0.08 * w * k, rake * 0.28, 0))
+			_add("Hips", Vector3(0, -rake * 0.12, 0))
+			for leg in ["F1_L", "F1_R"]:
+				_add(leg, Vector3(0.22 * w * k, 0, 0.12 * w * k * (1.0 if leg.ends_with("_L") else -1.0)))
+			atk_hips = Vector3(0, -0.05 * w * k, 0.05 * w * (1.0 - snap) * k) * size_scale
+		"rear_stamp":
+			# Up on the hind legs, and both forehooves come down together.
+			var up := w * (1.0 - snap)
+			_add("Hips", Vector3((0.62 * up - 0.12 * snap) * k, 0, 0))
+			_add("Neck", Vector3((-0.18 * up - 0.35 * snap) * k, 0, 0))
+			for leg in ["F1_L", "F1_R"]:
+				_add(leg, Vector3((0.85 * up + 0.15 * snap) * k, 0, 0))
+				_add(leg.replace("1", "3"), Vector3(-1.25 * up * k, 0, 0))
+			for leg in ["H1_L", "H1_R"]:
+				_add(leg, Vector3(-0.55 * up * k, 0, 0))
+			atk_hips = Vector3(0, (0.22 * up - 0.08 * snap) * k, 0.12 * up * k) * size_scale
+		"quill_burst":
+			# Thornback: it hunches, shakes itself harder and harder, and the thorns fly.
+			var rattle := sin(t * 52.0) * w * (1.0 - snap) * k
+			_add("Hips", Vector3((-0.12 * w + 0.3 * snap) * k, 0, 0.10 * rattle))
+			_add("Chest", Vector3(0, 0, -0.08 * rattle))
+			_add("Neck", Vector3((-0.45 * w + 0.7 * snap) * k, 0.10 * rattle, 0))
+			for leg in ["F1_L", "F1_R", "H1_L", "H1_R"]:
+				_add(leg, Vector3(0, 0, 0.16 * w * k * (1.0 if leg.ends_with("_L") else -1.0)))
+			atk_hips = Vector3(0.012 * rattle, (-0.12 * w * (1.0 - snap) + 0.05 * snap) * k, 0) * size_scale
+		"shriek":
+			# It throws its head up and lets out what is in it.
+			_add("Neck", Vector3((-0.35 * w * (1.0 - snap) + 0.75 * snap) * k, 0, 0))
+			_add("Head", Vector3((-0.2 * w * (1.0 - snap) + 0.45 * snap) * k, 0, 0))
+			_add("Chest", Vector3((-0.1 * w + 0.2 * snap) * k, 0, 0))
+			for leg in ["F1_L", "F1_R"]:
+				_add(leg, Vector3(0.25 * w * k, 0, 0))
+			atk_hips = Vector3(0, -0.07 * w * (1.0 - snap) * k, 0) * size_scale
 		"slam_quake":
 			_attack_pose("ground_pound", ph)
 		"spit":

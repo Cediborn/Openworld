@@ -1,0 +1,25 @@
+{
+ "_comment": "Where the sickness of the Breach has come up through the Western Crowns (scripts/blight_scar.gd), and where the old king's guard still stands watch (scripts/last_muster.gd). Everything here wakes once the Old Barrow's seal has marked you. again: days until a healed place is sick again, as long as the Stone Hart is. heart: the crystal that feeds a scar: health; bound = how much of a blow counts while beasts of the scar still live; pulse = seconds between its waves, warn = how long it glows first, reach and speed of the wave (m, m/s), damage (jump over it). foes: [species, how many, metres from the middle]. trees and clusters: [model, x, z from the middle, turn in degrees, size].",
+ "again": 6,
+ "heart": {"health": 240, "bound": 0.25, "pulse": 6.5, "warn": 1.1, "reach": 8.5, "speed": 8.0, "damage": 14, "wake": 15.0},
+ "scars": [
+  {"id": "weeping_field", "name": "The Weeping Field", "at": [-640, 70], "radius": 18.0,
+   "foes": [["blighted_wolf", 3, 6.5], ["blighted_stag", 1, 9.5]],
+   "trees": [["TreeA", -9.5, -7.0, 40, 1.0], ["TreeB", 11.0, 5.5, 200, 1.1], ["TreeB", -4.5, 12.5, 310, 0.85]],
+   "clusters": [["ClusterM", 5.2, -6.4, 30, 1.0], ["ClusterM", -7.6, 3.2, 140, 0.85], ["ClusterS", 2.8, 4.9, 80, 1.3], ["ClusterS", -3.2, -5.0, 220, 1.5], ["ClusterS", 8.8, -1.2, 10, 1.4], ["ClusterS", -11.2, -2.2, 300, 1.2], ["ClusterM", 1.2, 10.6, 260, 0.7]],
+   "reward": {"xp": 180, "coins": 60, "items": {"blight_crystal": 2}}},
+  {"id": "thornhollow", "name": "Thornhollow", "at": [-663, 250], "radius": 19.0,
+   "foes": [["thornback", 2, 7.5], ["blighted_wolf", 2, 10.0]],
+   "trees": [["TreeB", -10.5, 4.0, 110, 1.15], ["TreeA", 8.0, -10.0, 250, 0.9], ["TreeA", 6.5, 11.5, 20, 1.05]],
+   "clusters": [["ClusterM", -5.4, -5.8, 60, 1.1], ["ClusterM", 7.4, 2.6, 170, 0.9], ["ClusterS", -2.6, 5.2, 20, 1.5], ["ClusterS", 3.4, -5.4, 280, 1.4], ["ClusterS", -8.8, -0.6, 200, 1.2], ["ClusterS", 0.6, 9.4, 130, 1.3], ["ClusterM", -4.6, 11.8, 330, 0.75]],
+   "reward": {"xp": 200, "coins": 70, "items": {"blight_crystal": 3}}}
+ ],
+ "_comment_muster": "The Last Muster: what is left of a camp of the king's guard. guards: [kind, x, z from the middle, turn in degrees]; props: [model, x, z, turn, size]. chest: what it holds once nobody is watching it.",
+ "muster": {"id": "last_muster", "name": "The Last Muster", "at": [-615, -335], "turn": 205.0, "stream": 95.0,
+  "guards": [["guard", -5.2, 6.4, 0], ["guard", 5.2, 6.4, 0], ["guard", 6.6, -3.4, -70], ["captain", 0.0, -3.2, 0]],
+  "props": [["TentA", -6.8, -1.0, 62, 1.0], ["TentB", 6.2, -8.4, -38, 1.0], ["TentA", -3.2, -9.6, 12, 0.96], ["BannerPole", 1.9, -5.6, 30, 1.0], ["Rack", 9.2, 1.6, -100, 1.0], ["Chest", -1.3, -6.0, 8, 1.0]],
+  "fire": [0.0, 1.6],
+  "chest": {"coins": 90, "items": {"crown_steel": 3, "oath_gold": 1}}},
+ "_comment_vigils": "One of the guard by itself, at the roadside, between these hours: [x, z, turn in degrees].",
+ "vigils": {"hours": [20.5, 5.0], "near": 75.0, "posts": {"north_road": [-672, -226, 100], "west_road": [-706, 12, 80], "white_road": [-566, -470, 140]}}
+}

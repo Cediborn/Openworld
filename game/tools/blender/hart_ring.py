@@ -1,13 +1,16 @@
-"""The Hart's Ring: three carved standing stones, the stump and the pieces one of them breaks
-into, and the round floor in the middle with a place for each of the five oaths.
+"""The Hart's Ring: three carved standing stones, the pieces each of them breaks into, and
+the round floor in the middle with a place for each of the five oaths.
 
 How: each stone is a rounded slab bent and chipped by noise (a distance field), cut fine,
 then carved: braids, spirals and strokes a hand and a half wide. Blender bakes that onto light
 models that share one sheet. The carving itself is kept as a mask, so it can light up.
+The pieces are cut out of the finished light model along an uneven break, so put back together
+they are the stone again, to the last corner; the broken faces share one patch of raw granite.
 
 Run (Blender's Python module):  python hart_ring.py [--picture]
-Writes assets/sites/crowns/hart_ring.glb (nodes StoneA..C, Stump, Piece0..2, Floor) and
-hart_ring_albedo.png (alpha: the carving), hart_ring_normal.png. Author: Claude (NAMAROTH).
+Writes assets/sites/crowns/hart_ring.glb (nodes StoneA, StoneA_0 (the stump), StoneA_1 .. for
+A, B and C; Rubble; Floor) and hart_ring_albedo.png (alpha: the carving), hart_ring_normal.png.
+Author: Claude (NAMAROTH).
 """
 import math
 import os
@@ -148,8 +151,9 @@ def floor_height(x, z):
 
 # ---------- Colour ----------
 
-def granite(p, n, ao, groove, seed, wet=0.0):
-    """Grey stone with flecks and lichen, moss where rain lies and at the foot, dirt in the carving."""
+def granite(p, n, ao, groove, seed, flat=0.0):
+    """Grey stone with flecks and lichen, moss where rain lies and at the foot, dirt in the carving.
+    flat = 1: a floor people have walked on, where moss only fills the joints and a few corners."""
     base = mix(np.array([0.33, 0.33, 0.315]), np.array([0.47, 0.455, 0.42]), step(-0.5, 0.6, fbm(p, 1.6, seed, 4)))
     fleck = noise(p, 60, seed + 5)
     base = base * (0.82 + 0.36 * fleck)[:, None]
@@ -159,7 +163,11 @@ def granite(p, n, ao, groove, seed, wet=0.0):
     base = mix(base, np.array([0.60, 0.61, 0.50]) * (0.8 + 0.4 * fleck)[:, None], li * 0.75)
     li2 = step(0.42, 0.55, fbm(p, 4.4, seed + 12, 3)) * step(0.4, 0.7, noise(p, 21, seed + 13))
     base = mix(base, np.array([0.58, 0.41, 0.17]) * (0.75 + 0.5 * fleck)[:, None], li2 * 0.6)
-    moss = step(0.15, 0.75, n[:, 1] + 0.55 * fbm(p, 2.6, seed + 15, 3)) + step(1.15, 0.0, p[:, 1] + 0.5 * fbm(p, 1.7, seed + 16, 3)) * 0.8 * (1 - wet)
+    patch = fbm(p, 2.6, seed + 15, 3)
+    if flat:
+        moss = step(0.78, 0.45, ao) * 0.9 + step(0.20, 0.60, fbm(p, 0.9, seed + 15, 4) + 0.25 * step(1.8, 3.2, np.hypot(p[:, 0] - 9, p[:, 2] - 9)))
+    else:
+        moss = step(0.15, 0.75, n[:, 1] + 0.55 * patch) + step(1.15, 0.0, p[:, 1] + 0.5 * fbm(p, 1.7, seed + 16, 3)) * 0.8
     moss = np.clip(moss, 0, 1) * step(0.25, 0.55, noise(p, 9, seed + 17) + 0.25)
     base = mix(base, mix(np.array([0.13, 0.17, 0.055]), np.array([0.27, 0.32, 0.10]), noise(p, 34, seed + 18)), moss * 0.88)
     base = mix(base, np.array([0.12, 0.115, 0.095]), groove * 0.62)
@@ -170,9 +178,129 @@ def simplify(v, f, n):
     import pyfqmr
     s = pyfqmr.Simplify()
     s.setMesh(v, f)
-    s.simplify_mesh(target_count=n, aggressiveness=4, preserve_border=True, verbose=False)
+    s.simplify_mesh(target_count=n, aggressiveness=6, preserve_border=False, verbose=False)
     a, b, _ = s.getMesh()
     return np.asarray(a, float), np.asarray(b, np.int64)
+
+
+def clip(P, A, g):
+    """Triangles (corner points P, everything else at the corners A) cut where g = 0: the part
+    with g < 0, and the edges of the cut, (from, to) in the order the kept side has them."""
+    out_p, out_a, edge = [], [], []
+    for p, a, q in zip(P, A, g):
+        n = (q < 0).sum()
+        if n == 3:
+            out_p.append(p)
+            out_a.append(a)
+        if n in (0, 3):
+            continue
+        poly_p, poly_a, new = [], [], []
+        for i in range(3):
+            j = (i + 1) % 3
+            if q[i] < 0:
+                poly_p.append(p[i])
+                poly_a.append(a[i])
+            if (q[i] < 0) != (q[j] < 0):
+                t = q[i] / (q[i] - q[j])
+                if q[i] >= 0:           # the same point whichever way the edge is walked
+                    t = 1 - q[j] / (q[j] - q[i])
+                poly_p.append(p[i] + (p[j] - p[i]) * t)
+                poly_a.append(a[i] + (a[j] - a[i]) * t)
+                new.append((len(poly_p) - 1, q[i] < 0))
+        for i in range(1, len(poly_p) - 1):
+            out_p.append(np.array([poly_p[0], poly_p[i], poly_p[i + 1]]))
+            out_a.append(np.array([poly_a[0], poly_a[i], poly_a[i + 1]]))
+        leave = [i for i, out in new if out][0]
+        enter = [i for i, out in new if not out][0]
+        edge.append((poly_p[leave], poly_p[enter]))
+    return np.array(out_p), np.array(out_a), edge
+
+
+def shatter(P, U, N, cuts, raw_uv):
+    """The stone broken across at each cut (height, slope): stump first, then the pieces above it."""
+    from scipy.spatial import Delaunay
+    A = np.concatenate([U, N], -1)
+
+    def wave(i, p):
+        y0, k = cuts[i]
+        q = np.stack([p[..., 0], np.full(p.shape[:-1], i * 3.7), p[..., 2]], -1).reshape(-1, 3)
+        return y0 + k * p[..., 0] + (0.17 * fbm(q, 2.4, 50 + i, 3) + 0.05 * fbm(q, 9.0, 55 + i, 2)).reshape(p.shape[:-1])
+    for _ in range(1):          # finer near the breaks, so that they can be ragged
+        near = np.min([np.abs(P[..., 1] - wave(i, P)).min(1) for i in range(len(cuts))], 0) < 0.09
+        big = np.linalg.norm(P - np.roll(P, 1, 1), axis=2).max(1) > 0.13
+        k = near & big
+        a, b, c = P[k][:, 0], P[k][:, 1], P[k][:, 2]
+        aa, ab, ac = A[k][:, 0], A[k][:, 1], A[k][:, 2]
+        m = lambda u, w: (u + w) / 2
+        P = np.concatenate([P[~k]] + [np.stack(t, 1) for t in ((a, m(a, b), m(a, c)), (m(a, b), b, m(b, c)), (m(a, c), m(b, c), c), (m(a, b), m(b, c), m(a, c)))])
+        A = np.concatenate([A[~k]] + [np.stack(t, 1) for t in ((aa, m(aa, ab), m(aa, ac)), (m(aa, ab), ab, m(ab, ac)), (m(aa, ac), m(ab, ac), ac), (m(aa, ab), m(ab, ac), m(aa, ac)))])
+    parts = []
+    for i in range(len(cuts) + 1):
+        p, a = P, A
+        caps = []
+        if i < len(cuts):
+            p, a, e = clip(p, a, p[..., 1] - wave(i, p))
+            caps.append((i, 1.0, e))
+        if i > 0:
+            p, a, e = clip(p, a, wave(i - 1, p) - p[..., 1])
+            caps.append((i - 1, -1.0, e))
+        T, UV_, NN = [p], [a[..., :2]], [a[..., 2:]]
+        for c, up, e in caps:       # the broken face: the outline, and a rough middle
+            ring_, left = [e[0][0], e[0][1]], list(e[1:])
+            while left:
+                j = min(range(len(left)), key=lambda q: np.linalg.norm(left[q][0] - ring_[-1]))
+                ring_.append(left.pop(j)[1])
+            loop = [ring_[0]]
+            for r in ring_[1:]:
+                if np.linalg.norm(r - loop[-1]) > 0.004:
+                    loop.append(r)
+            loop = np.array(loop[:-1] if np.linalg.norm(loop[-1] - loop[0]) < 0.01 else loop)
+            outline = loop[:, [0, 2]].astype(np.float32)
+            deep = lambda q: np.array([cv2.pointPolygonTest(outline, (float(a_), float(b_)), True) for a_, b_ in q])      # metres inside
+            lo, hi = loop.min(0), loop.max(0)
+            r = np.random.default_rng(c)
+            gx, gz = np.meshgrid(np.arange(lo[0], hi[0], 0.24), np.arange(lo[2], hi[2], 0.24))
+            mid = np.stack([gx.ravel(), gz.ravel()], 1) + r.uniform(-0.05, 0.05, (gx.size, 2))
+            mid = mid[deep(mid) > 0.06]
+            m3 = np.stack([mid[:, 0], np.zeros(len(mid)), mid[:, 1]], 1)
+            m3[:, 1] = wave(c, m3) + 0.05 * (noise(m3 * (1, 0, 1), 6.0, 80 + c) - 0.5)
+            pts = np.concatenate([loop, m3])
+            tri = Delaunay(pts[:, [0, 2]]).simplices
+            tri = tri[deep(pts[tri][:, :, [0, 2]].mean(1)) > 0]
+            t = pts[tri]
+            nn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+            wrong = nn[:, 1] * up < 0
+            t[wrong] = t[wrong][:, ::-1]
+            nn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+            nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+            T.append(t)
+            UV_.append(raw_uv(t[..., 0], t[..., 2]))
+            NN.append(np.repeat(nn[:, None], 3, 1))
+        parts.append((np.concatenate(T), np.concatenate(UV_), np.concatenate(NN)))
+    return parts
+
+
+def rubble(raw_uv):
+    """What lies round a stump: small sharp stones."""
+    from scipy.spatial import ConvexHull
+    r = np.random.default_rng(6)
+    T, U, N = [], [], []
+    for i in range(17):
+        s = r.uniform(0.07, 0.24)
+        c = ConvexHull(r.normal(0, 1, (11, 3)) * (1, 0.7, 0.85))
+        a, d = r.uniform(0, 6.28), r.uniform(0.55, 2.1)
+        t = c.points[c.simplices] * s + (math.cos(a) * d, s * 0.35, math.sin(a) * d * 0.9)
+        mid = t.reshape(-1, 3).mean(0)
+        nn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+        wrong = (nn * (t.mean(1) - mid)).sum(1) < 0
+        t[wrong] = t[wrong][:, ::-1]
+        nn[wrong] *= -1
+        nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+        T.append(t)
+        u = r.uniform(-0.4, 0.4, 2)
+        U.append(raw_uv(t[..., 0] - mid[0] + t[..., 1] * 0.4 + u[0], t[..., 2] - mid[2] + u[1] * 0.6))
+        N.append(np.repeat(nn[:, None], 3, 1))
+    return np.concatenate(T), np.concatenate(U), np.concatenate(N)
 
 
 def main():
@@ -181,21 +309,16 @@ def main():
     A = lambda p: slab(p, 1.62, 4.55, 0.74, 1, 0.10, 0.35)
     B = lambda p: slab(p, 1.20, 5.10, 0.66, 5, -0.22, -0.55)
     C = lambda p: slab(p, 1.86, 3.95, 0.82, 9, 0.05, 0.12)
-    cut = lambda p, y, s, k=0.35: p[..., 1] - y - k * p[..., 0] - 0.13 * fbm(p.reshape(-1, 3), 2.7, s, 3).reshape(p.shape[:-1])
     specs = [
         ("StoneA", A, (-1.3, -0.45, -0.8), (1.3, 4.9, 0.8), "A", 1100),
         ("StoneB", B, (-1.2, -0.45, -0.8), (1.1, 5.4, 0.8), "B", 1000),
         ("StoneC", C, (-1.4, -0.45, -0.9), (1.4, 4.3, 0.9), "C", 1100),
-        ("Stump", lambda p: np.maximum(A(p), cut(p, 1.30, 50)), (-1.3, -0.45, -0.8), (1.3, 2.2, 0.8), "", 560),
-        ("Piece0", lambda p: np.maximum(np.maximum(A(p), -cut(p, 1.34, 50)), cut(p, 2.55, 53, -0.30)), (-1.3, 0.6, -0.8), (1.3, 3.3, 0.8), "A", 460),
-        ("Piece1", lambda p: np.maximum(np.maximum(A(p), -cut(p, 2.59, 53, -0.30)), cut(p, 3.55, 56, 0.4)), (-1.3, 1.9, -0.8), (1.3, 4.3, 0.8), "A", 420),
-        ("Piece2", lambda p: np.maximum(A(p), -cut(p, 3.59, 56, 0.4)), (-1.3, 2.8, -0.8), (1.3, 4.9, 0.8), "A", 380),
     ]
+    BREAKS = {"StoneA": [(1.34, 0.35), (2.55, -0.30), (3.55, 0.40)], "StoneB": [(1.10, -0.40), (2.45, 0.32), (3.75, -0.25)], "StoneC": [(1.22, 0.28), (2.52, -0.36)]}
     made = []
     far = 0.0
     for name, fn, lo, hi, kind, tris in specs:
         v, f = mesh_of(fn, lo, hi)
-        lab = ndimage.label(np.ones(1))
         v, f = subdivide(v, f)
         v = smooth(v, f, 2)
         n = sculpt.normals(v, f)
@@ -211,18 +334,20 @@ def main():
         far += 4.0
         made.append(dict(name=name, hv=hv + (far, 0, 0), hf=f, lv=lv, lf=lf, at=far, groove=groove, seed=100))
         print("%s: %d fine points, %d triangles, %.0f s" % (name, len(hv), len(lf), time.time() - t0), flush=True)
-    # the floor
-    m = 420
-    g = np.linspace(-3.5, 3.5, m)
-    x, z = np.meshgrid(g, g, indexing="ij")
-    h, line, on, joints, inside = floor_height(x.ravel(), z.ravel())
-    v = np.stack([x.ravel(), h, z.ravel()], 1)
-    idx = np.arange(m * m).reshape(m, m)
-    q = np.stack([idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[1:, :-1]], -1).reshape(-1, 4)
-    q = q[inside[q].all(1)]
-    f = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+    # the floor: cut on circles, so its rim is a clean curve under the grass
+    nr, na = 300, 900
+    rr = np.linspace(0, 3.44, nr)
+    aa = np.arange(na) / na * 2 * math.pi
+    r, a_ = np.meshgrid(rr, aa, indexing="ij")
+    x, z = (r * np.cos(a_)).ravel(), (r * np.sin(a_)).ravel()
+    h, line, on, joints, inside = floor_height(x, z)
+    v = np.stack([x, h, z], 1)
+    idx = np.arange(nr * na).reshape(nr, na)
+    q = np.stack([idx[:-1], idx[1:], np.roll(idx, -1, 1)[1:], np.roll(idx, -1, 1)[:-1]], -1).reshape(-1, 4)
+    f = np.concatenate([q[na:, [0, 1, 2]], q[na:, [0, 2, 3]], q[:na, [0, 1, 2]]])
+    f[(f < na)] = 0             # one point in the middle
     use = np.unique(f)
-    back = np.zeros(m * m, int)
+    back = np.zeros(nr * na, int)
     back[use] = np.arange(len(use))
     v, f, line, on = v[use], back[f], line[use], on[use]
     n = sculpt.normals(v, f)
@@ -230,10 +355,35 @@ def main():
         f, n = f[:, ::-1], -n
     groove = (1 - line) * on
     hv = v + n * (0.010 * fbm(v, 7, 30, 4) + 0.005 * fbm(v, 30, 34, 3) - 0.026 * groove)[:, None]
-    lv, lf = simplify(hv, f, 1500)
+    # its light model: the same circles, far fewer of them, without the cuts (those are in the normal map)
+    lr = np.array([0, 0.5, 0.86, 1.06, 1.20, 1.66, 2.10, 2.26, 2.60, 2.98, 3.14, 3.27, 3.36, 3.44])
+    seg = 44
+    la = np.arange(seg) / seg * 2 * math.pi
+    r, a_ = np.meshgrid(lr, la, indexing="ij")
+    x, z = (r * np.cos(a_)).ravel(), (r * np.sin(a_)).ravel()
+    h, _, _, joints, _ = floor_height(x, z)
+    lv = np.stack([x, h + 0.045 * (1 - joints), z], 1)[seg - 1:]
+    ring_ = lambda i: 1 + (i - 1) * seg + np.arange(seg)
+    lf = [np.stack([np.zeros(seg, int), np.roll(ring_(1), -1), ring_(1)], 1)]
+    for i in range(1, len(lr) - 1):
+        a0, a1, b0, b1 = ring_(i), np.roll(ring_(i), -1), ring_(i + 1), np.roll(ring_(i + 1), -1)
+        lf += [np.stack([a0, a1, b1], 1), np.stack([a0, b1, b0], 1)]
+    lf = np.concatenate(lf)
     far += 6.0
     made.append(dict(name="Floor", hv=hv + (far, 0, 0), hf=f, lv=lv, lf=lf, at=far, groove=groove, seed=130))
     print("Floor: %d fine points, %d triangles" % (len(hv), len(lf)), flush=True)
+
+    # a patch of raw granite for the broken faces
+    g = np.linspace(-0.5, 0.5, 140)
+    x, z = np.meshgrid(g * 2.0, g * 1.1, indexing="ij")
+    idx = np.arange(140 * 140).reshape(140, 140)
+    q = np.stack([idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[1:, :-1]], -1).reshape(-1, 4)
+    f = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+    v = np.stack([x.ravel(), np.zeros(x.size), z.ravel()], 1)
+    hv = v + np.stack([np.zeros(len(v)), 0.045 * (np.abs(fbm(v, 5.0, 61, 3)) - 0.2) + 0.012 * fbm(v, 16, 62, 4), np.zeros(len(v))], 1)
+    lv = np.array([[-1.0, 0, -0.55], [-1.0, 0, 0.55], [1.0, 0, 0.55], [1.0, 0, -0.55]])
+    far += 5.0
+    made.append(dict(name="Raw", hv=hv + (far, 0, 0), hf=f, lv=lv, lf=np.array([[0, 1, 2], [0, 2, 3]]), at=far, groove=np.zeros(len(hv)), seed=160))
 
     maps = unwrap([(k["lv"], k["lf"]) for k in made], SIZE, 6)
     # one high object, one low, everything side by side
@@ -253,7 +403,13 @@ def main():
         NN.append(k["n"])
         o += len(vm)
     LV, LF, UV, NN = map(np.concatenate, (LV, LF, UV, NN))
-    shade, nrm, gl = bake(hi, LV, LF, UV, SIZE, ao=0.35, cage=0.05, glow_size=SIZE)
+    keep = "/tmp/hart_ring_bake.npz"      # --again: the last bake (when only the painting or the breaks have changed)
+    if "--again" in sys.argv and os.path.exists(keep):
+        z = np.load(keep)
+        shade, nrm, gl = z["shade"], z["nrm"], z["gl"]
+    else:
+        shade, nrm, gl = bake(hi, LV, LF, UV, SIZE, ao=0.35, cage=0.05, glow_size=SIZE)
+        np.savez(keep, shade=shade, nrm=nrm, gl=gl)
     print("baked, %.0f s" % (time.time() - t0), flush=True)
     img = np.zeros((SIZE, SIZE, 3), np.float32)
     has_all = np.zeros((SIZE, SIZE), bool)
@@ -262,7 +418,12 @@ def main():
         has = tid >= 0
         P = np.einsum("nk,nkj->nj", bary[has], k["v"][k["f"][tid[has]]])
         N = np.einsum("nk,nkj->nj", bary[has], k["n"][k["f"][tid[has]]])
-        c, moss = granite(P + (0.0 if k["name"] != "Floor" else 9.0), N, shade[has][:, 0], gl[has][:, 0], k["seed"], 1.0 if k["name"] == "Floor" else 0.0)
+        apart = {"StoneB": (31.0, 0, 7.0), "StoneC": (57.0, 0, 3.0), "Floor": (9.0, 9.0, 9.0)}.get(k["name"], (0, 0, 0))      # (the pieces keep the weathering of the stone they were)
+        c, moss = granite(P + apart, N, shade[has][:, 0], gl[has][:, 0], k["seed"], 1.0 if k["name"] == "Floor" else 0.0)
+        if k["name"] == "Raw":      # nothing has grown on it yet
+            fl = noise(P, 70, 170)
+            c = mix(np.array([0.50, 0.49, 0.46]), np.array([0.66, 0.64, 0.60]), noise(P, 6, 171)) * (0.78 + 0.44 * fl)[:, None] * (0.5 + 0.5 * shade[has][:, :1])
+            moss = np.zeros(len(P))
         img[has] = c
         gl[has] *= (1 - 0.6 * moss)[:, None]
         has_all |= has
@@ -275,34 +436,59 @@ def main():
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mat = bpy.data.materials.new("HartRing")
-    for k in made:
-        at = np.zeros(3)
-        if k["name"].startswith("Piece"):       # pieces turn about their own middle
-            at = (k["v"].min(0) + k["v"].max(0)) / 2
-        ob = to_blender(k["name"], k["v"] - at, k["f"])
+    raw = made[-1]
+    corner = {tuple(np.sign(p[[0, 2]]).astype(int)): uv for p, uv in zip(raw["v"], raw["uv"])}
+    o_, ex, ez = corner[(-1, -1)], corner[(1, -1)] - corner[(-1, -1)], corner[(-1, 1)] - corner[(-1, -1)]
+    raw_uv = lambda x, z: o_ + np.clip(np.asarray(x) / 2.0 + 0.5, 0.02, 0.98)[..., None] * ex + np.clip(np.asarray(z) / 1.1 + 0.5, 0.02, 0.98)[..., None] * ez
+    out = []
+    for k in made[:-1]:
+        V, F = k["v"], k["f"]
+        out.append((k["name"], V[F], k["uv"][F], k["n"][F], np.zeros(3)))
+        if k["name"] in BREAKS:
+            for i, (P, U, N) in enumerate(shatter(V[F], k["uv"][F], k["n"][F], BREAKS[k["name"]], raw_uv)):
+                at = np.zeros(3) if i == 0 else (P.reshape(-1, 3).min(0) + P.reshape(-1, 3).max(0)) / 2      # pieces turn about their own middle
+                out.append(("%s_%d" % (k["name"], i), P - at, U, N, at))
+    out.append(("Rubble", *rubble(raw_uv), np.zeros(3)))
+    total = 0
+    for name, P, U, N, at in out:
+        # corners that are alike in everything become one point again
+        row = np.concatenate([P.reshape(-1, 3), U.reshape(-1, 2), N.reshape(-1, 3)], 1)
+        _, first, back = np.unique(np.round(row, 5), axis=0, return_index=True, return_inverse=True)
+        v, uv, n, f = row[first, :3], row[first, 3:5], row[first, 5:], back.reshape(-1, 3)
+        f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+        total += len(f)
+        ob = to_blender(name, v, f)
         ob.location = (at[0], -at[2], at[1])
         u = ob.data.uv_layers.new(name="UVMap")
-        q = k["uv"][k["f"].ravel()].copy()
+        q = uv[f.ravel()].copy()
         q[:, 1] = 1 - q[:, 1]
         u.data.foreach_set("uv", q.astype(np.float32).ravel())
-        ob.data.normals_split_custom_set_from_vertices(np.stack([k["n"][:, 0], -k["n"][:, 2], k["n"][:, 1]], 1).astype(np.float32).tolist())
+        n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        ob.data.normals_split_custom_set_from_vertices(np.stack([n[:, 0], -n[:, 2], n[:, 1]], 1).astype(np.float32).tolist())
         ob.data.materials.append(mat)
         ob.select_set(True)
+        print("  %s: %d triangles" % (name, len(f)))
     bpy.ops.export_scene.gltf(filepath=OUT + "hart_ring.glb", export_format="GLB", export_yup=True, export_materials="EXPORT", export_image_format="NONE")
-    print("hart_ring.glb %d KB, %d triangles in all, %.0f s" % (os.path.getsize(OUT + "hart_ring.glb") // 1024, len(LF), time.time() - t0), flush=True)
-    if "--picture" in sys.argv:
-        v2, x = [], 0.0
-        for k in made:
-            w = 2.3 if k["name"] != "Floor" else 5.2
-            p = k["v"].copy()
-            if k["name"] == "Floor":
-                p = np.stack([p[:, 0], p[:, 2] * 0.62 + 2.2, -p[:, 1] - p[:, 2] * 0.75], 1)      # tipped up to be seen
-            v2.append(p * (1, 1, -1) * (-1, 1, 1) + (x + w / 2, 0, 0))
-            x += w
-        VV = np.concatenate(v2)
-        np.savez_compressed("/tmp/hart_ring.npz", v=VV, f=LF, uv=UV)
-        lit = np.dstack([a, np.zeros_like(a), np.zeros_like(a)]) * 0.35
-        picture("/tmp/hart_ring.jpg", VV - (x / 2, 0, 0), LF, UV, img, nrm, lit, views=((0, 6),), res=(1900, 620), samples=16, dist=1.0, strength=1.2)
+    print("hart_ring.glb %d KB, %d triangles in all, %.0f s" % (os.path.getsize(OUT + "hart_ring.glb") // 1024, total, time.time() - t0), flush=True)
+    if "--picture" in sys.argv:         # the stones broken and drawn apart, the floor tipped up to be seen
+        PP, UU, x = [], [], 0.0
+        for name, P, U, N, at in out:
+            if name == "Rubble":
+                continue
+            P = P + at
+            if "_" in name:
+                P = P + (0, 0.16 * int(name[-1]), 0)
+            elif name != "Floor":
+                x += 2.4
+            else:
+                x += 4.6
+                P = np.stack([P[..., 0], P[..., 2] * 0.62 + 2.2, -P[..., 1] - P[..., 2] * 0.75], -1)
+            PP.append(P * (1, 1, -1) * (-1, 1, 1) + (x + (2.4 if "_" in name else 0), 0, 0))
+            UU.append(U)
+            if "_" in name and name == "%s_%d" % (name[:-2], len(BREAKS[name[:-2]])):
+                x += 2.4
+        PP, UU = np.concatenate(PP), np.concatenate(UU)
+        np.savez_compressed("/tmp/hart_ring.npz", v=PP.reshape(-1, 3), f=np.arange(PP.shape[0] * 3).reshape(-1, 3), uv=UU.reshape(-1, 2))
 
 
 main()

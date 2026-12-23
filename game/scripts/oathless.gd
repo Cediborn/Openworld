@@ -127,6 +127,11 @@ func is_hostile_to_player() -> bool:
 	return alive()
 
 
+## On its feet and after you (the battle music listens).
+func hunting() -> bool:
+	return state in ["waking", "fight", "strike", "rest", "reel"]
+
+
 func hit_radius() -> float:
 	return 0.34
 

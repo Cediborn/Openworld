@@ -1,8 +1,10 @@
 """What stands in the blighted places of the Western Crowns, and what the old king's guard left.
 
-  blight.glb   three clusters of violet crystal, two dead trees with light in their wood
+  blight.glb   three clusters of violet crystal, two dead trees with light in their wood,
+               and Shard: the one that was driven into the Stone Hart
   muster.glb   two ragged tents, a torn banner, a rack, a chest: the Last Muster
-  blight_ground.png   the sick ground: red = veins, green = how far the soil has gone
+  blight_ground.png   the sick ground: red = grain, green = how far the soil has gone, blue = veins
+  canvas.png   the weave of it (red: threads, green: where it frays); crown_banner.png
 
 Cloth is real cloth: Blender drops it over the poles and lets the wind at it, once, and the
 folds it falls into are what you see. Run (Blender's Python module):
@@ -26,14 +28,15 @@ class Mesh:
     """Triangles and quads with a uv for every corner, a colour for every point, a material each."""
 
     def __init__(self):
-        self.v, self.c, self.f, self.uv, self.m, self.sharp = [], [], [], [], [], []
+        self.v, self.c, self.a, self.f, self.uv, self.m, self.sharp = [], [], [], [], [], [], []
 
-    def add(self, v, f, uv=None, colour=(1, 1, 1), mat=0, per_corner=None, sharp=False):
+    def add(self, v, f, uv=None, colour=(1, 1, 1), mat=0, per_corner=None, sharp=False, whole=1.0):
         o = len(self.v)
         v = np.asarray(v, float)
         c = np.broadcast_to(np.asarray(colour, float), (len(v), 3))
         self.v += [tuple(p) for p in v]
         self.c += [tuple(q) for q in c]
+        self.a += np.broadcast_to(np.asarray(whole, float), (len(v),)).tolist()
         for i, q in enumerate(f):
             self.f.append([o + int(k) for k in q])
             self.uv.append([tuple(x) for x in per_corner[i]] if per_corner is not None else [tuple(uv[k]) for k in q])
@@ -99,7 +102,7 @@ class Mesh:
         for q, uv in zip(self.f, self.uv):
             for i, x in zip(q, uv):
                 u.data[k].uv = (x[0], 1 - x[1])
-                co.data[k].color = (*self.c[i], 1)
+                co.data[k].color = (*self.c[i], self.a[i])
                 k += 1
         for m in mats:
             me.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
@@ -246,14 +249,12 @@ def drape(name, w, h, nx, ny, place, pins, blocks=(), wind=(0, 0, 0), frames=60,
     us, vs = np.linspace(0, 1, nx), np.linspace(0, 1, ny)
     P = np.array([[place(u, v) for u in us] for v in vs], float)
     idx = np.arange(nx * ny).reshape(ny, nx)
-    keep = np.ones((ny - 1, nx - 1), bool)
-    rng = np.random.default_rng(seed)
+    # how whole the cloth is: 0.5 is the edge of a tear, and the shader frays it from there
+    gu, gv = np.meshgrid(us, vs)
+    whole = np.ones((ny, nx))
     for cu, cv, ru, rv in tears:
-        for j in range(ny - 1):
-            for i in range(nx - 1):
-                u, v = (i + 0.5) / (nx - 1), (j + 0.5) / (ny - 1)
-                if ((u - cu) / ru) ** 2 + ((v - cv) / rv) ** 2 < 1 + 0.5 * math.sin(i * 2.1 + j * 1.3):
-                    keep[j, i] = False
+        whole = np.minimum(whole, 0.5 * np.hypot((gu - cu) / ru, (gv - cv) / rv))
+    keep = np.maximum.reduce([whole[:-1, :-1], whole[1:, :-1], whole[:-1, 1:], whole[1:, 1:]]) > 0.36
     faces = [[idx[j, i], idx[j, i + 1], idx[j + 1, i + 1], idx[j + 1, i]] for j in range(ny - 1) for i in range(nx - 1) if keep[j, i]]
     me = bpy.data.meshes.new(name)
     q = P.reshape(-1, 3)
@@ -300,16 +301,16 @@ def drape(name, w, h, nx, ny, place, pins, blocks=(), wind=(0, 0, 0), frames=60,
     bpy.data.objects.remove(o)
     sc.frame_set(1)
     uv = np.array([[(u * w * uv_scale, v * h * uv_scale) for u in us] for v in vs]).reshape(-1, 2)
-    return V, faces, uv
+    return V, faces, uv, np.clip(whole, 0, 1).ravel()
 
 
-def both_sides(m, V, F, uv, mat, colour, thick=0.012):
+def both_sides(m, V, F, uv, mat, colour, thick=0.012, whole=1.0):
     """Cloth as a thin solid: the inside has its own faces, so it can be lit and seen from within."""
     from sculpt import normals
     T = np.array([t for q in F for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))])
     n = normals(V, T)
-    m.add(V + n * thick / 2, F, uv=uv, colour=colour, mat=mat)
-    m.add(V - n * thick / 2, [q[::-1] for q in F], uv=uv, colour=np.asarray(colour) * 0.72, mat=mat)
+    m.add(V + n * thick / 2, F, uv=uv, colour=colour, mat=mat, whole=whole)
+    m.add(V - n * thick / 2, [q[::-1] for q in F], uv=uv, colour=np.asarray(colour) * 0.72, mat=mat, whole=whole)
     return m
 
 
@@ -339,10 +340,11 @@ def tent(seed, L=3.4, W=2.7, H=1.95, fallen=False):
     H2 = 0.75 if fallen else H * 0.97
     a, b = np.array([0, H, -L / 2]), np.array([0.12 if fallen else 0.0, H2, L / 2])
     over = 0.22
-    ridge = stick("ridge", a + (0, 0, -over), b + (0, 0, over), 0.04)
+    along = (b - a) / np.linalg.norm(b - a) * over
+    ridge = stick("ridge", a - along * 1.3, b + along * 1.3, 0.04)
     m = Mesh()
     wood = (0.62, 0.52, 0.42)
-    m.tube([a + (0, 0, -over), (a + b) / 2 + (0, -0.03, 0), b + (0, 0, over)], [0.036, 0.04, 0.034], 1, 7, colour=wood, wrap=1, long=1.2)
+    m.tube([a - along, (a + b) / 2, b + along], [0.036, 0.04, 0.034], 1, 7, colour=wood, wrap=1, long=1.2)
     for e, q in ((a, -1), (b, 1)):
         for sx in (1, -1):
             if fallen and q == 1:
@@ -354,19 +356,19 @@ def tent(seed, L=3.4, W=2.7, H=1.95, fallen=False):
 
     def place(u, v):
         z = -L / 2 - over * 0.8 + v * (L + over * 1.6)
-        f = v
-        top = a[1] * (1 - f) + b[1] * f + 0.05
+        f = (z - a[2]) / (b[2] - a[2])
+        top = a[1] * (1 - f) + b[1] * f + 0.085
         s = (u - 0.5) * 2
         d = abs(s) * S
         ang = math.atan2(top, W * 0.5)
         x = math.copysign(d * math.cos(ang), s)
         y = max(0.03, top - d * math.sin(ang))
-        return (x, y + 0.03, z)
+        return (x + b[0] * f, y, z)
     tears = [(0.82, 0.30, 0.07, 0.06), (0.17, 0.72, 0.05, 0.09), (0.66, 0.97, 0.05, 0.10), (0.30, 0.02, 0.06, 0.07)]
-    V, F, uv = drape("canvas", 2 * S, L, 41, 35, place, lambda u, v: abs(u - 0.5) < 0.012 or ((u < 0.02 or u > 0.98) and (int(round(v * 34)) % 9 == 0)), [ridge], (0.25, 0.0, 0.12), 55, 3.0, tears, seed, 0.5)
+    V, F, uv, whole = drape("canvas", 2 * S, L, 41, 35, place, lambda u, v: abs(u - 0.5) < 0.012 or ((u < 0.02 or u > 0.98) and (int(round(v * 34)) % 9 == 0)), [ridge], (0.25, 0.0, 0.12), 55, 3.0, tears, seed, 0.5)
     V[:, 1] = np.maximum(V[:, 1], 0.02)
     bpy.data.objects.remove(ridge)
-    both_sides(m, V, F, uv, 0, tint(V, (0.72, 0.66, 0.54), seed))
+    both_sides(m, V, F, uv, 0, tint(V, (0.72, 0.66, 0.54), seed), whole=whole)
     for v in np.linspace(0, 1, 5):      # pegs and guy lines
         for sx in (0.0, 1.0):
             p = np.array(place(sx, v))
@@ -389,11 +391,15 @@ def banner(seed):
     w, h = 1.18, 2.3
     rng = np.random.default_rng(seed)
     hem = 0.72 + 0.28 * np.abs(np.sin(np.linspace(0, 1, 25) * 9.0 + 0.6)) * rng.uniform(0.75, 1.0, 25)
-    V, F, uv = drape("cloth", w, h, 25, 45, lambda u, v: tuple(top + side * (0.06 + u * w) + np.array([0, -v * h - 0.02, 0])), lambda u, v: v < 0.012 and int(round(u * 24)) % 4 == 0, (), (0.9, 0.05, 0.25), 70, 1.2, (), seed, 1.0)
-    keep = [q for q in F if (q[0] // 25) / 44 < hem[q[0] % 25]]
+    V, F, uv, _ = drape("cloth", w, h, 25, 45, lambda u, v: tuple(top + side * (0.06 + u * w) + np.array([0, -v * h - 0.02, 0])), lambda u, v: v < 0.012 and int(round(u * 24)) % 4 == 0, (), (0.9, 0.05, 0.25), 70, 1.2, (), seed, 1.0)
+    down = np.repeat(np.arange(45) / 44, 25)
+    whole = np.clip(0.5 + (hem[np.tile(np.arange(25), 45)] - down) * 5.0, 0, 1)
+    for cu, cv, ru, rv in ((0.78, 0.36, 0.05, 0.07), (0.16, 0.60, 0.04, 0.05), (0.52, 0.52, 0.03, 0.09)):
+        whole = np.minimum(whole, 0.5 * np.hypot((uv[:, 0] / w - cu) / ru, (uv[:, 1] / h - cv) / rv))
+    keep = [q for q in F if max(whole[i] for i in q) > 0.3]
     uv01 = uv / (w, h)
     shade = 0.75 + 0.35 * noise(V, 3.0, seed)
-    both_sides(m, V, keep, uv01, 4, np.repeat(shade[:, None], 3, 1) * (1.0, 0.95, 0.95), 0.010)
+    both_sides(m, V, keep, uv01, 4, np.repeat(shade[:, None], 3, 1) * (1.0, 0.95, 0.95), 0.010, whole)
     return m
 
 
@@ -430,6 +436,42 @@ def chest():
     return m
 
 
+
+
+def weave(size=256):
+    """Canvas: threads over and under, some thicker than others. Green: where it gives way first."""
+    y, x = np.mgrid[:size, :size].astype(np.float32) / size
+    r = np.random.default_rng(3)
+    n = 32
+    wx, wy = r.uniform(0.75, 1.0, n), r.uniform(0.75, 1.0, n)
+    i, j = (x * n).astype(int) % n, (y * n).astype(int) % n
+    a, b = np.abs((x * n) % 1 - 0.5) * 2, np.abs((y * n) % 1 - 0.5) * 2
+    over = (i + j) % 2 == 0
+    t = np.where(over, (1 - a ** 3) * wx[i], (1 - b ** 3) * wy[j])
+    f = np.zeros((size, size))
+    for k, w in ((4, 0.5), (9, 0.3), (23, 0.2)):        # noise that tiles
+        g = r.random((k, k))
+        g = np.pad(g, ((0, 1), (0, 1)), mode="wrap")
+        u, v = x * k, y * k
+        i0, j0 = u.astype(int), v.astype(int)
+        fu, fv = (u - i0) ** 2 * (3 - 2 * (u - i0)), (v - j0) ** 2 * (3 - 2 * (v - j0))
+        f += w * ((g[j0, i0] * (1 - fu) + g[j0, i0 + 1] * fu) * (1 - fv) + (g[j0 + 1, i0] * (1 - fu) + g[j0 + 1, i0 + 1] * fu) * fv)
+    cv2.imwrite(OUT + "canvas.png", (np.dstack([np.zeros_like(t), np.clip(f * 0.8 + t * 0.2, 0, 1), np.clip(0.55 + 0.45 * t, 0, 1)]) * 255).astype(np.uint8))
+
+
+def shard():
+    """One long splinter, driven in: its blunt end hammered, small ones grown up round the wound. Points along +y, the wound at 0."""
+    rng = np.random.default_rng(12)
+    m = Mesh()
+    for a, b, r in (((0.02, -0.34, 0.0), (0.0, 0.62, 0.05), 0.075), ((0.05, -0.2, 0.03), (0.17, 0.27, 0.10), 0.036), ((-0.05, -0.2, 0.02), (-0.15, 0.22, -0.05), 0.032), ((0.0, -0.2, -0.05), (0.03, 0.18, -0.15), 0.030)):
+        v, t3, t = crystal(np.array(a), np.array(b), r, rng, 6)
+        if r > 0.05:            # the head of it is flat: somebody hit it
+            v = np.array(v, float)
+            k = v[:, 1] > 0.52
+            v[k, 1] = 0.52 + (v[k, 1] - 0.52) * 0.12
+        c = crystal_colour(t, np.repeat(rng.random(len(t3)), 3), np.zeros(len(v)))
+        m.add(v, t3, uv=np.stack([t, np.full(len(v), rng.random())], 1), colour=c * 0.8, sharp=True)
+    return m
 
 
 def crown_cloth(w=512, h=1024):
@@ -539,10 +581,11 @@ def main():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         ground()
         C, T = ["Crystal"], ["Bark", "Vein", "Crystal"]
-        write("blight.glb", [("ClusterS", cluster(1, 7, 0.24, 0.62), C), ("ClusterM", cluster(2, 13, 0.55, 1.45), C), ("ClusterL", cluster(3, 21, 1.05, 2.9), C), ("TreeA", tree(11, 7.2), T), ("TreeB", tree(23, 5.6), T)], pic)
+        write("blight.glb", [("ClusterS", cluster(1, 7, 0.24, 0.62), C), ("ClusterM", cluster(2, 13, 0.55, 1.45), C), ("ClusterL", cluster(3, 21, 1.05, 2.9), C), ("TreeA", tree(11, 7.2), T), ("TreeB", tree(23, 5.6), T), ("Shard", shard(), C)], pic)
     if "muster" in want:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         crown_cloth()
+        weave()
         M = ["Canvas", "Wood", "Rope", "Iron", "Banner", "Dark", "Paper"]
         write("muster.glb", [("TentA", tent(3), M), ("TentB", tent(5, fallen=True), M), ("BannerPole", banner(4), M), ("Rack", rack(), M), ("Chest", chest(), M)], pic)
 
