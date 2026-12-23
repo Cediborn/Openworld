@@ -107,6 +107,7 @@ func _ready() -> void:
 	global_position = post
 	rotation.y = post_yaw
 	body.set_sword_drawn(true)
+	_shield_on_back(true)
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		if mi.material_override == Armour.light():
 			_light.append(mi)
@@ -115,6 +116,13 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_pressing.erase(get_instance_id())
+
+
+## Both hands on the pommel while it keeps watch; the shield comes round when it wakes.
+func _shield_on_back(on: bool) -> void:
+	if body.off_hand and body.off_away:
+		body.off_hand.visible = not on
+		body.off_away.visible = on
 
 
 # ---------- What Player asks ----------
@@ -261,6 +269,7 @@ func _physics_process(delta: float) -> void:
 			return   # an empty suit costs nothing
 		"waking":
 			if _t > 0.55:
+				_shield_on_back(false)
 				body.play("Sword_Idle", 0.5)
 				_turn(dir, delta, 4.0)
 			if _t > 1.25:
@@ -316,6 +325,8 @@ func _my_turn() -> bool:
 
 
 func _fight(delta: float, d: float, dir: Vector3) -> Vector3:
+	if body.off_away and body.off_away.visible:
+		_shield_on_back(false)
 	var far_from_post := (global_position * Vector3(1, 0, 1)).distance_to(post * Vector3(1, 0, 1))
 	if player.dead or far_from_post > float(data().leash) or d > 26.0:
 		state = "home"
@@ -463,6 +474,7 @@ func _go_home(delta: float) -> Vector3:
 		if absf(angle_difference(rotation.y, post_yaw)) < 0.1:
 			state = "still"
 			guard_left = float(cfg.guard)
+			_shield_on_back(true)
 		body.play("Sword_Idle", 0.3)
 		return Vector3.ZERO
 	if not player.dead and player.global_position.distance_to(global_position) < float(data().wake) * 0.8 and (player.global_position - post).length() < float(data().leash) * 0.8:

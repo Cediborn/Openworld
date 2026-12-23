@@ -826,6 +826,8 @@ func _story_place(id: String) -> String:
 		return ""
 	if quests.at_step("last_quiet_day", ["elara"]):
 		return "doorstep"
+	if quests.is_active("stone_hart"):      # she waits at the end of the avenue, and comes in when it is over
+		return "avenue" if quests.at_step("stone_hart", ["ring", "hart"]) else "ring"
 	if quests.is_active("under_the_hill"):
 		return "barrow"
 	if quests.is_active("empty_pen") and quests.at_step("empty_pen", ["den", "ask", "choose", "wolves", "hill"]):
@@ -884,7 +886,8 @@ func _place_people(now := false) -> void:
 ## Which way someone faces at a place (degrees): towards what they are doing there.
 func _facing(place: String, at: Vector3) -> float:
 	var look: Dictionary = {"wheat": [-392, 120], "wheat2": [-390, 124], "cabbage": [-350, 126], "cabbage2": [-350, 126], "pen": [-396, 92], "gap": [-399, 104], "gap2": [-399, 104],
-		"well": [-367.8, 100.6], "hens": [-354, 100], "herbs": [-330, 167], "den": [-366, 200], "barrow": [-332, 232], "gate": [-363, 60], "doorstep": [-345, 146], "wood_edge": [-354, 180], "barn": [-343, 106]}
+		"well": [-367.8, 100.6], "hens": [-354, 100], "herbs": [-330, 167], "den": [-366, 200], "barrow": [-332, 232], "gate": [-363, 60], "doorstep": [-345, 146], "wood_edge": [-354, 180], "barn": [-343, 106],
+		"avenue": [-790, -320], "ring": [-790, -320]}
 	var t: Array = look.get(place, cfg.centre)
 	return rad_to_deg(atan2(t[0] - at.x, t[1] - at.z))
 

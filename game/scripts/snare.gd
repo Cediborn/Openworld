@@ -71,6 +71,7 @@ func _snap(c: Node3D) -> void:
 	if c.has_method("stagger"):
 		c.stagger()
 	player.fx.hit(global_position + Vector3.UP * 0.25, Vector3.UP, ImpactFx.made_of(c), 0.5)
+	player._sfx("snare_snap", -3.0)
 	player.struck.emit(c, global_position)
 
 

@@ -276,8 +276,8 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 func _creature_on_segment(a: Vector3, b: Vector3) -> Dictionary:
 	var best := {}
 	var best_d := INF
-	for c in player.get_tree().get_nodes_in_group("creatures"):
-		if not c.visible or not c.alive():
+	for c: Node3D in player.get_tree().get_nodes_in_group("creatures") + player.get_tree().get_nodes_in_group("foes"):
+		if not c.visible or not c.alive() or c.get("ally") == true:
 			continue
 		var ax: Array = c.body_axis()
 		var pts := Geometry3D.get_closest_points_between_segments(a, b, ax[0], ax[1])

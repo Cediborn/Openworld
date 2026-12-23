@@ -538,7 +538,7 @@ func _physics_process(delta: float) -> void:
 	if strike != "" and strike_t < strike_len * 0.35:
 		target += strike_step
 	if dodge_t >= 0.0:
-		target = dodge_dir * combat.get("dodge_speed", 7.5) * (1.0 - smoothstep(0.35, 0.6, dodge_t))
+		target = dodge_dir * combat.get("dodge_speed", 7.5) * perk("roll") * (1.0 - smoothstep(0.35, 0.6, dodge_t))
 	var accel: float = 14.0 if is_on_floor() else 3.0
 	if dodge_t >= 0.0 or move.has("lunge"):
 		accel = 40.0
@@ -800,6 +800,8 @@ func _context_move(want: String, aim: Vector3) -> String:
 
 # ---------- Techniques (data/skills.json) ----------
 
+var _tech_sound := ""
+var _tech_sound_at := 0.0
 ## The technique on the button (Gear sets it) and the seconds until it can be used again.
 var technique := ""
 var tech_cd := 0.0
@@ -829,9 +831,12 @@ func use_technique(wish := Vector3.ZERO) -> bool:
 		said.emit(why)
 		return false
 	var t := Skills.technique(technique)
+	_tech_sound = str(t.get("sound", ""))
+	_tech_sound_at = float(t.get("sound_at", 0.0))
 	if t.has("call"):
 		if not call(t.call):
 			return false
+		_say_technique()
 	else:
 		if gun and gun.drawn:
 			gun.set_drawn(false)
@@ -845,9 +850,18 @@ func use_technique(wish := Vector3.ZERO) -> bool:
 	return true
 
 
+## What it sounds like, at the right moment of the move.
+func _say_technique() -> void:
+	if _tech_sound != "":
+		_sfx(_tech_sound, -3.0)
+		_tech_sound = ""
+
+
 ## The parts of a technique that aren't the blade's own path: everything in front, everything
 ## round, or everything run through.
 func _technique_hits(f: float) -> void:
+	if f >= _tech_sound_at:
+		_say_technique()
 	if move.has("sweep") and not _tech_done and f >= float(swing_live[0]) + 0.02:
 		_tech_done = true
 		var arc := cos(deg_to_rad(float(move.sweep[1]) * 0.5))

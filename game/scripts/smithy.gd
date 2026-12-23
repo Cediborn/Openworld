@@ -271,7 +271,7 @@ func _on_go() -> void:
 	var making := tab == "forge"
 	var why := gear.forge(_rows[_picked]) if making else gear.improve(_rows[_picked])
 	if why == "":
-		UiTheme.sound(get_tree(), "hammer", -4.0)
+		UiTheme.sound(get_tree(), "forged", -3.0)
 		if not UiTheme.reduced_motion:
 			_view.modulate = Color(2.2, 1.9, 1.5)
 			create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_property(_view, "modulate", Color.WHITE, 0.5)

@@ -74,19 +74,19 @@
  },
  "_techniques": "cooldown seconds; needs: 'shield' or 'bow'; call: a function of Player instead of a swing. move: as in game_config.json moves, plus sweep [metres, degrees] = everything in front is hit the moment the blow goes live, wave [metres, fraction] = everything round is hit at that point of the clip, dash [m/s, metres] = runs through what it hits and cannot be hurt, reel = how many times longer it staggers, through_guard.",
  "techniques": {
-  "shield_bash": {"name": "Shield Bash", "icon": "bash", "cooldown": 9, "needs": "shield",
+  "shield_bash": {"name": "Shield Bash", "icon": "bash", "sound": "shield_bash", "sound_at": 0.18, "cooldown": 9, "needs": "shield",
    "move": {"variants": [{"anim": "Shield_Bash", "live": [0.36, 0.56]}], "step": 1.8, "damage": 1.4, "kind": "heavy", "stagger": true, "knock": 1.6, "shake": 0.34, "sweep": [2.3, 110], "reel": 2.0, "through_guard": true}},
-  "earthsplitter": {"name": "Earthsplitter", "icon": "quake", "cooldown": 16,
+  "earthsplitter": {"name": "Earthsplitter", "icon": "quake", "sound": "quake", "sound_at": 0.46, "cooldown": 16,
    "move": {"variants": [{"anim": "Earthsplitter", "live": [0.37, 0.52]}], "leap": 5.2, "lunge": 5.5, "damage": 2.6, "kind": "heavy", "stagger": true, "knock": 2.0, "shake": 0.6, "wave": [4.6, 0.47], "reel": 1.4, "through_guard": true}},
-  "crescent": {"name": "Crescent", "icon": "crescent", "cooldown": 11,
+  "crescent": {"name": "Crescent", "icon": "crescent", "sound": "crescent", "sound_at": 0.06, "cooldown": 11,
    "move": {"variants": [{"anim": "Sword_Spin", "live": [0.18, 0.78]}], "spin": 2.0, "damage": 2.0, "kind": "heavy", "stagger": true, "knock": 0.8, "shake": 0.26, "wave": [3.5, 0.42]}},
-  "flash_cut": {"name": "Flash Cut", "icon": "flash", "cooldown": 12,
+  "flash_cut": {"name": "Flash Cut", "icon": "flash", "sound": "flash_cut", "sound_at": 0.24, "cooldown": 12,
    "move": {"variants": [{"anim": "Flash_Cut", "live": [0.33, 0.5]}], "damage": 3.0, "kind": "heavy", "stagger": true, "shake": 0.3, "dash": [36, 7.0], "through_guard": true}},
-  "power_shot": {"name": "Power Shot", "icon": "arrow", "cooldown": 12, "needs": "bow", "call": "power_shot"},
-  "snare_trap": {"name": "Snare Trap", "icon": "snare", "cooldown": 20, "call": "set_snare"},
-  "rising_fist": {"name": "Rising Fist", "icon": "rising", "cooldown": 9,
+  "power_shot": {"name": "Power Shot", "icon": "arrow", "sound": "flash_cut", "sound_at": 0.0, "cooldown": 12, "needs": "bow", "call": "power_shot"},
+  "snare_trap": {"name": "Snare Trap", "icon": "snare", "sound": "snare_set", "sound_at": 0.0, "cooldown": 20, "call": "set_snare"},
+  "rising_fist": {"name": "Rising Fist", "icon": "rising", "sound": "rising_fist", "sound_at": 0.12, "cooldown": 9,
    "move": {"variants": [{"anim": "Rising_Fist", "live": [0.32, 0.56], "limb": "RightHand"}], "step": 1.0, "damage": 3.2, "kind": "heavy", "stagger": true, "knock": 1.6, "shake": 0.42, "sweep": [1.9, 80], "reel": 1.8, "through_guard": true}},
-  "groundbreaker": {"name": "Groundbreaker", "icon": "quake", "cooldown": 14,
+  "groundbreaker": {"name": "Groundbreaker", "icon": "quake", "sound": "quake", "sound_at": 0.39, "cooldown": 14,
    "move": {"variants": [{"anim": "Ground_Punch", "live": [0.35, 0.5], "limb": "RightHand"}], "damage": 2.2, "kind": "heavy", "stagger": true, "knock": 1.8, "shake": 0.55, "wave": [4.2, 0.4], "reel": 1.6, "through_guard": true}}
  }
 }

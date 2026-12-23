@@ -196,7 +196,7 @@ func _show(id: String) -> void:
 
 func _on_learn() -> void:
 	if Skills.learn(state, chosen):
-		UiTheme.sound(get_tree(), "quest", -10.0)
+		UiTheme.sound(get_tree(), "skill_learned", -7.0)
 		refresh()
 
 

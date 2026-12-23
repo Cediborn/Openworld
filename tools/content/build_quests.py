@@ -156,6 +156,75 @@ Q["under_the_hill"] = {
     "rewards": {"coins": 120, "xp": 260, "rep": 6, "items": {"elixir": 2}}, "on_complete_flags": ["act1_begun"]}
 
 
+# Phase 3: the empty guard, the guardian of the Law, and what the broken seal does to the ground.
+
+Q["empty_watch"] = {
+    "title": "The Empty Watch", "type": "main", "chapter": 1, "region": "The West Road", "auto": True, "requires": ["under_the_hill"],
+    "description": "Since the seal under the hill cracked, armour has been standing watch by the western roads at night, with nobody in it. Bram in Brickton has a gauntlet that one of them lost.",
+    "steps": [
+        {"id": "bram", "type": "talk", "text": "Speak with Bram the Blacksmith in Brickton", "npc": "smith", "speaker": "Elara",
+         "on_start_lines": ["Before we go looking for the other locks: Bram sent word. A drover brought him a gauntlet off the west road, and he won't have it in the shop overnight.",
+                            "He's not a man who frightens. Go and see him, would you?"],
+         "lines": ["Look at this. A drover found it lying on the west road. Go on. Touch the palm.",
+                   "There. It closed. There's nobody in it, and it closed.",
+                   "That's crown steel. Nobody's worked that since the old king's day. Thirty years at this fire, and I couldn't tell you how it was done.",
+                   "There's more of them. They stand by the road at night with both hands on their swords, and people walk round. They come from a camp north of Valcourt, off the road to Whitecrest. Bring me what they're made of, and I'll learn it."]},
+        {"id": "camp", "type": "reach", "text": "Find the old camp north of Valcourt", "pos": [-615, -335], "radius": 24,
+         "lines": ["Tents gone to rags, round a fire nobody has lit in two hundred years. And over it, both hands on their swords: the king's guard. All of it but the men."]},
+        {"id": "watch", "type": "flag", "flag": "muster_broken", "text": "End the watch at the Last Muster", "pos": [-615, -335]},
+        {"id": "roll", "type": "flag", "flag": "muster_roll", "text": "Open the muster chest", "pos": [-617.5, -329.6]},
+        {"id": "steel", "type": "deliver", "text": "Bring Bram two pieces of crown steel", "npc": "smith", "item": "crown_steel", "count": 2,
+         "waiting": "I need two good pieces of it. The ones by the road will have some, if the camp's run out.",
+         "lines": ["Give it here. ...It's been lying in wet grass and it's warm.",
+                   "I had it wrong. It isn't folded. It's sworn. Somebody gave the metal their word, and it's been keeping it ever since. I know how that sounds.",
+                   "But I can work it. Whatever you carry, I can make it better than it was: bring me the makings, tell me which, and we'll go at it four or five times over.",
+                   "Take the pair. I've opened the fingers. They'll only close for you now."]}],
+    "rewards": {"coins": 120, "xp": 240, "rep": 6, "items": {"crown_gauntlets": 1}}}
+
+Q["stone_hart"] = {
+    "title": "The Stone Hart", "type": "main", "chapter": 1, "region": "The Hart's Ring", "giver": "elara", "requires": ["empty_watch"],
+    "description": "Isolde's notebook has a drawing of nine stones in a ring, west of the road between Valcourt and Whitecrest, and of what lies asleep in the middle. 'The Hart keeps the Law,' she wrote. And under it, in another ink: 'Somebody has hurt it.'",
+    "offer": ["I've been through Grandmother's notebook again. There's a drawing. Nine stones in a ring, and something lying down in the middle with its legs folded, like a deer in long grass.",
+              "Only there's a man beside it, for size, and he comes up to its knee.",
+              "'The Hart keeps the Law.' Then under that, in different ink: 'It is sick. Somebody has hurt it.' If that's the second lock, I want to see it. Will you come?"],
+    "accept": ["West of the road, between Valcourt and Whitecrest. There's an avenue of small stones; I'll wait for you at the end of it. And we're only going to look."],
+    "progress_lines": ["It's in pain. You can see it is. Get those crystals off it, and don't stand under it."],
+    "steps": [
+        {"id": "ring", "type": "reach", "text": "Follow the avenue of stones to the Hart's Ring", "pos": [-768, -315], "radius": 9,
+         "lines": ["Nine stones, each taller than a house door. One of them is lying in pieces, and the break is clean and new. Something very heavy ran straight into it.",
+                   "In the middle of the ring, something breathes."]},
+        {"id": "hart", "type": "flag", "flag": "hart_free", "text": "Break the crystals that are hurting the Stone Hart", "pos": [-790, -320]},
+        {"id": "floor", "type": "inspect", "text": "Look at the empty place in the floor", "pos": [-790, -320], "model": "", "label": "Look at the floor", "range": 3.4,
+         "lines": ["Five hollows in a ring round a sixth, the size of two hands. The stone at its edge is bright. Whatever was set here was cut out, neatly, by somebody with the right tools and plenty of time.",
+                   "On the rope between the Hart's antlers hang four stones, each with its sign: blade, coin, drum, wave. The fifth cord has been cut as well. The crown is gone.",
+                   "The Law was here. Now somebody has it."]},
+        {"id": "elara", "type": "talk", "text": "Show Elara the shard", "npc": "elara",
+         "lines": ["You pulled that out of it? With your hands? ...Of course you did.",
+                   "Look at this end. It's flat. That's from a hammer. Somebody stood on that poor creature's head while it slept, and drove this in.",
+                   "So the seal didn't only crack. Somebody took the Law out of its lock, and made sure the one thing that could have stopped them couldn't.",
+                   "And there's a maker's mark. A crown, with a stroke through it. That isn't old. I've seen it on the tax chests, when they come through from Valcourt."]}],
+    "rewards": {"coins": 150, "xp": 320, "rep": 8, "items": {"elixir": 3}}, "on_complete_flags": ["law_missing"]}
+
+Q["where_it_comes_up"] = {
+    "title": "Where It Comes Up", "type": "side", "region": "The Western Meadows", "giver": "elara", "requires": ["under_the_hill"],
+    "description": "The sickness under the barrow has found other ways out. In two places in the western meadows the ground has gone black, and beasts that drink there don't stay beasts for long.",
+    "offer": ["It isn't only the barrow. The ground's gone black in two places out west, below the ring road. I went as near as I dared.",
+              "There's a crystal in the middle of each, as tall as you are, and it hums. I think it feeds them. The wolves there have it growing out of their backs.",
+              "If you broke it, I think the ground would heal by itself. Will you try?"],
+    "accept": ["See to the beasts first: it drinks from them. And when the light runs out along the ground, jump."],
+    "progress_lines": ["Break the big crystal in the middle, and the rest should let go."],
+    "steps": [
+        {"id": "scars", "text": "Heal the sick ground in the western meadows",
+         "goals": [
+             {"type": "flag", "flag": "healed:weeping_field", "text": "Break the heart of the Weeping Field", "pos": [-640, 70]},
+             {"type": "flag", "flag": "healed:thornhollow", "text": "Break the heart of Thornhollow", "pos": [-663, 250]}]},
+        {"id": "elara", "type": "talk", "text": "Tell Elara the ground is healing", "npc": "elara",
+         "lines": ["I felt it. I was cutting yarrow, and the wind changed, and it smelled of rain again.",
+                   "It'll come back. Not this week, but it will, for as long as whatever is underneath stays sick. You don't cure a fever by wiping somebody's forehead.",
+                   "But you do still wipe it. Here. Thank you."]}],
+    "rewards": {"coins": 140, "xp": 260, "rep": 6, "items": {"elixir": 2}}}
+
+
 Q["strange_silence"] = {
     "title": "A Strange Silence", "type": "main", "chapter": 1, "region": "Brickton", "giver": "elder", "requires": ["island_heart"],
     "description": "No traveller has reached Brickton in nine days, and at night the villagers hear stone grinding beneath the fields. Elder Tobin wants to know why.",
