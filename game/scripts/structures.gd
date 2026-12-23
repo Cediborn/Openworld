@@ -259,19 +259,34 @@ static func campfire(parent: Node3D, pos: Vector3, lit := true) -> Node3D:
 	return f
 
 
-static func crate(parent: Node3D, pos: Vector3, yaw := 0.0, s := 0.8, broken := false) -> MeshInstance3D:
-	var c := box(parent, Vector3(s, s * (0.55 if broken else 1.0), s), pos + Vector3(0, s * (0.27 if broken else 0.5), 0), wood(Color(0.6, 0.46, 0.3)), Vector3(0.15 if broken else 0.0, yaw, 0), true)
-	return c
+## How far off the small furniture of a place (barrels, crates, benches) is still drawn.
+const SMALL := 95.0
+
+static func crate(parent: Node3D, pos: Vector3, yaw := 0.0, s := 0.8, broken := false) -> Node3D:
+	collider(parent, Vector3(s, s * (0.55 if broken else 1.0), s), pos + Vector3(0, s * (0.27 if broken else 0.5), 0), Vector3(0, yaw, 0))
+	var turn := Basis(Vector3.UP, yaw)
+	if broken:      # stove in, and sunk on one side
+		return HouseKit.piece("Crate", parent, Transform3D(turn * Basis.from_euler(Vector3(0.24, 0, 0.32)).scaled(Vector3.ONE * s), pos + Vector3(0, -s * 0.28, 0)), SMALL)
+	return HouseKit.piece("Crate", parent, Transform3D(turn.scaled(Vector3.ONE * s), pos), SMALL)
 
 
-static func barrel(parent: Node3D, pos: Vector3, tipped := false) -> MeshInstance3D:
-	if tipped:
-		return cyl(parent, 0.35, 0.35, 0.9, pos + Vector3(0, 0.35, 0), wood(Color(0.5, 0.36, 0.22)), Vector3(PI * 0.5, 0, 0.3), true, 12)
-	return cyl(parent, 0.33, 0.37, 0.95, pos + Vector3(0, 0.47, 0), wood(Color(0.5, 0.36, 0.22)), Vector3.ZERO, true, 12)
+static func barrel(parent: Node3D, pos: Vector3, tipped := false) -> Node3D:
+	var lie := Basis.from_euler(Vector3(PI * 0.5, 0.3, 0)) if tipped else Basis(Vector3.UP, pos.x * 2.7 + pos.z)
+	var mid := pos + Vector3(0, 0.355 if tipped else 0.475, 0)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.36
+	shape.height = 0.95
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+	body.transform = Transform3D(lie, mid)
+	return HouseKit.piece("Barrel", parent, Transform3D(lie, mid - lie * Vector3(0, 0.475, 0)), SMALL)
 
 
 static func bedroll(parent: Node3D, pos: Vector3, yaw: float, c: Color) -> void:
-	box(parent, Vector3(0.7, 0.08, 1.8), pos + Vector3(0, 0.04, 0), plain(c, 1.0), Vector3(0, yaw, 0))
+	HouseKit.piece("Bedroll", parent, Transform3D(Basis(Vector3.UP, yaw), pos), SMALL, c * 1.5)
 
 
 ## Wagon with wheels; overturned lies on its side with cargo spilled.
@@ -282,22 +297,18 @@ static func wagon(parent: Node3D, pos: Vector3, yaw: float, overturned := false)
 	parent.add_child(w)
 	var body := Node3D.new()
 	w.add_child(body)
-	if overturned:
+	if overturned:      # on its side, one wheel off
 		body.rotation.z = PI * 0.5
-		body.position = Vector3(0.6, 0.0, 0)
-	box(body, Vector3(1.6, 0.12, 3.2), Vector3(0, 0.7, 0), wood())
-	for sx in [-1.0, 1.0]:
-		box(body, Vector3(0.08, 0.5, 3.2), Vector3(sx * 0.8, 0.98, 0), wood())
-	box(body, Vector3(1.6, 0.5, 0.08), Vector3(0, 0.98, 1.6), wood())
-	box(body, Vector3(1.6, 0.5, 0.08), Vector3(0, 0.98, -1.6), wood())
+		body.position = Vector3(0.75, 0.90, 0)
+	HouseKit.piece("Wagon", body, Transform3D(), 220.0)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			if overturned and sx > 0 and sz > 0:
-				continue   # one wheel came off
-			cyl(body, 0.45, 0.45, 0.1, Vector3(sx * 0.9, 0.45, sz * 1.1), wood(Color(0.35, 0.25, 0.15)), Vector3(0, 0, PI * 0.5), false, 14)
-	collider(w, Vector3(1.8, 1.4, 3.3), Vector3(0.3 if overturned else 0.0, 0.7, 0))
+				continue
+			HouseKit.piece("Wheel", body, Transform3D(Basis(Vector3.RIGHT, sx + sz * 0.7), Vector3(sx * 0.93, 0.48, sz * 1.1)), 160.0)
+	collider(w, Vector3(1.8, 1.8 if overturned else 1.4, 3.3), Vector3(0.1 if overturned else 0.0, 0.9 if overturned else 0.7, 0))
 	if overturned:
-		cyl(w, 0.45, 0.45, 0.1, Vector3(-1.6, 0.05, 2.2), wood(Color(0.35, 0.25, 0.15)), Vector3(0, 0, 0.0), false, 14)
+		HouseKit.piece("Wheel", w, Transform3D(Basis.from_euler(Vector3(0, 0.4, PI * 0.5 - 0.06)), Vector3(-1.6, 0.07, 2.2)), 120.0)
 		crate(w, Vector3(-1.4, 0, -1.0), 0.6, 0.6, true)
 		barrel(w, Vector3(-1.9, 0, 0.6), true)
 	return w
@@ -435,18 +446,21 @@ static func market_stall(parent: Node3D, pos: Vector3, yaw: float, awning: Color
 
 
 static func well(parent: Node3D, pos: Vector3) -> void:
-	cyl(parent, 1.1, 1.2, 0.9, pos + Vector3(0, 0.45, 0), stone(), Vector3.ZERO, true, 20)
-	cyl(parent, 0.95, 0.95, 0.05, pos + Vector3(0, 0.75, 0), plain(Color(0.1, 0.2, 0.25), 0.05, 0.2), Vector3.ZERO, false, 20)
-	for sx in [-1.0, 1.0]:
-		cyl(parent, 0.07, 0.07, 2.2, pos + Vector3(sx * 0.95, 1.5, 0), wood())
-	box(parent, Vector3(2.4, 0.1, 1.2), pos + Vector3(0, 2.65, 0), tex_mat("clay_roof_tiles_02", Color(0.8, 0.7, 0.65), 0.6), Vector3(0, 0, 0))
-	cyl(parent, 0.08, 0.08, 1.9, pos + Vector3(0, 2.1, 0), wood(), Vector3(0, 0, PI * 0.5))
+	HouseKit.piece("Well", parent, Transform3D(Basis(), pos), 260.0)
+	cyl(parent, 0.75, 0.75, 0.04, pos + Vector3(0, 0.12, 0), plain(Color(0.03, 0.07, 0.08), 0.05, 0.2), Vector3.ZERO, false, 18)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 1.16
+	shape.height = 1.0
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+	body.position = pos + Vector3(0, 0.38, 0)
 
 
 static func bench(parent: Node3D, pos: Vector3, yaw: float) -> void:
-	box(parent, Vector3(1.8, 0.08, 0.45), pos + Vector3(0, 0.45, 0), wood(Color(0.58, 0.45, 0.32)), Vector3(0, yaw, 0))
-	for sx in [-0.75, 0.75]:
-		box(parent, Vector3(0.1, 0.45, 0.4), pos + Basis(Vector3.UP, yaw) * Vector3(sx, 0.22, 0), wood(), Vector3(0, yaw, 0))
+	HouseKit.piece("Bench", parent, Transform3D(Basis(Vector3.UP, yaw), pos), SMALL)
 	collider(parent, Vector3(1.8, 0.5, 0.45), pos + Vector3(0, 0.25, 0), Vector3(0, yaw, 0))
 
 
@@ -489,8 +503,18 @@ static func fence(parent: Node3D, a: Vector3, b: Vector3, height_at: Callable) -
 				box(parent, Vector3(0.05, 0.08, d.length() / n), q + Vector3(0, hy, 0), wood(), Vector3(0, yaw, 0))
 
 
-static func hay(parent: Node3D, pos: Vector3, yaw: float) -> void:
-	cyl(parent, 0.55, 0.55, 1.1, pos + Vector3(0, 0.55, 0), plain(Color(0.78, 0.66, 0.35), 1.0), Vector3(PI * 0.5, yaw, 0), true, 14)
+## A heap of hay; kind: "Hay", or "Rick" (a big one round a pole) or "Stook" (sheaves).
+static func hay(parent: Node3D, pos: Vector3, yaw: float, kind := "Hay") -> void:
+	HouseKit.piece(kind, parent, Transform3D(Basis(Vector3.UP, yaw), pos), 0.0 if kind == "Rick" else 140.0)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = {"Hay": 0.55, "Rick": 1.3, "Stook": 0.6}[kind]
+	shape.height = {"Hay": 0.7, "Rick": 2.2, "Stook": 0.9}[kind]
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+	body.position = pos + Vector3(0, shape.height * 0.5, 0)
 
 
 ## The town's east gate: two stone towers joined by a timber arch, with a palisade.

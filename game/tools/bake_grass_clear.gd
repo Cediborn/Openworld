@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tools/bake_grass_clear.gd
 ## Or only add what some classes of place have laid down, keeping the rest of
 ## the map as it is (quick; they are streamed in first):
-##   ... -s res://tools/bake_grass_clear.gd -- add BricktonFarm OldBarrow Cottage
+##   ... -s res://tools/bake_grass_clear.gd -- add BricktonFarm OldBarrow Cottage HartRing LastMuster
 ## Looks at the finished world's own meshes: every triangle that faces up and lies
 ## from just under the ground to LOW metres above it marks its cells of the map.
 
@@ -36,7 +36,11 @@ func _init() -> void:
 		for p in w.find_children("*", "Node3D", true, false):
 			if p.get_script() and str(p.get_script().get_global_name()) in only:
 				if p.has_method("stream_in"):
+					# (Some places load in the background: wait until all of it stands.)
 					p.stream_in()
+					while p.has_method("is_streamed_in") and not p.is_streamed_in():
+						await process_frame
+					await create_timer(3.0).timeout
 				all.append_array(p.find_children("*", "GeometryInstance3D", true, false))
 	for n in all:
 		if not (n is MeshInstance3D or n is MultiMeshInstance3D) or _skipped(n, w):

@@ -320,16 +320,16 @@ func _technique_specs(guard: Dictionary) -> Array:
 		"r_upper": [-0.35, -0.6, 0.7], "r_fore": [0.1, -0.1, 1.0], "blade": [0.05, -0.98, 0.2], "l_upper": [0.55, -0.8, 0.1], "l_fore": [0.25, -0.9, 0.3], "foot_l": [0.08, 0, 0.42], "foot_r": [-0.06, 0, -0.5]})
 	specs.append({"name": "Reeling", "loop": true, "keys": [_k(0.0, "smooth", open_), _k(0.7, "smooth", open_, {"spine": [21, 0, 0], "hips": [0, -0.46, 0.0]}), _k(1.4, "smooth", open_)]})
 	# Two hands on something that does not want to come out: set, heave, and it gives.
-	var grip := _merge(st, {"hips": [0, -0.3, 0.1], "hips_rot": [16, 0, 0], "spine": [16, 0, 0], "chest": [8, 0, 0], "head": [-10, 0, 0],
-		"r_upper": [-0.12, -0.2, 0.97], "r_fore": [0.12, 0.1, 0.98], "l_upper": [0.12, -0.2, 0.97], "l_fore": [-0.12, 0.1, 0.98], "foot_l": [0.05, 0, 0.35], "foot_r": [-0.05, 0, -0.1]})
-	var heave := _merge(grip, {"hips": [0, -0.34, -0.22], "hips_rot": [-12, 0, 0], "spine": [-6, 0, 0], "chest": [-6, 0, 0], "head": [4, 0, 0],
-		"r_upper": [-0.2, -0.12, 0.97], "l_upper": [0.2, -0.12, 0.97]})
+	var grip := _merge(st, {"hips": [0, -0.2, 0.1], "hips_rot": [16, 0, 0], "spine": [16, 0, 0], "chest": [8, 0, 0], "head": [-10, 0, 0],
+		"r_upper": [-0.14, 0.12, 0.97], "r_fore": [0.2, 0.3, 0.95], "l_upper": [0.14, 0.12, 0.97], "l_fore": [-0.2, 0.3, 0.95], "foot_l": [0.05, 0, 0.35], "foot_r": [-0.05, 0, -0.1]})
+	var heave := _merge(grip, {"hips": [0, -0.25, -0.22], "hips_rot": [-12, 0, 0], "spine": [-6, 0, 0], "chest": [-6, 0, 0], "head": [4, 0, 0],
+		"r_upper": [-0.2, 0.28, 0.95], "l_upper": [0.2, 0.28, 0.95]})
 	specs.append({"name": "Pull_Free", "keys": [
 		_k(0.0, "smooth", st),
 		_k(0.6, "smooth", grip),
-		_k(1.1, "smooth", heave), _k(1.6, "smooth", _merge(heave, {"hips": [0, -0.36, -0.26], "hips_rot": [-14, 3, 0]})),
-		_k(2.0, "smooth", grip, {"hips": [0, -0.3, 0.02]}),
-		_k(2.5, "smooth", _merge(heave, {"hips": [0, -0.36, -0.3], "hips_rot": [-16, -3, 0]})),
+		_k(1.1, "smooth", heave), _k(1.6, "smooth", _merge(heave, {"hips": [0, -0.27, -0.26], "hips_rot": [-14, 3, 0]})),
+		_k(2.0, "smooth", grip, {"hips": [0, -0.2, 0.02]}),
+		_k(2.5, "smooth", _merge(heave, {"hips": [0, -0.27, -0.3], "hips_rot": [-16, -3, 0]})),
 		_k(2.75, "out", _merge(st, {"hips": [0, -0.12, -0.4], "hips_rot": [-14, 12, 0], "spine": [-14, 0, 0], "chest": [-10, 0, 0], "head": [-10, 0, 0],
 			"r_upper": [-0.35, 0.75, 0.5], "r_fore": [0.1, 0.9, 0.3], "l_upper": [0.35, 0.75, 0.5], "l_fore": [-0.1, 0.9, 0.3], "foot_l": [0.05, 0, -0.1], "foot_r": [-0.05, 0, -0.65]})),
 		_k(3.5, "smooth", _merge(st, {"head": [22, 0, 0], "r_upper": [-0.12, -0.75, 0.62], "r_fore": [0.25, 0.3, 0.9], "l_upper": [0.12, -0.75, 0.62], "l_fore": [-0.25, 0.3, 0.9]})),

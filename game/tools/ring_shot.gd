@@ -20,6 +20,9 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	w = load("res://main.tscn").instantiate()
 	root.add_child(w)
+	# Nothing is drawn in 3D until the camera is there: software Vulkan compiles every
+	# material it meets, and the start place alone costs it over 2 GB.
+	root.disable_3d = true
 	while not w.booted:
 		await process_frame
 	w._new_game("shots")
@@ -43,6 +46,10 @@ func _init() -> void:
 	var side := f.cross(Vector3.UP)
 	for n in w.find_children("*", "CanvasLayer", true, false):
 		n.visible = false
+	cam.global_position = mid + f * 60.0 + Vector3(0, 3, 0)
+	cam.look_at(mid)
+	cam.current = true
+	root.disable_3d = false
 	for s: String in stages:
 		w.sky.time_of_day = 23.0 if s == "night" else 9.0
 		match s:

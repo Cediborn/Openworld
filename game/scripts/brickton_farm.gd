@@ -268,47 +268,26 @@ func _lay_barn() -> void:
 	var n := Node3D.new()
 	_dress.add_child(n)
 	n.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(bn.yaw))), _at(bn.at))
+	HouseKit.piece("Barn", n)      # tools/blender/farm_kit.py; its doorway is in the middle of the +z side
 	var w := float(bn.size[0])
 	var d := float(bn.size[1])
-	var plank := Structures.tex_mat_any(["weathered_brown_planks", "wood_planks"], Color(0.72, 0.58, 0.45), 0.6)
-	var beam := Structures.wood(Color(0.4, 0.3, 0.21))
-	var stone := Cottage.material("Stone")
-	var roof := Cottage.material("Roof")
-	var eave := 3.1
-	var ridge := 5.7
-	for e in [[Vector3(w, 0.9, 0.34), Vector3(0, 0.15, -d * 0.5)], [Vector3(0.34, 0.9, d), Vector3(-w * 0.5, 0.15, 0)], [Vector3(0.34, 0.9, d), Vector3(w * 0.5, 0.15, 0)]]:
-		Structures.box(n, e[0], e[1], stone)
-	Structures.box(n, Vector3(w, eave - 0.5, 0.12), Vector3(0, (eave + 0.5) * 0.5, -d * 0.5), plank)
-	for s in [-1.0, 1.0]:
-		Structures.box(n, Vector3(0.12, eave - 0.5, d), Vector3(s * w * 0.5, (eave + 0.5) * 0.5, 0), plank)
-		# The gable above it, in narrowing boards.
-		for k in 5:
-			var t := (k + 0.5) / 5.0
-			Structures.box(n, Vector3(0.12, (ridge - eave) / 5.0 + 0.02, d * (1.0 - t)), Vector3(s * w * 0.5, eave + (ridge - eave) * t, 0), plank)
-		Structures.box(n, Vector3(0.2, 0.2, d + 0.3), Vector3(s * w * 0.5, eave, 0), beam)
-	for x in [-w * 0.5, -w * 0.17, w * 0.17, w * 0.5]:
-		Structures.box(n, Vector3(0.22, eave, 0.22), Vector3(x, eave * 0.5, d * 0.5), beam)
-		for s in [-1.0, 1.0]:
-			if absf(x + s * 0.5) < w * 0.5:
-				Structures.box(n, Vector3(0.12, 1.1, 0.12), Vector3(x + s * 0.38, eave - 0.42, d * 0.5), beam, Vector3(0, 0, s * 0.8))
-	for z in [-d * 0.5, d * 0.5]:
-		Structures.box(n, Vector3(w + 0.4, 0.22, 0.22), Vector3(0, eave, z), beam)
-	Structures.box(n, Vector3(w + 0.6, 0.2, 0.2), Vector3(0, ridge - 0.12, 0), beam)
-	var slope := atan2(ridge - eave, d * 0.5)
-	var run := d * 0.5 / cos(slope) + 0.7
-	for s in [-1.0, 1.0]:
-		var at := Vector3(0, ridge, 0) + Vector3(0, -sin(slope), s * cos(slope)) * run * 0.5
-		Structures.box(n, Vector3(w + 1.0, 0.14, run), at, roof, Vector3(s * slope, 0, 0))
-	Structures.box(n, Vector3(w + 1.0, 0.16, 0.34), Vector3(0, ridge + 0.05, 0), roof)
-	# Inside: a hay loft, bales, Colm's bedroll, tools.
-	Structures.box(n, Vector3(w * 0.45, 0.1, d - 0.3), Vector3(-w * 0.26, 2.3, 0), plank)
-	for k in 5:
-		Structures.hay(n, Vector3(-w * 0.4 + (k % 3) * 1.3, 0.0 if k < 3 else 2.35, -d * 0.28 + (k / 3) * 0.9), 0.4 * k)
-	Structures.bedroll(n, Vector3(w * 0.34, 0.05, -d * 0.3), 0.2, Color(0.4, 0.3, 0.24))
+	var bay := w / 6.0
+	for e in [[Vector3(w, 3.4, 0.34), Vector3(0, 1.4, -d * 0.5)], [Vector3(0.34, 3.4, d), Vector3(-w * 0.5, 1.4, 0)], [Vector3(0.34, 3.4, d), Vector3(w * 0.5, 1.4, 0)],
+			[Vector3(bay * 2.0, 3.4, 0.34), Vector3(-bay * 2.0, 1.4, d * 0.5)], [Vector3(bay * 2.0, 3.4, 0.34), Vector3(bay * 2.0, 1.4, d * 0.5)],
+			[Vector3(bay * 2.0, 0.14, d), Vector3(-bay * 2.0, 2.2, 0)], [Vector3(bay * 2.0 - 0.3, 1.2, 0.12), Vector3(bay * 2.0, 0.6, -0.36)]]:
+		Structures.collider(n, e[0], e[1])
+	for s in [-1.0, 1.0]:          # the open leaves of its doors
+		var yaw := deg_to_rad(-113.0 if s < 0.0 else 121.0)
+		var at := Vector3(s * (bay - 0.13), 1.43, d * 0.5 + 0.13) + Basis(Vector3.UP, yaw) * Vector3(-s * 0.84, 0, 0)
+		Structures.collider(n, Vector3(1.66, 2.8, 0.1), at, Vector3(0, yaw, 0))
+	# Inside: hay in the loft and under it, Colm's bed in the dry corner.
+	for e in [[-4.2, 2.28, -2.3, 0.3], [-3.0, 2.28, -1.5, 1.4], [-4.4, 2.28, -0.4, 2.6], [-4.4, 0.0, -2.7, 0.9], [-3.1, 0.0, -2.9, 2.0]]:
+		Structures.hay(n, Vector3(e[0], e[1], e[2]), e[3])
+	for e in [[-3.4, 0.01, -1.2, 0.5], [0.3, 0.01, 0.8, 1.9], [-3.2, 2.28, 1.3, 1.0]]:
+		HouseKit.piece("LooseHay", n, Transform3D(Basis(Vector3.UP, e[3]), Vector3(e[0], e[1], e[2])), 60.0)
+	Structures.bedroll(n, Vector3(w * 0.36, 0.02, -d * 0.3), 0.12, Color(0.4, 0.3, 0.24))
 	Structures.barrel(n, Vector3(w * 0.42, 0, 0.6))
 	Structures.crate(n, Vector3(w * 0.4, 0, 1.7), 0.3)
-	for k in 3:
-		Structures.cyl(n, 0.018, 0.022, 1.7, Vector3(w * 0.1 + k * 0.3, 0.85, -d * 0.5 + 0.22), beam, Vector3(0.12, 0, 0.05 * (k - 1)), false, 6)
 
 
 ## Bare, trodden earth: the yard, the lane to Brickton, the goats' favourite corners.
@@ -400,46 +379,44 @@ func _lay_yard() -> void:
 	var p: Dictionary = cfg.places
 	Structures.well(_dress, _at([p.well[0] - 1.8, p.well[1] + 0.6]))
 	Structures.wagon(_dress, _at([-352, 98]), 0.4)
-	for e in [[-357.5, 110.5, 0.3], [-356.0, 111.4, 1.1], [-357.2, 112.2, 0.7]]:
-		Structures.hay(_dress, _at([e[0], e[1]]), e[2])
+	Structures.hay(_dress, _at([-357.6, 112.2]), 0.4, "Rick")
+	Structures.hay(_dress, _at([-355.2, 110.2]), 1.1)
+	for e in [[-388.6, 126.0, 0.2], [-386.9, 128.4, 1.0], [-390.8, 128.9, 2.1]]:
+		Structures.hay(_dress, _at([e[0], e[1]]), e[2], "Stook")
 	# The goats' trough and hay rack.
 	var pen := _at([-390.5, 84])
-	Structures.box(_dress, Vector3(2.6, 0.42, 0.6), pen + Vector3(0, 0.22, 0), _wood_mat(), Vector3(0, 0.2, 0))
-	Structures.box(_dress, Vector3(2.4, 0.05, 0.42), pen + Vector3(0, 0.42, 0), Structures.plain(Color(0.09, 0.14, 0.16), 0.05), Vector3(0, 0.2, 0))
-	Structures.hay(_dress, _at([-408, 84]), 1.2)
+	_put_piece("Trough", pen, 0.2)
+	Structures.box(_dress, Vector3(2.3, 0.03, 0.47), pen + Vector3(0, 0.415, 0), Structures.plain(Color(0.05, 0.09, 0.1), 0.05), Vector3(0, 0.2, 0))
+	Structures.collider(_dress, Vector3(2.6, 0.5, 0.66), pen + Vector3(0, 0.25, 0), Vector3(0, 0.2, 0))
+	_put_piece("HayRack", _at([-408, 84]), 1.2)
+	Structures.collider(_dress, Vector3(1.9, 1.2, 0.8), _at([-408, 84]) + Vector3(0, 0.6, 0), Vector3(0, 1.2, 0))
 	# Chopping block and firewood by the farmhouse.
 	var chop := _at([-347.5, 93.5])
-	Structures.cyl(_dress, 0.3, 0.33, 0.5, chop + Vector3(0, 0.25, 0), _wood_mat(), Vector3.ZERO, true, 12)
-	var fw := MeshBatch.new()
-	for k in 24:
-		var row := k / 8
-		fw.post(0.075, 0.9, chop + Vector3(1.6 + (k % 8) * 0.16 + (0.08 if row % 2 == 1 else 0.0), 0.08 + row * 0.14, -0.45), _wood_mat(), Basis(Vector3(1, 0, 0), PI * 0.5))
-	fw.lay(_dress, 60.0)
-	# A scarecrow in the wheat.
-	var sc := _at([-392, 123])
-	Structures.cyl(_dress, 0.04, 0.05, 2.1, sc + Vector3(0, 1.0, 0), _wood_mat(), Vector3.ZERO, false, 7)
-	Structures.cyl(_dress, 0.03, 0.03, 1.5, sc + Vector3(0, 1.5, 0), _wood_mat(), Vector3(0, 0, PI * 0.5), false, 7)
-	Structures.box(_dress, Vector3(0.62, 0.72, 0.24), sc + Vector3(0, 1.28, 0), Structures.plain(Color(0.32, 0.24, 0.18), 1.0), Vector3(0, 0, 0.04))
-	Structures.sphere(_dress, 0.16, sc + Vector3(0, 1.88, 0), Structures.plain(Color(0.66, 0.54, 0.34), 1.0), Vector3(1, 1.15, 1))
-	Structures.cyl(_dress, 0.02, 0.3, 0.26, sc + Vector3(0, 2.06, 0), Structures.plain(Color(0.45, 0.36, 0.2), 1.0), Vector3(0.1, 0, 0.12), false, 12)
+	_put_piece("Block", chop, 0.7)
+	Structures.collider(_dress, Vector3(0.55, 0.55, 0.55), chop + Vector3(0, 0.27, 0))
+	_put_piece("Firewood", _at([-345.2, 93.2]), 0.0)
+	Structures.collider(_dress, Vector3(1.8, 0.85, 0.9), _at([-345.2, 93.2]) + Vector3(0, 0.42, 0))
+	_put_piece("Scarecrow", _at([-392, 123]), 0.4, 160.0)
 	# Baskets of cabbages at the patch, a sign at the gate.
-	for e in [[-366.6, 121.0], [-366.2, 126.4]]:
-		var at := _at(e)
-		Structures.cyl(_dress, 0.34, 0.26, 0.36, at + Vector3(0, 0.18, 0), Structures.plain(Color(0.45, 0.33, 0.19), 1.0), Vector3.ZERO, false, 14)
-		for k in 4:
-			Structures.sphere(_dress, 0.13, at + Vector3(cos(k * 1.6) * 0.14, 0.4, sin(k * 1.6) * 0.14), Structures.plain(Color(0.34, 0.46, 0.28), 0.9))
+	_put_piece("Basket", _at([-366.6, 121.0]), 0.6)
+	_put_piece("Basket", _at([-366.2, 126.4]), 2.1)
 	var gate := _at([cfg.yard_gate[0] - 2.4, cfg.yard_gate[1] + 0.1])
-	Structures.cyl(_dress, 0.06, 0.08, 2.0, gate + Vector3(0, 1.0, 0), _wood_mat(), Vector3.ZERO, false, 7)
-	Structures.box(_dress, Vector3(1.5, 0.42, 0.06), gate + Vector3(0.2, 1.75, 0), Structures.wood(Color(0.62, 0.5, 0.36)))
-	var sign_l := Structures.label(_dress, "HOLLOW FARM", gate + Vector3(0.2, 1.75, -0.05), 44, Color(0.16, 0.1, 0.06))
+	_put_piece("Sign", gate, PI, 160.0)
+	var sign_l := Structures.label(_dress, "HOLLOW FARM", gate + Vector3(0, 1.73, -0.055), 44, Color(0.16, 0.1, 0.06))
 	sign_l.rotation.y = PI
 	sign_l.outline_size = 0
 	# Bunches of herbs drying under Elara's eaves, and her bench.
 	var e0 := elara_home.global_transform
 	for k in 6:
-		var at2 := e0 * Vector3(0.6 + k * 0.36, 2.35, 2.75)
-		Structures.cyl(_dress, 0.09, 0.02, 0.34, at2, Structures.plain([Color(0.3, 0.4, 0.2), Color(0.5, 0.42, 0.6), Color(0.62, 0.55, 0.3)][k % 3], 1.0), Vector3.ZERO, false, 7)
+		HouseKit.piece("Herbs", _dress, Transform3D(Basis(Vector3.UP, k * 1.7), e0 * Vector3(0.6 + k * 0.36, 2.55, 2.75)), 60.0, [Color(0.3, 0.4, 0.2), Color(0.5, 0.42, 0.6), Color(0.62, 0.55, 0.3)][k % 3])
 	Structures.bench(_dress, _at([cfg.places.doorstep[0] + 2.6, cfg.places.doorstep[1] + 2.2]), PI)
+
+
+## One of the yard's modelled things (HouseKit.piece), standing on the ground at `at`.
+func _put_piece(what: String, at: Vector3, yaw: float, reach := 110.0) -> Node3D:
+	var n := HouseKit.piece(what, _dress, Transform3D(), reach)
+	n.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	return n
 
 
 ## The wolves' den: boulders leaning together against the foot of the mountain, bones outside.

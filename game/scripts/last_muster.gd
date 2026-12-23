@@ -300,10 +300,9 @@ func _keep_vigils() -> void:
 		var e: Array = v.posts[id]
 		var at := Vector3(e[0], data.terrain_height(e[0], e[1]), e[1])
 		var d := Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length()
-		var g: Oathless = _vigils.get(id)
-		if g != null and not is_instance_valid(g):
+		if _vigils.has(id) and not is_instance_valid(_vigils[id]):
 			_vigils.erase(id)
-			g = null
+		var g: Oathless = _vigils.get(id)
 		if g == null:
 			if on and d < float(v.near) and d > 24.0 and BlightScar.is_back(int(RegionStore.fetch(REALM, "vigil." + id, -1)), world.sky.day):
 				g = _raise("guard", at, deg_to_rad(float(e[2])), hash(id), self)

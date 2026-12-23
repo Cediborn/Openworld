@@ -21,6 +21,8 @@ const HART := ["res://assets/sites/crowns/blight.glb", "res://assets/creatures/S
 const GOLD := Color(1.0, 0.72, 0.3)
 ## Metres of the floor's rim that lie under the grass.
 const SUNK := 0.10
+## How far from the root of the last shard you stand to pull it.
+const PULL_STAND := 0.5
 
 var cfg: Dictionary = {}
 var world: Node
@@ -491,20 +493,30 @@ func pull_shard() -> void:
 	_clear_prompt()
 	var shard := hart.shard_node()
 	var at := shard.global_position
+	# In front of it, wherever you came from: round its head, not through it.
 	var from := (player.global_position - at) * Vector3(1, 0, 1)
-	if from.length() < 0.3:
-		from = -hart.global_transform.basis.z
+	var front := -hart.global_transform.basis.z * Vector3(1, 0, 1)
+	var a0 := atan2(from.x, from.z) if from.length() > 0.3 else atan2(front.x, front.z)
+	var turn := angle_difference(a0, atan2(front.x, front.z))
+	var r0 := maxf(from.length(), PULL_STAND)
 	player.velocity = Vector3.ZERO
 	player.in_conversation = true
 	player.body.set_sword_drawn(false)
-	var stand := at + from.normalized() * 1.05
-	stand.y = data.height(stand.x, stand.z)
-	create_tween().tween_property(player, "global_position", stand, 0.45).set_trans(Tween.TRANS_SINE)
-	player.body.rotation.y = atan2(-from.x, -from.z) - player.rotation.y
+	var walk := 0.45 + 0.9 * absf(turn) / PI
+	create_tween().tween_method(func(f: float) -> void:
+		var a := a0 + turn * f
+		var p := at + Vector3(sin(a), 0, cos(a)) * lerpf(maxf(r0, 1.6 * sin(PI * f) * absf(turn)), PULL_STAND, f * f)
+		player.global_position = Vector3(p.x, data.height(p.x, p.z), p.z)
+		player.body.rotation.y = a + PI - player.rotation.y, 0.0, 1.0, walk).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(walk - 0.45).timeout
+	if not is_instance_valid(hart):
+		_scene = false
+		player.in_conversation = false
+		return
 	var cam := _Watch.new()
 	cam.ring = self
 	_here.add_child(cam)
-	cam.begin(player, at)
+	cam.begin(player, at, front.normalized())
 	await get_tree().create_timer(0.35).timeout
 	if not is_instance_valid(hart):
 		_end_scene(cam)
@@ -683,13 +695,12 @@ class _Watch extends Camera3D:
 	var _rate := 1.0
 	var _over := false
 
-	func begin(hero: Player, at: Vector3) -> void:
+	func begin(hero: Player, at: Vector3, out: Vector3) -> void:
 		top_level = true
 		fov = 52.0
 		far = 1200.0
 		_eye = hero.camera.global_position
 		_look = _eye - hero.camera.global_transform.basis.z * 5.0
-		var out := ((hero.global_position - at) * Vector3(1, 0, 1)).normalized()
 		var side := out.cross(Vector3.UP)
 		if side.dot(_eye - at) < 0.0:
 			side = -side

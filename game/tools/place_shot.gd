@@ -3,6 +3,7 @@ extends SceneTree
 ## is left to load whatever it loads (nothing is forced in). Needs a display.
 ## godot --path game -s res://tools/place_shot.gd -- <outdir> [--mobile] [--leave-out="part,part"] name[,name...]
 ## (or name:x;height;z;look x;height;z;hour for a spot of your own)
+## --flags=oath_mark,... sets story flags first; --wait=seconds before each picture (9).
 const SHOTS := {
 	# name: [eye x, height above ground, z, look x, look height, z, hour]
 	"farm": [-372, 7.5, 150, -372, 1.0, 100, 9.5],
@@ -33,8 +34,14 @@ const SHOTS := {
 func _init() -> void:
 	var out := ""
 	var names := []
+	var flags := PackedStringArray()
+	var wait := 9000
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--"):
+		if a.begins_with("--flags="):
+			flags = a.substr(8).split(",")
+		elif a.begins_with("--wait="):
+			wait = int(float(a.substr(7)) * 1000.0)
+		elif a.begins_with("--"):
 			pass
 		elif out == "":
 			out = a
@@ -43,6 +50,10 @@ func _init() -> void:
 	var t0 := Time.get_ticks_msec()
 	var w = load("res://main.tscn").instantiate()
 	root.add_child(w)
+	# Nothing is drawn in 3D until the camera is there: software Vulkan compiles every
+	# material it meets, and the start place alone costs it over 2 GB.
+	root.disable_3d = true
+	DirAccess.make_dir_recursive_absolute(out)
 	while not w.booted:
 		await process_frame
 	print("booted in %.1f s; stopped before in: %s; left out: %s" % [(Time.get_ticks_msec() - t0) / 1000.0, w.guard.stopped_in, w.guard.left_out])
@@ -54,6 +65,8 @@ func _init() -> void:
 		n.visible = false
 	if w.weather:
 		w.weather.set_weather("clear", 1000.0)
+	for f in flags:
+		w.state.set_flag(f)
 	w.player.process_mode = Node.PROCESS_MODE_DISABLED
 	w.player.body.visible = false
 	var cam := Camera3D.new()
@@ -73,8 +86,9 @@ func _init() -> void:
 		cam.global_position = at
 		cam.look_at(Vector3(s[3], w.data.height(s[3], s[5]) + s[4], s[5]))
 		cam.current = true
+		root.disable_3d = false
 		var t := Time.get_ticks_msec()
-		while Time.get_ticks_msec() - t < 9000:
+		while Time.get_ticks_msec() - t < wait:
 			w.sky.time_of_day = s[6]
 			await process_frame
 		root.get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")

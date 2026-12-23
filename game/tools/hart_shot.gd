@@ -67,7 +67,7 @@ func _init() -> void:
 		var n := s.get_slice(":", 0)
 		var view := s.get_slice(":", 1) if ":" in s else "q"
 		hart.mode = "fallen"
-		hart._pose_to("" if n in ["stand", "walk", "freed"] else n, 60.0)
+		hart._pose_to("" if n in ["stand", "walk", "freed"] else "fallen" if n == "pull" else n, 60.0)
 		if n == "freed":
 			hart.gold = 1.0
 			hart.mode = "peace"
@@ -78,9 +78,27 @@ func _init() -> void:
 			hart._pose_to("proud", 60.0)
 		for i in 14:
 			await process_frame
-		var at: Vector3 = {"side": Vector3(-15, 4.0, 0.3), "other": Vector3(15, 3.4, 0.3), "front": Vector3(2.0, 3.2, -15), "q": Vector3(10.5, 3.6, -10.5), "near": Vector3(6.5, 2.0, -4.5)}[view]
+		if n == "pull":
+			# Both hands on the shard, as in the last scene (HartRing.pull_shard).
+			var sh := hart.shard_node().global_position
+			man.global_position = Vector3(sh.x, 0, sh.z - HartRing.PULL_STAND)
+			man.body.rotation.y = 0.0
+			man.rotation.y = 0.0
+			man.body.play_once("Pull_Free", 0.05)
+			for i in 200:
+				await process_frame
+				if man.body.anim.current_animation_position > 1.05:
+					break
+			man.body.anim.pause()
+			var tip := hart.shard_node().global_transform * (StoneHart.BROW_WAY.normalized() * 1.0)
+			print("shard base ", sh, " 1 m up it ", tip)
+			for h in ["hand_l", "hand_r", "Hand_L", "Hand_R", "LeftHand", "RightHand", "hand.L", "hand.R"]:
+				var bi: int = man.body.skeleton.find_bone(h)
+				if bi >= 0:
+					print(h, " ", man.body.skeleton.global_transform * man.body.skeleton.get_bone_global_pose(bi).origin)
+		var at: Vector3 = {"side": Vector3(-15, 4.0, 0.3), "other": Vector3(15, 3.4, 0.3), "front": Vector3(2.0, 3.2, -15), "q": Vector3(10.5, 3.6, -10.5), "near": Vector3(6.5, 2.0, -4.5), "hands": Vector3(4.6, 1.7, -4.6)}[view]
 		cam.global_position = at
-		cam.look_at(Vector3(0, 3.7 if view != "near" else 2.2, 0))
+		cam.look_at(Vector3(0, 3.7 if view != "near" else 2.2, 0) if view != "hands" else Vector3(0, 1.3, -3.4))
 		cam.make_current()
 		await process_frame
 		await RenderingServer.frame_post_draw

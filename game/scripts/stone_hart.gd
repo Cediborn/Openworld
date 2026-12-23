@@ -75,7 +75,7 @@ const POSES := {
 	"asleep": {"drop": 2.62, "pitch": -0.03, "fold_f": 1.0, "fold_h": 1.0, "neck": -0.95, "head": 0.35, "head_yaw": 0.25, "neck_yaw": 0.3},
 	"kneel": {"drop": 0.62, "pitch": -0.44, "fold_f": 1.0, "neck": -0.35, "head": 0.45, "neck_yaw": -0.25, "roll": -0.05},
 	"stunned": {"drop": 0.95, "pitch": -0.42, "fold_f": 1.0, "neck": -1.05, "head": 0.55, "neck_yaw": -0.45, "roll": -0.10},
-	"fallen": {"drop": 1.15, "pitch": -0.40, "fold_f": 1.0, "neck": -1.12, "head": 0.30, "roll": 0.0},
+	"fallen": {"drop": 1.15, "pitch": -0.40, "fold_f": 1.0, "neck": -1.30, "head": 0.52, "roll": 0.0},   # (its brow comes down to your chest)
 	"rear": {"drop": 0.30, "pitch": 0.46, "shift": 0.25, "up_l": 1.9, "up_r": 1.5, "neck": 0.15, "head": -0.35},
 	"slam": {"drop": 0.22, "pitch": -0.13, "shift": -0.15, "neck": -0.35, "head": 0.1},
 	"low_l": {"drop": 0.30, "pitch": -0.14, "bend": 0.30, "neck": -1.20, "neck_yaw": 0.75, "head": -0.20},
@@ -490,6 +490,8 @@ func _begin(id: String) -> void:
 			_pose_to("kick_up", 6.0)
 		"charge":
 			_pose_to("gather", 3.0)
+			_charge_dir = _fwd()
+			_charge_from = global_position
 			noise.emit("paw", global_position)
 		"rain":
 			_pose_to("bellow", 3.0)
