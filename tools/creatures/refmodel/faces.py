@@ -29,6 +29,7 @@ import raster  # noqa: E402
 
 ROOT = HERE.parents[2]
 REF = ROOT / "production" / "qa" / "reference" / "creatures"
+CAST = ROOT / "production" / "qa" / "reference" / "characters"
 CHAR = ROOT / "game" / "assets" / "character"
 OUT = CHAR / "faces"
 
@@ -49,7 +50,29 @@ FACES = {
     "mei_lin": ("Mei Lin the Swift", "female"),
     "rook": ("Rook the Dockhand", "male"),
     "varo": ("Corporal Ansel Varo", "male"),
+    # The main cast: head sheets <name>_head.jpg in reference/characters, two
+    # panels (front, profile) on a plain grey backdrop.
+    "rowan": ("cast:rowan", "male"),
+    "elara": ("cast:elara", "female"),
+    "kaizen": ("cast:kaizen", "male"),
+    "osei": ("cast:osei", "male"),
+    "asare": ("cast:asare", "male"),
+    "aldric": ("cast:aldric", "male"),
+    "vaelith_man": ("cast:vaelith_man", "male"),
+    "vaelith_restored": ("cast:vaelith_restored", "male"),
 }
+
+
+# The cast sheets' eye centres (image left, image right) in the front panel, in
+# 1/700ths of the sheet's width, and who looks left in the profile panel: marked
+# by eye, because OpenCV 5 no longer ships the Haar cascades used above.
+CAST_EYES = {
+    "rowan": ((152, 153), (208, 153)), "elara": ((168, 128), (215, 128)),
+    "kaizen": ((149, 152), (203, 152)), "osei": ((160, 148), (205, 148)),
+    "asare": ((149, 151), (205, 151)), "aldric": ((170, 127), (215, 127)),
+    "vaelith_man": ((159, 125), (207, 125)), "vaelith_restored": ((160, 121), (206, 121)),
+}
+CAST_LOOKS_LEFT = {"elara"}
 
 
 # ---------------------------------------------------------------- base body
@@ -133,7 +156,28 @@ def _cascade(name):
     return _cascades[name]
 
 
+def cutout(img):
+    """Alpha mask of the person. Plain-backdrop sheets are cut by colour (flood
+    from the borders); anything else by rembg."""
+    border = img[:8].reshape(-1, 3).astype(float)   # the top edge: clothes reach the sides
+    if border.std(0).max() < 9:
+        lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB).astype(float)
+        bg = np.median(cv2.cvtColor(border.astype(np.uint8).reshape(1, -1, 3), cv2.COLOR_RGB2LAB).reshape(-1, 3), 0)
+        near = np.linalg.norm(lab - bg, axis=2) < 11
+        lbl, _ = ndimage.label(near)
+        edge = set(np.unique(lbl[0])) | set(np.unique(lbl[:, 0])) | set(np.unique(lbl[:, -1]))
+        back = np.isin(lbl, [k for k in edge if k])
+        return ndimage.binary_opening(~back, iterations=2)
+    from rembg import new_session, remove
+    return np.asarray(remove(Image.fromarray(img), session=new_session("isnet-general-use")))[:, :, 3] > 128
+
+
 def panels(sheet):
+    if str(sheet).startswith("cast:"):
+        im = np.asarray(Image.open(CAST / f"{str(sheet)[5:]}_head.jpg").convert("RGB"))
+        half = im.shape[1] // 2
+        f, p = im[:, :half], im[:, half:]
+        return [np.ascontiguousarray(f), None, np.ascontiguousarray(p)]
     im = np.asarray(Image.open(sheet).convert("RGB"))
     w = im.shape[1] // 3
     return [im[:, i * w:(i + 1) * w] for i in range(3)]
@@ -165,6 +209,26 @@ def front_landmarks(img):
     return np.array(l), np.array(r), (x, y, w, h)
 
 
+def cast_landmarks(name, img):
+    """Eye centres from the marks, moved onto the irises (the dark weight nearby)."""
+    k = img.shape[1] / 350.0
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(float)
+    out = []
+    for ex, ey in CAST_EYES[name]:
+        cx, cy = ex * k, ey * k
+        for _ in range(3):
+            r = int(6 * k)
+            x0, y0 = int(cx) - r, int(cy) - r // 2
+            win = gray[y0:y0 + r, x0:x0 + 2 * r]
+            w = np.clip(np.percentile(win, 25) - win, 0, None)
+            yy, xx = np.mgrid[y0:y0 + win.shape[0], x0:x0 + win.shape[1]]
+            cx, cy = (xx * w).sum() / w.sum(), (yy * w).sum() / w.sum()
+        out.append(np.array([cx, cy]))
+    d = np.linalg.norm(out[1] - out[0])
+    mid = 0.5 * (out[0] + out[1])
+    return out[0], out[1], (int(mid[0] - 1.25 * d), int(mid[1] - d), int(2.5 * d), int(2.5 * d))
+
+
 def _faces_left(img):
     """True if the profile looks left. OpenCV's profile detector finds
     left-facing faces; try it both ways, then fall back to where the skin is."""
@@ -186,9 +250,7 @@ def _faces_left(img):
 
 def profile_nose(img, eye_v, eye_dist_px):
     """Image column of the nose tip in the profile panel (facing right)."""
-    from rembg import new_session, remove
-    rgba = np.asarray(remove(Image.fromarray(img), session=new_session("isnet-general-use")))
-    m = rgba[:, :, 3] > 128
+    m = cutout(img)
     rows = range(int(eye_v + 0.25 * eye_dist_px), int(eye_v + 0.75 * eye_dist_px))
     best = max(((np.where(m[r])[0].max(), r) for r in rows if m[r].any()), default=None)
     return best, m
@@ -212,10 +274,11 @@ def build(fid):
     near_nose = central[(central[:, 1] < mid[1]) & (central[:, 1] > mid[1] - 0.9 * d3)]
     nose = near_nose[np.argmax(near_nose[:, 2] * fwd)]
 
-    front, _, prof = panels(REF / f"{sheet} (Head Reference).jpg")
-    if _faces_left(prof):
+    front, _, prof = panels(sheet if sheet.startswith("cast:") else REF / f"{sheet} (Head Reference).jpg")
+    cast = sheet[5:] if sheet.startswith("cast:") else ""
+    if (cast in CAST_LOOKS_LEFT) if cast else _faces_left(prof):
         prof = np.ascontiguousarray(prof[:, ::-1])   # the projection expects a right-facing profile
-    lpx, rpx, box = front_landmarks(front)
+    lpx, rpx, box = cast_landmarks(cast, front) if cast else front_landmarks(front)
     s = np.linalg.norm(rpx - lpx) / d3                       # pixels per metre
     emid = 0.5 * (lpx + rpx)
 
@@ -258,8 +321,7 @@ def build(fid):
              (prof, lambda p: proj_side(p * mirror), np.array([fwd, 0, 0]))]
     # Only trust pixels well inside each photo's cut-out: the rim of the head
     # (hair, ears) mixed with the white backdrop and left a pale drawn outline.
-    from rembg import new_session, remove
-    fmask = np.asarray(remove(Image.fromarray(front), session=new_session("isnet-general-use")))[:, :, 3] > 128
+    fmask = cutout(front)
     edge = {id(front): ndimage.distance_transform_edt(fmask), id(prof): ndimage.distance_transform_edt(pmask)}
     for img, pr, axis in views:
         u, v, dz = pr(P)
@@ -283,7 +345,13 @@ def build(fid):
     tex[has] = base * ratio * (1 - a[:, None]) + photo * a[:, None]
     # Hair colour from the top of the head in the front photo.
     x, y, w, h = box
-    hair = np.median(front[max(0, y - h // 6):y + h // 12, x + w // 3:x + 2 * w // 3].reshape(-1, 3), 0) / 255
+    if cast:   # the band just under the crown, inside the cut-out
+        col_x = slice(int(emid[0] - 0.4 * s * d3), int(emid[0] + 0.4 * s * d3))
+        crown = np.where(fmask[:, col_x].any(1))[0].min()
+        band = slice(int(crown + 0.12 * s * d3), int(crown + 0.45 * s * d3))
+        hair = np.median(front[band, col_x][fmask[band, col_x]], 0) / 255
+    else:
+        hair = np.median(front[max(0, y - h // 6):y + h // 12, x + w // 3:x + 2 * w // 3].reshape(-1, 3), 0) / 255
     OUT.mkdir(parents=True, exist_ok=True)
     # 1024 px: the face still gets ~350 px, and 15 faces stay light on phones.
     Image.fromarray((np.clip(tex, 0, 1) * 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS).save(OUT / f"{fid}.jpg", quality=90)

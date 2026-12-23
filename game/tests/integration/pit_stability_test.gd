@@ -70,7 +70,10 @@ func talk_to_gao(gao: Villager, pick_last: bool) -> void:
 
 func gao_lib() -> AnimationLibrary:
 	var g: Villager = world.story.by_id.get("pit_gao")
-	return g.body.anim.get_animation_library("") if g else null
+	if g == null:
+		return null
+	g.body.wake()   # far from you he has no body to look at
+	return g.body.anim.get_animation_library("")
 
 
 func _init() -> void:
