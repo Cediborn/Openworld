@@ -647,7 +647,8 @@ var _hold_t := 0.0
 ## Seconds since the guard went up, and how long a riposte stays open after a parry.
 var _guard_age := 99.0
 var riposte_t := 0.0
-var _multi_done := false
+## The second blade of a pair, a moment behind the first: [[target, damage, seconds left], ...].
+var _echoes: Array = []
 
 
 func perk(name: String, fallback := 1.0) -> float:
@@ -793,9 +794,21 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 				_start_move(tree_move(combo_seq), wish)
 		elif swing_t > swing_len * 0.15 and _queued.length() < 2:
 			_queued += want   # quick taps queue up (two at most)
+	for e in _echoes.duplicate():
+		e[2] -= delta
+		if e[2] <= 0.0:
+			_echoes.erase(e)
+			_second_cut(e[0], e[1])
 	if swing >= 0:
 		swing_t += delta
 		var f := swing_t / swing_len
+		# The step in covers its gap and no more (a quick jab must not run through its target).
+		if _step_left < INF:
+			_step_left -= Vector2(velocity.x, velocity.z).length() * delta
+			if _step_left <= 0.0:
+				swing_step = Vector3.ZERO
+				velocity.x *= 0.5
+				velocity.z *= 0.5
 		# Step in during the wind-up, then plant the feet (a lunge keeps driving).
 		var settle: float = float(swing_live[0]) if not move.has("lunge") else float(swing_live[1])
 		swing_step = swing_step.move_toward(Vector3.ZERO, delta * 6.0) if f > settle else swing_step
@@ -805,10 +818,6 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 			swing_yaw = _spin_from + TAU * float(move.spin) * k
 			body.rotation.y = swing_yaw
 		if f >= float(swing_live[0]) and f <= float(swing_live[1]):
-			if int(move.get("hits", 1)) > 1 and not _multi_done and f > (float(swing_live[0]) + float(swing_live[1])) * 0.5:
-				_multi_done = true
-				swing_hit.clear()   # the second blade follows the first
-				prev_blade = []
 			_blade_sweep(move)
 			if trail:
 				trail.limb = move.get("limb", "")
@@ -876,7 +885,6 @@ func _start_move(id: String, wish: Vector3) -> void:
 	_last_swing = swing
 	swing_t = 0.0
 	swing_hit.clear()
-	_multi_done = false
 	if id == "riposte":
 		riposte_t = 0.0
 	swing_live = c.live
@@ -897,15 +905,19 @@ func _start_move(id: String, wish: Vector3) -> void:
 		var to: Vector3 = tgt.global_position - global_position
 		to.y = 0
 		face = to.normalized()
-		var gap: float = to.length() - tgt.hit_radius() - combat.get("ideal_gap", 1.15)
+		var gap: float = to.length() - tgt.hit_radius() - float(_style().get("gap", combat.get("ideal_gap", 1.15)))
 		if gap > 0.0 and not c.has("back") and not c.has("spin"):
 			swing_step = face * clampf(gap, 0.0, maxf(float(c.get("step", 0.6)) * 1.6, 0.3)) / reach_t
 	elif c.get("step", 0.0) > 0.0:
 		swing_step = face * float(c.step) * 0.5 / reach_t
+	_step_left = swing_step.length() * reach_t
+	swing_step = swing_step.limit_length(6.5)
 	if c.has("back"):
 		swing_step = -face * float(c.back) / reach_t
+		_step_left = INF
 	if c.has("lunge"):
 		swing_step = face * float(c.lunge)
+		_step_left = INF
 	if c.has("leap"):
 		velocity.y = maxf(velocity.y, float(c.leap)) if is_on_floor() else minf(velocity.y, -2.0)
 	swing_yaw = atan2(face.x, face.z)
@@ -914,6 +926,8 @@ func _start_move(id: String, wish: Vector3) -> void:
 
 
 var _last_swing := -1
+## Metres of the step-in still to go (INF: a lunge or a back-step runs its own course).
+var _step_left := INF
 
 
 func _end_swing() -> void:
@@ -956,6 +970,16 @@ func _blade_sweep(c: Dictionary) -> void:
 	var off := body.off_blade_segment()
 	if not off.is_empty():
 		segs.append(off)
+	# A thrust, punch or kick goes where it is aimed: down at a wolf, up at a troll.
+	if c.get("limb", "") != "" or "Thrust" in str(c.get("anim", "")) or "Lunge" in str(c.get("anim", "")):
+		var fwd := Vector3(sin(body.rotation.y), 0, cos(body.rotation.y))
+		var tgt := _pick_target(fwd)
+		if tgt:
+			var axis: Array = tgt.body_axis()
+			var to: Vector3 = Geometry3D.get_closest_point_to_segment(seg[0], axis[0], axis[1]) - seg[0]
+			var flat := Vector3(to.x, 0, to.z)
+			if flat.length() < 0.3 or flat.normalized().dot(fwd) > 0.75:
+				segs.append([seg[0], seg[0] + to.normalized() * (seg[1] - seg[0]).length()])
 	if prev_blade.size() == 2:
 		# Fast swings travel far between frames; also test the swept area.
 		segs.append([prev_blade[1], seg[1]])
@@ -978,6 +1002,8 @@ func _blade_sweep(c: Dictionary) -> void:
 				var way: Vector3 = seg[1] - (prev_blade[1] if prev_blade.size() == 2 else global_position)
 				cr.take_hit(dmg, global_position)
 				_weapon_effect(cr, dmg)
+				if int(c.get("hits", 1)) > 1:
+					_echoes.append([cr, dmg, 0.1])
 				if c.get("stagger", false) and cr.has_method("stagger") and not guarded:
 					cr.stagger()
 					if "stagger_t" in cr:
@@ -996,6 +1022,16 @@ func _blade_sweep(c: Dictionary) -> void:
 					struck_shield.emit(cr, pts[0])
 				struck.emit(cr, pts[0])
 				break
+
+
+func _second_cut(cr: Node3D, dmg: float) -> void:
+	if not is_instance_valid(cr) or not cr.alive() or cr.global_position.distance_to(global_position) - cr.hit_radius() > 2.8:
+		return
+	cr.take_hit(dmg, global_position)
+	var axis: Array = cr.body_axis()
+	var at: Vector3 = (axis[0] + axis[1]) * 0.5 + (global_position - cr.global_position).normalized() * cr.hit_radius()
+	fx.hit(at, cr.global_position - global_position, ImpactFx.made_of(cr), 0.15)
+	struck.emit(cr, at)
 
 
 ## Is this foe's guard up and facing the blade (bandits, sparring partners)?
@@ -1179,13 +1215,13 @@ func _animate(speed: float, delta: float) -> void:
 			body.play("Walk", 0.2, speed / ANIM_SPEED.Walk)
 		return
 	if blocking:
-		body.play("Sword_Block", 0.12)
+		body.play("Fight_Block" if weapon_style == "fists" else "Sword_Block", 0.12)
 	elif air_time > 0.2:
 		body.play("Jump", 0.2)
 	elif land_timer > 0.0:
 		body.play("Jump_Land", 0.08)
 	elif speed < 0.25:
-		body.play("Sword_Idle" if drawn else "Idle", 0.25)
+		body.play(("Fight_Idle" if weapon_style == "fists" else "Sword_Idle") if drawn else "Idle", 0.25)
 	elif speed < walk_speed + 0.4:
 		body.play("Walk", 0.25, speed / ANIM_SPEED.Walk)
 	elif speed < jog_speed + 0.8:

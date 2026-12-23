@@ -193,7 +193,7 @@ func hit(at: Vector3, dir: Vector3, stuff: String, power: float, guarded := fals
 			if power > 0.25:
 				_burst("chip", at, out, Color(0.36, 0.3, 0.24))
 	if power >= 0.45:
-		_ring(at, false, lerpf(0.5, 1.3, power), 0.26, Color(1.0, 0.9, 0.7, 0.5 + 0.4 * power))
+		_ring(at, false, lerpf(0.5, 1.3, power), 0.26, Color(1.0, 0.92, 0.78, 0.2 + 0.25 * power))
 	if power >= 0.8:
 		_glow(at, Color(1.0, 0.85, 0.6), 2.4)
 
@@ -203,7 +203,7 @@ func parry(at: Vector3, dir: Vector3) -> void:
 	if not is_inside_tree():
 		return
 	_ring(at, false, 0.9, 0.24, Color(1.0, 0.95, 0.8, 1.0), 1)
-	_ring(at, false, 1.5, 0.34, Color(1.0, 0.85, 0.5, 0.7))
+	_ring(at, false, 1.5, 0.34, Color(1.0, 0.85, 0.5, 0.35))
 	_burst("spark", at, dir + Vector3.UP * 0.6, Color(1.0, 0.92, 0.7))
 	_burst("spark", at, dir.rotated(Vector3.UP, 1.2) + Vector3.UP * 0.4, Color(1.0, 0.85, 0.5))
 	_glow(at, Color(1.0, 0.9, 0.65), 4.0)

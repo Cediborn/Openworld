@@ -226,7 +226,9 @@ func _build_mound() -> void:
 			var top := lerpf(4.1, 6.5, smoothstep(-20.0, -42.0, z))
 			var ex := pow(absf(x) / hx, 3.2)
 			var ez := pow(clampf((z - (z_back + 9.0)) / -9.0, 0.0, 1.0), 2.4)
-			var f := clampf(1.0 - maxf(ex, ez), 0.0, 1.0)
+			# The shoulders slope down to the front; only the doorway is cut straight.
+			var ef := pow(clampf((z + 5.0) / 6.4, 0.0, 1.0), 1.6) * smoothstep(2.6, 7.0, absf(x))
+			var f := clampf(1.0 - maxf(ex, maxf(ez, ef)), 0.0, 1.0)
 			var bump := 0.18 * sin(x * 1.1 + z * 0.4) + 0.12 * sin(z * 0.9)
 			row.append(Vector3(x, maxf(lerpf(ground - 0.35, top + bump, smoothstep(0.0, 0.75, f)), ground - 0.35), z))
 		pts.append(row)
@@ -242,7 +244,7 @@ func _build_mound() -> void:
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = Structures.tex_mat_any(["sparse_grass", "leafy_grass", "forest_floor"], Color(0.5, 0.62, 0.36), 0.3)
+	mi.material_override = Structures.tex_mat_any(["leafy_grass", "sparse_grass", "forest_floor"], Color(0.46, 0.6, 0.3), 0.3)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(mi)
 	var body := StaticBody3D.new()
@@ -623,7 +625,9 @@ func _shade(at: Vector3, health := 1.0) -> Creature:
 	if c:
 		c.set_meta("corrupted", true)
 		c.mat.set_shader_parameter("use_tex", false)   # not ice: smoke and violet light
-		c.mat.set_shader_parameter("body_alpha", 0.6)
+		c.mat.set_shader_parameter("tint", 0.1)
+		c.mat.set_shader_parameter("body_alpha", 0.8)
+		c.mat.set_shader_parameter("glow_energy", 1.7)
 		c.mat.set_shader_parameter("glow_color", Color(0.42, 0.12, 0.85))
 		c.cfg.leash = 30.0
 		c.cfg["drops"] = {}

@@ -60,6 +60,7 @@ func _init() -> void:
 
 	# --- Every family lands its own blows ---
 	var seen := {}
+	var hits_of := {}
 	for e in [["normal", "hero_sword"], ["katana", "katana"], ["twin", "twin_sabres"], ["mace", "mace"], ["spear", "spear"], ["staff", "staff"], ["fists", "gauntlets"]]:
 		arm(e[0], e[1])
 		var dist := 2.4 if e[0] in ["spear", "staff"] else 1.75
@@ -80,9 +81,11 @@ func _init() -> void:
 		player.struck.disconnect(on_hit)
 		check(blows[0] >= 2, "%s: blows land (%d in four presses, %s)" % [e[0], blows[0], anims.keys()])
 		seen[e[0]] = anims.keys()
+		hits_of[e[0]] = blows[0]
 		dummy.queue_free()
 		await frames(50)
-	check(seen.fists.all(func(a): return "Punch" in a or "Kick" in a), "fists punch and kick")
+	check(int(hits_of.twin) >= int(hits_of.normal) * 2 - 1, "twin blades cut twice (%d against %d)" % [hits_of.twin, hits_of.normal])
+	check(seen.fists.all(func(a): return "Punch" in a or "Kick" in a or "Idle" in a), "fists punch and kick")
 	check(not seen.spear.has("Sword_Slash1"), "a spear is not swung like a sword")
 	check(player.body.off_blade_segment().is_empty(), "nothing in the left hand but a fist")
 

@@ -473,7 +473,7 @@ func _init() -> void:
 	var sun := opts.find("Watch the sunset with her")
 	if sun >= 0:
 		mc.on_choice.call(sun)
-	check(p.well_rested > 0.0, "sunset on the pier together: Well Rested (place %s, opts %s)" % [mira.place, opts])
+	check(p.well_rested > 0.0, "sunset on the pier together: Well Rested (place %s, weather %s, event %s, hour %.1f, opts %s)" % [mira.place, world.weather.kind, WorldDirector.instance.active.def.id if WorldDirector.instance.active else "none", Villager.hour, opts])
 	# Saving and loading keep all of it.
 	world.save_game()
 	var slot: String = world.current_slot

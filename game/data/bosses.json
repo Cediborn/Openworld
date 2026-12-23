@@ -117,6 +117,7 @@
     }
    }
   },
+  "barrow_warden": {"name": "The Barrow Warden", "base": "lava_golem", "scale": [0.92, 0.92], "health": 620, "damage": 17, "arena": 13, "element": "", "glow_color": [0.6, 0.25, 1.0], "glow_energy": 2.4, "crystals": [0.6, 0.25, 1.0], "run_speed": 2.7, "min_height": -100, "drops": {}, "attacks": [{"name": "overhead_smash", "windup": 0.85, "strike": 0.24, "recover": 0.8, "reach": 2.8, "arc": 70, "damage": 1.2, "telegraph": true, "weight": 1.0}, {"name": "hook", "windup": 0.6, "strike": 0.28, "recover": 0.6, "reach": 2.7, "arc": 130, "damage": 0.85, "weight": 1.2}, {"name": "punch", "windup": 0.45, "strike": 0.18, "recover": 0.5, "reach": 2.6, "arc": 50, "damage": 0.75, "weight": 0.8}], "phases": [{"at": 0.6, "speed": 1.12, "summon": ["frost_spirit", 2], "add": [{"name": "ground_pound", "windup": 1.0, "strike": 0.26, "recover": 0.9, "reach": 2.6, "aoe": 2.8, "damage": 1.1, "telegraph": true, "weight": 1.2, "roar": true}]}, {"at": 0.3, "speed": 1.25, "add": [{"name": "volley", "pose": "overhead_smash", "windup": 0.8, "strike": 0.2, "recover": 0.8, "reach": 2.0, "count": 5, "aoe": 1.6, "damage": 0.6, "min_range": 3.5, "max_range": 14.0}]}], "reward": {"items": {"warden_sigil": 1}}},
   "beetle_queen": {
    "name": "The Beetle Queen",
    "base": "mushroom_beetle",

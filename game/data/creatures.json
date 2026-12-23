@@ -1444,6 +1444,8 @@
   }
  },
  "spawns": [
+  {"species": "deer", "count": 4, "center": [-352, 206], "radius": 26},
+  {"species": "boar", "count": 1, "center": [-340, 224], "radius": 14},
   {
    "species": "deer",
    "count": 5,

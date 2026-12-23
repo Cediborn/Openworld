@@ -57,7 +57,14 @@ func _init() -> void:
 	check(ordinary.all(func(e: Dictionary) -> bool: return not fits(e.id, lava)), "nothing ordinary happens in the Ember Wastes (%d events checked)" % ordinary.size())
 
 	# Farms, water, roads, towns.
-	check(fits("farmers_fence", Vector3(-320, 0, -128)) or fits("farmers_fence", Vector3(-300, 0, -140)), "the fence argument fits Brickton's fields")
+	# Only where there really is a farm: the ground beside each circle in "farmland".
+	var by_farm := []
+	for f in dir.cfg.farmland:
+		for k in 12:
+			by_farm.append(Vector3(f[0] + cos(k * TAU / 12.0) * (f[2] - 2.0), 0, f[1] + sin(k * TAU / 12.0) * (f[2] - 2.0)))
+			by_farm.append(Vector3(f[0] + cos(k * TAU / 12.0) * f[2] * 0.4, 0, f[1] + sin(k * TAU / 12.0) * f[2] * 0.4))
+	check(by_farm.any(func(p: Vector3) -> bool: return fits("farmers_fence", p)), "the fence argument fits Hollow Farm (%d of %d spots)" % [by_farm.filter(func(p: Vector3) -> bool: return fits("farmers_fence", p)).size(), by_farm.size()])
+	check(not fits("farmers_fence", Vector3(-320, 0, -128)) and not fits("farmers_fence", Vector3(-300, 0, -140)), "not on Brickton's empty ground, where nobody farms")
 	check(not fits("farmers_fence", Vector3(-100, 0, 0)), "but not open meadow far from any farm")
 	var bridge_ok := false
 	for pts in world.data.water.rivers:
@@ -86,6 +93,7 @@ func _init() -> void:
 	for r in world.data.water.rivers:
 		for q in r.points:
 			spots.append(Vector3(q[0] + 4.0, 0, q[1]))
+	spots.append_array(by_farm)
 	var never := []
 	for id in dir.events:
 		var e: Dictionary = dir.events[id]

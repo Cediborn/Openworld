@@ -419,13 +419,13 @@ func _fight(delta: float, d: float) -> void:
 			away.y = 0
 			target = global_position + away.normalized() * 2.0
 			if tac_t <= 0.0:
-				_set_tactic("circle", rng.randf_range(0.5, 1.6))
+				_set_tactic("circle", rng.randf_range(0.3, 0.9))
 		_:
 			target = threat.global_position
 			if d > reach + 1.5:
 				return
 			if not _take_turn():
-				_set_tactic("circle", rng.randf_range(0.6, 1.6))
+				_set_tactic("circle", rng.randf_range(0.4, 1.0))
 			elif attack_cd <= 0.0 and d < reach:
 				var m := _choose_move(d)
 				if m.is_empty():
@@ -447,10 +447,10 @@ func _after_attack(feinted: bool) -> void:
 	var r := rng.randf()
 	if feinted or r < 0.5:
 		_end_turn()
-		_set_tactic("back", rng.randf_range(0.35, 0.6))
+		_set_tactic("back", rng.randf_range(0.3, 0.45))
 	elif r < 0.75:
 		_end_turn()
-		_set_tactic("circle", rng.randf_range(0.6, 1.4))
+		_set_tactic("circle", rng.randf_range(0.4, 0.9))
 	else:
 		tactic = "close"
 

@@ -39,10 +39,11 @@ in place, Openworld included, and keeps your saves.
 | | |
 |---|---|
 | World | 2 km across: the original island (five zones) inside a ring of outer lands |
-| Named places to discover | 37 |
+| Named places to discover | 40 |
 | Major buildings and sites | Brickton, the Church of the Mended Isle, the Vermilion Keep, Swanmere Castle, Valcourt Palace, Hanakawa, Kwaeso, Kesargarh, Whitecrest Castle, your own house |
-| Quests | the opening quest, a six-chapter main story, a church storyline, the siege of the keep, side and special quests, repeatable contracts |
-| People | 96 townsfolk, garrison and travellers, plus 45 residents and staff in the newer towns and castles |
+| Your hero | name, man or woman, five home realms, four classes (Knight, Duelist, Hunter, Brawler) |
+| Quests | the opening quest, a six-chapter main story, the start of the First Oath (Hollow Farm and the Old Barrow), a church storyline, the siege of the keep, side and special quests, repeatable contracts |
+| People | 96 townsfolk, garrison and travellers, plus 45 residents and staff in the newer towns and castles, and the Holloways and Elara at the farm |
 | World events | 92, plus random world events and road encounters |
 | Activities | horse racing, a fight club, sparring, fishing, boating, festival games, a drinking contest, treasure, shrines |
 | Platforms | Windows and Android (landscape) |
@@ -59,8 +60,9 @@ dusk pass through a blue hour, and the aurora shows at night.
 | Hub Meadow | centre (spawn) | one continuous waving meadow, wildflowers, oaks, a loop trail, the old mill; fireflies at night |
 | Frost Peaks | north | snowy pines, a mountain pass, falling snow, frozen tarns you can walk on, aurora |
 | Ember Wastes | east | black basalt, lava rivers, rising embers, smoky haze, dead quiver trees |
-| Glow Hollow | south | giant glowing mushrooms, crystals, periwinkle, blue grass and water that shine at night |
+| Glow Hollow | south | giant fungi with root-flared trunks, several caps, glowing gold gills and hanging spore threads, crystals, periwinkle, blue grass and water that shine at night |
 | Brickton | west | the market town |
+| Hollow Farm and Brickton Wood | west of Brickton | a working farm, a wood with deer and wolves, the wolves' den, Elara's cottage and the Old Barrow |
 
 ### The outer lands
 
@@ -226,11 +228,35 @@ there is nothing to do and pulse when you need them. Settings > Controls has a p
 - **Fast travel**: tap a place on the map you have already visited. Not while hunted, fighting in the Pit, in a boat or
   during the siege. Time passes on the way and your horse comes along.
 
+## Your hero
+
+**New Game** asks who you are, with your hero standing beside the choices (drag to turn). Everything is in
+`game/data/classes.json`; the code is `scripts/hero.gd` and `scripts/creation_screen.gd`.
+
+- **Origin** (Western Crowns, Eastern Isles, Kesargarh, Kwaeso, Drowned Coast) sets your face, colours and a keepsake.
+- **Class** sets the cut of your clothes, your weapons and what you are good at:
+
+| Class | Starts with | Good at |
+|---|---|---|
+| Knight | sword and shield, flanged mace | a shield that stops 88% of a blow, extra health |
+| Duelist | katana, twin sabres | a longer moment to parry, harder ripostes |
+| Hunter | ash spear, extra shells | the longest reach, 25% more shotgun damage |
+| Brawler | iron gauntlets, iron-shod staff | punches and kicks, foes reel 40% longer, 5% faster |
+
+Any class can use any weapon; its own kinds hit 10% harder. Adventures from before this keep their old explorer.
+
 ## Combat
 
 You have 100 health; it slowly returns after a few seconds without being hit. If you fall, you wake up in the meadow.
 The sword only hurts where the blade's real path crosses a body. A dodge roll has a moment of invulnerability, and a
 block takes most of a blow.
+
+- **Parry:** raise your guard just before a blow lands (a fifth of a second for most, a third for Duelists). It does no
+  harm, throws the attacker off balance, and for a moment your next attack is a **riposte**.
+- **Weight:** every blow holds you and what you hit for an instant (hit-stop), longer for heavy ones, with sparks off
+  steel, dust off hide, chips off stone and violet light off the corrupted.
+- **Foes fight as a pack:** no more than two press in at once. The rest circle towards your back, spring away after a
+  blow, and sometimes rush in only to pull out (a feint).
 
 ### Sword combos
 
@@ -252,6 +278,20 @@ L = light attack, H = heavy attack.
 
 There are sparks, blade trails, impact shake and heavier sounds for heavy cuts. Heavy moves stagger and push back, and
 a heavy blow staggers you too.
+
+### Weapon families
+
+| Family | How it fights |
+|---|---|
+| Sword | the balanced set above |
+| Katana | fast draw cuts, strong finishers |
+| Twin blades | light and quick; every cut lands twice |
+| Mace | slow; staggers and knocks back |
+| Spear | thrusts and lunges from further away than anything can bite |
+| Staff | wide sweeps that push foes back |
+| Fists | jabs, crosses, hooks, uppercuts and kicks |
+
+Settings: `styles` in `game/data/game_config.json`. The new weapons are built in `scripts/weapon_models.gd`.
 
 ### Weapons
 
@@ -295,6 +335,13 @@ Healing Draught (45), Glowcap Elixir (90), Vigour Tonic (80), stew, grilled fish
 fruit, tea and juice. Inns and camp fires let you rest until morning or night.
 
 ## Story and quests
+
+- **The First Oath, act 1** (new main story): wolves are being driven out of Brickton Wood. Life goes on at **Hollow
+  Farm** (crops grow by the day, the family keeps its own hours) until one night, while you are away, they break in: a
+  broken fence, missing goats, trampled wheat, a trail into the trees. In *The Empty Pen* you find the den, meet
+  **Elara**, and decide whether the pack dies or is given back its wood. In *Under the Hill* you open the **Old
+  Barrow**: shades, a floor that bursts in turns, five stones to wake in the right order, and the Barrow Warden. The
+  choice lasts: who lives in the wood afterwards, what happens to the wheat, what people say to you, and a hidden score.
 
 - **The Island's Heart**: Elder Tobin's first request, the three heart-stones.
 - **The Shattered Island** (main story): *A Strange Silence*, *The Frozen Expedition*, *Beneath the Ashes*, *The Glowing
@@ -586,12 +633,13 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 - The admin panel is switched on in every build for now (`admin_panel` in `data/game_config.json`); switch it off before a public release.
 
 - The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
+- The barn, the wolves' den and the barrow are built from the game's own stone, timber and rock pieces, without reference
+  pictures yet. Heroes from Kesargarh, Kwaeso and (men) the Eastern Isles use painted faces, not photo ones.
+- Hunters have no bow yet, and Elara does not travel with you yet.
 - Wild trees, rocks and bushes, market stalls and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
-- Phone memory is at its limit: 798 MB of 800 at the Pit (measured before and after the living world 2 update; the
-  new people, birds and sites cost nothing there). Out in the wild, with travellers, a camp and bodies about, it was not
-  measured. Big additions need savings first.
-- People find their way round walls with a local grid plan when blocked, not a full navigation mesh; doors are not
+- Phone memory at the Pit is about 700 MB of 800 in the headless phone test. It has not been measured on a real phone.
+- Animals and monsters use a navigation mesh; people still find their way with a local grid plan when blocked; doors are not
   opened by them (they walk through doorways, which are open).
 - Bandit camps and road folk use the people's bodies and animations; there is no separate death animation per
   weapon, and no ragdoll.
@@ -623,6 +671,7 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 22 Dec | phone memory: the horses' and the shared character body and hair textures import at 1024 px instead of 2048 (no visible change at play distance; see production/qa/evidence/textures_2048_vs_1024_horses_player.png). Stress test on CI textures: 774 to 720 MB |
 | 23 Dec | region streaming, stage 2: Hanakawa and the Vermilion Keep (built in code) stream their batched meshes: far away they are written to a per-run cache and freed while a far form stands in (made by tools/make_far_site.gd, which now also builds code-made places); arriving reads them back. Their colliders, doors, rooms, fight club and people stay. Saves about 3 MB and 5 MB (their cost is mostly the many small pieces that must stay); evidence production/qa/evidence/*_full_vs_far_form.png |
 | 23 Dec | world architecture finished: townsfolk far from you become light data and get their bodies back as you arrive; animals and monsters find a way round walls and fences; saves split by realm and carry a version |
+| 23 Dec | the Brickton slice: character creation (five origins, four classes), weapon families, parry and riposte, hit-stop, packs that take turns, Hollow Farm and its wolves, a choice that lasts, the Old Barrow, Rowan and Elara from their sheets, giant fungi in Glow Hollow |
 
 ## Keeping this README current
 
