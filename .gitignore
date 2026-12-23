@@ -7,3 +7,4 @@ __pycache__/
 
 # local physics-engine comparisons (docs/environment-pipeline.md)
 game/override.cfg
+game/production/qa/evidence/*.import

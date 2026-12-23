@@ -252,11 +252,37 @@ func cancel_action() -> void:
 
 
 ## World-space line along the drawn blade, from just above the guard to the tip.
-func blade_segment() -> Array:
+func blade_segment(limb := "") -> Array:
 	if sword_hand == null:
 		return [global_position, global_position]
+	if limb != "" and skeleton:
+		return _limb_segment(limb)
 	var x := sword_hand.global_transform
-	return [x * Vector3(0, 0.15, 0), x * Vector3(0, 0.8, 0)]
+	var b: Array = WeaponModels.info(sword_model).blade
+	return [x * Vector3(0, b[0], 0), x * Vector3(0, b[1], 0)]
+
+
+## The second blade of a pair, while it is in hand ([] otherwise).
+func off_blade_segment() -> Array:
+	if off_hand == null or WeaponModels.info(sword_model).off != "twin" or not off_hand.visible:
+		return []
+	var x := off_hand.global_transform
+	var b: Array = WeaponModels.info(sword_model).blade
+	return [x * Vector3(0, b[0], 0), x * Vector3(0, b[1], 0)]
+
+
+const LIMB_FROM := {"LeftHand": "LeftLowerArm", "RightHand": "RightLowerArm", "LeftFoot": "LeftLowerLeg", "RightFoot": "RightLowerLeg"}
+
+
+## A punch or a kick: from the middle of the forearm (or shin) to just past the fist (or foot).
+func _limb_segment(name: String) -> Array:
+	var tip := skeleton.find_bone(name)
+	var root_i := skeleton.find_bone(LIMB_FROM.get(name, name))
+	if tip < 0 or root_i < 0:
+		return [global_position, global_position]
+	var a: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(root_i).origin
+	var b: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(tip).origin
+	return [a.lerp(b, 0.5), b + (b - a).normalized() * 0.16]
 
 
 ## Makes both copies of the blade glow (quest reward). On a modelled sword
@@ -368,6 +394,10 @@ func set_sword_drawn(drawn: bool) -> void:
 	if sword_hand:
 		sword_hand.visible = drawn
 		sword_hip.visible = not drawn
+	if off_hand:
+		off_hand.visible = drawn
+	if off_away:
+		off_away.visible = not drawn
 
 
 # ---------- Accessories ----------
@@ -441,6 +471,13 @@ func _build_outfit() -> void:
 			continue
 		if kit == "coat" and (nm.ends_with("Feet") or nm.ends_with("Arms")):
 			continue   # ranger boots and full-length sleeves instead
+		if nm.ends_with("Legs") and "skirt" in acc:
+			# Under a long skirt only the shins show (the thighs would poke through it).
+			var lk := "shins:" + g
+			if not _head_cache.has(lk):
+				_head_cache[lk] = _shell_cut(part.mesh, 0, 0.0, func(c: Vector3) -> float: return 0.42 - c.y)
+				(_head_cache[lk] as ArrayMesh).surface_set_material(0, part.mesh.surface_get_material(0))
+			part = {"name": nm, "mesh": _head_cache[lk], "skin": part.skin}
 		_add_part(part, _cloth_colour(nm, kit))
 	if kit == "coat":
 		for part in _kit_parts(KIT_DIR + OUTFIT_FILES[g]["ranger"]):
@@ -493,6 +530,8 @@ func _cloth_colour(part_name: String, kit: String) -> Dictionary:
 		if part_name.ends_with(k) or part_name.contains("_" + k):
 			var key: String = PART_COLOUR[k]
 			var c = outfit.get(key, outfit.get("scarf_color" if key == "hood_color" else "jacket", outfit.get("jacket", Color(0.5, 0.4, 0.3))))
+			if k == "Arms" and outfit.has("sleeves"):
+				c = outfit.sleeves
 			if kit == "coat":
 				# Under the coat: dark shirt and sleeves, dark trousers, black boots.
 				c = {"jacket": outfit.get("shirt", Color(0.07, 0.07, 0.08)), "pants": outfit.pants, "boots": outfit.boots}.get(key, c)
@@ -840,6 +879,198 @@ func _add_apron(col: Color) -> void:
 	_add_part({"mesh": _head_cache[key], "skin": body.skin}, {}).set_surface_override_material(0, mat)
 
 
+## Like _shell, but cut cleanly along a line instead of round whole triangles:
+## `field` gives a signed distance (positive = keep) for a point on the cloth.
+static func _shell_cut(mesh: Mesh, surface: int, push: float, field: Callable) -> ArrayMesh:
+	var a := mesh.surface_get_arrays(surface)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / v.size()
+	var d := PackedFloat32Array()
+	d.resize(v.size())
+	for i in v.size():
+		v[i] += nr[i] * push
+		d[i] = field.call(v[i])
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var out := PackedInt32Array()
+	var made := {}
+	for t in range(0, idx.size(), 3):
+		var poly := []
+		for k in 3:
+			var i := idx[t + k]
+			var j := idx[t + (k + 1) % 3]
+			if d[i] >= 0.0:
+				poly.append(i)
+			if (d[i] >= 0.0) != (d[j] >= 0.0):
+				var key := Vector2i(mini(i, j), maxi(i, j))
+				if not made.has(key):
+					var p := key.x
+					var q := key.y
+					var f := d[p] / (d[p] - d[q])
+					made[key] = v.size()
+					v.append(v[p].lerp(v[q], f))
+					nr.append(nr[p].lerp(nr[q], f).normalized())
+					uv.append(uv[p].lerp(uv[q], f))
+					var src := p if f < 0.5 else q
+					for b in per:
+						bones.append(bones[src * per + b])
+						weights.append(weights[src * per + b])
+				poly.append(made[key])
+		for k in range(1, poly.size() - 1):
+			out.append_array([poly[0], poly[k], poly[k + 1]])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_BONES] = bones
+	arr[Mesh.ARRAY_WEIGHTS] = weights
+	arr[Mesh.ARRAY_INDEX] = out
+	var res := ArrayMesh.new()
+	res.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, mesh.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	return res
+
+
+func _hip_binds(skin: Skin) -> Dictionary:
+	var b := {}
+	for nm in ["Hips", "Spine", "LeftUpperLeg", "RightUpperLeg"]:
+		b[nm] = _bind_of(skin, nm)
+	return b
+
+
+func _peasant_body() -> Dictionary:
+	return _kit_parts(KIT_DIR + OUTFIT_FILES[outfit.get("model", "male")]["peasant"]).filter(func(p): return p.name.ends_with("Body"))[0]
+
+
+## A leather waistcoat (open down the front) or a laced bodice (closed, cut
+## low at the neck) over the shirt: the shirt's own cloth pushed out a little.
+func _add_vest(col: Color, bodice: bool) -> void:
+	var g: String = outfit.get("model", "male")
+	var body := _peasant_body()
+	var key := "vest:%s:%s" % [g, bodice]
+	if not _head_cache.has(key):
+		var wide := 0.168 if g == "male" else 0.142
+		_head_cache[key] = _shell_cut(body.mesh, 0, 0.012, func(c: Vector3) -> float:
+			# Arm holes: in at the shoulder, out under the arm.
+			var arm := wide - absf(c.x) + (0.0 if bodice else 0.012) * smoothstep(1.3, 1.45, c.y) + 0.04 * smoothstep(1.3, 1.15, c.y)
+			if bodice:
+				var neck := 1.33 if c.z > 0.0 else 1.4
+				var dip := neck + maxf(0.0, absf(c.x) - 0.062) * 3.4 - c.y
+				return minf(minf(arm, c.y - 1.045), dip)
+			var gap := absf(c.x) - (0.03 + maxf(0.0, c.y - 1.12) * 0.13) if c.z > 0.0 else 1.0
+			return minf(minf(arm, c.y - 1.0), minf(gap, 1.49 - c.y)))
+	var mat := _fabric(col, 0.62 if not bodice else 0.9)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_add_part({"mesh": _head_cache[key], "skin": body.skin}, {}).set_surface_override_material(0, mat)
+	if bodice:
+		# Laces down the front.
+		var chest := _attach("Chest")
+		_outfit_nodes.append(chest)
+		chest.set_meta("laces", true)
+
+
+## A full skirt from the waist to the shins, moving with the legs.
+func _add_skirt(col: Color) -> void:
+	var body := _peasant_body()
+	var key := "longskirt:" + String(outfit.get("model", "male"))
+	if not _head_cache.has(key):
+		var binds := _hip_binds(body.skin)
+		binds["follow"] = 0.5   # a full skirt hangs between the legs instead of clinging to each
+		_head_cache[key] = _drape(binds, func(_f: float, _r: Vector2) -> float: return 0.0, func(_f: float, _r: Vector2) -> float: return TAU,
+			1.07, 0.24, Vector2(0.152, 0.135), Vector2(0.275, 0.26), 0.08, 14, 48)[0]
+	var mat := _fabric(col, 0.95)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_add_part({"mesh": _head_cache[key], "skin": body.skin}, {}).set_surface_override_material(0, mat)
+
+
+## A broad leather belt with a brass buckle, a hanging tongue and two pouches.
+func _add_belt(over_skirt: bool) -> void:
+	var body := _peasant_body()
+	var g: String = outfit.get("model", "male")
+	var key := "belt:%s:%s" % [g, over_skirt]
+	var r := Vector2(0.166, 0.147) if g == "female" else Vector2(0.186, 0.158)
+	if not _head_cache.has(key):
+		_head_cache[key] = _drape(_hip_binds(body.skin), func(_f: float, _r: Vector2) -> float: return 0.0, func(_f: float, _r: Vector2) -> float: return TAU,
+			1.075, 1.03, r, r * 1.02, 0.0, 2, 40)[0]
+	var mat := _fabric(Color(0.22, 0.13, 0.08), 0.6)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_add_part({"mesh": _head_cache[key], "skin": body.skin}, {}).set_surface_override_material(0, mat)
+	var hips := _attach("Hips")
+	_outfit_nodes.append(hips)
+	var base: Vector3 = skeleton.get_bone_global_rest(skeleton.find_bone("Hips")).origin
+	var at := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z) - base
+	_piece(hips, _box(Vector3(0.05, 0.05, 0.012)), WeaponModels.brass(), at.call(0.02, 1.052, r.y - 0.018))
+	_piece(hips, _box(Vector3(0.032, 0.17, 0.008)), mat, at.call(-0.03, 0.965, r.y - 0.022), Vector3(-0.06, 0, 0.08))
+	for sx in [-1.0, 1.0]:
+		var p := Node3D.new()
+		p.position = at.call(sx * (r.x - 0.028), 0.985, 0.055)
+		p.rotation = Vector3(0, sx * 0.95, 0)
+		hips.add_child(p)
+		_piece(p, _box(Vector3(0.095, 0.105, 0.05)), mat, Vector3.ZERO)
+		_piece(p, _box(Vector3(0.1, 0.05, 0.057)), _fabric(Color(0.27, 0.165, 0.1), 0.6), Vector3(0, 0.032, 0.002))
+		_piece(p, WeaponModels._ball(0.008), WeaponModels.brass(), Vector3(0, 0.012, 0.032))
+
+
+## A herbalist's bag at the left hip on a strap over the right shoulder, with
+## sprigs sticking out of it.
+func _add_shoulder_bag() -> void:
+	var mat := _fabric(Color(0.3, 0.17, 0.1), 0.65)
+	var hips := _attach("Hips")
+	_outfit_nodes.append(hips)
+	var base: Vector3 = skeleton.get_bone_global_rest(skeleton.find_bone("Hips")).origin
+	var bag := Node3D.new()
+	bag.position = Vector3(0.215, 0.93, -0.02) - base
+	bag.rotation = Vector3(0, 1.45, 0)
+	hips.add_child(bag)
+	if not _head_cache.has("bag"):
+		_head_cache["bag"] = _extrude(_round_rect(0.19, 0.24, 0.045), 0.09, 0.02)
+		_head_cache["bag_flap"] = _extrude(_round_rect(0.12, 0.25, 0.04), 0.1, 0.018)
+	_piece(bag, _head_cache["bag"], mat, Vector3.ZERO, Vector3(0, PI * 0.5, 0))
+	_piece(bag, _head_cache["bag_flap"], _fabric(Color(0.36, 0.21, 0.125), 0.65), Vector3(0, 0.045, 0.002), Vector3(0, PI * 0.5, 0))
+	for x in [-0.07, 0.07]:
+		_piece(bag, _box(Vector3(0.022, 0.13, 0.1)), _fabric(Color(0.2, 0.12, 0.07), 0.6), Vector3(x, 0.02, 0.002))
+		_piece(bag, WeaponModels._ball(0.009), WeaponModels.brass(), Vector3(x, -0.03, 0.053))
+	var green := _fabric(Color(0.3, 0.42, 0.2), 0.9)
+	for i in 7:
+		_piece(bag, WeaponModels._rod(0.002, 0.004, 0.13, 5), green, Vector3(-0.08 + i * 0.02, 0.15, -0.02), Vector3(0.25 * sin(i * 2.1), 0, 0.3 * cos(i * 1.7)))
+	# The strap: a band round the torso, following the chest.
+	var body := _peasant_body()
+	var chest_i := _bind_of(body.skin, "Chest")
+	var up_i := _bind_of(body.skin, "UpperChest")
+	var hip_i := _bind_of(body.skin, "Hips")
+	var key := "strap:" + String(outfit.get("model", "male"))
+	if not _head_cache.has(key):
+		var st := SurfaceTool.new()
+		st.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 28
+		for i in n + 1:
+			var a := TAU * i / n
+			# A loop leaning from the right shoulder to the left hip.
+			var up := cos(a)
+			var c := Vector3(0.035 - 0.145 * up, 1.215 + 0.275 * up, 0.0)
+			var front := sin(a)
+			c.z = -0.018 + front * lerpf(0.125, 0.142, absf(up))
+			c.x += 0.0
+			var side := Vector3(0.9, 0.42, 0).normalized() * 0.019
+			for s in [-1.0, 1.0]:
+				var h := clampf((c.y - 1.0) / 0.45, 0.0, 1.0)
+				st.set_uv(Vector2(s * 0.5 + 0.5, i * 0.2))
+				st.set_bones(PackedInt32Array([hip_i, chest_i, up_i, 0]))
+				st.set_weights(PackedFloat32Array([maxf(0.0, 1.0 - h * 2.0), 1.0 - absf(h * 2.0 - 1.0), maxf(0.0, h * 2.0 - 1.0), 0.0]))
+				st.add_vertex(c + side * s)
+		for i in n:
+			for k in [0, 1, 2, 1, 3, 2]:
+				st.add_index(i * 2 + k)
+		st.generate_normals()
+		_head_cache[key] = st.commit()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_add_part({"mesh": _head_cache[key], "skin": body.skin}, {}).set_surface_override_material(0, mat)
+
+
 ## Copies one surface of a skinned mesh, every vertex pushed out along its
 ## normal, minus the triangles whose centre `drop` rejects.
 static func _shell(mesh: Mesh, surface: int, push: float, drop: Callable) -> ArrayMesh:
@@ -955,7 +1186,7 @@ static func _skirt(b: Dictionary) -> ArrayMesh:
 static func _skirt_weights(st: SurfaceTool, p: Vector3, f: float, b: Dictionary) -> void:
 	# Weight moves from the hips to the thigh on the same side as you go down;
 	# the back seam stays mostly on the hips so the two halves don't tear apart.
-	var leg := clampf(f * 1.6, 0.0, 1.0) * clampf(absf(p.x) / 0.12, 0.0, 1.0) * 0.9
+	var leg := clampf(f * 1.6, 0.0, 1.0) * clampf(absf(p.x) / 0.12, 0.0, 1.0) * float(b.get("follow", 0.9))
 	var thigh: int = b.LeftUpperLeg if p.x > 0.0 else b.RightUpperLeg
 	st.set_bones(PackedInt32Array([b.Hips, thigh, b.Spine, 0]))
 	st.set_weights(PackedFloat32Array([1.0 - leg, leg, 0.0, 0.0]))
@@ -1086,6 +1317,8 @@ var sword_model := ""
 ## Builds a sword. Blade points along +Y of the returned node.
 func _sword_mesh() -> Node3D:
 	var name := sword_model if sword_model != "" else ("hero_sword" if "explorer" in outfit.get("accessories", []) else "plain_sword")
+	if WeaponModels.has(name):
+		return WeaponModels.build(name)
 	var path := "res://assets/weapons/%s.glb" % name
 	if ResourceLoader.exists(path):
 		var model: Node3D = (load(path) as PackedScene).instantiate()
@@ -1129,9 +1362,89 @@ func set_sword_model(name: String) -> void:
 	sword_hand.rotation = Vector3(0, 0, PI * 0.5)
 	hand.add_child(sword_hand)
 	hip.add_child(_sword_mesh())
+	_carry()
 	set_sword_drawn(drawn)
 	if _glow.a > 0.0:
 		set_blade_glow(_glow)
+
+
+## The left hand's half of the kit: a shield (Color pair), the second of a pair
+## of blades, or nothing. Also puts the weapon where it rides when not in hand.
+var off_hand: Node3D
+var off_away: Node3D
+var _gauntlets: Array[Node3D] = []
+## {"face": Color, "trim": Color} while a shield is carried, else empty.
+var shield_look: Dictionary = {}
+
+
+## Gives or takes away the shield on the left arm.
+func set_shield(look_in: Dictionary) -> void:
+	if look_in == shield_look:
+		return
+	shield_look = look_in
+	if sword_hand:
+		_carry()
+		set_sword_drawn(sword_hand.visible)
+
+
+func _carry() -> void:
+	var info := WeaponModels.info(sword_model)
+	if sword_hip:
+		var back: bool = info.carry == "back"
+		var bone_name := "UpperChest" if back else "Hips"
+		var holder := sword_hip.get_parent() as BoneAttachment3D
+		if holder.bone_name != bone_name:
+			var to := _attach(bone_name)
+			holder.remove_child(sword_hip)
+			to.add_child(sword_hip)
+		if back:
+			var long: bool = float(info.blade[1]) > 1.0
+			sword_hip.position = Vector3(-0.16, -0.12, -0.15) if long else Vector3(-0.12, -0.18, -0.15)
+			sword_hip.rotation = Vector3(0, 0, -0.5)
+		else:
+			sword_hip.position = Vector3(0.19, -0.02, 0.04)
+			sword_hip.rotation = Vector3(0.35, 0, PI * 0.88)
+		for c in sword_hip.get_children():
+			if c.has_meta("scabbard"):
+				c.visible = not WeaponModels.has(sword_model)
+	for n in [off_hand, off_away] + _gauntlets:
+		if n and is_instance_valid(n):
+			n.get_parent().queue_free()   # with its bone attachment
+	off_hand = null
+	off_away = null
+	_gauntlets.clear()
+	if info.off == "twin":
+		off_hand = WeaponModels.build(sword_model)
+		off_hand.position = Vector3(0.01, 0.08, 0.02)
+		off_hand.rotation = Vector3(0, 0, -PI * 0.5)
+		_attach("LeftHand").add_child(off_hand)
+		off_away = WeaponModels.build(sword_model)
+		off_away.position = Vector3(-0.19, -0.02, 0.04)
+		off_away.rotation = Vector3(0.35, 0, -PI * 0.88)
+		_attach("Hips").add_child(off_away)
+	elif not shield_look.is_empty() and info.carry != "worn" and not float(info.blade[1]) > 1.0:
+		var face: Color = shield_look.get("face", Color(0.3, 0.12, 0.1))
+		var trim: Color = shield_look.get("trim", Color(0.7, 0.6, 0.35))
+		off_hand = WeaponModels.shield(face, trim)
+		off_hand.position = SHIELD_ARM
+		off_hand.rotation = SHIELD_ARM_ROT
+		_attach("LeftLowerArm").add_child(off_hand)
+		off_away = WeaponModels.shield(face, trim)
+		off_away.position = Vector3(0, -0.04, -0.2)
+		off_away.rotation = Vector3(0, PI, 0)
+		_attach("UpperChest").add_child(off_away)
+	if sword_model == "gauntlets":
+		for side in ["Left", "Right"]:
+			var g := Node3D.new()
+			_attach(side + "Hand").add_child(g)
+			_gauntlets.append(g)
+			_piece(g, _box(Vector3(0.095, 0.05, 0.05)), WeaponModels.iron(), Vector3(0, 0.085, 0.004))
+			for k in 4:
+				_piece(g, WeaponModels._ball(0.012), WeaponModels.steel(), Vector3(-0.033 + k * 0.022, 0.108, 0.012))
+			_piece(g, WeaponModels._rod(0.043, 0.05, 0.1), WeaponModels.leather(), Vector3(0, -0.02, 0))
+			for y in [-0.06, 0.02]:
+				_piece(g, WeaponModels._rod(0.051, 0.051, 0.012), WeaponModels.iron(), Vector3(0, y, 0))
+
 
 
 ## The old sword of boxes (if the models are missing).
@@ -1190,9 +1503,14 @@ func _add_sword() -> void:
 		_piece(holder, scab, _fabric(Color(0.2, 0.13, 0.08), 0.7), Vector3(0, 0.42, 0))
 	sword_hip.position = Vector3(0.19, -0.02, 0.04)
 	sword_hip.rotation = Vector3(0.35, 0, PI * 0.88)
+	_carry()
 	set_sword_drawn(false)
 	if "explorer" in outfit.get("accessories", []):
 		_add_pistol(hand, hips)
+
+
+const SHIELD_ARM := Vector3(0.0, 0.16, 0.07)
+const SHIELD_ARM_ROT := Vector3(0, 0, 0)
 
 
 ## A pump-action shotgun: blued steel receiver, barrel and magazine tube,
@@ -1283,6 +1601,18 @@ static func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:
 
 ## A flat shape (points in the gun's y/z side view) extruded `thick` wide in x,
 ## its outline edges bevelled by `bevel`.
+## A rectangle (height, width) with rounded corners, for _extrude.
+static func _round_rect(h: float, w: float, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for c in 4:
+		var cx := (h * 0.5 - r) * (1.0 if c in [0, 3] else -1.0)
+		var cy := (w * 0.5 - r) * (1.0 if c in [0, 1] else -1.0)
+		for k in 5:
+			var ang := PI * 0.5 * (c + k / 4.0)
+			out.append(Vector2(cx + cos(ang) * r, cy + sin(ang) * r))
+	return out
+
+
 static func _extrude(poly: PackedVector2Array, thick: float, bevel: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1673,6 +2003,14 @@ func _add_villager_props(acc: Array) -> void:
 	if "book" in acc:
 		var lh := _attach("LeftHand")
 		_piece(lh, _box(Vector3(0.16, 0.04, 0.22)), _fabric(Color(0.45, 0.15, 0.12)), Vector3(0, 0.08, 0.04))
+	if "vest" in acc or "bodice" in acc:
+		_add_vest(outfit.get("vest_color", Color(0.3, 0.19, 0.12)), "bodice" in acc)
+	if "skirt" in acc:
+		_add_skirt(outfit.get("skirt_color", Color(0.27, 0.19, 0.14)))
+	if "belt" in acc:
+		_add_belt("skirt" in acc)
+	if "shoulder_bag" in acc:
+		_add_shoulder_bag()
 	if "apron" in acc:
 		_add_apron(outfit.get("apron_color", Color(0.9, 0.88, 0.82)))
 	if "braid" in acc:
