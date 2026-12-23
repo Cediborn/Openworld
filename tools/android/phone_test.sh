@@ -15,6 +15,7 @@ adb shell wm density 200
 adb logcat -G 16M
 adb shell settings put system screen_off_timeout 3600000
 adb shell svc power stayon true
+adb shell settings put secure immersive_mode_confirmations confirmed   # no "Viewing full screen" card over the game
 adb install -r -g "$APK" || exit 1
 ACT=$(adb shell cmd package resolve-activity --brief $PKG | tail -1 | tr -d '\r')
 log "activity $ACT; $(adb shell getprop ro.build.version.release | tr -d '\r'); $(adb shell cat /proc/meminfo | head -3 | tr -d '\r' | tr '\n' ' ')"
@@ -28,12 +29,14 @@ said() { adb logcat -d -s godot:V Godot:V godot4:V 2>/dev/null | grep -a DEVICEC
 alive() { adb shell pidof $PKG | tr -d '\r'; }
 mem() { adb shell dumpsys meminfo $PKG | tr -d '\r' | grep -E "TOTAL PSS|TOTAL RSS|Native Heap|GL mtrack|EGL mtrack|\.so mmap|Unknown" | head -8; }
 
-# wait_for <text> <seconds>
+# wait_for <text> <seconds>: gives up sooner if nothing at all happens for 5 minutes
 wait_for() {
-  local e=$((SECONDS+$2)) t0=$SECONDS last="" now next=$((SECONDS+20))
+  local e=$((SECONDS+$2)) t0=$SECONDS last="" now next=$((SECONDS+20)) moved=$SECONDS
   while [ $SECONDS -lt $e ]; do
     if said | grep -qF "$1"; then return 0; fi
     now=$(said | tail -1)
+    if [ "$now" != "$last" ]; then moved=$SECONDS; fi
+    if [ $((SECONDS-moved)) -gt 300 ]; then log "nothing has moved for 5 minutes, waiting for '$1'"; return 3; fi
     if [ "$now" != "$last" ] || [ $SECONDS -gt $next ]; then
       log "$((SECONDS-t0)) s: $now | $(mem | grep -E 'TOTAL PSS' | tr -s ' ' | cut -c1-60) | $(adb shell cat /proc/meminfo | grep MemAvailable | tr -d '\r' | tr -s ' ')"
       last="$now"; next=$((SECONDS+60))
@@ -52,6 +55,7 @@ adb exec-out screencap -p > $OUT/0_loading.png
 said > $OUT/first_launch.txt; tail -3 $OUT/first_launch.txt
 if [ $r != 0 ]; then adb logcat -d > $OUT/logcat_first.txt; fi
 mem | tee $OUT/mem_loading.txt
+if [ $r = 3 ]; then echo "FAIL stuck while loading" > $OUT/RESULT; exit 1; fi
 adb shell am force-stop $PKG
 sleep 3
 

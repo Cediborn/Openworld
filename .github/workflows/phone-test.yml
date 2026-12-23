@@ -73,7 +73,9 @@ jobs:
           ~/godot/godot --headless --import --path . || true
           ~/godot/godot --headless --import --path . || true
 
-      - name: Build the app for the emulator (same files, Intel processor, walks by itself)
+      # OpenGL, not the phone's Vulkan: the emulator's Vulkan never hands a drawn picture
+      # back (every present fails), so the app stops for good after its third frame there.
+      - name: Build the app for the emulator (same files, Intel processor, OpenGL, walks by itself)
         working-directory: game
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/debug.keystore
@@ -86,9 +88,9 @@ jobs:
           sed -i "s|^config/version=.*|config/version=\"0.2.0+${GITHUB_SHA::7}\"|" project.godot
           sed -i 's/^architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/; s/^architectures\/x86_64=false/architectures\/x86_64=true/' export_presets.cfg
           if grep -q '^command_line/extra_args' export_presets.cfg; then
-            sed -i 's|^command_line/extra_args=.*|command_line/extra_args="-- --device-check"|' export_presets.cfg
+            sed -i 's|^command_line/extra_args=.*|command_line/extra_args="--rendering-method gl_compatibility -- --device-check"|' export_presets.cfg
           else
-            sed -i '/^version\/code=1/i command_line/extra_args="-- --device-check"' export_presets.cfg
+            sed -i '/^version\/code=1/i command_line/extra_args="--rendering-method gl_compatibility -- --device-check"' export_presets.cfg
           fi
           grep -nE "architectures|extra_args" export_presets.cfg
           mkdir -p android/build

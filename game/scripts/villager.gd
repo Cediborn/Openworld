@@ -163,6 +163,9 @@ const MARKER_Y := 2.55
 const MARKER_PIXEL := 0.0042
 ## Beyond this distance (metres) a marker stops shrinking on screen.
 const MARKER_FAR := 12.0
+## Beyond this one it isn't shown: across town, not across the world (a horizon full
+## of marks hides the one you are looking for).
+const MARKER_SEEN := 150.0
 const MARKER_YELLOW := Color(1.0, 0.82, 0.08)
 const MARKER_BLUE := Color(0.55, 0.85, 1.0)
 static var _marker_font: FontVariation
@@ -186,6 +189,7 @@ static func make_marker(kind := "") -> Label3D:
 	m.render_priority = 10
 	m.outline_render_priority = 9
 	m.double_sided = true
+	m.visibility_range_end = MARKER_SEEN
 	m.visible = false
 	paint_marker(m, kind)
 	return m

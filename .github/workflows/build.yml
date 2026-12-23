@@ -90,7 +90,12 @@ jobs:
         run: ~/godot/godot --headless --path . -s res://tests/integration/admin_panel_test.gd
       - name: Loading never freezes (longest frame gap while the world loads)
         working-directory: game
-        run: ~/godot/godot --headless --path . -s res://tests/integration/boot_freeze_test.gd
+        run: |
+          ~/godot/godot --headless --path . -s res://tests/integration/boot_freeze_test.gd
+          ~/godot/godot --headless --path . -s res://tests/unit/boot_guard_test.gd
+      - name: The opening leads you to Maren, then Elara, on foot
+        working-directory: game
+        run: ~/godot/godot --headless --path . -s res://tests/integration/opening_test.gd
       - name: Region streaming (castles load near you, free their memory when you leave)
         working-directory: game
         run: ~/godot/godot --headless --path . -s res://tests/integration/region_streaming_test.gd

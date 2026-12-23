@@ -583,7 +583,7 @@ func toast(text: String, kind := "") -> void:
 		row.position.x = -40.0
 		var tw := row.create_tween()
 		tw.tween_property(row, "position:x", 0.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	while toasts.get_child_count() > 6:
+	while toasts.get_child_count() > 4:   # (more would run down into the stick)
 		var old := toasts.get_child(0)
 		toasts.remove_child(old)
 		old.queue_free()

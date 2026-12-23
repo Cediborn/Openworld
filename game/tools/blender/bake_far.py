@@ -9,8 +9,9 @@ triangles. Same shape, same cost to draw, one material instead of five.
 Run (Blender's Python module; pip install bpy), then import in Godot:
     python bake_far.py [valcourt swanmere church]
 Reads  game/assets/sites/<name>.glb and <name>_far.glb (plain, from <name>.py).
-Writes <name>_far.glb with a UV map, <name>_far_albedo.png, _far_normal.png and
-_far_glow.png (white where a lit window shows at night).
+Writes <name>_far.glb with a UV map, <name>_far_albedo.png and _far_glow.png (white
+where a lit window shows at night). Run it once on a fresh <name>_far.glb: a painted
+one has no slots left to paint.
 """
 import logging
 import math
@@ -18,6 +19,7 @@ import os
 import sys
 
 import bpy
+import bmesh  # (only there once bpy is)
 
 logging.disable(logging.INFO)
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -76,7 +78,7 @@ def material(slot, spec, what):
         vc.layer_name = "Color"
         src = _mul(nt, src, vc.outputs[0])
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples = 12
+    ao.samples = 8
     ao.inputs["Distance"].default_value = 1.8
     ramp = nt.nodes.new("ShaderNodeMapRange")   # shade, but never black
     ramp.inputs["To Min"].default_value = 0.34
@@ -103,7 +105,7 @@ def bake(name):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
-    sc.cycles.samples = 12
+    sc.cycles.samples = 6
     bpy.ops.import_scene.gltf(filepath=os.path.join(SITES, name + "_far.glb"))
     far_all = [o for o in bpy.data.objects if o.type == "MESH"]
     bpy.ops.import_scene.gltf(filepath=os.path.join(SITES, name + ".glb"))
@@ -131,6 +133,13 @@ def bake(name):
         o.name = c + "_far_baked"
         o.data.name = o.name
         far.append(o)
+    # Undersides are never seen from where this version shows.
+    for o in far:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -0.6], context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
     # One sheet for them all: each flat piece of wall or roof its own island.
     bpy.ops.object.select_all(action="DESELECT")
     for o in far:
@@ -156,21 +165,18 @@ def bake(name):
             used += abs(sum(a.x * b.y - b.x * a.y for a, b in zip(pts, pts[1:] + pts[:1]))) * 0.5
     print("%s: %d pieces, %d triangles, %.0f m2, %.0f%% of the sheet, %.1f pixels a metre" % (name, len(far), sum(len(p.vertices) - 2 for o in far for p in o.data.polygons), area, used * 100, size * math.sqrt(used / area)))
 
-    for what in ("albedo", "glow", "normal"):
+    for what in ("albedo", "glow"):
         img = bpy.data.images.new("%s_%s" % (name, what), size, size, alpha=False)
         img.colorspace_settings.name = "sRGB" if what == "albedo" else "Non-Color"
-        if what == "normal":
-            img.generated_color = (0.5, 0.5, 1, 1)
-        if what != "normal":
-            mats = {}
-            for o in near:
-                s = o.name.split("_")[2].split(".")[0]
-                if s not in mats:
-                    mats[s] = material(s, slots.get(s, (None, (0.6, 0.6, 0.6), 1)), what)
-                o.data.materials.clear()
-                o.data.materials.append(mats[s])
-                for p in o.data.polygons:
-                    p.material_index = 0
+        mats = {}
+        for o in near:
+            s = o.name.split("_")[2].split(".")[0]
+            if s not in mats:
+                mats[s] = material(s, slots.get(s, (None, (0.6, 0.6, 0.6), 1)), what)
+            o.data.materials.clear()
+            o.data.materials.append(mats[s])
+            for p in o.data.polygons:
+                p.material_index = 0
         target = bpy.data.materials.new("target_" + what)
         target.use_nodes = True
         node = target.node_tree.nodes.new("ShaderNodeTexImage")
@@ -181,16 +187,24 @@ def bake(name):
             o.data.materials.append(target)
             for p in o.data.polygons:
                 p.material_index = 0
+        # All the pieces painted as one: the near model is then only prepared once.
+        bpy.ops.object.select_all(action="DESELECT")
         for o in far:
-            bpy.ops.object.select_all(action="DESELECT")
-            for n in near:
-                n.select_set(True)
-            o.select_set(True)
-            bpy.context.view_layer.objects.active = o
-            for q in far:
-                q.hide_render = q is not o
-            bpy.ops.object.bake(type="NORMAL" if what == "normal" else "EMIT", use_selected_to_active=True, cage_extrusion=1.1, max_ray_distance=2.4,
-                                margin=5, margin_type="EXTEND", use_clear=False)
+            c = o.copy()
+            c.data = o.data.copy()
+            bpy.context.collection.objects.link(c)
+            c.select_set(True)
+            bpy.context.view_layer.objects.active = c
+            o.hide_render = True
+        if len(far) > 1:
+            bpy.ops.object.join()
+        whole = bpy.context.view_layer.objects.active
+        for n in near:
+            n.select_set(True)
+        bpy.context.view_layer.objects.active = whole
+        bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=1.1, max_ray_distance=2.4,
+                            margin=5, margin_type="EXTEND", use_clear=False)
+        bpy.data.objects.remove(whole)
         for q in far:
             q.hide_render = False
         path = os.path.join(SITES, "%s_far_%s.png" % (name, what))
