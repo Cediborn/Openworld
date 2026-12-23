@@ -336,10 +336,11 @@ fruit, tea and juice. Inns and camp fires let you rest until morning or night.
 
 ## Story and quests
 
-- **The First Oath, act 1** (new main story): wolves are being driven out of Brickton Wood. Life goes on at **Hollow
-  Farm** (crops grow by the day, the family keeps its own hours) until one night, while you are away, they break in: a
-  broken fence, missing goats, trampled wheat, a trail into the trees. In *The Empty Pen* you find the den, meet
-  **Elara**, and decide whether the pack dies or is given back its wood. In *Under the Hill* you open the **Old
+- **The First Oath, act 1** (new main story): you start at your own gate, with the lane to **Hollow Farm** in front of you.
+  *The Last Quiet Day* walks you there: **Maren Holloway** has chores for an old farmhand, then sends you to **Elara** for
+  salve, then home to bed. Wolves are being driven out of Brickton Wood, and that night they break in: a broken fence,
+  missing goats, trampled wheat, a trail into the trees. A knock at your door in the morning begins *The Empty Pen*: you
+  find the den, meet Elara there, and decide whether the pack dies or is given back its wood. In *Under the Hill* you open the **Old
   Barrow**: shades, a floor that bursts in turns, five stones to wake in the right order, and the Barrow Warden. The
   choice lasts: who lives in the wood afterwards, what happens to the wheat, what people say to you, and a hidden score.
 
@@ -359,8 +360,9 @@ fruit, tea and juice. Inns and camp fires let you rest until morning or night.
 - **Contracts** (repeatable, from Captain Harlan, Brann or the market board): Golem Breaker, Beetle Cull, Rare Prey:
   Ironhide Boar, Clear the Wolf Den, Track the Alpha Troll, Protect Hale's Wagon, Vent Patrol. Pay grows with your level.
 
-A yellow **!** marks anyone or anything with a mission, visible through walls and from far; a blue **?** means report
-back. Offers can be **Accepted**, left for **Later**, or **Denied** (take them up again by talking to the giver or in the
+A yellow **!** marks anyone or anything with a mission, visible through walls and up to 150 m off; a blue **?** means
+report back. The mission marker carries the name of the person to see and how far off they are. Lost someone? Journal >
+People > *Show me the way* leads you to anyone you have met. Offers can be **Accepted**, left for **Later**, or **Denied** (take them up again by talking to the giver or in the
 journal).
 
 ## Things to do
@@ -577,6 +579,8 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
   - Audio: master, music, sound effects, environment.
   - Gameplay: camera speed, full HUD, FPS, event frequency and event types.
   - Controls: picture guide. Accessibility: text size, reduced motion.
+  - Help: *Copy report* puts a short, impersonal text about this device on the clipboard (memory, graphics, where loading
+    stopped, how long each part took) to paste to whoever is helping you.
 - **Sound and music**: biome ambience, footsteps by surface, creature calls, weather, water, combat, menu sounds, a calm
   exploration theme that turns to a battle loop.
 - **Save slots**: each New Game has its own slot; rename or delete them. The game saves every 30 seconds, at quest steps,
@@ -584,7 +588,9 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
 
 **Performance**: phones render at a resolution that rises and falls to hold the frame rate. Laptop mode (and `--lite` /
 `--full` launch flags) trades detail for speed. High adds bounce light and screen-space reflections. Heavy building
-detail loads only near you. If a launch crashes while loading, the next one skips the failed step and names it.
+detail loads only near you; from afar you see the same building painted onto a few simple shapes. If a launch is cut off
+while loading, the next one loads everything again; only a part that stops the game twice running is left out, and then
+the title screen says which and offers *Load it all*.
 
 ## How it's built
 
@@ -604,8 +610,14 @@ detail loads only near you. If a launch crashes while loading, the next one skip
 then `godot --headless --path game --import` and `godot --path game`.
 
 **Test**: `godot --headless --path game -s res://tests/integration/<name>_test.gd` (or `tests/unit/`; add `-- --mobile` for phone
-settings). `.github/workflows/build.yml` runs the suites, including a full playthrough of the quests, then builds Windows
-and Android on every push to `main`. A full run takes about an hour. Phone memory must stay under 800 MB, PC under 900.
+settings). Every test is listed in `tools/ci/tests.txt`. On every push to `main`, `.github/workflows/build.yml` runs them in
+five groups side by side (`tools/ci/run_tests.sh <group>`), including a full playthrough of the quests, builds Windows and
+Android at the same time, and publishes both only if everything passed: about 25 minutes. A test that fails is run once
+more; one that only passes the second time shows up as a warning on the run. Phone memory must stay under 800 MB, PC under 900.
+`.github/workflows/phone-test.yml` (push a branch named `phone-test/...`, or start it by hand) installs the real Android
+app on an emulator, cuts it off while it loads the farm, starts it again, checks that everything is there and walks it
+round the world with a memory reading at each stop; the results go to the `phone-test-results` branch. The emulator can
+only run it on OpenGL, not the phone's Vulkan.
 
 **Pipelines**
 
@@ -614,7 +626,7 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
   the heightmap pipeline are in `docs/environment-pipeline.md`.
 - **Buildings**: one-off Blender models (`game/tools/blender/`: `swanmere.py`, `valcourt.py`, `church.py`, `red_fort.py`,
   `white_castle.py`, `kwaeso_assets.py`, `mira_cottage.py`) and kits of parts laid over plain shapes (`house_kit.py`,
-  `east_kit.py`).
+  `east_kit.py`). `bake_far.py` paints the cut stone of Valcourt, Swanmere and the church onto their distant versions.
 - **Animals**: `tools/creatures/refmodel/` sculpts each one from reference pictures (`species.py` holds measurements,
   `build.py` builds).
 - **People**: CC0 parts on one skeleton (`scripts/explorer_body.gd`); animations baked by `tools/bake_anims.gd`. See
@@ -638,7 +650,8 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 - Hunters have no bow yet, and Elara does not travel with you yet.
 - Wild trees, rocks and bushes, market stalls and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
-- Phone memory at the Pit is about 700 MB of 800 in the headless phone test. It has not been measured on a real phone.
+- Phone memory at the Pit is about 700 MB of 800 in the headless phone test; the real app on a 4 GB Android 13 emulator
+  takes about 690 MB, graphics included. It has not been measured on a real phone (Settings > Help > *Copy report* does it).
 - Animals and monsters use a navigation mesh; people still find their way with a local grid plan when blocked; doors are not
   opened by them (they walk through doorways, which are open).
 - Bandit camps and road folk use the people's bodies and animations; there is no separate death animation per
@@ -673,6 +686,8 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 23 Dec | world architecture finished: townsfolk far from you become light data and get their bodies back as you arrive; animals and monsters find a way round walls and fences; saves split by realm and carry a version |
 | 23 Dec | the Brickton slice: character creation (five origins, four classes), weapon families, parry and riposte, hit-stop, packs that take turns, Hollow Farm and its wolves, a choice that lasts, the Old Barrow, Rowan and Elara from their sheets, giant fungi in Glow Hollow |
 | 23 Dec, later | creatures no longer slip through walls when they circle you, spring back, lunge or get knocked away: they slide along them |
+| 23 Dec, evening | phone fixes. A launch cut off while loading no longer makes the next one leave out the farm, the den, Maren, Elara and the finished stonework of Valcourt and the church (`scripts/boot_guard.gd`); models load one at a time, because two at once could lock up a phone for good; a place that fails to load no longer stops the others. A new opening leads you to Maren, then Elara; markers name people; Journal > People > *Show me the way*; messages take turns. Valcourt, Swanmere and the church look finished from afar, windows lit at night. Settings > Help > *Copy report*. The real Android app is tried in an emulator (tests boot_guard_test.gd, opening_test.gd) |
+| 24 Dec | builds take about 25 minutes instead of 75: the tests run in five groups side by side, next to the export. The riding test measures movement against the time really shown, so a stall on the build server no longer fails it |
 
 ## Keeping this README current
 

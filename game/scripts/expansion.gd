@@ -86,6 +86,18 @@ func _wire_reputation(w: Node) -> void:
 	scan.call()
 
 
+## Places the game can run without, if loading one has stopped it twice running
+## (BootGuard): every landmark but your own house, and the farm and the barrow.
+static func can_leave_out() -> Array:
+	var out := ["the farm and the wood", "the old barrow"]
+	var cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
+	if cfg is Dictionary:
+		for e: Dictionary in cfg.landmarks:
+			if e.kind != "player_house":
+				out.append(str(e.get("name", e.get("id", e.kind))))
+	return out
+
+
 ## Your house and the church (they reserve their ground in data/landmarks.json).
 ## A coroutine: it waits a frame between landmarks (await it).
 func build_landmarks(w: Node) -> void:
@@ -95,8 +107,8 @@ func build_landmarks(w: Node) -> void:
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
 	for e: Dictionary in cfg.landmarks:
 		# One landmark per frame, so the loading screen keeps drawing (and says which).
-		if w.has_method("sub_step"):
-			await w.sub_step(str(e.get("name", e.get("id", e.kind))))
+		if w.has_method("sub_step") and not await w.sub_step(str(e.get("name", e.get("id", e.kind)))):
+			continue
 		var h := e.duplicate()
 		h["y"] = data.terrain_height(float(e.x), float(e.z))
 		match str(e.kind):
@@ -272,16 +284,14 @@ func wire(w: Node) -> void:
 	add_child(townsfolk)
 	townsfolk.populate(self)
 	# Hollow Farm, the wood behind it and the Old Barrow (the first story of the First Oath).
-	if world.has_method("sub_step"):
-		await world.sub_step("the farm and the wood")
-	farm = BricktonFarm.new()
-	add_child(farm)
-	farm.setup(w)
-	if world.has_method("sub_step"):
-		await world.sub_step("the old barrow")
-	barrow = OldBarrow.new()
-	add_child(barrow)
-	barrow.setup(w)
+	if not world.has_method("sub_step") or await world.sub_step("the farm and the wood"):
+		farm = BricktonFarm.new()
+		add_child(farm)
+		farm.setup(w)
+	if not world.has_method("sub_step") or await world.sub_step("the old barrow"):
+		barrow = OldBarrow.new()
+		add_child(barrow)
+		barrow.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep
@@ -517,6 +527,16 @@ func sleep(hour := 7.0) -> void:
 	await hud.fade(false, 0.8)
 
 
+## The gate of your own front garden, where the lane to Hollow Farm begins
+## (Vector3.INF if you have no house).
+func home_gate() -> Vector3:
+	if house_index < 0:
+		return Vector3.INF
+	var b: Dictionary = village.buildings[house_index]
+	var p: Vector3 = b.root.to_global(b.door_local + Vector3(0, 0, 7.4))
+	return Vector3(p.x, data.height(p.x, p.z), p.z)
+
+
 func _on_kill(c: Creature) -> void:
 	if director and c.temper != "flee":
 		director.memory.add("monsters", 1)
@@ -562,10 +582,11 @@ func _garden(root: Node3D, h: Dictionary) -> void:
 		var z := d * 0.5 + 1.6 + (k / 4) * 2.4
 		Structures.box(root, Vector3(0.8, 0.15, 0.6), Vector3(x, 0.05, z), Structures.plain(Color(0.25, 0.18, 0.1), 1.0))
 		for f in 3:
-			Structures.sphere(root, 0.09, Vector3(x - 0.25 + f * 0.25, 0.22, z), Structures.plain(cols[(k + f) % 4], 0.8))
+			if not _plant(root, "flower_empodium", Vector3(x - 0.25 + f * 0.25, 0.12, z + 0.08 * (f % 2)), 1.7 + 0.2 * ((k + f) % 3), k * 1.3 + f * 2.1):
+				Structures.sphere(root, 0.09, Vector3(x - 0.25 + f * 0.25, 0.22, z), Structures.plain(cols[(k + f) % 4], 0.8))
 	Structures.bench(root, Vector3(w * 0.3, 0, d * 0.5 + 2.2), PI)
 	Structures.cyl(root, 0.3, 0.25, 0.5, Vector3(w * 0.42, 0.25, d * 0.5 + 4.5), Structures.wood(Color(0.45, 0.32, 0.2)))
-	Structures.sphere(root, 0.7, Vector3(w * 0.42, 1.3, d * 0.5 + 4.5), Structures.plain(Color(0.25, 0.45, 0.2), 0.9))
+	_tub_tree(root, Vector3(w * 0.42, 0.45, d * 0.5 + 4.5))
 	var lit := village.window_mat
 	for sx in [-1.0, 1.0]:
 		Structures.lamp_post(root, Vector3(door_x + sx * (gap * 0.5 + 0.4), 0, front), lit)
@@ -578,6 +599,39 @@ func _garden(root: Node3D, h: Dictionary) -> void:
 	# A carved crest over the door marks the owner.
 	Structures.box(root, Vector3(0.9, 0.9, 0.08), Vector3(door_x, Village.FLOOR_Y + 2.75, d * 0.5 + 0.05), Structures.plain(Color(0.2, 0.32, 0.6), 0.7))
 	Structures.sphere(root, 0.22, Vector3(door_x, Village.FLOOR_Y + 2.75, d * 0.5 + 0.1), Structures.plain(Color(0.9, 0.75, 0.3), 0.3, 0.9), Vector3(1, 1, 0.3))
+
+
+## Sets one of the meadow's own plant models in the garden (false if it isn't there).
+func _plant(parent: Node3D, model: String, pos: Vector3, size: float, yaw: float) -> bool:
+	var path: String = Vegetation.PH_MODELS + model + "/" + model + ".gltf"
+	if not ResourceLoader.exists(path):
+		return false
+	var n: Node3D = load(path).instantiate()
+	n.position = pos
+	n.rotation.y = yaw
+	n.scale = Vector3.ONE * size
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.visibility_range_end = 45.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(n)
+	return true
+
+
+## A little leafy tree for the tub by the wall.
+func _tub_tree(parent: Node3D, pos: Vector3) -> void:
+	if not Trees.has_photo_leaves():
+		Structures.sphere(parent, 0.7, pos + Vector3(0, 0.85, 0), Structures.plain(Color(0.25, 0.45, 0.2), 0.9))
+		return
+	var trng := RandomNumberGenerator.new()
+	trng.seed = 41
+	var parts := Trees.broadleaf(trng, 2.3, 90)
+	for i in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = parts[i]
+		mi.material_override = Trees.bark_material() if i == 0 else Trees.leaf_material(Trees.LEAF_TEX, Color(0.62, 0.78, 0.5))
+		mi.position = pos
+		mi.visibility_range_end = 90.0
+		parent.add_child(mi)
 
 
 # ---------- HUD ----------
