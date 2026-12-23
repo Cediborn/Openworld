@@ -154,7 +154,7 @@ func _process(delta: float) -> void:
 		var go := shove * minf(1.0, delta * 14.0)
 		shove -= go
 		if not _unsafe(global_position, go, global_position + go.normalized()):
-			global_position += go
+			global_position += _past_walls(go)
 	if flash > 0.0:
 		flash = maxf(0.0, flash - delta * 4.0)
 		mat.set_shader_parameter("hit_flash", flash)
@@ -364,6 +364,7 @@ static var _turns := {}
 var tactic := "close"
 var tac_t := 0.0
 var tac_side := 1.0
+var side_cd := 0.0
 
 
 ## Only against the player; bosses fight by their own phases.
@@ -510,7 +511,7 @@ func _attack_update(delta: float) -> void:
 		var step := atk_dir * lunge / s * delta
 		var ahead := global_position + step * 4.0
 		if height_at.call(ahead.x, ahead.z) >= float(cfg.get("min_height", -INF)) and not _blocked_by_threat(step):
-			global_position += step
+			global_position += _past_walls(step)
 			phase = fposmod(phase + lunge / s * delta / float(cfg.get("run_stride", 1.0)), 1.0)
 	if not atk_done and atk_t >= w + s * float(atk.get("impact", 0.5)):
 		atk_done = true
@@ -851,6 +852,16 @@ func _move(delta: float) -> void:
 						break
 			if step == Vector3.ZERO:
 				target = home
+		if state == State.CHASE:
+			var free := _past_walls(step)
+			if free.length() < step.length() * 0.3:
+				# Nowhere to go this way: stop running on the spot, and circle the other way.
+				speed *= 0.5
+				if tactic == "circle" and side_cd <= 0.0:
+					tac_side = -tac_side
+					side_cd = 0.6
+			side_cd -= delta
+			step = free
 		global_position += step
 		var stride: float = lerpf(cfg.walk_stride, cfg.run_stride, run_mix)
 		phase = fposmod(phase + speed * delta / stride, 1.0)
@@ -858,6 +869,31 @@ func _move(delta: float) -> void:
 	if body == "float":
 		y += float(cfg.get("hover", 0.4)) + 0.15 * sin(t * 1.3)
 	global_position.y = y
+
+
+## What is left of a step once walls, fences and rocks have had their say: it
+## slides along them. (WorldNav's paths go round; this is for every move that
+## doesn't follow one: circling, springing back, lunging, being knocked away.)
+## Ghosts and other floating things pass through.
+func _past_walls(step: Vector3) -> Vector3:
+	var out := Vector3(step.x, 0, step.z)
+	if body == "float" or out.length_squared() < 0.0000001 or not is_inside_tree():
+		return step
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3.UP * 0.6
+	var room := clampf(hit_radius() * 0.6, 0.3, 0.7)
+	for turn in 2:
+		var q := PhysicsRayQueryParameters3D.create(from, from + out + out.normalized() * room, 1)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or not hit.collider is StaticBody3D or absf(hit.normal.y) > 0.4:
+			return out
+		if turn == 1:
+			break   # a corner: nothing left
+		var n := Vector3(hit.normal.x, 0, hit.normal.z).normalized()
+		out = out.slide(n)
+		if out.length_squared() < 0.0000001:
+			break
+	return Vector3.ZERO
 
 
 ## Lava, or too low for this species, at the next step or 1.5 m ahead.

@@ -672,6 +672,7 @@ and Android on every push to `main`. A full run takes about an hour. Phone memor
 | 23 Dec | region streaming, stage 2: Hanakawa and the Vermilion Keep (built in code) stream their batched meshes: far away they are written to a per-run cache and freed while a far form stands in (made by tools/make_far_site.gd, which now also builds code-made places); arriving reads them back. Their colliders, doors, rooms, fight club and people stay. Saves about 3 MB and 5 MB (their cost is mostly the many small pieces that must stay); evidence production/qa/evidence/*_full_vs_far_form.png |
 | 23 Dec | world architecture finished: townsfolk far from you become light data and get their bodies back as you arrive; animals and monsters find a way round walls and fences; saves split by realm and carry a version |
 | 23 Dec | the Brickton slice: character creation (five origins, four classes), weapon families, parry and riposte, hit-stop, packs that take turns, Hollow Farm and its wolves, a choice that lasts, the Old Barrow, Rowan and Elara from their sheets, giant fungi in Glow Hollow |
+| 23 Dec, later | creatures no longer slip through walls when they circle you, spring back, lunge or get knocked away: they slide along them |
 
 ## Keeping this README current
 

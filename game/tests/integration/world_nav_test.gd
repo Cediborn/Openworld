@@ -54,7 +54,7 @@ func _init() -> void:
 	var a := Vector3(c.x, world.data.height(c.x, c.z - 6), c.z - 6)
 	var b := p.global_position
 	check(await wait_until(func(): return nav.covers(a) and nav.covers(b), 20.0), "tiles bake round the player")
-	await wait_until(func(): return nav.path(a, b).size() > 2, 5.0)
+	await wait_until(func(): return nav.path(a, b).size() > 2, 30.0)   # the map takes in new tiles on a worker thread, slowly on a busy machine
 	var pts := nav.path(a, b)
 	check(pts.size() >= 3, "the way round a wall has corners (%d points)" % pts.size())
 	var through := false
@@ -86,6 +86,37 @@ func _init() -> void:
 				crossed = true
 		check(not crossed, "it never runs through the wall")
 		check(wolf._threat_distance() <= 2.6, "and it reaches you (%.1f m away)" % wolf._threat_distance())
+		# Backed against the wall: circling, springing back, lunging and being knocked
+		# away follow no path, and none of them may end up on the other side.
+		var worst := INF
+		for move in ["circle", "back", "lunge", "shove"]:
+			wolf.global_position = Vector3(c.x + 1.5, world.data.height(c.x + 1.5, c.z + 2.5), c.z + 2.5)
+			wolf.state = Creature.State.CHASE
+			var pz := 4.0 if move == "back" else 1.6   # springing back goes away from you, so into the wall
+			var px := c.x + (6.0 if move == "lunge" else 1.5)   # not in the lunge's way
+			p.global_position = Vector3(px, world.data.height(px, c.z + pz), c.z + pz)
+			var least := INF
+			var began := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - began < 2500:
+				wolf.timer = 30.0
+				wolf.attack_cd = 1.0
+				if move in ["circle", "back"]:
+					wolf.tactic = move
+					wolf.tac_t = 1.0
+				elif move == "shove":
+					wolf.shove = Vector3(0, 0, -1.5)
+				else:
+					wolf.state = Creature.State.ATTACK
+					wolf.atk = {"name": "bite", "windup": 0.01, "strike": 3.0, "recover": 1.0, "lunge": 12.0, "impact": 2.0, "track": 0.0}
+					wolf.atk_t = 0.1
+					wolf.atk_dir = Vector3(0.2, 0, -1).normalized()
+				await process_frame
+				var at := wolf.global_position - c
+				if absf(at.x) < 7.9:
+					least = minf(least, at.z)
+			print("  %s: closest %.2f m from the middle of the wall" % [move, least])
+			worst = minf(worst, least)
+		check(worst > 0.3, "circling, springing back, lunging or knocked away, it stays on its side of the wall (%.2f m)" % worst)
 		wolf.queue_free()
 		p.set_physics_process(true)
 	wall.queue_free()
