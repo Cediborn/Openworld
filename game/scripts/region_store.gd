@@ -17,6 +17,9 @@ const REALMS := ["western_crowns", "eastern_isles", "kesargarh", "kwaeso", "drow
 static var MIGRATIONS := {}
 
 static var _data := {}      # realm -> {key: value}
+## Goes up whenever the whole store is replaced (new game, load): places that
+## keep things here look at it to know when to set themselves up again.
+static var epoch := 0
 static var _dirty := {}     # realm -> true
 
 
@@ -39,6 +42,7 @@ static func put(realm: String, key: String, value: Variant) -> void:
 static func clear() -> void:
 	_data.clear()
 	_dirty.clear()
+	epoch += 1
 
 
 ## Writes the realms that changed since the last save. Returns how many files.

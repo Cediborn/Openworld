@@ -184,6 +184,8 @@ func _assemble() -> void:
 	anim.root_node = anim.get_path_to(model)
 	anim.add_animation_library("", _shared_library())
 	play("Idle")
+	if _mark_on:
+		set_mark(true)
 	_plant = FootPlant.new()
 	skeleton.add_child(_plant)
 	_plant.body = self
@@ -402,6 +404,38 @@ func set_sword_drawn(drawn: bool) -> void:
 
 # ---------- Accessories ----------
 
+var _mark: Node3D
+var _mark_on := false
+static var _mark_mat: StandardMaterial3D
+
+
+## The Oath's mark on the right forearm: five small lights round a sixth, gold.
+func set_mark(on: bool) -> void:
+	_mark_on = on
+	if skeleton == null:
+		return
+	if _mark and is_instance_valid(_mark):
+		_mark.get_parent().queue_free()
+		_mark = null
+	if not on:
+		return
+	if _mark_mat == null:
+		_mark_mat = StandardMaterial3D.new()
+		_mark_mat.albedo_color = Color(1.0, 0.8, 0.42)
+		_mark_mat.emission_enabled = true
+		_mark_mat.emission = Color(1.0, 0.74, 0.3)
+		_mark_mat.emission_energy_multiplier = 2.0
+	_mark = Node3D.new()
+	_attach("RightLowerArm").add_child(_mark)
+	_mark.position = Vector3(0, 0.17, 0)
+	for i in 6:
+		var a := TAU * i / 5.0
+		var r := 0.018 if i < 5 else 0.0
+		# Laid on the outside of the arm, bent round it.
+		for side in [-1.0, 1.0]:
+			_piece(_mark, WeaponModels._ball(0.0048 if i < 5 else 0.0062, 0.8), _mark_mat, Vector3(sin(a) * r, cos(a) * r, side * (0.044 - r * 0.12)))
+
+
 func _attach(bone: String) -> BoneAttachment3D:
 	var ba := BoneAttachment3D.new()
 	skeleton.add_child(ba)
@@ -436,6 +470,17 @@ static func _fabric(c: Color, rough := 0.9) -> StandardMaterial3D:
 ## Swaps the clothes, hair and head props for another outfit; skeleton,
 ## animation and held weapons stay as they are.
 func set_outfit(o: Dictionary) -> void:
+	if _model and o.get("model", "male") != outfit.get("model", "male"):
+		# The other body has its own proportions: a new skeleton, same person's gear.
+		var drawn := sword_hand != null and sword_hand.visible
+		outfit = o
+		sleep()
+		wake()
+		if sword_hand:
+			set_sword_drawn(drawn)
+			if _glow.a > 0.0:
+				set_blade_glow(_glow)
+		return
 	for n in _outfit_nodes:
 		if is_instance_valid(n):
 			n.free()
@@ -472,12 +517,7 @@ func _build_outfit() -> void:
 		if kit == "coat" and (nm.ends_with("Feet") or nm.ends_with("Arms")):
 			continue   # ranger boots and full-length sleeves instead
 		if nm.ends_with("Legs") and "skirt" in acc:
-			# Under a long skirt only the shins show (the thighs would poke through it).
-			var lk := "shins:" + g
-			if not _head_cache.has(lk):
-				_head_cache[lk] = _shell_cut(part.mesh, 0, 0.0, func(c: Vector3) -> float: return 0.42 - c.y)
-				(_head_cache[lk] as ArrayMesh).surface_set_material(0, part.mesh.surface_get_material(0))
-			part = {"name": nm, "mesh": _head_cache[lk], "skin": part.skin}
+			continue   # under a long skirt only the boots show (the thighs would poke through it)
 		_add_part(part, _cloth_colour(nm, kit))
 	if kit == "coat":
 		for part in _kit_parts(KIT_DIR + OUTFIT_FILES[g]["ranger"]):

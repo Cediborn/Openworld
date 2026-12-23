@@ -59,6 +59,9 @@ PADS = [
 
 # Named places. Hidden ones never show on the map until found (or with Edric's Compass).
 DISCOVERIES = [
+    {"id": "d_hollow_farm", "name": "Hollow Farm", "pos": [-364, 98], "radius": 30, "xp": 25, "lines": ["Goats, wheat, cabbages, a dog that has opinions. The Holloways have farmed this edge of the wood for three generations."]},
+    {"id": "d_wolf_den", "name": "The Wolves' Den", "pos": [-380, 214], "radius": 11, "xp": 30, "lines": ["Great stones leaning together at the mountain's foot. The grass in front of them has gone black in the shape of paws."]},
+    {"id": "d_old_barrow", "name": "The Old Barrow", "pos": [-322, 240], "radius": 14, "xp": 40, "lines": ["A long green hill with a door in it. Over the lintel, an eye in a broken circle. It hums, very low, like someone about to speak."]},
     {"id": "d_sanctuary", "name": "The Sealed Sanctuary", "pos": [-40, -40], "radius": 26, "xp": 40, "lines": ["A ring of ancient stone, its great door sealed. Five hollows are cut into the door."]},
     {"id": "d_vermilion_keep", "name": "The Vermilion Keep", "pos": [-100, 145], "radius": 30, "xp": 40, "lines": ["Red halls climb in terraces above Lantern Bay. The gate stands open; the drum in the training yard is silent."]},
     {"id": "d_lantern_pier", "on_water": True, "name": "Lantern Bay Pier", "pos": [-62, 140], "radius": 9, "xp": 25, "lines": ["The keep's pier runs out over the bay to a stone landing. A boatman hires out boats; the water below is thick with perch."]},

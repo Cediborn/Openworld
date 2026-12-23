@@ -5,8 +5,8 @@ extends CanvasLayer
 ## slowly); the pause screen shows where you are and the time of day.
 ## Buttons are big enough to tap on a phone.
 
-## Start a new adventure in a new save slot with this name.
-signal new_game(slot_name: String)
+## Start a new adventure in a new save slot with this name, as this hero (see Hero).
+signal new_game(slot_name: String, hero: Dictionary)
 signal continue_game
 ## Load this save slot.
 signal load_slot(id: String)
@@ -142,10 +142,31 @@ func show_note(text: String) -> void:
 		get_tree().create_timer(12.0).timeout.connect(func() -> void: title_note.text = "")
 
 
-## New Game asks for a name, then starts in a fresh slot: other adventures stay as they are.
+## The hero being made (null when the screen is closed).
+var creation: CreationScreen
+
+
+## New Game asks who you are, then starts in a fresh slot: other adventures stay as they are.
 func _ask_new_game() -> void:
-	_ask_name("A New Adventure", "Name this adventure. Your other saves stay as they are.", SaveGame.next_name(), "Begin",
-		func(n: String) -> void: new_game.emit(n))
+	if creation:
+		return
+	creation = CreationScreen.new()
+	root.add_child(creation)
+	title_box.visible = false
+	showing = "creation"
+	creation.back.connect(close_creation)
+	creation.done.connect(func(hero: Dictionary, save_name: String) -> void:
+		close_creation()
+		new_game.emit(save_name, hero))
+	UiTheme.reveal(creation, 0.3)
+
+
+func close_creation() -> void:
+	if creation == null:
+		return
+	creation.queue_free()
+	creation = null
+	_show("title")
 
 
 # ---------- Pause ----------
@@ -792,6 +813,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if confirm_box.visible:
 		confirm_box.visible = false
+		get_viewport().set_input_as_handled()
+	elif showing == "creation":
+		close_creation()
 		get_viewport().set_input_as_handled()
 	elif showing == "settings":
 		_cancel_settings()

@@ -257,7 +257,8 @@
         "damage": 1.1,
         "kind": "light"
       },
-      "finisher": {
+      "riposte": {"variants": [{"anim": "Sword_Thrust", "live": [0.22, 0.6]}], "step": 1.1, "damage": 2.6, "kind": "heavy", "stagger": true, "knock": 0.9, "shake": 0.3},
+   "finisher": {
         "variants": [
           {
             "anim": "Sword_Finisher",
@@ -288,6 +289,12 @@
       "HLH": "overhead"
     },
     "styles": {
+   "katana": {"speed": 1.14, "damage": 1.02, "chain_at": 0.52, "window": 0.6, "finisher_mult": 1.3, "variants": {"light_a": [{"anim": "Sword_Slash1", "live": [0.27, 0.56]}, {"anim": "Sword_Slash4", "live": [0.3, 0.58]}], "light_b": [{"anim": "Sword_Slash2", "live": [0.26, 0.55]}], "light_c": [{"anim": "Sword_Slash4", "live": [0.3, 0.58]}, {"anim": "Sword_Thrust", "live": [0.25, 0.58]}], "heavy": [{"anim": "Sword_Slash3", "live": [0.36, 0.6]}], "overhead": [{"anim": "Sword_Slash3", "live": [0.36, 0.6]}]}},
+   "twin": {"speed": 1.3, "damage": 0.62, "chain_at": 0.46, "window": 0.7, "hits": 2, "variants": {"light_a": [{"anim": "Sword_Slash1", "live": [0.27, 0.56]}], "light_b": [{"anim": "Sword_Slash2", "live": [0.26, 0.55]}], "light_c": [{"anim": "Sword_Slash4", "live": [0.3, 0.58]}], "heavy": [{"anim": "Sword_Spin", "live": [0.22, 0.74]}], "overhead": [{"anim": "Sword_Slash3", "live": [0.36, 0.6]}]}},
+   "mace": {"speed": 0.8, "damage": 1.3, "chain_at": 0.68, "window": 0.45, "stagger": true, "knock": 0.35, "finisher_mult": 1.2, "variants": {"light_a": [{"anim": "Sword_Slash4", "live": [0.3, 0.58]}, {"anim": "Sword_Slash1", "live": [0.27, 0.56]}], "light_b": [{"anim": "Sword_Slash2", "live": [0.26, 0.55]}], "light_c": [{"anim": "Sword_Heavy", "live": [0.45, 0.72]}]}},
+   "spear": {"speed": 0.98, "damage": 1.0, "chain_at": 0.58, "window": 0.5, "variants": {"light_a": [{"anim": "Sword_Thrust", "live": [0.25, 0.58]}], "light_b": [{"anim": "Sword_Slash4", "live": [0.3, 0.58]}, {"anim": "Sword_Thrust", "live": [0.25, 0.58]}], "light_c": [{"anim": "Sword_Thrust", "live": [0.25, 0.58]}], "heavy": [{"anim": "Sword_Lunge", "live": [0.22, 0.55]}], "overhead": [{"anim": "Sword_Slash3", "live": [0.36, 0.6]}], "riposte": [{"anim": "Sword_Lunge", "live": [0.22, 0.55]}]}},
+   "staff": {"speed": 1.08, "damage": 0.86, "chain_at": 0.54, "window": 0.6, "knock": 0.3, "stagger": true, "variants": {"light_a": [{"anim": "Sword_Slash4", "live": [0.3, 0.58]}, {"anim": "Sword_Slash1", "live": [0.27, 0.56]}], "light_b": [{"anim": "Sword_Slash2", "live": [0.26, 0.55]}], "light_c": [{"anim": "Sword_Spin", "live": [0.22, 0.74]}], "heavy": [{"anim": "Sword_Heavy", "live": [0.45, 0.72]}]}},
+   "fists": {"speed": 1.12, "damage": 0.72, "chain_at": 0.5, "window": 0.65, "knock": 0.15, "variants": {"light_a": [{"anim": "Punch_Jab", "live": [0.18, 0.62], "limb": "LeftHand"}], "light_b": [{"anim": "Punch_Cross", "live": [0.3, 0.62], "limb": "RightHand"}], "light_c": [{"anim": "Punch_Hook", "live": [0.3, 0.6], "limb": "LeftHand"}], "heavy": [{"anim": "Kick_Front", "live": [0.28, 0.58], "limb": "RightFoot"}], "overhead": [{"anim": "Punch_Uppercut", "live": [0.34, 0.6], "limb": "RightHand"}], "break": [{"anim": "Kick_Round", "live": [0.3, 0.52], "limb": "RightFoot"}], "spin": [{"anim": "Kick_Round", "live": [0.3, 0.52], "limb": "RightFoot"}], "lunge": [{"anim": "Kick_Front", "live": [0.28, 0.58], "limb": "RightFoot"}], "leap": [{"anim": "Punch_Uppercut", "live": [0.34, 0.6], "limb": "RightHand"}], "backstep": [{"anim": "Punch_Cross", "live": [0.3, 0.62], "limb": "RightHand"}], "riposte": [{"anim": "Punch_Uppercut", "live": [0.34, 0.6], "limb": "RightHand"}], "finisher": [{"anim": "Punch_Uppercut", "live": [0.34, 0.6], "limb": "RightHand"}, {"anim": "Kick_Round", "live": [0.3, 0.52], "limb": "RightFoot"}]}},
       "normal": {
         "speed": 1.0,
         "damage": 1.0,
@@ -391,7 +398,12 @@
     "lunge_speed": 6.4,
     "backstep_after_roll": 0.35,
     "player_stagger_damage": 24.0,
-    "player_stagger_time": 0.5
+    "hit_stop": 0.045,
+  "hit_stop_heavy": 0.13,
+  "parry_window": 0.14,
+  "riposte_window": 1.3,
+  "_comment_phase2": "hit_stop / hit_stop_heavy: seconds a light / the heaviest blow holds both fighters still. parry_window: seconds after raising the guard in which it parries (classes set their own). riposte_window: seconds after a parry in which the next attack is the riposte. Style extras: hits (blows per swing), stagger (heavies stagger), knock (metres added), variants with a limb are punches and kicks.",
+  "player_stagger_time": 0.5
   },
   "firearm": {
     "_comment": "Pump-action shotgun. Each shot fires `pellets` pellets; damage = hit points per pellet up close, falling to falloff_min of that by falloff_end metres; range = how far a pellet flies. capacity = shells in the tube; reload_time = seconds per shell loaded; pump_time = seconds to rack the next shell after a shot. spread = radians of scatter per pellet (aimed / from the hip). startle_radius: shy animals bolt; alert_radius: monsters come for you. recoil = camera kick (radians). start_shells = shells in a new game.",

@@ -137,10 +137,24 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 	_choose_idle()
 
 
+## Held still for a moment by a blow (Player.hit_stop).
+var hold_t := 0.0
+## Ground still to be covered from being knocked back (eases out).
+var shove := Vector3.ZERO
+
+
 func _process(delta: float) -> void:
 	if skeleton == null:
 		return
+	if hold_t > 0.0:
+		hold_t -= delta
+		delta *= 0.05
 	t += delta
+	if shove.length_squared() > 0.0001:
+		var go := shove * minf(1.0, delta * 14.0)
+		shove -= go
+		if not _unsafe(global_position, go, global_position + go.normalized()):
+			global_position += go
 	if flash > 0.0:
 		flash = maxf(0.0, flash - delta * 4.0)
 		mat.set_shader_parameter("hit_flash", flash)
@@ -154,6 +168,10 @@ func _process(delta: float) -> void:
 
 # ---------- Combat ----------
 
+## Fights beside the player: never a target for them (the Grey Mother).
+var ally := false
+
+
 ## True until the creature is killed (it comes back later at home).
 func alive() -> bool:
 	return state != State.DEAD
@@ -161,7 +179,7 @@ func alive() -> bool:
 
 ## Monsters, and animals that fight back once provoked.
 func is_hostile_to_player() -> bool:
-	return temper == "threaten" or cfg.get("fights_back", false)
+	return not ally and (temper == "threaten" or cfg.get("fights_back", false))
 
 
 ## Rough body radius, so big monsters can be hit from further away.
@@ -193,7 +211,7 @@ func take_hit(amount: float, from_pos: Vector3) -> void:
 	var away := global_position - from_pos
 	away.y = 0
 	# Heavy monsters barely budge; light ones are knocked back.
-	global_position += away.normalized() * 0.35 / maxf(float(cfg.get("mass", 1.0)), 0.5)
+	shove += away.normalized() * 0.35 / maxf(float(cfg.get("mass", 1.0)), 0.5)
 	# The noise of a fight sends shy animals nearby running.
 	for c in get_tree().get_nodes_in_group("creatures") if is_inside_tree() else []:
 		if c != self and c.temper == "flee" and c.global_position.distance_to(global_position) < FIGHT_HEARD:
@@ -243,6 +261,7 @@ func _die() -> void:
 	atk_off.clear()
 	atk_hips = Vector3.ZERO
 	_show_telegraph(false)
+	_end_turn()
 	vocal.emit("roar")
 	killed.emit(self)
 	if Corpses.instance and not unique and not keep_body:
@@ -334,6 +353,108 @@ func _choose_move(d: float) -> Dictionary:
 	return options[-1]
 
 
+# ---------- Tactics ----------
+# Creatures facing the player take turns: at most MAX_ATTACKERS press in at
+# once while the rest circle, working round to your back. After a blow they
+# often spring back out of reach, and sometimes the rush is only a feint.
+
+const MAX_ATTACKERS := 2
+## Who is pressing in now: creature instance id -> msec when the turn runs out.
+static var _turns := {}
+var tactic := "close"
+var tac_t := 0.0
+var tac_side := 1.0
+
+
+## Only against the player; bosses fight by their own phases.
+func uses_tactics() -> bool:
+	return threat is Player and cfg.get("tactics", true)
+
+
+func _take_turn() -> bool:
+	var now := Time.get_ticks_msec()
+	for id in _turns.keys():
+		if _turns[id] < now or not is_instance_id_valid(id):
+			_turns.erase(id)
+	var me := get_instance_id()
+	if not _turns.has(me) and _turns.size() >= MAX_ATTACKERS:
+		return false
+	_turns[me] = now + 2600
+	return true
+
+
+func _end_turn() -> void:
+	_turns.erase(get_instance_id())
+
+
+func _set_tactic(kind: String, secs: float) -> void:
+	tactic = kind
+	tac_t = secs
+	if kind == "circle":
+		# Round towards the player's back; the second one goes the other way.
+		var b: Node3D = threat.get("body")
+		var yaw := b.rotation.y if b else 0.0
+		var from := global_position - threat.global_position
+		var side := signf(Vector3(sin(yaw), 0, cos(yaw)).cross(from).y)
+		tac_side = side if side != 0.0 else 1.0
+		if get_instance_id() % 3 == 0:
+			tac_side = -tac_side
+
+
+func _fight(delta: float, d: float) -> void:
+	tac_t -= delta
+	var reach := engage_range()
+	if d > reach * 1.6 + 4.0:
+		tactic = "close"
+	match tactic:
+		"circle":
+			var from := global_position - threat.global_position
+			from.y = 0
+			var want := reach + 1.4 + hit_radius()
+			target = threat.global_position + from.normalized().rotated(Vector3.UP, tac_side * 0.7) * want
+			if tac_t <= 0.0 and attack_cd <= 0.0 and _take_turn():
+				tactic = "close"
+		"back":
+			var away := global_position - threat.global_position
+			away.y = 0
+			target = global_position + away.normalized() * 2.0
+			if tac_t <= 0.0:
+				_set_tactic("circle", rng.randf_range(0.5, 1.6))
+		_:
+			target = threat.global_position
+			if d > reach + 1.5:
+				return
+			if not _take_turn():
+				_set_tactic("circle", rng.randf_range(0.6, 1.6))
+			elif attack_cd <= 0.0 and d < reach:
+				var m := _choose_move(d)
+				if m.is_empty():
+					return
+				if rng.randf() < float(cfg.get("feint", 0.18)) and not m.get("telegraph", false) and _blows > 0:
+					m = m.duplicate()   # the wind-up without the blow
+					m["feint"] = true
+				_blows += 1
+				_start_attack(m)
+
+
+var _blows := 0
+
+
+## After a blow (or a feint): spring back, circle, or keep pressing.
+func _after_attack(feinted: bool) -> void:
+	if not uses_tactics():
+		return
+	var r := rng.randf()
+	if feinted or r < 0.5:
+		_end_turn()
+		_set_tactic("back", rng.randf_range(0.35, 0.6))
+	elif r < 0.75:
+		_end_turn()
+		_set_tactic("circle", rng.randf_range(0.6, 1.4))
+	else:
+		tactic = "close"
+
+
 func _start_attack(m: Dictionary) -> void:
 	state = State.ATTACK
 	speed = 0.0
@@ -367,6 +488,15 @@ func _attack_update(delta: float) -> void:
 	atk_t += delta
 	var w := float(atk.windup)
 	var s := float(atk.strike)
+	if atk.get("feint", false) and atk_t > w * 0.8:
+		atk = {}
+		atk_off.clear()
+		atk_hips = Vector3.ZERO
+		state = State.CHASE
+		timer = float(cfg.get("chase_time", 6.0)) * 0.6
+		attack_cd = 0.5
+		_after_attack(true)
+		return
 	# Track the target through most of the wind-up, then commit to the direction
 	# so a well-timed dodge makes the blow miss.
 	if threat and atk_t < w * float(atk.get("track", 0.7)):
@@ -398,6 +528,7 @@ func _attack_update(delta: float) -> void:
 		# Keep fighting while the player stays close; distance and leash still end it.
 		state = State.CHASE
 		timer = float(cfg.get("chase_time", 6.0)) * 0.6
+		_after_attack(false)
 
 
 ## Stops a lunge from running through the player.
@@ -511,12 +642,18 @@ func _think(delta: float) -> void:
 					timer = cfg.chase_time
 				return
 			State.CHASE:
+				if stagger_t > 0.0:
+					target = global_position   # reeling: open, and no threat
+					return
 				if threat:
 					target = threat.global_position
 				if timer <= 0.0 or d > maxf(cfg.get("aggro_radius", 10.0), 8.0) * 2.0 or from_home > cfg.get("leash", 40.0):
 					state = State.RETURN
 					target = home
 					cooldown = cfg.get("cooldown", 12.0)
+					_end_turn()
+				elif uses_tactics():
+					_fight(delta, d)
 				elif attack_cd <= 0.0 and d < engage_range():
 					var m := _choose_move(d)
 					if not m.is_empty():
@@ -654,9 +791,16 @@ func _move(delta: float) -> void:
 		want = cfg.run_speed * (0.5 if _chill > 0.0 else 1.0)
 		# Close the gap, but stop just outside arm's reach instead of sliding into the player.
 		var stop := float(cfg.get("attack_range", 2.0)) * 0.8
-		if state == State.CHASE and _threat_distance() < stop:
+		var tac := state == State.CHASE and uses_tactics()
+		if tac and tactic == "circle":
+			want = minf(cfg.run_speed * 0.42, maxf(float(cfg.walk_speed) * 1.7, 2.0))
+		elif tac and tactic == "back":
+			want = cfg.run_speed * 0.55
+		elif state == State.CHASE and _threat_distance() < stop:
 			want = 0.0
 			speed = 0.0
+		if stagger_t > 0.0 and state == State.CHASE:
+			want = 0.0
 	if state == State.ATTACK:
 		want = 0.0
 		speed = 0.0
@@ -669,13 +813,17 @@ func _move(delta: float) -> void:
 	to.y = 0
 	# Round walls, fences and houses rather than through them (WorldNav).
 	var by_path := false
-	if speed > 0.01 and body != "float" and state in [State.CHASE, State.RETURN, State.WALK, State.FLEE]:
+	# Springing back or side-stepping: facing you, moving another way.
+	var sidling := state == State.CHASE and uses_tactics() and (tactic == "back" or (tactic == "circle" and body in ["biped", "float"]))
+	var drift := to.normalized()
+	var circling := state == State.CHASE and uses_tactics() and tactic == "circle" and not sidling
+	if speed > 0.01 and body != "float" and not sidling and not circling and state in [State.CHASE, State.RETURN, State.WALK, State.FLEE]:
 		var way := WorldNav.next_point(self, global_position, target) - global_position
 		way.y = 0
 		if way.length() > 0.05 and way.normalized().dot(to.normalized()) < 0.97:
 			to = way
 			by_path = true
-	var face_target := not by_path and (state == State.ROAR or state == State.CHASE) and threat != null
+	var face_target := not by_path and not circling and (state == State.ROAR or state == State.CHASE) and threat != null
 	if face_target:
 		to = threat.global_position - global_position
 		to.y = 0
@@ -687,7 +835,7 @@ func _move(delta: float) -> void:
 		var turn := 9.0 if state == State.ATTACK else (5.0 if fast or face_target else 2.0)
 		rotation.y = lerp_angle(rotation.y, yaw, clampf(delta * turn, 0, 1))
 	if speed > 0.01:
-		var step := -global_transform.basis.z * speed * delta
+		var step := (drift if sidling else -global_transform.basis.z) * speed * delta
 		var ahead := global_position + step * (1.5 / maxf(speed * delta, 0.001))
 		# Never walk into lava (or anywhere too low for this species): head home instead.
 		if _unsafe(global_position, step, ahead):

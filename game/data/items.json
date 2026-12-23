@@ -111,6 +111,7 @@
    "kind": "quest",
    "desc": "A shard of violet crystal. It flickers like something is looking out of it."
   },
+  "isolde_notebook": {"name": "Isolde Fenn's Notebook", "kind": "collectible", "value": 0, "book": true, "desc": "Elara's grandmother's notebook, pressed hard enough to read from the back.", "pages": ["Isolde Fenn, her book. If found, return to the last cottage before the wood, Brickton.", "Ninth day. Deer with violet at the mouth. Willow does nothing. Yarrow does nothing. It is not a sickness of the blood. It is a sickness of the ground.", "The old mound hums at dusk. My mother told me never to sleep near it. She never told me why, and I never asked, and now I am seventy-one and I wish I had.", "Five figures on the wall, and a light between them. The crown, the blade, the coin, the drum, the wave. They are not worshipping it. They are holding it shut.", "Not a tomb. A lock. One of five. And it did not crack with age. Someone has been here before me, with a key. If you find this, Elara, do not"]},
   "fragment_meadow": {
    "name": "Fragment of Growth",
    "kind": "quest",
@@ -273,6 +274,12 @@
    "rarity": "common",
    "source": "You set out with it."
   },
+  "travellers_katana": {"name": "Traveller's Katana", "kind": "weapon", "damage": 1.0, "speed": 1.0, "reach": 1.0, "style": "katana", "model": "katana", "rarity": "common", "trait": "Fast draw cuts and strong finishers.", "value": 25, "desc": "A plain blade with a worn cord grip. It has come a long way.", "source": "A duelist's first blade."},
+  "twin_sabres": {"name": "Twin Sabres", "kind": "weapon", "damage": 1.0, "speed": 1.0, "reach": 1.0, "style": "twin", "model": "twin_sabres", "rarity": "common", "trait": "Every cut lands twice.", "value": 30, "desc": "A pair of short curved blades, one for each hand.", "source": "A duelist's second set."},
+  "iron_mace": {"name": "Flanged Mace", "kind": "weapon", "damage": 1.0, "speed": 1.0, "reach": 1.0, "style": "mace", "model": "mace", "rarity": "common", "trait": "Slow and heavy: staggers and knocks back.", "value": 25, "desc": "Seven iron flanges on a short haft. Armour was made to stop swords, not this.", "source": "A knight's second weapon."},
+  "ash_spear": {"name": "Ash Spear", "kind": "weapon", "damage": 1.0, "speed": 1.0, "reach": 1.0, "style": "spear", "model": "spear", "rarity": "common", "trait": "The longest reach of all.", "value": 20, "desc": "An ash shaft and a leaf-shaped head, whipped with red cord.", "source": "A hunter's first weapon."},
+  "iron_gauntlets": {"name": "Iron Gauntlets", "kind": "weapon", "damage": 1.0, "speed": 1.0, "reach": 1.0, "style": "fists", "model": "gauntlets", "rarity": "common", "trait": "Punches and kicks.", "value": 20, "desc": "Leather cuffs with iron over the knuckles. No edge to dull, nothing to drop.", "source": "A brawler's first weapon."},
+  "ash_staff": {"name": "Iron-shod Staff", "kind": "weapon", "damage": 1.0, "speed": 1.0, "reach": 1.0, "style": "staff", "model": "staff", "rarity": "common", "trait": "Wide sweeps that push foes back.", "value": 15, "desc": "A walking staff with iron at both ends, for walks that go badly.", "source": "A brawler's second weapon."},
   "heart_blade": {
    "name": "Heartforged Sword",
    "kind": "weapon",

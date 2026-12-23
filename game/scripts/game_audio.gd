@@ -236,6 +236,26 @@ var sfx_pool: Array[AudioStreamPlayer] = []
 var sfx_cache := {}
 
 
+var _far_voice: AudioStreamPlayer3D
+
+## A creature's or effect's sound from somewhere out there (howls in the wood).
+func sfx_at(name: String, at: Vector3, db := 0.0, pitch := 1.0) -> void:
+	if _far_voice == null:
+		_far_voice = AudioStreamPlayer3D.new()
+		_far_voice.bus = "Effects"
+		_far_voice.max_distance = 320.0
+		_far_voice.unit_size = 40.0
+		add_child(_far_voice)
+	var s := _creature_stream(name)
+	if s == null:
+		return
+	_far_voice.global_position = at
+	_far_voice.stream = s
+	_far_voice.volume_db = db
+	_far_voice.pitch_scale = pitch
+	_far_voice.play()
+
+
 ## Plays a short effect from assets/audio/sfx (several can overlap).
 func sfx(name: String, db := -4.0, pitch := 1.0) -> void:
 	if not sfx_cache.has(name):

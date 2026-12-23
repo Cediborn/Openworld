@@ -89,13 +89,14 @@ func _outfits() -> void:
 	var st: GameState = world.state
 	var b: ExplorerBody = p.body
 	check(b.look.kit == "ranger", "explorer starts in field clothes")
-	var before := _parts(b).size()
+	var worn := _parts(b).map(func(n): return n.mesh)
 	st.equip("white_coat")
 	await frames(3)
 	check(st.outfit == "white_coat", "white coat equipped")
 	check(b.look.kit == "coat", "explorer body now wears the coat")
 	var coat_parts := _parts(b).size()
-	check(coat_parts > before, "coat adds its own meshes (%d -> %d)" % [before, coat_parts])
+	var fresh := _parts(b).filter(func(n): return not n.mesh in worn).size()
+	check(fresh >= 4, "coat adds its own meshes (%d of %d)" % [fresh, coat_parts])
 	check(b.sword_hand != null and is_instance_valid(b.sword_hand), "sword still in hand slot after changing")
 	check(b.gun_hand != null and is_instance_valid(b.gun_hand), "gun still in hand slot after changing")
 	# The coat follows the legs: play a walk and check the skirt moved with the thighs.
@@ -107,7 +108,7 @@ func _outfits() -> void:
 	check(saved.get("outfit") == "white_coat", "outfit written to the save")
 	st.equip("field_clothes")
 	await frames(2)
-	check(b.look.kit == "ranger" and _parts(b).size() == before, "back to field clothes, no leftover coat meshes")
+	check(b.look.kit == "ranger" and _parts(b).size() == worn.size(), "back to field clothes, no leftover coat meshes")
 	st.load_state(saved)
 	await frames(2)
 	check(st.outfit == "white_coat" and b.look.kit == "coat", "loading the save puts the coat back on")

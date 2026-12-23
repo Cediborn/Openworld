@@ -335,7 +335,13 @@ func _boot() -> void:
 			var snd := "sword_heavy" if kind == "heavy" else ("sword_quick" if player.weapon_style == "quick" else "sword_swing_%d" % (player.swing % 3))
 			var pitch := 0.88 if player.weapon_style == "long" else 1.0
 			get_tree().create_timer(0.12).timeout.connect(func() -> void: audio.sfx(snd, -6.0, randf_range(0.95, 1.05) * pitch)))
+		player.parried.connect(func(_by: Node3D) -> void:
+			audio.sfx("block", 0.0, 1.45)
+			audio.sfx("sword_hit", -4.0, 1.3))
 		player.struck.connect(func(_t: Node3D, _p: Vector3) -> void:
+			if player.move.get("limb", "") != "":
+				audio.sfx("punch_heavy" if player.move.get("kind", "") == "heavy" else ("kick_hit" if "Foot" in str(player.move.limb) else "punch_hit"), -2.0, randf_range(0.92, 1.08))
+				return
 			audio.sfx("finisher" if player.move_id == "finisher" else "sword_hit", -2.0, randf_range(0.9, 1.1) * (0.85 if player.move.get("kind", "") == "heavy" else 1.0)))
 		player.struck_shield.connect(func(_t: Node3D, _p: Vector3) -> void: audio.sfx("block", -3.0, randf_range(1.05, 1.2)))
 		player.sfx_hook = func(n: String, db: float) -> void: audio.sfx(n, db)
@@ -528,7 +534,8 @@ func _apply_settings(raw: Dictionary) -> void:
 
 
 ## Starts a new adventure in a new save slot (other slots are never touched).
-func _new_game(slot_name := "") -> void:
+## hero: what the creation screen made (Hero.clean fills in the rest).
+func _new_game(slot_name := "", hero := {}) -> void:
 	if current_slot != "" and not in_title:
 		save_game()   # keep the adventure we are leaving
 	if slot_name.strip_edges() == "":
@@ -538,7 +545,14 @@ func _new_game(slot_name := "") -> void:
 	playtime = 0.0
 	RegionStore.clear()
 	if state:
+		var made := Hero.clean(hero)
 		state.load_state({})
+		if made != state.hero:
+			state.items = {"potion": 3}
+			state.hero = made
+			Hero.outfit_start(made, state)
+			state.apply_stats()
+			state.changed.emit()
 	if economy:
 		economy.load_state({})
 	if story:

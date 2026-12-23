@@ -202,7 +202,7 @@ func fire() -> Node3D:
 	if Vector2(player.velocity.x, player.velocity.z).length() > 2.0:
 		spread *= 1.4
 	var reach := float(cfg.get("range", 45.0))
-	var per := float(cfg.get("damage", 14.0))
+	var per := float(cfg.get("damage", 14.0)) * player.perk("gun")
 	var hits := {}     # creature -> [damage, pellets, point]
 	var wall_at := Vector3.INF
 	for i in int(cfg.get("pellets", 8)):

@@ -13,6 +13,391 @@
     "text": "Heartforged Sword"
    }
   },
+  "empty_pen": {
+   "title": "The Empty Pen",
+   "type": "main",
+   "chapter": 1,
+   "region": "Hollow Farm",
+   "giver": "maren",
+   "requires_flags": [
+    "farm_raided"
+   ],
+   "description": "Wolves broke into Hollow Farm in the night. Four goats are gone, the fence is down, and a trail leads into the wood.",
+   "offer": [
+    "They came straight through the fence. I heard the rail go and thought it was thunder.",
+    "Four goats gone. Two dead by the look of it, and two dragged off alive, God help them.",
+    "Wolves don't do this. Not in autumn, not with the wood full of deer. Garrick wants to take a torch to the lot of them. I'd rather know why first. Will you look?"
+   ],
+   "accept": [
+    "Start with the fence. And if you go into those trees, go while there's light."
+   ],
+   "progress_lines": [
+    "The trail goes south, into the wood. Please be careful."
+   ],
+   "steps": [
+    {
+     "id": "fence",
+     "text": "Look over the broken pen",
+     "goals": [
+      {
+       "type": "inspect",
+       "text": "Examine the broken fence",
+       "pos": [
+        -399,
+        105.6
+       ],
+       "model": "",
+       "label": "Examine the broken fence",
+       "lines": [
+        "The middle post has snapped at the knee. It was pushed from the outside, all at once, by more than one animal.",
+        "There's fur on the splinters. It comes away in your fingers, and under the grey it is wet with something that shines violet."
+       ]
+      },
+      {
+       "type": "inspect",
+       "text": "Examine the torn wool",
+       "pos": [
+        -397.5,
+        107.6
+       ],
+       "model": "",
+       "label": "Examine the wool",
+       "lines": [
+        "Tufts of wool, and a goat's bell. Hardly any blood. They weren't eating. They were taking."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "trail",
+     "type": "inspect",
+     "text": "Follow the tracks into the wood",
+     "pos": [
+      -397,
+      146
+     ],
+     "model": "tracks",
+     "dir": [
+      0.15,
+      1
+     ],
+     "label": "Examine the tracks",
+     "lines": [
+      "Paw prints, three or four wolves abreast. Wolves walk in a line. These were running from something as much as towards it."
+     ]
+    },
+    {
+     "id": "trail",
+     "type": "inspect",
+     "text": "Follow the tracks into the wood",
+     "pos": [
+      -392,
+      172
+     ],
+     "model": "tracks",
+     "dir": [
+      0.2,
+      1
+     ],
+     "label": "Examine the tracks",
+     "lines": [
+      "Here the biggest one stopped and turned round. The grass is dead where she stood, black, as if it had been frosted.",
+      "Someone else has been here. Small boots. A sprig of yarrow, dropped not long ago."
+     ]
+    },
+    {
+     "id": "den",
+     "type": "encounter",
+     "text": "Find the den",
+     "npc": "elara",
+     "pos": [
+      -374,
+      210
+     ],
+     "radius": 9,
+     "lines": []
+    },
+    {
+     "id": "ask",
+     "type": "talk",
+     "text": "Speak with Elara",
+     "npc": "elara",
+     "set_flag": "met_elara",
+     "lines": [
+      "Don't draw that. Please. Slowly, now. She's only standing there because I am.",
+      "You came about the goats. Two of them are behind her, alive. She hasn't touched them. I've been watching since dawn.",
+      "Look at her side, where the fur's gone thin. That violet. It's the same as the grass, the same as the deer I found last week. They're sick, and they've run from the deep wood, and they have three pups in there with nothing to eat.",
+      "My grandmother wrote about this before she disappeared. There's an old mound at the far end of the wood. She thought something under it was leaking. Six weeks ago she went to look."
+     ]
+    },
+    {
+     "id": "choose",
+     "type": "choose",
+     "text": "Decide what to do about the wolves",
+     "npc": "elara",
+     "flag": "den_choice",
+     "lines": [
+      "Garrick will want them dead, and I can't say he's wrong to be frightened. They'll come again. They have to.",
+      "Or we go to the mound, you and I, and stop whatever this is. Then they'd have a wood to go home to. But that's a promise about something neither of us has seen.",
+      "You're the one holding the blade. What do we do?"
+     ],
+     "options": [
+      {
+       "id": "hunt",
+       "event": "choose:hunt",
+       "text": "The farm can't lose another night. The pack dies here.",
+       "lines": [
+        "...All right. I won't watch.",
+        "Mind the big one. She'll put herself between you and the pups."
+       ]
+      },
+      {
+       "id": "spare",
+       "event": "choose:spare",
+       "text": "Leave them be. We'll end this at the mound.",
+       "lines": [
+        "Thank you. I don't know what I'd have done if you'd said the other thing.",
+        "I'll meet you at the mound. South-east, where the trees get old. Bring a light, and don't touch the walls."
+       ]
+      },
+      {
+       "id": "",
+       "text": "Let me think.",
+       "lines": [
+        "Think quickly. She's tired, and so am I."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wolves",
+     "when": {
+      "flag": "den_choice",
+      "is": "hunt"
+     },
+     "type": "flag",
+     "flag": "den_cleared",
+     "text": "Drive the pack from the den",
+     "pos": [
+      -383,
+      216
+     ]
+    },
+    {
+     "id": "hill",
+     "when": {
+      "flag": "den_choice",
+      "is": "spare"
+     },
+     "type": "flag",
+     "flag": "barrow_cleansed",
+     "text": "End the sickness at the Old Barrow",
+     "pos": [
+      -322,
+      243
+     ]
+    },
+    {
+     "id": "goats",
+     "type": "inspect",
+     "text": "Free the two goats at the den",
+     "pos": [
+      -380,
+      217
+     ],
+     "model": "",
+     "label": "Untangle the goats",
+     "range": 3.4,
+     "event": "free_goats",
+     "lines": [
+      "Two goats, thin and filthy and very much alive. One of them bites you. It must be Button."
+     ]
+    },
+    {
+     "id": "mend",
+     "type": "inspect",
+     "text": "Mend the fence with the Holloways",
+     "pos": [
+      -399,
+      106.2
+     ],
+     "model": "",
+     "label": "Mend the fence",
+     "range": 3.4,
+     "event": "mend_fence",
+     "lines": []
+    },
+    {
+     "id": "report",
+     "when": {
+      "flag": "den_choice",
+      "is": "hunt"
+     },
+     "type": "talk",
+     "text": "Speak with Maren",
+     "npc": "maren",
+     "lines": [
+      "Garrick saw the smoke of your breath coming out of the trees and knew. It's done, then.",
+      "I'll sleep tonight. I'm grateful, and I'll not pretend otherwise. But I heard her in the night, that big one. She wasn't howling at us.",
+      "Here. It's what we'd have had for the goats at market."
+     ]
+    },
+    {
+     "id": "report",
+     "when": {
+      "flag": "den_choice",
+      "is": "spare"
+     },
+     "type": "talk",
+     "text": "Speak with Maren",
+     "npc": "maren",
+     "lines": [
+      "Garrick says you let them live. He said it louder than that.",
+      "Then he went out last night with his lamp, and they were at the edge of the wood, looking. And they turned round and went back in. He stood there an hour.",
+      "I don't know what you did under that hill. But the birds are back. Take this, and come and eat with us."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 90,
+    "xp": 160,
+    "rep": 8,
+    "items": {
+     "bread": 2
+    }
+   }
+  },
+  "under_the_hill": {
+   "title": "Under the Hill",
+   "type": "main",
+   "chapter": 1,
+   "region": "Brickton Wood",
+   "giver": "elara",
+   "requires_flags": [
+    "met_elara"
+   ],
+   "description": "Elara's grandmother went into the Old Barrow six weeks ago and never came out. Something under it is poisoning the wood.",
+   "offer": [
+    "The mound's at the far end of the wood. She called it a Warden's barrow. I've been to the door twice and I couldn't move it alone.",
+    "Whatever is making the animals sick is coming from in there. And she's in there. Will you come?"
+   ],
+   "accept": [
+    "I'll wait for you at the door. If I'm honest, I'd have gone without you, and that would have been stupid."
+   ],
+   "progress_lines": [
+    "I can hear it from here. Like someone breathing through their teeth."
+   ],
+   "steps": [
+    {
+     "id": "door",
+     "type": "inspect",
+     "text": "Open the Old Barrow",
+     "pos": [
+      -322,
+      243.6
+     ],
+     "model": "",
+     "label": "Push the slab aside",
+     "range": 3.0,
+     "event": "barrow_open",
+     "lines": [
+      "You put your shoulder to it beside hers. For a moment nothing. Then the whole hill seems to let go of its breath."
+     ]
+    },
+    {
+     "id": "hall",
+     "type": "flag",
+     "flag": "barrow_hall",
+     "text": "Get through the hall of the dead",
+     "pos": [
+      -322,
+      259
+     ]
+    },
+    {
+     "id": "stones",
+     "type": "flag",
+     "flag": "barrow_gate",
+     "text": "Wake the five stones in the right order",
+     "pos": [
+      -322,
+      276
+     ]
+    },
+    {
+     "id": "warden",
+     "type": "boss",
+     "text": "Defeat the Barrow Warden",
+     "boss": "barrow_warden",
+     "pos": [
+      -322,
+      290.5
+     ]
+    },
+    {
+     "id": "seal",
+     "type": "inspect",
+     "text": "Lay your hand on the seal",
+     "pos": [
+      -322,
+      292.0
+     ],
+     "model": "",
+     "label": "Lay your hand on the seal",
+     "range": 2.6,
+     "event": "oath_mark",
+     "pickup_anim": false,
+     "lines": [
+      "The stone is cracked from top to bottom, and the violet comes out of it like breath on a cold day.",
+      "You put your hand flat against it. You could not say why. For one moment there are five people standing where you are, hands raised, saying a word you almost know.",
+      "NAMAROTH.",
+      "Then it is only a room. The light has turned to gold. There is a mark on your arm that was not there before, and it is warm."
+     ]
+    },
+    {
+     "id": "journal",
+     "type": "inspect",
+     "text": "Search the satchel by the stones",
+     "pos": [
+      -317.3,
+      273.2
+     ],
+     "model": "",
+     "label": "Search the satchel",
+     "range": 2.4,
+     "give": {
+      "isolde_notebook": 1
+     },
+     "lines": [
+      "A herbalist's satchel, dry and neatly packed. A notebook. A lantern with a full measure of oil: she did not run out of light.",
+      "The last page: 'Not a tomb. A lock. One of five. And it did not crack with age. Someone has been here before me, with a key. If you find this, Elara, do not...' It stops there."
+     ]
+    },
+    {
+     "id": "elara",
+     "type": "talk",
+     "text": "Bring the notebook to Elara",
+     "npc": "elara",
+     "lines": [
+      "That's her hand. She always pressed too hard. ...No body? You're sure? Then she walked out of here.",
+      "'Someone with a key.' Who has a key to something nobody remembers?",
+      "Show me your arm. That's not paint. It's warm. Does it hurt?",
+      "Five stones, five locks. If one's broken, then somebody ought to look at the other four. I'm not asking you. I'm telling you I'm coming."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 120,
+    "xp": 260,
+    "rep": 6,
+    "items": {
+     "elixir": 2
+    }
+   },
+   "on_complete_flags": [
+    "act1_begun"
+   ]
+  },
   "strange_silence": {
    "title": "A Strange Silence",
    "type": "main",

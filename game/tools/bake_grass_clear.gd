@@ -3,6 +3,9 @@ extends SceneTree
 ## steps, plazas, decks, footings), so that the grass doesn't poke up through it.
 ## Run after building or moving anything with a floor (takes a few minutes):
 ##   godot --headless --path game -s res://tools/bake_grass_clear.gd
+## Or only add what some classes of place have laid down, keeping the rest of
+## the map as it is (quick; they are streamed in first):
+##   ... -s res://tools/bake_grass_clear.gd -- add BricktonFarm OldBarrow Cottage
 ## Looks at the finished world's own meshes: every triangle that faces up and lies
 ## from just under the ground to LOW metres above it marks its cells of the map.
 
@@ -24,7 +27,18 @@ func _init() -> void:
 	var res := int(WorldData.SIZE)
 	img = Image.create(res, res, false, Image.FORMAT_L8)
 	var used := {}
-	for n in w.find_children("*", "GeometryInstance3D", true, false):
+	var only: PackedStringArray = OS.get_cmdline_user_args().slice(1) if OS.get_cmdline_user_args().has("add") else PackedStringArray()
+	var all: Array = w.find_children("*", "GeometryInstance3D", true, false)
+	if not only.is_empty():
+		img = Image.load_from_file(ProjectSettings.globalize_path(OUT))
+		img.convert(Image.FORMAT_L8)
+		all = []
+		for p in w.find_children("*", "Node3D", true, false):
+			if p.get_script() and str(p.get_script().get_global_name()) in only:
+				if p.has_method("stream_in"):
+					p.stream_in()
+				all.append_array(p.find_children("*", "GeometryInstance3D", true, false))
+	for n in all:
 		if not (n is MeshInstance3D or n is MultiMeshInstance3D) or _skipped(n, w):
 			continue
 		var marks := 0

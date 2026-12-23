@@ -27,6 +27,8 @@ var armor := ""
 ## Clothes the explorer wears (an "outfit" item; every outfit is always carried).
 var outfit := "field_clothes"
 const OUTFITS := ["field_clothes", "white_coat"]
+## Who the player made (see Hero): origin, class, sex and name.
+var hero: Dictionary = Hero.default()
 var smith_level := 0
 var flags := {}            # name -> true / value
 
@@ -163,9 +165,12 @@ func apply_stats() -> void:
 	player.damage_mult = sword_damage_mult()
 	if player.body:
 		var look: Dictionary = ExplorerBody.HERO_OUTFITS.get(outfit, ExplorerBody.EXPLORER)
+		if not hero.get("legacy", false):
+			look = Hero.look(hero) if outfit == "field_clothes" else Hero.wearing(hero, look)
 		if player.body.outfit != look:
 			player.body.set_outfit(look)
 		player.body.set_sword_model(str(w.get("model", "hero_sword")))
+		player.body.set_mark(has_flag("oath_mark"))
 		if glow is Array:
 			player.body.set_blade_glow(Color(glow[0], glow[1], glow[2]))
 		else:
@@ -174,7 +179,8 @@ func apply_stats() -> void:
 	player.armor_mult = float(a.get("armor", 1.0))
 	player.resist = {"frost": float(a.get("frost", 1.0)), "fire": float(a.get("fire", 1.0))}
 	var base: float = player.combat.get("max_health", 100.0)
-	var new_max := base + 10.0 * (level - 1) + (15.0 if count("magic_crystal") > 0 else 0.0)
+	var new_max := base + 10.0 * (level - 1) + (15.0 if count("magic_crystal") > 0 else 0.0) \
+			+ (0.0 if hero.get("legacy", false) else Hero.perk(hero, "health", 0.0))
 	if not is_equal_approx(new_max, player.max_health):
 		player.max_health = new_max
 		player.health = minf(player.health, new_max)
@@ -219,7 +225,7 @@ func add_note(kind: String, title: String, text: String) -> void:
 
 func save_state() -> Dictionary:
 	return {"coins": coins, "xp": xp, "level": level, "reputation": reputation, "items": items,
-		"weapon": weapon, "armor": armor, "outfit": outfit, "smith_level": smith_level, "flags": flags}
+		"hero": hero, "weapon": weapon, "armor": armor, "outfit": outfit, "smith_level": smith_level, "flags": flags}
 
 
 func load_state(s: Dictionary) -> void:
@@ -237,7 +243,9 @@ func load_state(s: Dictionary) -> void:
 		outfit = "field_clothes"
 	smith_level = int(s.get("smith_level", 0))
 	flags = s.get("flags", {}).duplicate()
+	hero = Hero.clean(s.get("hero", {}))
 	if s.is_empty():
 		items = {"potion": 3}
+		Hero.outfit_start(hero, self)
 	apply_stats()
 	changed.emit()

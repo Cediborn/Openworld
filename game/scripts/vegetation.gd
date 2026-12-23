@@ -42,7 +42,8 @@ func add_kinds(groups: Array) -> void:
 		var parts := _parts_for(item)
 		if parts.is_empty():
 			continue
-		var xforms := _scatter(item, scale_mul)
+		var xforms := _cleared(_scatter(item, scale_mul))
+		xforms.append_array(_grove(item, scale_mul))
 		_emit(item, parts, xforms)
 		_emit(item, parts, _scatter_ring(item, scale_mul), true)
 
@@ -87,8 +88,9 @@ func _parts_for(item: Dictionary) -> Dictionary:
 				return {}
 			return {"near": _model_parts(path, item.get("tint", null)), "far": []}
 		"mushroom":
-			var m := Glow.mushroom(vrng)
-			return {"near": m, "far": m}
+			var near := Glow.mushroom(vrng)
+			vrng.seed = hash(item.id)
+			return {"near": near, "far": Glow.mushroom(vrng, 0.0)}
 		"crystal":
 			return {"near": Glow.crystals(vrng), "far": []}
 	return {}
@@ -166,6 +168,51 @@ func _scatter(item: Dictionary, scale_mul: float) -> Array:
 		var s := rng.randf_range(item.scale[0], item.scale[1])
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
 		out.append(Transform3D(basis, Vector3(x, y - 0.1 * s, z)))
+	return out
+
+
+## Without what would stand in a clearing (farms, dens: data/vegetation.json
+## "clearings", [x0, z0, x1, z1] or [x, z, radius]). Taken out afterwards, so
+## every other tree keeps its place.
+func _cleared(list: Array) -> Array:
+	return list.filter(func(xf: Transform3D) -> bool: return not _in_clearing(xf.origin.x, xf.origin.z))
+
+
+func _in_clearing(x: float, z: float) -> bool:
+	for c: Array in cfg.get("clearings", []):
+		if c.size() == 4:
+			if x > c[0] and x < c[2] and z > c[1] and z < c[3]:
+				return true
+		elif Vector2(x - c[0], z - c[1]).length() < c[2]:
+			return true
+	return false
+
+
+## Woods: extra trees and undergrowth in round patches ("groves": centre,
+## radius, items: id -> how many per hectare), thinning towards the edge.
+func _grove(item: Dictionary, scale_mul: float) -> Array:
+	var out := []
+	for g: Dictionary in cfg.get("groves", []):
+		if not g.items.has(item.id):
+			continue
+		var r2 := RandomNumberGenerator.new()
+		r2.seed = hash(str(g.id) + item.id)
+		var rad := float(g.radius)
+		var gap := float(item.get("gap", 0.0)) if not item.kind in ["oak", "pine"] else 3.2
+		for t in int(float(g.items[item.id]) * PI * rad * rad / 10000.0 * lerpf(1.0, scale_mul, 0.6)):
+			var a := r2.randf() * TAU
+			var d := sqrt(r2.randf())
+			var s := r2.randf_range(item.scale[0], item.scale[1])
+			var turn := r2.randf() * TAU
+			if r2.randf() < (d - 0.75) * 2.5:
+				continue
+			var x := float(g.center[0]) + cos(a) * d * rad
+			var z := float(g.center[1]) + sin(a) * d * rad
+			if _in_clearing(x, z) or 1.0 - data.normal(x, z).y > float(item.max_slope) + 0.1 or data.is_water(x, z) or data.in_floor(x, z) or _near_house(x, z) or _near_path(x, z, 3.0):
+				continue
+			if gap > 0.0 and out.any(func(o: Transform3D) -> bool: return Vector2(o.origin.x - x, o.origin.z - z).length() < gap):
+				continue
+			out.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(x, data.height(x, z) - 0.1 * s, z)))
 	return out
 
 
@@ -283,7 +330,7 @@ func _add_colliders(key: Vector2i, list: Array, item: Dictionary, store := bodie
 		var col := CollisionShape3D.new()
 		if item.kind in ["oak", "pine", "mushroom"] or item.id in ["dead_tree", "quiver_tree"]:
 			var c := CylinderShape3D.new()
-			c.radius = 0.4 * s
+			c.radius = (0.95 if item.kind == "mushroom" else 0.4) * s
 			c.height = 4.0
 			col.shape = c
 			col.position = xf.origin + Vector3(0, 2.0, 0)
