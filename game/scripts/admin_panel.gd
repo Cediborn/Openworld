@@ -4,6 +4,7 @@ extends CanvasLayer
 ## Open it with F1 (or the backquote key) on PC, or the small DEV button on a
 ## phone. While it is open the game is paused. Tabs:
 ##   Travel  - jump to every town and site, or to the map's waypoint
+##   Story   - go to the start of a chapter, with everything before it done (StoryJump)
 ##   Spawn   - any creature or boss, a few metres in front of you
 ##   Events  - start any world event right where you stand
 ##   World   - time of day and weather
@@ -115,6 +116,13 @@ func teleport(x: float, z: float) -> void:
 	var y: float = world.data.height(x, z) + 0.3
 	p.respawn(Vector3(x, y, z))
 	_say("Teleported to %.0f, %.0f" % [x, z])
+
+
+## The main story at the start of this chapter (a quest's id).
+func story_to(quest: String) -> bool:
+	var ok := StoryJump.to(world, quest)
+	_say("The story is at %s" % world.quests.defs[quest].title if ok else "No such chapter: %s" % quest)
+	return ok
 
 
 ## Spawns n of a creature (or boss) 8 m in front of the player.
@@ -263,6 +271,17 @@ func _build() -> void:
 		var at: Vector2 = pl[1]
 		travel.add_child(_btn(pl[0], func(): teleport(at.x, at.y); close(), fs))
 	travel.add_child(_btn("Map waypoint", _to_waypoint, fs))
+
+	# Story
+	var st := _grid(tabs, "Story", 1)
+	var note := Label.new()
+	note.text = "Everything before the chapter counts as done. It changes the game you are in: start a new one for it."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", fs - 2)
+	st.add_child(note)
+	for c: Array in StoryJump.CHAPTERS:
+		var quest: String = c[0]
+		st.add_child(_btn(c[1], func(): story_to(quest); close(), fs))
 
 	# Spawn
 	var sp := _grid(tabs, "Spawn", 1)
