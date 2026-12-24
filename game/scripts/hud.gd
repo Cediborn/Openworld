@@ -45,6 +45,7 @@ var banner_rule: TextureRect
 var dlg_rule: TextureRect
 var letterbox: Array[ColorRect] = []
 var _letterbox := 0.0
+var _title_a := 0.0
 var full := true
 var saving: Label
 var objective_pos := Vector3.INF
@@ -255,6 +256,22 @@ void fragment() {
 	notice.modulate.a = 0.0
 	root.add_child(notice)
 
+	# What someone says while the game goes on (Elara on the road, an order over a fight).
+	subtitle = _label(24)
+	subtitle.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	subtitle.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	subtitle.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.offset_left = -330
+	subtitle.offset_right = 330
+	subtitle.offset_bottom = -96
+	subtitle.offset_top = -196
+	subtitle.add_theme_constant_override("outline_size", 7)
+	subtitle.modulate.a = 0.0
+	root.add_child(subtitle)
+
 	defeated = _label(70)
 	defeated.add_theme_font_override("font", UiTheme.title_font())
 	defeated.text = "You were defeated"
@@ -315,7 +332,7 @@ void fragment() {
 	choice_box = VBoxContainer.new()
 	choice_box.add_theme_constant_override("separation", 6)
 	col.add_child(choice_box)
-	for i in 4:
+	for i in 5:
 		var b := Button.new()
 		b.add_theme_font_override("font", UiTheme.body_font())
 		b.add_theme_font_size_override("font_size", 24)
@@ -334,23 +351,45 @@ void fragment() {
 	col.add_child(hint)
 
 
+var subtitle: Label
+var _sub_t := 0.0
+
+## Something said while you play on: the speaker's name and the words, low in the middle.
+func say(who: String, text: String, secs := 0.0) -> void:
+	subtitle.text = ("%s: %s" % [who, text]) if who != "" else text
+	_sub_t = secs if secs > 0.0 else clampf(1.6 + text.length() * 0.055, 2.6, 7.5)
+
+
+func saying() -> bool:
+	return _sub_t > 0.0
+
+
+## Whatever was called out, announced or noted goes from the screen at once (another adventure begins).
+func hush() -> void:
+	subtitle.text = ""
+	_sub_t = 0.0
+	banners.clear()
+	banner_time = 0.0
+	notices.clear()
+	notice_time = 0.0
+	notice.modulate.a = 0.0
+	for t in toasts.get_children():
+		t.queue_free()
+
+
+## The blight is in a wound: the health bar shows it.
+func set_sick(on: bool) -> void:
+	health_bar.modulate = Color(0.86, 0.62, 1.35) if on else Color.WHITE
+
+
 func _process(delta: float) -> void:
+	_sub_t = maxf(0.0, _sub_t - delta)
+	subtitle.modulate.a = move_toward(subtitle.modulate.a, 1.0 if _sub_t > 0.0 and not dialogue.visible else 0.0, delta * 5.0)
 	if hurt_amount > 0.0:
 		hurt_amount = maxf(0.0, hurt_amount - delta * 1.6)
 	(hurt_rect.material as ShaderMaterial).set_shader_parameter("amount", hurt_amount)
 	(hurt_rect.material as ShaderMaterial).set_shader_parameter("tint", hurt_color)
-	if notice_time > 0.0:
-		notice_time -= delta
-		notice.modulate.a = clampf(minf(notice_time, 4.0 - notice_time) * 2.0, 0.0, 1.0)
-	elif not notices.is_empty():
-		notice.text = notices.pop_front()
-		notice_time = 4.0
-	if banner_time > 0.0:
-		banner_time -= delta
-		var a := clampf(minf(banner_time, 5.0 - banner_time) * 1.5, 0.0, 1.0)
-		banner.modulate.a = a
-		banner_sub.modulate.a = a
-		banner_rule.modulate.a = a
+	_messages(delta)
 	for t in toasts.get_children():
 		var left: float = t.get_meta("left") - delta
 		t.set_meta("left", left)
@@ -363,6 +402,10 @@ func _process(delta: float) -> void:
 	var bar_h := get_viewport().get_visible_rect().size.y * 0.07 * _letterbox
 	letterbox[0].offset_bottom = bar_h
 	letterbox[1].offset_top = -bar_h
+	# While somebody is talking to you there is only their face and their words.
+	for c: CanvasItem in [quest_box, marker, bar_bg, stat_bg, boss_box]:
+		c.modulate.a = 1.0 - _letterbox
+	quest_box.modulate.a *= 1.0 - _title_a
 
 
 var _veil: ColorRect
@@ -518,11 +561,56 @@ func show_defeated(on: bool) -> void:
 	defeated.visible = on
 
 
+const BANNER := 5.0          ## seconds a banner stays
+var banners: Array = []      ## waiting for their turn: [title, line under it]
+var _notice_len := 4.0       ## how long this notice stays: longer for more words
+
+
+## The middle of the screen says one thing at a time: a banner first, then any notice,
+## and a notice waits while somebody is talking.
+func _messages(delta: float) -> void:
+	var a := 0.0
+	if banner_time > 0.0 and dialogue.visible and banner_time > BANNER - 0.6:
+		pass      # it has only just come, and somebody is talking: it waits
+	elif banner_time > 0.0:
+		banner_time -= delta
+		if not banners.is_empty() and banner_time < BANNER - 2.8:
+			banner_time = minf(banner_time, 0.6)   # somebody is waiting: make way
+		a = clampf(minf(banner_time, BANNER - banner_time) * 1.5, 0.0, 1.0)
+		if banner_time <= 0.0 and not banners.is_empty():
+			var b: Array = banners.pop_front()
+			banner.text = b[0]
+			banner_sub.text = b[1]
+			banner_time = BANNER
+	a *= 1.0 - _letterbox
+	banner.modulate.a = a
+	banner_sub.modulate.a = a
+	banner_rule.modulate.a = a
+	_title_a = a      # (a long title would run into the quest beside it)
+	if banner_time > 0.0 or dialogue.visible:
+		notice.modulate.a = 0.0
+	elif notice_time > 0.0:
+		notice_time -= delta
+		notice.modulate.a = clampf(minf(notice_time, _notice_len - notice_time) * 2.0, 0.0, 1.0)
+	elif not notices.is_empty():
+		_put_notice(notices.pop_front())
+
+
+## Is something written across the middle of the screen now?
+func busy() -> bool:
+	return banner_time > 0.0 or notice_time > 0.0 or not notices.is_empty() or dialogue.visible
+
+
+func _put_notice(text: String) -> void:
+	notice.text = text
+	_notice_len = clampf(2.2 + text.length() * 0.042, 4.0, 8.0)
+	notice_time = _notice_len
+
+
 ## Shows a short centred message for a few seconds (queued behind others).
 func show_notice(text: String) -> void:
 	if notice_time <= 0.0:
-		notice.text = text
-		notice_time = 4.0
+		_put_notice(text)
 	elif notices.size() < 6 and not text in notices and notice.text != text:
 		notices.append(text)
 
@@ -552,17 +640,20 @@ func toast(text: String, kind := "") -> void:
 		row.position.x = -40.0
 		var tw := row.create_tween()
 		tw.tween_property(row, "position:x", 0.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	while toasts.get_child_count() > 6:
+	while toasts.get_child_count() > 4:   # (more would run down into the stick)
 		var old := toasts.get_child(0)
 		toasts.remove_child(old)
 		old.queue_free()
 
 
-## Large title for discoveries and quest milestones.
+## Large title for discoveries and quest milestones (queued behind others).
 func show_banner(title: String, sub := "") -> void:
-	banner.text = title
-	banner_sub.text = sub
-	banner_time = 5.0
+	if banner_time > 0.0 and banner.modulate.a > 0.0 and banner.text != title and banners.size() < 5:
+		banners.append([title, sub])
+	else:
+		banner.text = title
+		banner_sub.text = sub
+		banner_time = BANNER
 	banner_shown.emit(title)
 
 
@@ -604,7 +695,7 @@ func _draw_marker() -> void:
 	if cam == null:
 		return
 	if objective_pos != Vector3.INF:
-		_draw_target(cam, objective_pos, Color(1.0, 0.85, 0.3, 0.95), "")
+		_draw_target(cam, objective_pos, Color(1.0, 0.85, 0.3, 0.95), objective_text)
 	if waypoint_pos != Vector3.INF:
 		_draw_target(cam, waypoint_pos, Color(0.35, 0.95, 0.85, 0.95), waypoint_name)
 	if event_pos != Vector3.INF:

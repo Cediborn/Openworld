@@ -24,11 +24,19 @@ var sites: Array[BlenderSite] = []
 var townsfolk: Townsfolk
 var farm: BricktonFarm
 var barrow: OldBarrow
+## Elara, when she travels with you.
+var companion: Companion
+var ring: HartRing
+var scars: Array[BlightScar] = []
+var muster: LastMuster
+var act_one: ActOne
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
 var crosshair: Control
 var ammo_label: Label
+var tech_mark: Control
+var _mark_icons := {}
 var lamps: LightPool
 var night := 0.0
 ## A soft light near the camera at night so you can always see your explorer
@@ -86,6 +94,18 @@ func _wire_reputation(w: Node) -> void:
 	scan.call()
 
 
+## Places the game can run without, if loading one has stopped it twice running
+## (BootGuard): every landmark but your own house, and the farm and the barrow.
+static func can_leave_out() -> Array:
+	var out := ["the farm and the wood", "the old barrow", "the standing stones"]
+	var cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
+	if cfg is Dictionary:
+		for e: Dictionary in cfg.landmarks:
+			if e.kind != "player_house":
+				out.append(str(e.get("name", e.get("id", e.kind))))
+	return out
+
+
 ## Your house and the church (they reserve their ground in data/landmarks.json).
 ## A coroutine: it waits a frame between landmarks (await it).
 func build_landmarks(w: Node) -> void:
@@ -95,8 +115,8 @@ func build_landmarks(w: Node) -> void:
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/landmarks.json"))
 	for e: Dictionary in cfg.landmarks:
 		# One landmark per frame, so the loading screen keeps drawing (and says which).
-		if w.has_method("sub_step"):
-			await w.sub_step(str(e.get("name", e.get("id", e.kind))))
+		if w.has_method("sub_step") and not await w.sub_step(str(e.get("name", e.get("id", e.kind)))):
+			continue
 		var h := e.duplicate()
 		h["y"] = data.terrain_height(float(e.x), float(e.z))
 		match str(e.kind):
@@ -116,10 +136,12 @@ func build_landmarks(w: Node) -> void:
 				fortress.enable_streaming("vermilion_keep")
 			"chateau":
 				chateau = Chateau.new()
+				chateau.small = w.get("lite") == true
 				add_child(chateau)
 				chateau.setup_chateau(data, h, village)
 			"palace":
 				palace = Palace.new()
+				palace.small = w.get("lite") == true
 				add_child(palace)
 				palace.setup_palace(data, h, village)
 			"edo_town":
@@ -272,16 +294,38 @@ func wire(w: Node) -> void:
 	add_child(townsfolk)
 	townsfolk.populate(self)
 	# Hollow Farm, the wood behind it and the Old Barrow (the first story of the First Oath).
-	if world.has_method("sub_step"):
-		await world.sub_step("the farm and the wood")
-	farm = BricktonFarm.new()
-	add_child(farm)
-	farm.setup(w)
-	if world.has_method("sub_step"):
-		await world.sub_step("the old barrow")
-	barrow = OldBarrow.new()
-	add_child(barrow)
-	barrow.setup(w)
+	if not world.has_method("sub_step") or await world.sub_step("the farm and the wood"):
+		farm = BricktonFarm.new()
+		add_child(farm)
+		farm.setup(w)
+		companion = Companion.new()
+		add_child(companion)
+		companion.setup(w, farm.people[Companion.WHO])
+		if w.sky:
+			w.sky.time_skipped.connect(func(_h: float) -> void: companion.on_rest())
+	if not world.has_method("sub_step") or await world.sub_step("the old barrow"):
+		barrow = OldBarrow.new()
+		add_child(barrow)
+		barrow.setup(w)
+	# The Hart's Ring, west of the road between Valcourt and Whitecrest: the first guardian.
+	if not world.has_method("sub_step") or await world.sub_step("the standing stones"):
+		ring = HartRing.new()
+		add_child(ring)
+		ring.setup(w)
+		# What the broken seal has let out over the western meadows, and who still stands guard there.
+		for d: Dictionary in BlightScar.config().scars:
+			var scar := BlightScar.new()
+			add_child(scar)
+			scar.setup(w, d)
+			scars.append(scar)
+		muster = LastMuster.new()
+		add_child(muster)
+		muster.setup(w)
+	# The rest of Act 1: who is in it, the Old Mews, and the scenes at Valcourt.
+	if farm and ring and muster:
+		act_one = ActOne.new()
+		add_child(act_one)
+		act_one.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep
@@ -305,8 +349,16 @@ func wire(w: Node) -> void:
 	gun.play_sfx = sfx
 	gun.message.connect(func(t: String) -> void: hud.toast(t, "warn"))
 	player.gun = gun
+	var bow := Bow.new()
+	player.add_child(bow)
+	bow.setup(player, w.state, w.config.get("bow", {}))
+	bow.play_sfx = sfx
+	bow.message.connect(func(t: String) -> void: hud.toast(t, "warn"))
+	player.bow = bow
+	player.guns = [bow, gun]
 	_build_weapon_hud()
 	gun.ammo_changed.connect(_update_weapon_hud)
+	bow.ammo_changed.connect(_update_weapon_hud)
 	w.state.changed.connect(_update_weapon_hud)
 	if world.has_method("sub_step"):
 		await world.sub_step("your horse")
@@ -314,11 +366,13 @@ func wire(w: Node) -> void:
 	if w.stable:
 		w.stable.notify = func(t: String) -> void: hud.toast(t, "item")
 		w.stable.play_sfx = sfx
-		await w.stable.ensure_nav_paced()
+		w.stable.ensure_nav()
 		player.whistled.connect(func() -> void: w.stable.whistle())
 	# Hunting: animals and monsters drop meat, hides and materials.
+	if w.features:
+		w.features.on_kill = _on_kill
 	for c in get_tree().get_nodes_in_group("creatures"):
-		if c is Creature and not c is Horse:
+		if c is Creature and not c is Horse and not (w.features and c.get_parent() == w.features):
 			c.killed.connect(_on_kill)
 	if world.has_method("sub_step"):
 		await world.sub_step("the lamps")
@@ -388,6 +442,11 @@ func on_loaded() -> void:
 
 func _give_kit(quiet: bool) -> void:
 	var state: GameState = world.state
+	# A hunter from before there were bows is owed one.
+	if state.hero.get("class", "") == "hunter" and not state.hero.get("legacy", false) and state.ranged == "" and not state.has_flag("got_bow"):
+		state.set_flag("got_bow")
+		state.add_item("hunting_bow", 1, true)
+		state.add_item(Bow.ARROW_ITEM, 40, true)
 	if state.has_flag("got_shotgun"):
 		return
 	state.set_flag("got_shotgun")
@@ -408,8 +467,8 @@ func _give_kit(quiet: bool) -> void:
 
 # ---------- Fast travel (from the journal's map) ----------
 
-## Why you can't fast travel right now ("" = you can): in a fight, in the
-## ring, in a boat, dead or in the middle of the siege.
+## Why you can't fast travel right now ("" = you can): in a fight, in the ring, in a boat, with
+## words on the screen or a scene being played, dead or in the middle of the siege.
 func travel_block() -> String:
 	if player.dead:
 		return "Not now."
@@ -417,6 +476,8 @@ func travel_block() -> String:
 		return "Not in the middle of a fight in the Pit."
 	if player.controller != null:
 		return "Get out of the boat first."
+	if player.in_conversation:
+		return "Finish the conversation first."
 	if siege and siege.step() in [Siege.S_GATE, Siege.S_COURT, Siege.S_BOSS]:
 		return "The keep is under attack. You can't leave now."
 	for c in get_tree().get_nodes_in_group("creatures"):
@@ -517,9 +578,20 @@ func sleep(hour := 7.0) -> void:
 	await hud.fade(false, 0.8)
 
 
+## The gate of your own front garden, where the lane to Hollow Farm begins
+## (Vector3.INF if you have no house).
+func home_gate() -> Vector3:
+	if house_index < 0:
+		return Vector3.INF
+	var b: Dictionary = village.buildings[house_index]
+	var p: Vector3 = b.root.to_global(b.door_local + Vector3(0, 0, 7.4))
+	return Vector3(p.x, data.height(p.x, p.z), p.z)
+
+
 func _on_kill(c: Creature) -> void:
 	if director and c.temper != "flee":
 		director.memory.add("monsters", 1)
+	world.state.add_xp(int(c.cfg.get("xp", 0)))
 	var drops: Dictionary = c.cfg.get("drops", {})
 	if drops.is_empty():
 		return
@@ -529,7 +601,7 @@ func _on_kill(c: Creature) -> void:
 		var r: Array = drops[id]
 		var n := rng.randi_range(int(r[0]), int(r[1]))
 		if n > 0:
-			world.state.add_item(id, n)
+			world.state.add_item(id, n + int(world.player.perk("loot", 0.0)))
 
 
 # ---------- Your house's garden ----------
@@ -562,10 +634,11 @@ func _garden(root: Node3D, h: Dictionary) -> void:
 		var z := d * 0.5 + 1.6 + (k / 4) * 2.4
 		Structures.box(root, Vector3(0.8, 0.15, 0.6), Vector3(x, 0.05, z), Structures.plain(Color(0.25, 0.18, 0.1), 1.0))
 		for f in 3:
-			Structures.sphere(root, 0.09, Vector3(x - 0.25 + f * 0.25, 0.22, z), Structures.plain(cols[(k + f) % 4], 0.8))
+			if not _plant(root, "flower_empodium", Vector3(x - 0.25 + f * 0.25, 0.12, z + 0.08 * (f % 2)), 1.7 + 0.2 * ((k + f) % 3), k * 1.3 + f * 2.1):
+				Structures.sphere(root, 0.09, Vector3(x - 0.25 + f * 0.25, 0.22, z), Structures.plain(cols[(k + f) % 4], 0.8))
 	Structures.bench(root, Vector3(w * 0.3, 0, d * 0.5 + 2.2), PI)
 	Structures.cyl(root, 0.3, 0.25, 0.5, Vector3(w * 0.42, 0.25, d * 0.5 + 4.5), Structures.wood(Color(0.45, 0.32, 0.2)))
-	Structures.sphere(root, 0.7, Vector3(w * 0.42, 1.3, d * 0.5 + 4.5), Structures.plain(Color(0.25, 0.45, 0.2), 0.9))
+	_tub_tree(root, Vector3(w * 0.42, 0.45, d * 0.5 + 4.5))
 	var lit := village.window_mat
 	for sx in [-1.0, 1.0]:
 		Structures.lamp_post(root, Vector3(door_x + sx * (gap * 0.5 + 0.4), 0, front), lit)
@@ -578,6 +651,27 @@ func _garden(root: Node3D, h: Dictionary) -> void:
 	# A carved crest over the door marks the owner.
 	Structures.box(root, Vector3(0.9, 0.9, 0.08), Vector3(door_x, Village.FLOOR_Y + 2.75, d * 0.5 + 0.05), Structures.plain(Color(0.2, 0.32, 0.6), 0.7))
 	Structures.sphere(root, 0.22, Vector3(door_x, Village.FLOOR_Y + 2.75, d * 0.5 + 0.1), Structures.plain(Color(0.9, 0.75, 0.3), 0.3, 0.9), Vector3(1, 1, 0.3))
+
+
+## Sets one of the meadow's own plant models in the garden (false if it isn't there).
+func _plant(parent: Node3D, model: String, pos: Vector3, size: float, yaw: float) -> bool:
+	var path: String = Vegetation.PH_MODELS + model + "/" + model + ".gltf"
+	if not ResourceLoader.exists(path):
+		return false
+	var n: Node3D = load(path).instantiate()
+	n.position = pos
+	n.rotation.y = yaw
+	n.scale = Vector3.ONE * size
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.visibility_range_end = 45.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(n)
+	return true
+
+
+## A little leafy tree for the tub by the wall.
+func _tub_tree(parent: Node3D, pos: Vector3) -> void:
+	Trees.stand(parent, Trees.OAK + 1, pos, 0.7, 2.3, Color(1.1, 1.1, 1.0), true, 90.0)
 
 
 # ---------- HUD ----------
@@ -593,6 +687,8 @@ func _build_weapon_hud() -> void:
 		var c := Color(1, 1, 1, 0.85)
 		var gun: Firearm = player.gun
 		var r := 6.0 if gun and gun.aiming else 12.0
+		if gun is Bow:   # it closes as the bow is drawn
+			r = lerpf(20.0, 4.0, (gun as Bow).draw_t)
 		for v in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			crosshair.draw_line(v * r, v * (r + 9.0), Color(0, 0, 0, 0.5), 4.0)
 			crosshair.draw_line(v * r, v * (r + 9.0), c, 2.0)
@@ -609,7 +705,31 @@ func _build_weapon_hud() -> void:
 	ammo_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	ammo_label.add_theme_constant_override("outline_size", 6)
 	weapon_hud.add_child(ammo_label)
+	# The technique, with its key and what is left of the wait (phones have a button for it).
+	tech_mark = Control.new()
+	tech_mark.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	tech_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tech_mark.draw.connect(func() -> void:
+		var t := Skills.technique(player.technique)
+		if not t.is_empty():
+			_draw_mark(Vector2(214, -56), t.icon, player.tech_cd, float(t.get("cooldown", 10.0)), "Z")
+		if player.oath and player.oath.current != "":
+			_draw_mark(Vector2(294 if not t.is_empty() else 214, -56), Skills.power(player.oath.current).icon, player.oath.wait(), player.oath.whole_wait(), "O"))
+	weapon_hud.add_child(tech_mark)
 	world.hud.visibility_changed.connect(func() -> void: weapon_hud.visible = world.hud.visible)   # not over the pause menu
+
+
+## A round mark with a picture, what is left of its wait, and its key.
+func _draw_mark(at: Vector2, icon: String, wait: float, whole: float, key: String) -> void:
+	tech_mark.draw_circle(at, 25, Color(Brand.BASALT, 0.72))
+	tech_mark.draw_arc(at, 25, -PI / 2, -PI / 2 + TAU * (1.0 - clampf(wait / maxf(1.0, whole), 0.0, 1.0)), 40, UiTheme.GOLD, 2.0, true)
+	if not _mark_icons.has(icon):
+		_mark_icons[icon] = load("res://assets/ui/touch/%s.svg" % icon)   # (kept: a texture nobody holds draws as a white square)
+	tech_mark.draw_texture_rect(_mark_icons[icon], Rect2(at - Vector2(15, 15), Vector2(30, 30)), false, Color(UiTheme.CREAM, 0.35 if wait > 0.0 else 1.0))
+	var txt := str(ceili(wait)) if wait > 0.0 else key
+	var f := UiTheme.bold_font()
+	tech_mark.draw_string_outline(f, at + Vector2(30, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color.BLACK)
+	tech_mark.draw_string(f, at + Vector2(30, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.CREAM)
 
 
 func _process(_delta: float) -> void:
@@ -617,12 +737,19 @@ func _process(_delta: float) -> void:
 		crosshair.visible = player.gun.drawn and world.hud.visible
 		ammo_label.visible = crosshair.visible and not world.touch   # on phones the buttons carry the numbers
 		crosshair.queue_redraw()
+	if tech_mark and player:
+		tech_mark.visible = not world.touch and (player.technique != "" or player.oath and player.oath.current != "") and player.brawl.is_empty()
+		if tech_mark.visible:
+			tech_mark.queue_redraw()
 
 
 func _update_weapon_hud() -> void:
 	if ammo_label == null or player == null or player.gun == null:
 		return
 	var gun: Firearm = player.gun
+	if gun is Bow:
+		ammo_label.text = "Arrows × %d" % gun.ammo()
+		return
 	var tube := "●".repeat(gun.shells) + "○".repeat(maxi(gun.capacity() - gun.shells, 0))
 	var state_txt := "Loading..." if gun.reloading() else ("Pumping..." if gun.pumping() else ("" if gun.shells > 0 else "Empty (R)"))
 	ammo_label.text = "Shotgun   %s  %s   Shells × %d" % [tube, state_txt, gun.ammo()]

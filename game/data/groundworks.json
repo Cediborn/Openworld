@@ -1,0 +1,7 @@
+{
+ "_comment": "Ground that somebody has dug level by hand, on top of the baked heights (WorldData.level_ground, before anything is built on it). x, z: the edges of the level part; y: how high it lies; blend: over how many metres it runs out into the slope on each side [-x, +x, -z, +z] (0: it is cut off sheer, behind a wall).",
+ "pads": [
+  {"id": "old_mews", "x": [-634.2, -621.6], "z": [-708.2, -703.0], "y": 12.08, "blend": [0.0, 7.0, 0.0, 0.0]},
+  {"id": "mews_yard", "x": [-637.0, -619.0], "z": [-702.9, -696.0], "y": 11.62, "blend": [6.0, 8.0, 0.0, 12.0]}
+ ]
+}

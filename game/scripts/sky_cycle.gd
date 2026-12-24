@@ -22,7 +22,7 @@ var day := 0
 signal time_skipped(hours: float)
 var day_minutes := 16.0         ## real minutes for a full day
 var env: Environment
-var sky_mat: PhysicalSkyMaterial
+var sky_mat: ShaderMaterial
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var aurora: MeshInstance3D
@@ -35,6 +35,8 @@ const NIGHT_AMBIENT := Color(0.42, 0.5, 0.72)
 const NIGHT_AMBIENT_ENERGY := 0.6
 ## Daytime ambient: high enough that walls and faces in shade stay readable.
 const DAY_AMBIENT_ENERGY := 1.55
+## How much of the sky's own colour falls on the world.
+const SKY_CAST := 0.42
 
 ## Set by Weather: 0 clear .. 1 dark storm sky; cloud amount; extra fog density; lightning 0..1.
 var overcast := 0.0
@@ -51,14 +53,9 @@ func setup(is_mobile: bool, config: Dictionary) -> void:
 	day_minutes = cfg.get("day_minutes", 16.0)
 	time_of_day = cfg.get("start_hour", 8.0)
 
-	sky_mat = PhysicalSkyMaterial.new()
-	sky_mat.rayleigh_coefficient = 2.2
-	sky_mat.mie_coefficient = 0.008
-	sky_mat.mie_eccentricity = 0.85
-	sky_mat.turbidity = 9.0
-	sky_mat.sun_disk_scale = 2.0
-	sky_mat.ground_color = Color(0.25, 0.27, 0.2)
-	sky_mat.night_sky = _stars()
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/sky_day_night.gdshader")
+	sky_mat.set_shader_parameter("stars", _stars())
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -201,8 +198,13 @@ func set_zone(weights: Array) -> void:
 		zone_w[i] = lerpf(zone_w[i], weights[i], 0.02)
 
 
+## The clock waits at this hour, once it gets there: the light a scene is played in (INF = it runs on).
+var hold_at := INF
+
 func _process(delta: float) -> void:
 	var t := time_of_day + delta * 24.0 / (day_minutes * 60.0)
+	if hold_at != INF and t >= hold_at and t < hold_at + 0.5:
+		t = maxf(time_of_day, hold_at)
 	if t >= 24.0:
 		day += 1
 	time_of_day = fmod(t, 24.0)
@@ -254,16 +256,16 @@ func _apply() -> void:
 	var amb := NIGHT_AMBIENT.lerp(Color(0.75, 0.85, 1.0), zone_w[1] * 0.6)
 	amb = amb.lerp(Color(0.95, 0.45, 0.22), zone_w[2] * 0.85).lerp(Color(0.5, 0.35, 0.8), zone_w[3] * 0.6)
 	env.ambient_light_color = amb.lerp(Color(0.78, 0.76, 0.72).lerp(Color(0.62, 0.66, 0.72), overcast), day)
-	env.background_energy_multiplier = lerpf(1.0, 1.0, day)
-	sky_mat.energy_multiplier = lerpf(0.5, 1.0, day) * (1.0 - overcast * 0.45)
-	# Overcast: a hazy, grey sky instead of deep blue.
-	sky_mat.mie_coefficient = lerpf(0.008, 0.06, overcast)
-	sky_mat.turbidity = lerpf(9.0, 30.0, overcast)
-	sky_mat.sun_disk_scale = lerpf(2.0, 0.0, overcast)
+	# The sky keeps its light a while after the land has lost the sun: afterglow, then the blue hour.
+	var sky_day := smoothstep(-13.0, 4.0, elev)
+	# Its fire is at its height as the sun touches the edge, and it comes and goes without a step.
+	var sky_gold := maxf(golden, smoothstep(26.0, 3.0, elev) * smoothstep(-14.0, -3.0, elev))
+	for k: Array in [["sun_dir", to_sun], ["moon_dir", to_moon], ["day", sky_day], ["golden", sky_gold], ["night", night], ["overcast", overcast], ["flash", flash], ["cast", SKY_CAST]]:
+		sky_mat.set_shader_parameter(k[0], k[1])
 
 	# Base fog for the time of day, then tinted by the zone the player is in.
 	var blue_hour := clampf(1.0 - absf(elev + 4.0) / 6.0, 0.0, 1.0)
-	var fog := Color(0.70, 0.78, 0.88).lerp(Color(0.95, 0.7, 0.5), golden).lerp(Color(0.32, 0.38, 0.6), blue_hour * 0.7).lerp(Color(0.08, 0.1, 0.17), night)
+	var fog := Color(0.70, 0.78, 0.88).lerp(Color(0.95, 0.7, 0.5), lerpf(golden, sky_gold, 0.5)).lerp(Color(0.32, 0.38, 0.6), blue_hour * 0.7).lerp(Color(0.08, 0.1, 0.17), night)
 	var density := 0.0006
 	var zone_fog := [Color(0, 0, 0, 0), Color(0.75, 0.85, 1.0), Color(0.55, 0.38, 0.3), Color(0.35, 0.2, 0.55), Color(0.8, 0.78, 0.72)]
 	var zone_density := [0.0, 0.0012, 0.0016, 0.0024, 0.0004]

@@ -325,6 +325,7 @@ func _house(h: Dictionary) -> Node3D:
 			"stone": Color(1.35, 1.35, 1.35) if h.get("white", false) else [Color(1, 1, 1), Color(0.86, 0.84, 0.82), Color(1.08, 1.0, 0.88)][vary % 3],
 			"roof": "Slate" if int(h.style) % 2 == 1 and vary != 5 else ("Thatch" if vary == 5 and not h.get("white", false) else "Tile"),
 			"tint": Color(1, 1, 1) if vary % 2 == 0 else Color(0.82, 0.88, 0.92)}})
+	SolidParts.join(root)
 	return root
 
 

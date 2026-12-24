@@ -13,6 +13,8 @@ const RING_OUTER := 930.0            ## where the outer mountain wall starts
 const LAVA_LEVEL := 1.0              ## height of the molten lava surface
 const VILLAGE_CENTER := Vector2(-300, 0)
 const ZONE_NAMES := ["Hub Meadow", "Frost Peaks", "Ember Wastes", "Glow Hollow", "Brickton"]
+## Green country beyond Brickton is the old kingdom's: from here on it goes by its own name.
+const CROWNS_FROM := -380.0
 ## Sector direction (x, z) of each outer zone: north, east, south, west.
 const ZONE_DIRS := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 
@@ -70,8 +72,29 @@ func load_data() -> bool:
 	if heights.size() != RES * RES:
 		return false
 	carve_water()
+	level_ground()
 	_clear_racecourse()
 	return true
+
+
+## The few places where somebody has dug the ground level by hand (data/groundworks.json).
+func level_ground() -> void:
+	if not FileAccess.file_exists("res://data/groundworks.json"):
+		return
+	for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/groundworks.json")).pads:
+		var out: Array = p.blend
+		var lo := _cell(float(p.x[0]) - float(out[0]), float(p.z[0]) - float(out[2]))
+		var hi := _cell(float(p.x[1]) + float(out[1]), float(p.z[1]) + float(out[3]))
+		for j in range(ceili(lo.y), floori(hi.y) + 1):
+			for i in range(ceili(lo.x), floori(hi.x) + 1):
+				var x := -SIZE * 0.5 + i * STEP
+				var z := -SIZE * 0.5 + j * STEP
+				# How far outside the level part, as a share of the way it runs out on that side.
+				var ox := maxf((float(p.x[0]) - x) / maxf(float(out[0]), 0.001), (x - float(p.x[1])) / maxf(float(out[1]), 0.001))
+				var oz := maxf((float(p.z[0]) - z) / maxf(float(out[2]), 0.001), (z - float(p.z[1])) / maxf(float(out[3]), 0.001))
+				var far := Vector2(maxf(ox, 0.0), maxf(oz, 0.0)).length()
+				if far < 1.0:
+					heights[j * RES + i] = lerpf(float(p.y), heights[j * RES + i], smoothstep(0.0, 1.0, far))
 
 
 ## Keeps trees and grass off the Whitecrest Downs track (data/horse_race.json):
@@ -266,6 +289,12 @@ func zone(x: float, z: float) -> Array:
 	var g := biome[k + 2] / 255.0
 	var v := biome[k + 3] / 255.0
 	return [maxf(0.0, 1.0 - s - l - g - v), s, l, g, v]
+
+
+## What people call the country here.
+func place_name(x: float, z: float) -> String:
+	var i := dominant_zone(x, z)
+	return "The Western Crowns" if i == 0 and x < CROWNS_FROM and z < 300.0 else ZONE_NAMES[i]
 
 
 func dominant_zone(x: float, z: float) -> int:

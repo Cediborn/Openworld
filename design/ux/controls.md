@@ -21,7 +21,8 @@ running game: `game/tests/integration/touch_controls_test.gd`.
 
 | Doing | Big | Left | Upper left | Above | Right | Corner | Edge column |
 |---|---|---|---|---|---|---|---|
-| On foot | sword | heavy | guard (hold) | dodge | jump | sprint (on/off) | draught, shotgun, horse |
+| On foot | sword | heavy | guard (hold) | dodge | jump | sprint (on/off) | draught, bow or shotgun, horse |
+| Bow drawn | draw (hold), arrows left | | | dodge | jump | sprint | draught, bow (lit), horse |
 | Shotgun drawn | fire (shells loaded) | load (shells carried) | | dodge | jump | sprint | draught, shotgun (lit), horse |
 | The Pit's ring | light | heavy | block (hold) | dodge | kick | | |
 | Riding | | | | | jump | gallop | draught |
@@ -30,6 +31,9 @@ running game: `game/tests/integration/touch_controls_test.gd`.
 | Sitting, lying | | | | | stand | | |
 | Boat, fishing, contests | named by the task | | | named | | row hard (boat) | |
 | Talking, defeated, between tournament bouts | | | | | | | |
+
+**Technique**: once one is learned it has a place of its own, further left, on foot and with the bow drawn. Its picture is
+the technique's; a ring round it fills until it can be used again.
 
 Pause is always there; the journal everywhere except tasks, the ring and
 conversations. New situations go in `TouchControls.MODES`; a boat or contest

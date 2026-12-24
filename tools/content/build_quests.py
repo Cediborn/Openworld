@@ -7,6 +7,8 @@ Run: python3 tools/content/build_quests.py
 import json
 import os
 
+import act1_law
+
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "game", "data", "quests.json")
 
 TOWNSFOLK = ["pell", "marta", "joss", "henna", "dorn", "gerta", "ivo", "sela", "gus", "hester", "tobias", "nell",
@@ -33,6 +35,36 @@ Q["island_heart"] = {
 
 # ------------------------------------------------------------------ THE FIRST OATH, ACT 1: HOLLOW FARM
 
+# The morning before: a new game starts here, at your own door. It leads to
+# everyone the first act needs (Maren, the farm, Elara) and to your own bed, and
+# shows the way of doing things: talk, use, fight, rest. Starts by itself.
+Q["last_quiet_day"] = {
+    "title": "The Last Quiet Day", "type": "main", "chapter": 1, "region": "Hollow Farm", "auto": True, "unless_flags": ["farm_raided"],
+    "description": "The harvest is close and Hollow Farm is two hands short. Maren Holloway is expecting you, as she does every year. The farm lies on Brickton's western edge, down the lane from your own door.",
+    "steps": [
+        {"id": "maren", "type": "talk", "text": "Go to Hollow Farm and speak with Maren", "npc": "maren",
+         "lines": ["There you are. I'd started to think you'd found honest work.",
+                   "Garrick wants to cut the wheat in four days and we're two hands short. So it's the usual: coin, bread, and his opinions for free.",
+                   "Goats first. Draw a bucket from the well, would you, and fill their trough. They've been odd this morning. Off their feed."]},
+        {"id": "well", "type": "inspect", "text": "Draw a bucket of water from the well", "pos": [-367.8, 100.6], "model": "", "label": "Draw water", "range": 3.2,
+         "lines": ["The rope is cold and the bucket comes up full. For a moment the water in it trembles, ring inside ring, as if something very far down had turned over in its sleep."]},
+        {"id": "trough", "type": "inspect", "text": "Fill the goats' trough", "pos": [-390.5, 85.2], "model": "", "label": "Fill the trough", "range": 3.2,
+         "lines": ["Button shoves the others aside to drink. Then all six of them lift their heads at once, and stare at the wood."]},
+        {"id": "boar", "type": "kill", "text": "Drive the boar out of the cabbages", "spawn": {"species": "boar", "count": 1, "pos": [-351, 126], "radius": 1.5},
+         "speaker": "Tansy", "on_start_lines": ["Boar! There's a boar in the cabbages! It's eating the good ones!"]},
+        {"id": "elara", "type": "talk", "text": "Take a loaf to Elara, at her cottage by the trees", "npc": "elara", "set_flag": "knows_elara", "give": {"potion": 2},
+         "speaker": "Maren", "on_start_lines": [
+             "That's the third this week, and in broad daylight. They've never come out of the wood by day.",
+             "You've earned your bread. Take a loaf up to Elara as well, would you? The cottage by the trees, south of the field. She'll tell you she's eaten. She hasn't."],
+         "lines": ["You've got straw in your hair. No, leave it. It suits you.",
+                   "Maren sends bread because she thinks I forget to eat. ...What day is it?",
+                   "It's six weeks since Grandmother walked into that wood with her notebook and her good lantern. You searched with me, you know how far we got. Everyone else has stopped asking.",
+                   "And now the deer are coming out of it, and boars by daylight, and last night the wolves were singing all wrong. That isn't hunger. I know how it sounds.",
+                   "Here, two draughts, for when you do something foolish. You always do. Go home before dark, will you? Promise me."]},
+        {"id": "sleep", "type": "flag", "flag": "farm_raided", "text": "Go home, and sleep in your own bed", "pos": [-238.2, 90.8]},
+    ],
+    "rewards": {"coins": 15, "xp": 40, "items": {"bread": 1}}}
+
 # What drove the wolves out of the wood, and what you do about it. The farm
 # itself (scripts/brickton_farm.gd) raises the flag "farm_raided" the morning
 # after the raid; the choice is kept in the flag "den_choice" and counts
@@ -45,7 +77,15 @@ Q["empty_pen"] = {
               "Wolves don't do this. Not in autumn, not with the wood full of deer. Garrick wants to take a torch to the lot of them. I'd rather know why first. Will you look?"],
     "accept": ["Start with the fence. And if you go into those trees, go while there's light."],
     "progress_lines": ["The trail goes south, into the wood. Please be careful."],
+    # rev 2 (23 Dec 2026): starts by itself the morning after (BricktonFarm), so what
+    # Maren tells you is now its first step. Quests.load_state moves older saves on by one.
+    "rev": 2,
     "steps": [
+        {"id": "hear", "type": "talk", "text": "Speak with Maren at the broken pen", "npc": "maren",
+         "lines": ["They came straight through the fence. I heard the rail go and thought it was thunder.",
+                   "Four goats gone. Two dead by the look of it, and two dragged off alive, God help them.",
+                   "Wolves don't do this. Not in autumn, not with the wood full of deer. Garrick wants to take a torch to the lot of them. I'd rather know why first. Will you look?",
+                   "Start with the fence. And if you go into those trees, go while there's light."]},
         {"id": "fence", "text": "Look over the broken pen", "goals": [
             {"type": "inspect", "text": "Examine the broken fence", "pos": [-399, 105.6], "model": "", "label": "Examine the broken fence",
              "lines": ["The middle post has snapped at the knee. It was pushed from the outside, all at once, by more than one animal.",
@@ -116,6 +156,80 @@ Q["under_the_hill"] = {
                    "Show me your arm. That's not paint. It's warm. Does it hurt?",
                    "Five stones, five locks. If one's broken, then somebody ought to look at the other four. I'm not asking you. I'm telling you I'm coming."]}],
     "rewards": {"coins": 120, "xp": 260, "rep": 6, "items": {"elixir": 2}}, "on_complete_flags": ["act1_begun"]}
+
+
+# Phase 3: the empty guard, the guardian of the Law, and what the broken seal does to the ground.
+
+Q["empty_watch"] = {
+    "title": "The Empty Watch", "type": "main", "chapter": 1, "region": "The West Road", "auto": True, "requires": ["under_the_hill"],
+    "description": "Since the seal under the hill cracked, armour has been standing watch by the western roads at night, with nobody in it. Bram in Brickton has a gauntlet that one of them lost.",
+    "steps": [
+        {"id": "bram", "type": "talk", "text": "Speak with Bram the Blacksmith in Brickton", "npc": "smith", "speaker": "Elara",
+         "on_start_lines": ["Before we go looking for the other locks: Bram sent word. A drover brought him a gauntlet off the west road, and he won't have it in the shop overnight.",
+                            "He's not a man who frightens. Go and see him, would you?"],
+         "lines": ["Look at this. A drover found it lying on the west road. Go on. Touch the palm.",
+                   "There. It closed. There's nobody in it, and it closed.",
+                   "That's crown steel. Nobody's worked that since the old king's day. Thirty years at this fire, and I couldn't tell you how it was done.",
+                   "There's more of them. They stand by the road at night with both hands on their swords, and people walk round. They come from a camp north of Valcourt, off the road to Whitecrest. Bring me what they're made of, and I'll learn it."]},
+        {"id": "camp", "type": "reach", "text": "Find the old camp north of Valcourt", "pos": [-615, -335], "radius": 24,
+         "lines": ["Tents gone to rags, round a fire nobody has lit in two hundred years. And over it, both hands on their swords: the king's guard. All of it but the men."]},
+        {"id": "watch", "type": "flag", "flag": "muster_broken", "text": "End the watch at the Last Muster", "pos": [-615, -335]},
+        {"id": "roll", "type": "flag", "flag": "muster_roll", "text": "Open the muster chest", "pos": [-617.5, -329.6]},
+        {"id": "steel", "type": "deliver", "text": "Bring Bram two pieces of crown steel", "npc": "smith", "item": "crown_steel", "count": 2,
+         "waiting": "I need two good pieces of it. The ones by the road will have some, if the camp's run out.",
+         "lines": ["Give it here. ...It's been lying in wet grass and it's warm.",
+                   "I had it wrong. It isn't folded. It's sworn. Somebody gave the metal their word, and it's been keeping it ever since. I know how that sounds.",
+                   "But I can work it. Whatever you carry, I can make it better than it was: bring me the makings, tell me which, and we'll go at it four or five times over.",
+                   "Take the pair. I've opened the fingers. They'll only close for you now."]}],
+    "rewards": {"coins": 120, "xp": 240, "rep": 6, "items": {"crown_gauntlets": 1}}}
+
+Q["stone_hart"] = {
+    "title": "The Stone Hart", "type": "main", "chapter": 1, "region": "The Hart's Ring", "giver": "elara", "requires": ["empty_watch"],
+    "description": "Isolde's notebook has a drawing of nine stones in a ring, west of the road between Valcourt and Whitecrest, and of what lies asleep in the middle. 'The Hart keeps the Law,' she wrote. And under it, in another ink: 'Somebody has hurt it.'",
+    "offer": ["I've been through Grandmother's notebook again. There's a drawing. Nine stones in a ring, and something lying down in the middle with its legs folded, like a deer in long grass.",
+              "Only there's a man beside it, for size, and he comes up to its knee.",
+              "'The Hart keeps the Law.' Then under that, in different ink: 'It is sick. Somebody has hurt it.' If that's the second lock, I want to see it. Will you come?"],
+    "accept": ["West of the road, between Valcourt and Whitecrest. There's an avenue of small stones; I'll wait for you at the end of it. And we're only going to look."],
+    "progress_lines": ["It's in pain. You can see it is. Get those crystals off it, and don't stand under it."],
+    "steps": [
+        {"id": "ring", "type": "reach", "text": "Follow the avenue of stones to the Hart's Ring", "pos": [-768, -315], "radius": 9,
+         "lines": ["Nine stones, each taller than a house door. One of them is lying in pieces, and the break is clean and new. Something very heavy ran straight into it.",
+                   "In the middle of the ring, something breathes."]},
+        {"id": "hart", "type": "flag", "flag": "hart_free", "text": "Break the crystals that are hurting the Stone Hart", "pos": [-790, -320]},
+        {"id": "floor", "type": "inspect", "text": "Look at the empty place in the floor", "pos": [-790, -320], "model": "", "label": "Look at the floor", "range": 3.4,
+         "lines": ["Five hollows in a ring round a sixth, the size of two hands. The stone at its edge is bright. Whatever was set here was cut out, neatly, by somebody with the right tools and plenty of time.",
+                   "On the rope between the Hart's antlers hang four stones, each with its sign: blade, coin, drum, wave. The fifth cord has been cut as well. The crown is gone.",
+                   "The Law was here. Now somebody has it."]},
+        {"id": "elara", "type": "talk", "text": "Show Elara the shard", "npc": "elara",
+         "lines": ["You pulled that out of it? With your hands? ...Of course you did.",
+                   "Look at this end. It's flat. That's from a hammer. Somebody stood on that poor creature's head while it slept, and drove this in.",
+                   "So the seal didn't only crack. Somebody took the Law out of its lock, and made sure the one thing that could have stopped them couldn't.",
+                   "And there's a maker's mark. A crown, with a stroke through it. That isn't old. I've seen it on the tax chests, when they come through from Valcourt."]}],
+    "rewards": {"coins": 150, "xp": 320, "rep": 8, "items": {"elixir": 3}}, "on_complete_flags": ["law_missing"]}
+
+Q["where_it_comes_up"] = {
+    "title": "Where It Comes Up", "type": "side", "region": "The Western Meadows", "giver": "elara", "requires": ["under_the_hill"],
+    "description": "The sickness under the barrow has found other ways out. In two places in the western meadows the ground has gone black, and beasts that drink there don't stay beasts for long.",
+    "offer": ["It isn't only the barrow. The ground's gone black in two places out west, below the ring road. I went as near as I dared.",
+              "There's a crystal in the middle of each, as tall as you are, and it hums. I think it feeds them. The wolves there have it growing out of their backs.",
+              "If you broke it, I think the ground would heal by itself. Will you try?"],
+    "accept": ["See to the beasts first: it drinks from them. And when the light runs out along the ground, jump."],
+    "progress_lines": ["Break the big crystal in the middle, and the rest should let go."],
+    "steps": [
+        {"id": "scars", "text": "Heal the sick ground in the western meadows",
+         "goals": [
+             {"type": "flag", "flag": "healed:weeping_field", "text": "Break the heart of the Weeping Field", "pos": [-640, 70]},
+             {"type": "flag", "flag": "healed:thornhollow", "text": "Break the heart of Thornhollow", "pos": [-663, 250]}]},
+        {"id": "elara", "type": "talk", "text": "Tell Elara the ground is healing", "npc": "elara",
+         "lines": ["I felt it. I was cutting yarrow, and the wind changed, and it smelled of rain again.",
+                   "It'll come back. Not this week, but it will, for as long as whatever is underneath stays sick. You don't cure a fever by wiping somebody's forehead.",
+                   "But you do still wipe it. Here. Thank you."]}],
+    "rewards": {"coins": 140, "xp": 260, "rep": 6, "items": {"elixir": 2}}}
+
+
+# Phase 4: the rest of Act 1 (tools/content/act1_law.py).
+assert not act1_law.check(), act1_law.check()
+Q.update(act1_law.QUESTS)
 
 
 Q["strange_silence"] = {
@@ -664,7 +778,7 @@ CONTRACTS = {
 
 Q["ancient_scriptures"] = {
     "title": "The Ancient Scriptures", "type": "main", "chapter": 2, "region": "Brickton", "giver": "aldric", "requires": ["strange_silence"],
-    "description": "Father Aldric has found references in the church chronicle to an event before the Mending: the Shattering. The pages that explain it are missing.",
+    "description": "Father Ambrose has found references in the church chronicle to an event before the Mending: the Shattering. The pages that explain it are missing.",
     "offer": ["Brother Anselm found something while copying the chronicle. References to 'the Shattering', before the Mending.",
               "The pages that should explain it were torn out. Long ago. One of them might still be in this church.",
               "Will you look? Start in the library. I have a feeling this matters more than an old book."],
@@ -681,7 +795,7 @@ Q["ancient_scriptures"] = {
              "lines": ["With the pages beside it the carving makes sense: 'Five lands, one light. The light was kept beneath the hollow hill.'"]},
             {"type": "inspect", "text": "Decode the eastern stone", "pos": [-228, 198], "model": "inscription", "color": [0.7, 0.4, 1.0], "label": "Decode the inscription",
              "lines": ["'When the keepers grew proud, the light broke, and the land broke with it. Mended, not healed. It sleeps. Do not wake it.'"]}]},
-        {"type": "talk", "text": "Bring the scriptures to Father Aldric", "npc": "aldric",
+        {"type": "talk", "text": "Bring the scriptures to Father Ambrose", "npc": "aldric",
          "lines": ["'Mended, not healed.' So the Mending did not end it. The light still sleeps beneath the island.",
                    "And the violet ice, the twisted golems... it is stirring. You must take this to the Elder.",
                    "Keep the restored chronicle. It belongs with whoever will finish this story."]}],
@@ -689,7 +803,7 @@ Q["ancient_scriptures"] = {
 
 Q["missing_relic"] = {
     "title": "The Missing Relic", "type": "side", "region": "Brickton", "giver": "aldric",
-    "description": "The Reliquary of the Mender has vanished from the church altar. Father Aldric needs it found before the feast of the Mending.",
+    "description": "The Reliquary of the Mender has vanished from the church altar. Father Ambrose needs it found before the feast of the Mending.",
     "offer": ["Traveller. Forgive me, I am not myself. The Reliquary of the Mender is gone from the altar.",
               "It holds a stone the Mender herself is said to have carried. Without it the feast of the Mending is... a hollow thing.",
               "Look at the altar, speak with Brother Cuthbert and anyone who was about that night. Will you help?"],
@@ -714,7 +828,7 @@ Q["missing_relic"] = {
         {"type": "collect", "text": "Recover the relic", "item": "relic_reliquary", "spots": [[-358, 212]], "model": "chest", "label": "Take the reliquary"},
         {"type": "place", "text": "Return the relic to the altar", "pos": [-290, 163.6], "item": "relic_reliquary", "model": "marker", "label": "Place the reliquary on the altar",
          "missing": "You need the reliquary.", "lines": ["You set the silver box back in its ring of dust. The church feels a little less empty."]},
-        {"type": "talk", "text": "Tell Father Aldric", "npc": "aldric",
+        {"type": "talk", "text": "Tell Father Ambrose", "npc": "aldric",
          "lines": ["It's back. You found it. The thief abandoned it to the wolves? Then perhaps he learned something.",
                    "Take this medallion. The Mender's hand, pressed to the earth. May it steady yours."]}],
     "rewards": {"coins": 120, "xp": 160, "items": {"saint_medallion": 1}, "text": "a unique religious medallion"}}
@@ -741,14 +855,14 @@ Q["pilgrims_journey"] = {
                    "Here they come again!"]},
         {"type": "kill", "text": "Protect Sister Odile from the beetles", "spawn": {"species": "mushroom_beetle", "count": 2, "pos": [-90, 250], "radius": 5}},
         {"type": "escort", "text": "Escort Sister Odile to Wren's hut", "npc": "odile", "from": [-80, 258], "to": [25, 209], "radius": 10},
-        {"type": "talk", "text": "Tell Father Aldric she is safe", "npc": "aldric",
+        {"type": "talk", "text": "Tell Father Ambrose she is safe", "npc": "aldric",
          "lines": ["Wren is looking after her? Thank heaven. And thank you.",
                    "This cloak was blessed for pilgrims. You walk further than any of them. Wear it."]}],
     "rewards": {"coins": 140, "xp": 190, "items": {"pilgrim_cloak": 1}, "text": "the Pilgrim's Cloak"}}
 
 Q["shadows_church"] = {
     "title": "Shadows over the Church", "type": "side", "region": "Brickton", "giver": "maud", "requires": ["missing_relic"],
-    "description": "Strange creatures have been seen around the church at night. Sister Maud is frightened, and Father Aldric pretends not to be.",
+    "description": "Strange creatures have been seen around the church at night. Sister Maud is frightened, and Father Ambrose pretends not to be.",
     "offer": ["You found the relic. Perhaps you'll believe me, then. Something comes to the church at night.",
               "Scratching at the windows by the graveyard. Shapes between the stones. Brother Cuthbert saw eyes. Violet eyes."],
     "accept": ["Look around the graveyard. And ask Cuthbert, he won't tell Father, but he'll tell you."],

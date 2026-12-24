@@ -1,19 +1,26 @@
 class_name HorseNav
 extends RefCounted
-## Where a horse can walk, and the way there. A 4 m grid over the island
-## (AStarGrid2D) with lava, cliffs and the inside of every building, wall,
-## fence and rock blocked, so a summoned horse goes round obstacles instead of
-## through them, and never sets a hoof in the crater. Built the first time it
-## is needed (after the world is up) and rebuilt if the world changes.
+## Where a horse can walk, and the way there. A 4 m grid over the world with lava, cliffs and the
+## inside of every building, wall, fence and rock blocked, so a summoned horse goes round obstacles
+## instead of through them, and never sets a hoof in the crater. Only which cells are blocked is
+## kept (a byte each); the grid a way is looked for on (AStarGrid2D, 65 bytes a cell: 16 MB for the
+## whole world) is made round the two ends when somebody asks, and thrown away.
+##
+## Lava, cliffs, the rim and the edges of terraces never change, so they come from a file
+## (tools/bake_horse_ground.gd; bake it again when the land or a floor changes, horse_test.gd
+## notices). Buildings, walls and rocks are marked once the world is up.
 
 const CELL := 4.0
 ## Steepest ground a horse will climb (y of the surface normal).
 const MAX_SLOPE_NORMAL := 0.74
 ## How far the grid looks for open ground around a blocked spot (cells).
 const SEARCH_RADIUS := 40
+const GROUND := "res://data/horse_ground.bin"
+## How far round the two ends a way is looked for (cells), and then once more if there is none.
+const ROUND := [40, 160]
 
 var data: WorldData
-var grid := AStarGrid2D.new()
+var blocked := PackedByteArray()      # 1: no horse can stand there
 var n := 0
 var built := false
 
@@ -24,29 +31,25 @@ func _init(world_data: WorldData) -> void:
 
 
 ## Marks every cell. `scene_root` is searched for solid bodies (buildings, walls, rocks).
-## With a tree it waits a frame every few rows (await it), so the loading
-## screen keeps drawing; without one it builds in one go.
-## Grid rows scanned between two drawn frames when paced.
-const ROWS_PER_FRAME := 24
-
-
-func build(scene_root: Node, tree: SceneTree = null) -> void:
-	grid.region = Rect2i(0, 0, n, n)
-	grid.cell_size = Vector2(CELL, CELL)
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	grid.update()
-	for j in n:
-		for i in n:
-			var w := cell_center(Vector2i(i, j))
-			if _ground_blocked(w.x, w.y):
-				grid.set_point_solid(Vector2i(i, j), true)
-		if tree and j % ROWS_PER_FRAME == ROWS_PER_FRAME - 1:
-			await tree.process_frame
+func build(scene_root: Node) -> void:
+	blocked = FileAccess.get_file_as_bytes(GROUND).decompress(n * n, FileAccess.COMPRESSION_ZSTD) if FileAccess.file_exists(GROUND) else PackedByteArray()
+	if blocked.size() != n * n:
+		blocked = ground()
 	if scene_root:
 		_block_bodies(scene_root)
 	built = true
+
+
+## Lava, cliffs, the rim and the edges of floors, worked out from the land and what is built on it
+## (slow: this is what the file is for).
+func ground() -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(n * n)
+	for j in n:
+		for i in n:
+			var w := cell_center(Vector2i(i, j))
+			out[j * n + i] = 1 if _ground_blocked(w.x, w.y) else 0
+	return out
 
 
 ## Lava, cliffs and the island's rim.
@@ -60,8 +63,15 @@ func _ground_blocked(x: float, z: float) -> bool:
 
 ## True where a horse may stand.
 func is_open(x: float, z: float) -> bool:
-	var c := cell_of(Vector2(x, z))
-	return grid.is_in_boundsv(c) and not grid.is_point_solid(c)
+	return not is_solid(cell_of(Vector2(x, z)))
+
+
+func is_solid(c: Vector2i) -> bool:
+	return c.x < 0 or c.y < 0 or c.x >= n or c.y >= n or blocked[c.y * n + c.x] == 1
+
+
+func set_solid(c: Vector2i, solid := true) -> void:
+	blocked[c.y * n + c.x] = 1 if solid else 0
 
 
 func cell_of(p: Vector2) -> Vector2i:
@@ -75,7 +85,7 @@ func cell_center(c: Vector2i) -> Vector2:
 ## The nearest open cell centre to `p` (spiral search), or Vector2.INF.
 func nearest_open(p: Vector2) -> Vector2:
 	var c := cell_of(p)
-	if not grid.is_point_solid(c):
+	if not is_solid(c):
 		return cell_center(c)
 	for r in range(1, SEARCH_RADIUS):
 		var best := Vector2.INF
@@ -85,7 +95,7 @@ func nearest_open(p: Vector2) -> Vector2:
 				if maxi(absi(di), absi(dj)) != r:
 					continue
 				var q := c + Vector2i(di, dj)
-				if grid.is_in_boundsv(q) and not grid.is_point_solid(q):
+				if not is_solid(q):
 					var w := cell_center(q)
 					var d := w.distance_squared_to(p)
 					if d < best_d:
@@ -104,11 +114,37 @@ func path(from: Vector2, to: Vector2, partial := false) -> PackedVector2Array:
 	var b := nearest_open(to)
 	if a == Vector2.INF or b == Vector2.INF:
 		return PackedVector2Array()
-	var cells := grid.get_id_path(cell_of(a), cell_of(b), partial)
-	var out := PackedVector2Array()
-	for c in cells:
-		out.append(cell_center(c))
-	return _smooth(out)
+	for margin: int in ([ROUND[0]] if partial else ROUND):
+		var out := PackedVector2Array()
+		for c in _route(cell_of(a), cell_of(b), margin, partial):
+			out.append(cell_center(c))
+		if not out.is_empty():
+			return _smooth(out)
+	return PackedVector2Array()
+
+
+## The cells from a to b on a grid that reaches `margin` cells past both of them.
+func _route(a: Vector2i, b: Vector2i, margin: int, partial: bool) -> Array[Vector2i]:
+	var lo := (a.min(b) - Vector2i(margin, margin)).max(Vector2i.ZERO)
+	var hi := (a.max(b) + Vector2i(margin, margin)).min(Vector2i(n - 1, n - 1))
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(lo, hi - lo + Vector2i.ONE)
+	grid.cell_size = Vector2(CELL, CELL)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.update()
+	for j in range(lo.y, hi.y + 1):
+		# Blocked cells a stretch at a time.
+		var last := j * n + hi.x
+		var at := blocked.find(1, j * n + lo.x)
+		while at != -1 and at <= last:
+			var end := blocked.find(0, at)
+			if end == -1 or end > last:
+				end = last + 1
+			grid.fill_solid_region(Rect2i(at - j * n, j, end - at, 1))
+			at = blocked.find(1, end) if end <= last else -1
+	return grid.get_id_path(a, b, partial)
 
 
 ## Drops waypoints that a straight walk can skip (no blocked cell on the line).
@@ -142,16 +178,19 @@ func _clear_line(a: Vector2, b: Vector2) -> bool:
 func _block_bodies(node: Node) -> void:
 	for c in node.get_children():
 		if c is StaticBody3D and not c.has_meta("walkable"):
-			for s in c.get_children():
-				if s is CollisionShape3D and not s.disabled and s.shape and not s.shape is HeightMapShape3D:
-					_block_shape(s)
+			for o: int in c.get_shape_owners():      # (with a node of their own or without: see SolidParts)
+				if c.is_shape_owner_disabled(o):
+					continue
+				for k in c.shape_owner_get_shape_count(o):
+					var shape: Shape3D = c.shape_owner_get_shape(o, k)
+					if shape and not shape is HeightMapShape3D:
+						_block_shape(shape, c.global_transform * c.shape_owner_get_transform(o))
 		if c.get_child_count() > 0:
 			_block_bodies(c)
 
 
-func _block_shape(cs: CollisionShape3D) -> void:
-	var x := cs.global_transform
-	var local := _shape_aabb(cs.shape)
+func _block_shape(shape: Shape3D, x: Transform3D) -> void:
+	var local := _shape_aabb(shape)
 	var world_box := x * local
 	# Only things standing on the ground at their spot block (not interiors far
 	# below the island or high bridges you ride under).
@@ -169,7 +208,7 @@ func _block_shape(cs: CollisionShape3D) -> void:
 			var lp := inv * Vector3(w.x, gc.y, w.y)
 			# Inside the shape's footprint (with the margin), in its own space.
 			if absf(lp.x - local.get_center().x) <= local.size.x * 0.5 + margin and absf(lp.z - local.get_center().z) <= local.size.z * 0.5 + margin:
-				grid.set_point_solid(Vector2i(i, j), true)
+				set_solid(Vector2i(i, j))
 
 
 static func _shape_aabb(sh: Shape3D) -> AABB:
