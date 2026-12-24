@@ -2152,7 +2152,7 @@
   },
   {
    "id": "aldric",
-   "name": "Father Aldric",
+   "name": "Father Ambrose",
    "role": "quest_giver",
    "home": [
     -290.0,
@@ -2241,7 +2241,7 @@
    "lines": {
     "default": [
      "The bells? I ring them myself, every hour from seven until nine at night.",
-     "Father Aldric hardly sleeps since the relic went missing. Or since the noises at night began."
+     "Father Ambrose hardly sleeps since the relic went missing. Or since the noises at night began."
     ]
    },
    "keep": true
@@ -2563,7 +2563,7 @@
   },
   {
    "id": "rowan",
-   "name": "Rowan the Barkeep",
+   "name": "Corwin the Barkeep",
    "role": "bartender",
    "home": [
     -342.1,

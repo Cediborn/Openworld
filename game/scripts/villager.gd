@@ -71,10 +71,14 @@ var patrol_i := 0
 ## Somebody else has them for now (Companion, ActOne): called with delta instead of their own
 ## day, chatter and fears. They still turn to you while you talk.
 var driver := Callable()
+## A driven person who stays in one place: they rest like everybody else when you are far away.
+var local := false
 ## What they say when you speak to them, ahead of everything but a quest: -> conversation or {}.
 var talk_hook := Callable()
 ## No "Talk to" over them unless you stop and turn to them (somebody who is always at your elbow).
 var quiet := false
+## Busy with something that must not be interrupted: no "Talk to" at all (a scene is being played).
+var deaf := false
 ## Fewer animation updates when far from the camera (set by Story).
 var lod := 0
 var _lod_skip := 0
@@ -213,6 +217,9 @@ static func paint_marker(m: Label3D, kind: String) -> void:
 ## size up close, then a constant size on screen so far ones don't vanish.
 static func fit_marker(m: Label3D, d: float) -> void:
 	var far := d > MARKER_FAR
+	var seen := clampf((d - 3.2) / 1.6, 0.0, 1.0)      # (right in front of the view it would fill it)
+	m.modulate.a = seen
+	m.outline_modulate.a = 0.95 * seen
 	m.fixed_size = far
 	m.pixel_size = MARKER_PIXEL / MARKER_FAR if far else MARKER_PIXEL
 
@@ -1172,6 +1179,7 @@ func _chat_lines(v: Villager) -> Array:
 		topics.append(["How's the %s trade?" % v.occupation, "Can't complain. Well, I can. I do."])
 	if "greedy" in v.traits:
 		topics.append(["You owe me two coppers from last week.", "Do I? I don't remember that."])
+	topics.append_array(IronCrown.gossip(global_position))
 	topics.append(["Morning. Or is it afternoon already?", "Feels like evening to my feet."])
 	return topics[absi(hash(id + v.id + str(int(hour)))) % topics.size()]
 

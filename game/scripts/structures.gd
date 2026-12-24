@@ -248,6 +248,7 @@ static func flame_mat(colors: Array) -> ShaderMaterial:
 		m.set_shader_parameter("grain", Props.noise())
 		m.set_shader_parameter("core", colors[0])
 		m.set_shader_parameter("edge", colors[1])
+		m.render_priority = 2      # over the trodden earth it stands on, which is see-through at its edge
 		_mats[key] = m
 	return _mats[key]
 

@@ -963,10 +963,14 @@ func _rare_bosses() -> void:
 
 ## Boss health bar for the nearest boss that's fighting the explorer.
 func _boss_bar() -> void:
+	var told: Array = ActOne.instance.bar() if ActOne.instance else []
+	if not told.is_empty():      # the story has something to show there
+		hud.show_boss(told[0], told[1])
+		return
 	var best: Boss = null
 	var bd := 45.0
 	for b in get_tree().get_nodes_in_group("bosses"):
-		if not is_instance_valid(b) or not b.alive() or not b.is_inside_tree():
+		if not is_instance_valid(b) or not b is Boss or not b.alive() or not b.is_inside_tree():
 			continue
 		var d: float = b.global_position.distance_to(player.global_position)
 		if d < bd and (b.engaged or d < 25.0):

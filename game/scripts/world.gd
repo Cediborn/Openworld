@@ -632,7 +632,7 @@ func _pause() -> void:
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.visible = false
-	var where: String = WorldData.ZONE_NAMES[data.dominant_zone(player.global_position.x, player.global_position.z)] if data else ""
+	var where: String = data.place_name(player.global_position.x, player.global_position.z) if data else ""
 	menu.current_slot = current_slot
 	var info := "%s   ·   %s   ·   %s" % [slot_name, where, sky.clock_text()] if sky else where
 	menu.show_pause(settings, info, "Progress saved" if current_slot != "" else "Not saved")
@@ -652,7 +652,7 @@ func save_game() -> void:
 	if player == null or player.dead or shot_path != "" or current_slot == "" or in_title:
 		return
 	var p := player.global_position
-	var region: String = WorldData.ZONE_NAMES[data.dominant_zone(p.x, p.z)] if data else ""
+	var region: String = data.place_name(p.x, p.z) if data else ""
 	last_saved_msec = Time.get_ticks_msec()
 	if hud:
 		hud.show_saving()
@@ -886,12 +886,11 @@ func _process(delta: float) -> void:
 	hud.set_underwater(cam_s != -INF and player.camera.global_position.y < cam_s - 0.05)
 	hud_clock.text = sky.clock_text()
 	# Show the zone name when you walk into a new one.
-	var z := data.dominant_zone(p.x, p.z)
-	if z != last_zone:
-		if last_zone != -1 or true:
-			hud_zone.text = WorldData.ZONE_NAMES[z]
-			zone_timer = 3.5
-		last_zone = z
+	last_zone = data.dominant_zone(p.x, p.z)
+	var here := data.place_name(p.x, p.z)
+	if hud_zone.text != here:
+		hud_zone.text = here
+		zone_timer = 3.5
 	if hud.busy():   # the place's name waits for its turn
 		hud_zone.modulate.a = 0.0
 	else:

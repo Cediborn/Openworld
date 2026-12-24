@@ -7,6 +7,8 @@ Run: python3 tools/content/build_quests.py
 import json
 import os
 
+import act1_law
+
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "game", "data", "quests.json")
 
 TOWNSFOLK = ["pell", "marta", "joss", "henna", "dorn", "gerta", "ivo", "sela", "gus", "hester", "tobias", "nell",
@@ -223,6 +225,11 @@ Q["where_it_comes_up"] = {
                    "It'll come back. Not this week, but it will, for as long as whatever is underneath stays sick. You don't cure a fever by wiping somebody's forehead.",
                    "But you do still wipe it. Here. Thank you."]}],
     "rewards": {"coins": 140, "xp": 260, "rep": 6, "items": {"elixir": 2}}}
+
+
+# Phase 4: the rest of Act 1 (tools/content/act1_law.py).
+assert not act1_law.check(), act1_law.check()
+Q.update(act1_law.QUESTS)
 
 
 Q["strange_silence"] = {
@@ -771,7 +778,7 @@ CONTRACTS = {
 
 Q["ancient_scriptures"] = {
     "title": "The Ancient Scriptures", "type": "main", "chapter": 2, "region": "Brickton", "giver": "aldric", "requires": ["strange_silence"],
-    "description": "Father Aldric has found references in the church chronicle to an event before the Mending: the Shattering. The pages that explain it are missing.",
+    "description": "Father Ambrose has found references in the church chronicle to an event before the Mending: the Shattering. The pages that explain it are missing.",
     "offer": ["Brother Anselm found something while copying the chronicle. References to 'the Shattering', before the Mending.",
               "The pages that should explain it were torn out. Long ago. One of them might still be in this church.",
               "Will you look? Start in the library. I have a feeling this matters more than an old book."],
@@ -788,7 +795,7 @@ Q["ancient_scriptures"] = {
              "lines": ["With the pages beside it the carving makes sense: 'Five lands, one light. The light was kept beneath the hollow hill.'"]},
             {"type": "inspect", "text": "Decode the eastern stone", "pos": [-228, 198], "model": "inscription", "color": [0.7, 0.4, 1.0], "label": "Decode the inscription",
              "lines": ["'When the keepers grew proud, the light broke, and the land broke with it. Mended, not healed. It sleeps. Do not wake it.'"]}]},
-        {"type": "talk", "text": "Bring the scriptures to Father Aldric", "npc": "aldric",
+        {"type": "talk", "text": "Bring the scriptures to Father Ambrose", "npc": "aldric",
          "lines": ["'Mended, not healed.' So the Mending did not end it. The light still sleeps beneath the island.",
                    "And the violet ice, the twisted golems... it is stirring. You must take this to the Elder.",
                    "Keep the restored chronicle. It belongs with whoever will finish this story."]}],
@@ -796,7 +803,7 @@ Q["ancient_scriptures"] = {
 
 Q["missing_relic"] = {
     "title": "The Missing Relic", "type": "side", "region": "Brickton", "giver": "aldric",
-    "description": "The Reliquary of the Mender has vanished from the church altar. Father Aldric needs it found before the feast of the Mending.",
+    "description": "The Reliquary of the Mender has vanished from the church altar. Father Ambrose needs it found before the feast of the Mending.",
     "offer": ["Traveller. Forgive me, I am not myself. The Reliquary of the Mender is gone from the altar.",
               "It holds a stone the Mender herself is said to have carried. Without it the feast of the Mending is... a hollow thing.",
               "Look at the altar, speak with Brother Cuthbert and anyone who was about that night. Will you help?"],
@@ -821,7 +828,7 @@ Q["missing_relic"] = {
         {"type": "collect", "text": "Recover the relic", "item": "relic_reliquary", "spots": [[-358, 212]], "model": "chest", "label": "Take the reliquary"},
         {"type": "place", "text": "Return the relic to the altar", "pos": [-290, 163.6], "item": "relic_reliquary", "model": "marker", "label": "Place the reliquary on the altar",
          "missing": "You need the reliquary.", "lines": ["You set the silver box back in its ring of dust. The church feels a little less empty."]},
-        {"type": "talk", "text": "Tell Father Aldric", "npc": "aldric",
+        {"type": "talk", "text": "Tell Father Ambrose", "npc": "aldric",
          "lines": ["It's back. You found it. The thief abandoned it to the wolves? Then perhaps he learned something.",
                    "Take this medallion. The Mender's hand, pressed to the earth. May it steady yours."]}],
     "rewards": {"coins": 120, "xp": 160, "items": {"saint_medallion": 1}, "text": "a unique religious medallion"}}
@@ -848,14 +855,14 @@ Q["pilgrims_journey"] = {
                    "Here they come again!"]},
         {"type": "kill", "text": "Protect Sister Odile from the beetles", "spawn": {"species": "mushroom_beetle", "count": 2, "pos": [-90, 250], "radius": 5}},
         {"type": "escort", "text": "Escort Sister Odile to Wren's hut", "npc": "odile", "from": [-80, 258], "to": [25, 209], "radius": 10},
-        {"type": "talk", "text": "Tell Father Aldric she is safe", "npc": "aldric",
+        {"type": "talk", "text": "Tell Father Ambrose she is safe", "npc": "aldric",
          "lines": ["Wren is looking after her? Thank heaven. And thank you.",
                    "This cloak was blessed for pilgrims. You walk further than any of them. Wear it."]}],
     "rewards": {"coins": 140, "xp": 190, "items": {"pilgrim_cloak": 1}, "text": "the Pilgrim's Cloak"}}
 
 Q["shadows_church"] = {
     "title": "Shadows over the Church", "type": "side", "region": "Brickton", "giver": "maud", "requires": ["missing_relic"],
-    "description": "Strange creatures have been seen around the church at night. Sister Maud is frightened, and Father Aldric pretends not to be.",
+    "description": "Strange creatures have been seen around the church at night. Sister Maud is frightened, and Father Ambrose pretends not to be.",
     "offer": ["You found the relic. Perhaps you'll believe me, then. Something comes to the church at night.",
               "Scratching at the windows by the graveyard. Shapes between the stones. Brother Cuthbert saw eyes. Violet eyes."],
     "accept": ["Look around the graveyard. And ask Cuthbert, he won't tell Father, but he'll tell you."],

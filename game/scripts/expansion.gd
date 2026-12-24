@@ -29,6 +29,7 @@ var companion: Companion
 var ring: HartRing
 var scars: Array[BlightScar] = []
 var muster: LastMuster
+var act_one: ActOne
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -318,6 +319,11 @@ func wire(w: Node) -> void:
 		muster = LastMuster.new()
 		add_child(muster)
 		muster.setup(w)
+	# The rest of Act 1: who is in it, the Old Mews, and the scenes at Valcourt.
+	if farm and ring and muster:
+		act_one = ActOne.new()
+		add_child(act_one)
+		act_one.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep

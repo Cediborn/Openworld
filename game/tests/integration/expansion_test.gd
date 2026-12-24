@@ -283,7 +283,7 @@ func _house(p: Player) -> void:
 func _tavern(p: Player) -> void:
 	var story: Story = world.story
 	var rowan: Villager = story.by_id.get("rowan")
-	check(rowan != null, "Rowan the barkeep is at the Brickton Arms")
+	check(rowan != null, "Corwin the barkeep is at the Brickton Arms")
 	var inter: Interiors = world.expansion.interiors
 	var b: Dictionary = world.village.buildings[inter.find("inn")]
 	check(_inside(b, rowan.global_position), "he stands inside the tavern, behind the bar")
@@ -320,7 +320,7 @@ func _church(p: Player) -> void:
 	var qs: Quests = world.quests
 	for q in ["missing_relic", "pilgrims_journey", "shadows_church", "ancient_scriptures"]:
 		check(qs.defs.has(q), "church mission %s exists in the quest system" % q)
-	check(qs.status("missing_relic") == "available" and qs.status("pilgrims_journey") == "available", "Father Aldric offers his missions")
+	check(qs.status("missing_relic") == "available" and qs.status("pilgrims_journey") == "available", "Father Ambrose offers his missions")
 	check(ch.points.has("chronicle") and ch.points.has("founding_stone"), "there are books and inscriptions to read")
 	# You can walk in through the open doors to the altar.
 	var door := ch.at(Vector3(0, Church.FLOOR, ch.d * 0.5 + 4.0))

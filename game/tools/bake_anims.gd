@@ -396,6 +396,14 @@ func _oath_specs(guard: Dictionary) -> Array:
 	var given := _merge(st, {"hips": [0, -0.5, -0.06], "hips_rot": [0, 0, 0], "spine": [10, 0, 0], "chest": [8, 0, 0], "head": [22, 0, 0], "neck": [6, 0, 0],
 		"r_upper": [-0.42, -0.8, 0.4], "r_fore": [-0.2, 0.02, 0.98], "l_upper": [0.42, -0.8, 0.4], "l_fore": [0.2, 0.02, 0.98], "blade": [0.98, 0.0, 0.2], "foot_l": [0.0, 0, -0.42], "foot_r": [0.0, 0, -0.42]})
 	specs.append({"name": "Yield", "loop": true, "keys": [_k(0.0, "smooth", given), _k(1.1, "smooth", given, {"spine": [14, 0, 0], "chest": [11, 0, 0]}), _k(2.2, "smooth", given)]})
+	# The same, looking up at whoever is talking to him.
+	var asked := _merge(given, {"head": [-12, 0, 0], "neck": [-4, 0, 0], "spine": [5, 0, 0], "chest": [3, 0, 0]})
+	specs.append({"name": "Yield_Up", "loop": true, "keys": [_k(0.0, "smooth", asked), _k(1.1, "smooth", asked, {"spine": [8, 0, 0], "head": [-10, 5, 0]}), _k(2.2, "smooth", asked)]})
+	# Sitting on his own steps with his elbows on his knees and the crown in his hands (Odran, afterwards).
+	var sat := _merge(st, {"hips": [0, -0.70, -0.10], "hips_rot": [-8, 0, 0], "spine": [26, 0, 0], "chest": [14, 0, 0], "neck": [8, 0, 0], "head": [10, 0, 0],
+		"r_upper": [-0.22, -0.78, 0.58], "r_fore": [0.30, -0.36, 0.88], "l_upper": [0.22, -0.78, 0.58], "l_fore": [-0.30, -0.36, 0.88], "blade": [0.98, 0.0, 0.2], "foot_l": [0.13, 0, 0.44], "foot_r": [-0.13, 0, 0.38]})
+	specs.append({"name": "Sit_Steps", "loop": true, "keys": [_k(0.0, "smooth", sat), _k(2.0, "smooth", sat, {"spine": [28, 0, 0], "head": [14, 0, 0]}), _k(4.0, "smooth", sat)]})
+	specs.append({"name": "Sit_Steps_Up", "loop": true, "keys": [_k(0.0, "smooth", sat, {"head": [-16, 0, 0], "spine": [20, 0, 0]}), _k(2.0, "smooth", sat, {"head": [-13, 5, 0], "spine": [21, 0, 0]}), _k(4.0, "smooth", sat, {"head": [-16, 0, 0], "spine": [20, 0, 0]})]})
 	# Royal Decree (Odran): one arm thrown forward, over everybody's heads.
 	var order := _merge(st, {"hips": [0, -0.03, 0.03], "hips_rot": [0, 10, 0], "spine": [-2, 4, 0], "chest": [-3, 4, 0], "head": [-3, -12, 0],
 		"r_upper": [-0.1, 0.2, 0.97], "r_fore": [0.04, 0.16, 0.98], "blade": [0.2, 0.1, 0.97], "l_upper": [0.3, -0.92, -0.15], "l_fore": [0.1, -0.72, 0.68], "foot_l": [0.03, 0, 0.18], "foot_r": [-0.03, 0, -0.04]})
@@ -419,6 +427,18 @@ func _oath_specs(guard: Dictionary) -> Array:
 	# Reading a long list out loud, both hands on the roll.
 	var roll := _merge(st, {"head": [16, 0, 0], "neck": [6, 0, 0], "spine": [2, 0, 0], "r_upper": [-0.2, -0.78, 0.58], "r_fore": [0.34, 0.42, 0.84], "l_upper": [0.2, -0.78, 0.58], "l_fore": [-0.34, 0.42, 0.84], "blade": [0.95, 0.2, 0.2]})
 	specs.append({"name": "Read_Roll", "loop": true, "keys": [_k(0.0, "smooth", roll), _k(1.0, "smooth", roll, {"head": [6, 0, 0]}), _k(1.7, "smooth", roll, {"head": [4, 6, 0]}), _k(2.6, "smooth", roll, {"head": [17, 0, 0]}), _k(4.0, "smooth", roll)]})
+	# The Oathless hears his own name: the helm comes up for a moment, and then he goes down on one knee
+	# over his sword, and that is all. Vigil_Rest is how he stays.
+	var watch := _merge(st, {"head": [24, 0, 0], "neck": [8, 0, 0], "spine": [3, 0, 0], "r_upper": [-0.2, -0.86, 0.46], "r_fore": [0.62, 0.1, 0.78], "blade": [0.02, -1.0, 0.05],
+		"l_upper": [0.2, -0.86, 0.46], "l_fore": [-0.62, 0.12, 0.78], "foot_l": [0.06, 0, 0.0], "foot_r": [-0.06, 0, 0.2]})
+	var rest := _merge(st, {"hips": [0, -0.45, -0.04], "hips_rot": [6, 0, 0], "spine": [9, 0, 0], "chest": [6, 0, 0], "neck": [14, 0, 0], "head": [32, 0, 0],
+		"r_upper": [-0.24, -0.36, 0.90], "r_fore": [0.60, 0.26, 0.76], "blade": [0.02, -1.0, 0.05], "l_upper": [0.24, -0.36, 0.90], "l_fore": [-0.60, 0.28, 0.76], "foot_l": [0.08, 0, 0.40], "foot_r": [-0.06, 0, -0.48]})
+	specs.append({"name": "Vigil_End", "keys": [
+		_k(0.0, "smooth", watch),
+		_k(0.45, "smooth", watch, {"head": [-8, 0, 0], "neck": [-2, 0, 0], "spine": [-1, 0, 0]}),
+		_k(1.15, "smooth", watch, {"head": [-6, 0, 0], "neck": [-2, 0, 0], "spine": [-1, 0, 0]}),
+		_k(2.1, "smooth", rest)]})
+	specs.append({"name": "Vigil_Rest", "loop": true, "keys": [_k(0.0, "smooth", rest), _k(3.0, "smooth", rest), _k(6.0, "smooth", rest)]})
 	# Hands behind the back: a man who has stood through a great many reports.
 	var behind := _merge(st, {"chest": [-4, 0, 0], "head": [2, 0, 0], "r_upper": [-0.34, -0.88, -0.32], "r_fore": [0.72, -0.66, -0.2], "l_upper": [0.34, -0.88, -0.32], "l_fore": [-0.72, -0.62, -0.3], "blade": [0.6, -0.7, 0.0], "foot_l": [0.07, 0, -0.05], "foot_r": [-0.07, 0, 0.16]})
 	specs.append({"name": "Hands_Behind", "loop": true, "keys": [_k(0.0, "smooth", behind), _k(2.0, "smooth", behind, {"chest": [-2, 0, 0], "head": [3, 4, 0]}), _k(4.0, "smooth", behind)]})
@@ -427,7 +447,7 @@ func _oath_specs(guard: Dictionary) -> Array:
 		"blade": [0.4, 0.5, 0.6], "foot_l": [0.05, 0, 0.06], "foot_r": [-0.05, 0, 0.1]})
 	specs.append({"name": "Arms_Folded", "loop": true, "keys": [_k(0.0, "smooth", folded), _k(1.8, "smooth", folded, {"chest": [4, 0, 0], "head": [4, 6, 0]}), _k(4.0, "smooth", folded)]})
 	# Leaning a little on a staff (the staff runs along the blade).
-	var lean := _merge(st, {"hips": [0.02, -0.01, 0.0], "spine": [4, 0, -1], "head": [2, -4, 0], "r_upper": [-0.3, -0.72, 0.62], "r_fore": [-0.06, 0.62, 0.78], "blade": [0.0, 1.0, 0.03], "foot_l": [0.03, 0, 0.0], "foot_r": [-0.04, 0, 0.14]})
+	var lean := _merge(st, {"hips": [0.02, -0.01, 0.0], "spine": [4, 0, -1], "head": [2, -4, 0], "r_upper": [-0.62, -0.62, 0.48], "r_fore": [-0.42, 0.46, 0.78], "blade": [0.0, 1.0, 0.03], "foot_l": [0.03, 0, 0.0], "foot_r": [-0.04, 0, 0.14]})
 	specs.append({"name": "Staff_Idle", "loop": true, "keys": [_k(0.0, "smooth", lean), _k(2.0, "smooth", lean, {"spine": [5, 0, -1], "head": [4, 6, 0]}), _k(4.0, "smooth", lean)]})
 	# A falcon on the left fist.
 	var fist := _merge(st, {"head": [2, 12, 0], "l_upper": [0.34, -0.88, 0.3], "l_fore": [0.22, 0.28, 0.93], "r_upper": [-0.2, -0.9, 0.3], "r_fore": [0.45, 0.1, 0.88], "foot_l": [0.03, 0, 0.0], "foot_r": [-0.04, 0, 0.14]})

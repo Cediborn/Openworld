@@ -148,7 +148,8 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
 - **Looks**: people are built from modelled outfits dyed per person, with reshaped faces, photo faces for many, six skin
   tones, hairstyles, beards and brows, and aprons and hoods.
 - **The cast** have faces and clothes of their own, cut from their character sheets: Rowan, Elara, Aldric, Maelis Caldor,
-  Lord Odran and his guard. When you talk to somebody the view goes to their face, and moves to whoever speaks next.
+  Lord Odran and his guard. When you talk to somebody the view goes to their face, moves to whoever speaks next, and
+  everything else leaves the screen until you are done.
 - **Elara travels with you** once the story has got that far. She walks at your side where there is room and in your
   footsteps where there isn't, rides behind you, and turns up again if you leave her far behind. In a fight she stays
   back and looks after you: *Nature's Mercy* (a green circle where wounds close and blighted beasts burn) when you are
@@ -407,6 +408,17 @@ fruit, tea and juice. Inns and camp fires let you rest until morning or night.
   *The Stone Hart*: the first guardian lies in its ring with a shard hammered into its head. You don't kill it: you break
   what is hurting it, and pull out the shard with your own hands. What was in the lock is gone, and the shard has a
   maker's mark.
+- **Act 1, the second half: The Law** (six quests; `scripts/act_one.gd`, words and numbers in `data/act_one.json`).
+  *The Mark*: Bram knows whose mark it is, and a stranger called **Aldric** knows what the one on your arm is. On the
+  Hart's Ring he teaches you the first word of the oath, Oathguard, by throwing light at you. *The King's Falconer*: a
+  child crossed out in the church's register, and a falcon with bells that leads you up the hill to the Old Mews and to
+  **Maelis Caldor**. *Word from the Crown*: at night she reads out the names of the forty men of the Last Muster, and
+  you keep them off her while she reads. *The House of Valcourt*: three ways to leave **Lord Odran** with fewer people
+  behind him, one is enough: take the book of oaths from his study at night, past three men with lanterns; stop the
+  tax wagon; or get his captain, **Thessaly Marr**, to say what she has been counting. *The Iron Crown*: dusk, at his front gate.
+  *Who Wears It*: you say who has the crown of the west: Maelis (ask her, or don't), Lord Odran bound by the Law, or
+  nobody, and four towns at one table. It shows afterwards: the banners, who is in the Audience Chamber, what shops ask
+  and pay, how safe the roads are and who patrols them, and what neighbours say to each other. The story stops there for now.
 
 - **The Island's Heart**: Elder Tobin's first request, the three heart-stones.
 - **The Shattered Island** (main story): *A Strange Silence*, *The Frozen Expedition*, *Beneath the Ashes*, *The Glowing
@@ -627,7 +639,15 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
     and sends waves along the ground to jump over. A healed place falls sick again after six days, until the Hart is free.
   - **The Oathless**: empty armour of the old king's guard. They raise their shields (a heavy blow or a bash beats them
     down), bash through a guard, and the visor flares before the blow you must not take. A captain leads them at the Last
-    Muster; others stand by the roads alone from half past eight at night until five.
+    Muster; others stand by the roads alone from half past eight at night until five. Once you have Maelis's word they let you
+    come near and give it to them.
+  - **Lord Odran's soldiers** (`scripts/soldier.gd`) fight like the old guard, but they are people: hurt enough, they go down
+    on their knees with the sword still in their hand, and if you leave them they get up and go home. Strike one then and he
+    is dead, and it is counted.
+- **Lord Odran Valcourt** (`scripts/iron_crown.gd`, `scripts/odran.gd`): his guard first, who don't give in while his
+  *Royal Decree* rings in their ears; then the man himself. While the stone on his arm is lit little can hurt him. His
+  *Binding Order* closes a ring round your feet: Oathguard breaks it, and his stone goes dark. Then he calls up those who did not
+  live through their oath, and Maelis finds their names. Nobody has to die on those steps.
 - **The Stone Hart**, the first guardian (`scripts/stone_hart.gd`, `scripts/hart_ring.gd`), nine metres to the tips of
   its antlers: it stamps, sweeps its antlers, kicks what stands behind it and charges. Get it to charge into one of the nine
   stones and it is stunned; break the crystals on its leg, shoulder and neck, and it kneels. Freed, it stays in its ring,
@@ -695,6 +715,12 @@ app on an emulator, cuts it off while it loads the farm, starts it again, checks
 round the world with a memory reading at each stop; the results go to the `phone-test-results` branch. The emulator can
 only run it on OpenGL, not the phone's Vulkan.
 
+**Act 1's second half** is `scripts/act_one.gd` (who stands where at each step, and the scenes as coroutines that a death, a load or
+walking off cuts short; what has happened is kept in story flags only, so a scene begins again when you come back),
+with `roll_call.gd` (the forty: one light figure drawn thirty-nine times, `tools/bake_ranks.gd`), `valcourt_ways.gd`,
+`iron_crown.gd`, `odran.gd`, `soldier.gd`, `old_mews.gd`, `falcon.gd` and `scene_camera.gd`. Its quests are
+`tools/content/act1_law.py`; the story behind them is `design/narrative/act-1-the-law.md`.
+
 **Pipelines**
 
 - **World**: `tools/bake_world.gd` bakes the terrain; re-bake the grass mask with `tools/bake_grass_clear.gd` after adding
@@ -734,8 +760,9 @@ only run it on OpenGL, not the phone's Vulkan.
 
 - The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
 - The barn, the wolves' den, the barrow and the Hart's Ring were designed without reference pictures. Heroes from Kesargarh, Kwaeso and (men) the Eastern Isles use painted faces, not photo ones.
-- The Stone Hart, the Oathless and the blighted beasts have been fought by tests, not yet by a person: how hard they hit
-  is a first guess.
+- The Stone Hart, the Oathless, the blighted beasts, Lord Odran and his soldiers have been fought by tests, not yet by a
+  person: how hard they hit is a first guess. The sounds of act 1's second half were synthesized and measured, never heard.
+- The story ends with act 1 for now; what comes next is said in words only.
 - Market stalls, tents and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
 - Phone memory at the Pit is about 700 MB of 800 in the headless phone test; the real app on a 4 GB Android 13 emulator
@@ -777,7 +804,7 @@ only run it on OpenGL, not the phone's Vulkan.
 | 23 Dec, evening | phone fixes. A launch cut off while loading no longer makes the next one leave out the farm, the den, Maren, Elara and the finished stonework of Valcourt and the church (`scripts/boot_guard.gd`); models load one at a time, because two at once could lock up a phone for good; a place that fails to load no longer stops the others. A new opening leads you to Maren, then Elara; markers name people; Journal > People > *Show me the way*; messages take turns. Valcourt, Swanmere and the church look finished from afar, windows lit at night. Settings > Help > *Copy report*. The real Android app is tried in an emulator (tests boot_guard_test.gd, opening_test.gd) |
 | 24 Dec | builds take about 25 minutes instead of 75: the tests run in five groups side by side, next to the export. The riding test measures movement against the time really shown, so a stall on the build server no longer fails it |
 | 24 Dec | Phase 3, the Western Crowns. **Gear**: armour for head, chest, hands and legs you can see on yourself, three sets, five levels at Bram's forge, a bow with real arrows. **Skills**: three branches of four for each class, eight techniques on their own button. **Enemies**: blighted wolves and stags, the Thornback boar, the Oathless and their captain, two places of sick ground, the Last Muster. **The first guardian**, the Stone Hart, in its ring of nine stones. Three quests. The barn, the wolves' den and the barrow are modelled in Blender, with every cart, well, rick, crate and fire in the towns. The wild trees are oaks and spruces modelled leaf by leaf. Trodden ground runs out into the grass, and no sky shows through the mountains any more. A new sky, the same on phones as on PC. Tests: crowns_test.gd, techniques_test.gd, gear_skills_test.gd |
-| 24 Dec, later | Phase 4, the rest of act 1 (in progress). The cast's own heads and clothes, cut from their sheets. The powers of the First Oath, with a branch and a button of their own. Elara travels with you. A closer view when you talk to people, and conversations with more than two in them. Blight gets into wounds. Tests: oath_powers_test.gd, companion_test.gd |
+| 24 Dec, later | Phase 4, the rest of act 1. Six quests, from the maker's mark to who wears the crown of the west: Aldric's lesson, the falcon and the Old Mews, the night the forty are let go, three ways into Valcourt, the fight with Lord Odran, and a choice that changes banners, prices, roads and talk. Soldiers who give up. The cast's own heads and clothes, cut from their sheets. The powers of the First Oath, with a branch and a button of their own. Elara travels with you. A closer view when you talk to people, conversations with more than two in them, and a clean screen while they last. Blight gets into wounds. The green country beyond Brickton is called the Western Crowns. Tests: act_one_test.gd, oath_powers_test.gd, companion_test.gd |
 
 ## Keeping this README current
 

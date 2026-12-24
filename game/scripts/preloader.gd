@@ -20,6 +20,7 @@ const ALWAYS := [
 	"res://assets/sites/valcourt_far.glb",
 	"res://assets/sites/house_kit.glb",
 	"res://assets/sites/farm_kit.glb",
+	"res://assets/sites/mews_kit.glb",
 	"res://assets/sites/east_kit.glb",
 	"res://assets/village/roundhall.glb",
 	"res://assets/village/pavilion.glb",

@@ -204,6 +204,7 @@ func _build_collision() -> void:
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	col.shape = data.build_collision()
+	body.add_to_group("terrain")
 	col.scale = Vector3(WorldData.STEP, 1, WorldData.STEP)
 	body.add_child(col)
 	body.set_meta("climbable", true)   # the island's rock faces (Player climbing)

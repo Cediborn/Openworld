@@ -24,9 +24,12 @@ const INFO := {
 	"cinder_edge": {"blade": [0.13, 0.89], "carry": "hip", "off": ""},
 	"frostbite": {"blade": [0.12, 0.86], "carry": "hip", "off": ""},
 	"gloomfang": {"blade": [0.12, 0.8], "carry": "hip", "off": ""},
+	"scholar_staff": {"blade": [0.35, 0.55], "carry": "back", "off": ""},
 }
 ## Modelled in Blender (tools/blender/weapons.py), all in one painted material.
 const MODELLED := ["crown_sword", "longsword", "kingsblade", "dawnbreaker", "falchion", "cutlass", "cinder_edge", "frostbite", "gloomfang", "bow", "arrow", "snare"]
+## Modelled with pictures of their own (tools/blender/act1_props.py): <name>_albedo.png, <name>_normal.png.
+const OWN := ["scholar_staff"]
 const DEFAULT_INFO := {"blade": [0.15, 0.8], "carry": "hip", "off": ""}
 
 static var _mats := {}
@@ -48,7 +51,7 @@ static func two_handed(id: String) -> bool:
 
 ## A fresh copy of the weapon (its meshes are shared).
 static func build(id: String) -> Node3D:
-	if id in MODELLED:
+	if id in MODELLED or id in OWN:
 		return _modelled(id)
 	var n := Node3D.new()
 	match id:
@@ -71,10 +74,25 @@ static func _modelled(id: String) -> Node3D:
 		return Node3D.new()
 	var n: Node3D = (load(path) as PackedScene).instantiate()
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if id in OWN:
+			mi.material_override = own("res://assets/weapons/" + id)
+			continue
 		for k in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(k)
 			mi.set_surface_override_material(k, accent() if m and m.resource_name == "Accent" else painted())
 	return n
+
+
+## The material of a model that brought its own two pictures.
+static func own(base: String, rough := 0.88) -> StandardMaterial3D:
+	if not _mats.has(base):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(base + "_albedo.png")
+		m.normal_enabled = true
+		m.normal_texture = load(base + "_normal.png")
+		m.roughness = rough
+		_mats[base] = m
+	return _mats[base]
 
 
 # ---------- Materials ----------

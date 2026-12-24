@@ -21,7 +21,7 @@ const ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump_Start", "Jump", "Jump
 	"Slide", "Swim_Crawl", "Spill", "Wave", "Kiss", "Climb_Idle", "Climb_Up", "Climb_Side", "Climb_PullUp",
 	"Mount", "Dismount", "Mount_R", "Dismount_R",
 	"Shield_Bash", "Earthsplitter", "Flash_Cut", "Rising_Fist", "Ground_Punch", "Bow_Draw", "Pull_Free", "Vigil", "Reeling",
-	"Oath_Guard", "Oath_Bind", "Oath_Edict", "Mend", "Reach_Out", "Yield", "Command", "Fist_Raise", "Read_Roll", "Hands_Behind", "Arms_Folded", "Staff_Idle", "Falcon_Fist"]
+	"Oath_Guard", "Oath_Bind", "Oath_Edict", "Mend", "Reach_Out", "Yield", "Command", "Fist_Raise", "Read_Roll", "Hands_Behind", "Arms_Folded", "Staff_Idle", "Falcon_Fist", "Vigil_End", "Vigil_Rest", "Yield_Up", "Sit_Steps", "Sit_Steps_Up"]
 ## Animations that play once and then hand control back to locomotion.
 const ONE_SHOTS := ["Climb_PullUp", "Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
 	"Whistle", "Pistol_Shoot", "Pistol_Reload",
@@ -30,7 +30,7 @@ const ONE_SHOTS := ["Climb_PullUp", "Jump_Start", "Jump", "Jump_Land", "Sword_Sl
 	"Sword_Slash4", "Sword_Thrust", "Sword_Lunge", "Sword_Heavy", "Sword_Break", "Sword_Spin", "Sword_Backstep", "Sword_Finisher", "Spill",
 	"Mount", "Dismount", "Mount_R", "Dismount_R",
 	"Shield_Bash", "Earthsplitter", "Flash_Cut", "Rising_Fist", "Ground_Punch", "Pull_Free",
-	"Oath_Guard", "Oath_Bind", "Oath_Edict", "Mend", "Reach_Out", "Command", "Fist_Raise"]
+	"Oath_Guard", "Oath_Bind", "Oath_Edict", "Mend", "Reach_Out", "Command", "Fist_Raise", "Vigil_End"]
 ## The explorer's look; villagers pass their own outfit before being added.
 ## kit: "ranger" or "peasant" (Quaternius modular outfits); hair: a style from
 ## HAIR_FILES; skin: index into SKIN_TONES. Colours tint the clothes (see
@@ -1128,8 +1128,14 @@ static func _build_coat(_g: String, body: Dictionary, arms: Dictionary) -> Dicti
 func _add_apron(col: Color) -> void:
 	var g: String = outfit.get("model", "male")
 	var body: Dictionary = _kit_parts(KIT_DIR + OUTFIT_FILES[g]["peasant"]).filter(func(p): return p.name.ends_with("Body"))[0]
-	var key := "apron:" + g
-	if not _head_cache.has(key):
+	var over: bool = "skirt" in outfit.get("accessories", [])
+	var key := "apron:%s:%s" % [g, over]
+	if not _head_cache.has(key) and over:
+		var binds := _hip_binds(body.skin)
+		binds["follow"] = 0.5       # it hangs with the skirt, two fingers in front of it
+		_head_cache[key] = _drape(binds, func(_f: float, _r: Vector2) -> float: return -1.02, func(_f: float, _r: Vector2) -> float: return 1.02,
+			1.066, 0.36, Vector2(0.168, 0.150), Vector2(0.287, 0.270), 0.02, 14, 20)[0]
+	elif not _head_cache.has(key):
 		var b := {}
 		for nm in ["Hips", "Spine", "LeftUpperLeg", "RightUpperLeg"]:
 			b[nm] = _bind_of(body.skin, nm)

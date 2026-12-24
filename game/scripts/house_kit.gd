@@ -12,7 +12,8 @@ extends RefCounted
 
 ## The second is the Vermilion Keep's and Hanakawa's (tools/blender/east_kit.py).
 ## The third is the farmyard: barn, wagon, well, hay, barrels, crates (tools/blender/farm_kit.py).
-const MODELS := ["res://assets/sites/house_kit.glb", "res://assets/sites/east_kit.glb", "res://assets/sites/farm_kit.glb"]
+## The fourth is the falconer's hide above Whitecrest (tools/blender/mews.py).
+const MODELS := ["res://assets/sites/house_kit.glb", "res://assets/sites/east_kit.glb", "res://assets/sites/farm_kit.glb", "res://assets/sites/mews_kit.glb"]
 ## What the farm kit is made of, by hand-laid uvs: [photograph, how much it is brightened].
 const LAID := {"oak": ["dark_wooden_planks", Color(2.05, 1.95, 1.85)], "board": ["weathered_brown_planks", Color(1.55, 1.66, 1.78)], "grey": ["wood_planks_grey", Color(2.3, 2.15, 1.95)],
 	"hay": ["thatch_roof_angled", Color(3.1, 3.05, 3.0)], "thatch": ["thatch_roof_angled", Color(2.5, 2.5, 2.55)], "bark": ["bark_brown_02", Color(1.5, 1.45, 1.4)]}

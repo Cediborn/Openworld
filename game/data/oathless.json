@@ -1,10 +1,13 @@
 {
- "_comment": "The Oathless (scripts/oathless.gd): empty armour of the old king's guard. health, power (times each move's damage), guard (what a raised shield takes before it is beaten down), wake (metres at which one stirs), leash (metres from its post). moves: anim and its pace; live = part of the clip in which it can hurt; reach, arc (degrees); step = metres it closes; damage; weight = how often it is picked; min/max = metres at which it is used; tell = the visor flares first; steady = blows don't stop it; breaks = opens your guard; aoe = metres round it. rest = seconds it stands open after.",
+ "_comment": "The Oathless (scripts/oathless.gd): empty armour of the old king's guard. health, power (times each move's damage), guard (what a raised shield takes before it is beaten down), wake (metres at which one stirs), leash (metres from its post). moves: anim and its pace; live = part of the clip in which it can hurt; reach, arc (degrees); step = metres it closes; damage; weight = how often it is picked; min/max = metres at which it is used; tell = the visor flares first; steady = blows don't stop it; breaks = opens your guard; aoe = metres round it. yields = the share of health at which a living soldier (scripts/soldier.gd) has had enough; watch = the clip he stands guard with. rest = seconds it stands open after.",
  "kinds": {
   "guard": {"name": "Oathless", "health": 230, "power": 1.0, "guard": 95, "speed": 1.0, "moves": ["cut", "back", "thrust", "bash", "cleave"], "xp": 55, "scale": 1.03,
    "drops": {"crown_steel": [1, 2], "blight_crystal": [0, 1]}, "coins": [6, 18]},
   "captain": {"name": "Oathless Captain", "health": 520, "power": 1.2, "guard": 150, "speed": 1.12, "moves": ["cut", "back", "thrust", "bash", "cleave", "leap"], "xp": 220, "scale": 1.12, "captain": true,
-   "drops": {"crown_steel": [4, 5], "blight_crystal": [1, 2], "oath_gold": [1, 1]}, "coins": [60, 90]}
+   "drops": {"crown_steel": [4, 5], "blight_crystal": [1, 2], "oath_gold": [1, 1]}, "coins": [60, 90]},
+  "soldier": {"name": "Valcourt soldier", "health": 165, "power": 0.78, "guard": 70, "speed": 1.05, "moves": ["cut", "back", "thrust", "bash"], "xp": 30, "scale": 1.0, "yields": 0.28, "watch": "Sword_Idle", "wake": 11, "leash": 46},
+  "sergeant": {"name": "Valcourt sergeant", "health": 270, "power": 1.0, "guard": 105, "speed": 1.08, "moves": ["cut", "back", "thrust", "bash", "cleave"], "xp": 60, "scale": 1.03, "yields": 0.25, "watch": "Sword_Idle", "wake": 11, "leash": 46},
+  "odran": {"name": "Lord Odran Valcourt", "health": 1100, "power": 1.12, "guard": 99999, "speed": 1.06, "moves": ["cut", "back", "thrust", "cleave", "leap"], "xp": 0, "scale": 1.05, "captain": true, "watch": "Hands_Behind", "wake": 0, "leash": 60}
  },
  "wake": 8.5, "leash": 34.0, "block": 0.12,
  "moves": {

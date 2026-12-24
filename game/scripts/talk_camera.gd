@@ -42,8 +42,11 @@ func look(v: Villager) -> void:
 		return
 	if (v.global_position - player.global_position).length() > 14.0:
 		return
-	_from = global_transform if current else player.camera.global_transform
-	_from_fov = fov if current else player.camera.fov
+	var now := get_viewport().get_camera_3d()      # (yours, or a scene's)
+	if now == null:
+		now = player.camera
+	_from = now.global_transform
+	_from_fov = now.fov
 	var fresh := _off
 	who = v
 	_off = false
@@ -53,6 +56,8 @@ func look(v: Villager) -> void:
 		var to := (_head(v) - player.global_position) * Vector3(1, 0, 1)
 		var cam := (player.camera.global_position - player.global_position) * Vector3(1, 0, 1)
 		_side = 1.0 if to.cross(cam).y > 0.0 else -1.0
+	if v.has_meta("talk_side"):      # something in the other hand that would be in the way
+		_side = float(v.get_meta("talk_side"))
 	var want := _want()
 	if want == Transform3D.IDENTITY:
 		_off = true

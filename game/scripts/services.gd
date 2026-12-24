@@ -27,7 +27,7 @@ var encounters: Encounters
 var tavern: Tavern
 ## What the barkeep has heard (one per ask).
 const RUMOURS := [
-	"Father Aldric's relic went missing from the altar. He won't say so, but he's beside himself.",
+	"Father Ambrose's relic went missing from the altar. He won't say so, but he's beside himself.",
 	"A pilgrim left here for the old shrine in Glow Hollow. Never came back for her pack.",
 	"Sister Maud swears something scratches at the church windows after dark.",
 	"Brann the hunter says the deer bolt at a gunshot from half a mile off. Shoot once and make it count.",
@@ -128,7 +128,7 @@ func for_villager(v: Villager) -> Dictionary:
 						return tavern.rumour(RUMOURS) if tavern else {"lines": [RUMOURS[randi() % RUMOURS.size()]], "note": "Heard at the tavern"}
 					2:
 						var c := quests.contract_convo("board")
-						return c if not c.is_empty() else {"lines": ["Father Aldric up at the church was asking for help. And the contract board in the square always has something."]}
+						return c if not c.is_empty() else {"lines": ["Father Ambrose up at the church was asking for help. And the contract board in the square always has something."]}
 					3:
 						return tavern.contest_menu() if tavern else {}
 				return {}}
@@ -245,7 +245,7 @@ func sell_price(id: String) -> int:
 		var f := Economy.instance.shop_factor(shop_kind, id)
 		for t in shop_traits:
 			f /= float(Economy.instance.cfg.trait_prices.get(t, 1.0))
-		v = maxi(1, int(round(v * f)))
+		v = maxi(1, int(round(v * f * IronCrown.pays(state, _town()))))
 	if it.kind != "fish":
 		return v
 	var bonus := 1.25 if shop_kind == "kitchen" and rep and rep.has("bay", 50) else 1.0
@@ -265,7 +265,12 @@ func discount() -> float:
 
 func buy_price(id: String) -> int:
 	var f := Economy.instance.shop_factor(shop_kind, id, shop_traits) if Economy.instance else 1.0
-	return maxi(1, int(round(state.price(id) * f * (1.0 - discount()))))
+	return maxi(1, int(round(state.price(id) * f * (1.0 - discount()) * IronCrown.price(state, _town()))))
+
+
+## The town this shop belongs to ("" for a pedlar's).
+func _town() -> String:
+	return str(Economy.instance.cfg.shop_settlement.get(shop_kind, "")) if Economy.instance else ""
 
 
 ## The seller's nature, for prices (greedy, generous): set when a shop opens.

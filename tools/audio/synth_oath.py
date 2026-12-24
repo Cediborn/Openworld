@@ -209,6 +209,82 @@ def sword_drop():
     return room(x, 0.8, 0.18, 3400)
 
 
+def sword_draw():
+    """Steel out of leather and past the iron at its mouth."""
+    d = 0.9
+    x = np.zeros(int(d * SR))
+    t = T(0.34)
+    put(x, band(N(0.34), 2200, 8200) * np.clip(t / 0.2, 0, 1) ** 1.6 * np.clip((0.34 - t) / 0.05, 0, 1) * (0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(90 + 240 * t) / SR)), 0, 0.55)
+    put(x, low(band(N(0.3), 400, 1600), 1400) * env(0.3, 0.05, 0.2) * 0.7, 0)
+    put(x, steel(0.6, 1240, 0.30, 0.7), 0.31, 0.55)
+    return room(x, 0.7, 0.16, 5200)
+
+
+def body_fall():
+    """A man in mail going down on grass."""
+    d = 1.3
+    x = np.zeros(int(d * SR))
+    for at, g in ((0.0, 0.7), (0.20, 1.0), (0.42, 0.45)):
+        put(x, low(N(0.3), 170) * np.exp(-T(0.3) * 15) * 4.0, at, g)
+        put(x, cloud(0.3, 60, lambda: struck(0.09, [(S.rng.uniform(1500, 4200), 0.03, 0.4)], 0.4, 0.001), lambda u: 1 - u), at, 0.4 * g)
+        put(x, band(N(0.25), 600, 3000) * env(0.25, 0.02, 0.2) * 0.5, at, g)
+    return room(x, 0.7, 0.15, 3000)
+
+
+def _hoof(g):
+    out = struck(0.16, [(S.rng.uniform(92, 128), 0.07, 1.5), (S.rng.uniform(230, 340), 0.04, 0.6)], 1.3, 0.004)
+    return out * g
+
+
+def riders_near():
+    """Four horses coming up a hill path at a trot, a bit jingling, and pulling up."""
+    d = 4.6
+    x = np.zeros(int(d * SR))
+    for k in range(4):
+        at = 0.08 * k + S.rng.uniform(0, 0.1)
+        beat = S.rng.uniform(0.29, 0.33)
+        while at < 3.9:
+            g = 0.25 + 0.75 * min(1.0, at / 2.6) ** 1.5
+            for o in (0.0, 0.055):
+                put(x, _hoof(g * S.rng.uniform(0.7, 1.0)), at + o)
+            if S.rng.random() < 0.5:
+                put(x, struck(0.12, [(S.rng.uniform(2600, 4800), 0.05, 0.25)], 0.3, 0.001), at + 0.03, 0.5 * g)
+            at += beat * (1.0 if at < 2.7 else 1.0 + 0.8 * (at - 2.7))
+    return room(x, 1.4, 0.28, 2600)
+
+
+def soldier_horn():
+    """A short brass horn with a dent in it: one long note and one below."""
+    d = 3.0
+    x = np.zeros(int(d * SR))
+    for f, at, n in ((330.0, 0.0, 1.0), (247.0, 0.95, 1.5)):
+        t = T(n)
+        ph = 2 * np.pi * np.cumsum(f * (1 - 0.03 * np.exp(-t * 14) + 0.004 * np.sin(2 * np.pi * 5.2 * t))) / SR
+        put(x, sum(np.sin(ph * k) * (0.9 ** k) / k ** 0.55 for k in range(1, 12)) * env(n, 0.05, 0.45, n - 0.5) * 0.3, at)
+        put(x, band(N(0.09), 500, 2600) * env(0.09, 0.01, 0.07) * 0.5, at)
+    return room(low(x, 3600), 2.2, 0.36, 2400)
+
+
+def wagon_roll():
+    """A loaded wagon on a dirt road, going past."""
+    d = 3.2
+    x = np.zeros(int(d * SR))
+    e = np.sin(np.pi * np.clip(T(d) / d, 0, 1)) ** 0.7
+    x += low(N(d), 140) * 1.6 * (0.7 + 0.3 * np.sin(2 * np.pi * 1.7 * T(d))) * e
+    x += cloud(d, 34, lambda: pebble(400, 1900), lambda u: np.sin(np.pi * u)) * 0.5
+    for i in range(9):
+        t = T(0.24)
+        put(x, np.sin(2 * np.pi * np.cumsum(S.rng.uniform(380, 520) * (1 + 0.5 * t)) / SR + 3 * low(N(0.24), 60)) * env(0.24, 0.06, 0.15) * 0.16, 0.3 * i + S.rng.uniform(0, 0.2))
+    return room(x, 0.8, 0.14, 2600)
+
+
+def coins_pour():
+    d = 1.6
+    x = np.zeros(int(d * SR))
+    x += cloud(d, 70, lambda: struck(0.2, [(S.rng.uniform(2100, 5200), 0.10, 0.4), (S.rng.uniform(5200, 8000), 0.05, 0.2)], 0.3, 0.0008), lambda u: np.exp(-((u - 0.3) / 0.22) ** 2))
+    return room(x, 0.5, 0.12, 7000)
+
+
 def named():
     """A name read out, and the armour that was waiting to hear it going down like a coat off a hook."""
     d = 2.4
@@ -251,7 +327,7 @@ def falcon_bell():
 
 
 SOUNDS = {n: (globals()[n], "sfx", 0.85) for n in (
-    "oath_guard oath_turn oath_bind oath_edict oath_break mercy purify last_breath decree iron_will binding_order stone_dark sword_drop named falcon_call falcon_bell").split()}
+    "oath_guard oath_turn oath_bind oath_edict oath_break mercy purify last_breath decree iron_will binding_order stone_dark sword_drop sword_draw body_fall riders_near soldier_horn wagon_roll coins_pour named falcon_call falcon_bell").split()}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or SOUNDS:

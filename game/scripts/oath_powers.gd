@@ -23,6 +23,8 @@ var current := ""
 var cd := {}
 ## Something is on its way that asks for it (a lesson, an order): the button calls to you.
 var wanted := false
+## > 0: a dome holds only this long (Aldric's lesson: "say it when it's needed").
+var brief := 0.0
 ## Seconds the dome still stands, and the field; where the field lies.
 var guard_t := 0.0
 var field_t := 0.0
@@ -98,7 +100,7 @@ func at(f: float) -> void:
 	var id := player.move_id.trim_prefix("oath:")
 	match id:
 		"oathguard":
-			raise_dome()
+			raise_dome(brief)
 		"binding_law":
 			bind()
 		"edict":
@@ -354,9 +356,22 @@ func clear() -> void:
 	_field = null
 
 
+## The ground under a point, or the floor that is laid over it there (paving, steps, a hall).
 func _under(p: Vector3) -> Vector3:
 	var y: float = player.data.height(p.x, p.z) if player.data else p.y
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 3.0)
+	q.exclude = [player.get_rid()]
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and not hit.collider is CharacterBody3D and not hit.collider.is_in_group("terrain"):
+		return Vector3(p.x, hit.position.y + LAID, p.z)
 	return Vector3(p.x, y if absf(y - p.y) < 1.6 else p.y, p.z)
+
+
+## How far above the ground's own height something on a built floor is put at least, so that
+## circle() can tell a floor from a field.
+const LAID := 0.012
+## How high a circle of light lies over the ground: clear of paving and trodden earth, which are laid on it.
+const LIFT := 0.12
 
 
 ## A circle of light lying on the ground, over its bumps. seal: a drawing in assets/fx.
@@ -365,16 +380,16 @@ static func circle(under: Node3D, at: Vector3, r: float, seal: String, c: Color,
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 16 if rings < 6 else 36
-	var flat := data == null or absf(data.height(at.x, at.z) - at.y) > 1.2    # a floor above the ground: lay it level
+	var flat := data == null or absf(data.height(at.x, at.z) - at.y) > LAID * 0.5    # a floor over the ground: lay it level
 	st.set_uv(Vector2(0.5, 0.5))
-	st.add_vertex(Vector3(0, 0.07, 0))
+	st.add_vertex(Vector3(0, LIFT, 0))
 	for i in range(1, rings + 1):
 		for k in n:
 			var a := TAU * k / n
 			var p := Vector2(sin(a), cos(a)) * i / rings
 			var y := 0.0 if flat else clampf(data.height(at.x + p.x * r, at.z + p.y * r) - at.y, -2.5, 2.5)
 			st.set_uv(p * 0.5 + Vector2(0.5, 0.5))
-			st.add_vertex(Vector3(p.x * r, y + 0.07, p.y * r))
+			st.add_vertex(Vector3(p.x * r, y + LIFT, p.y * r))
 	for k in n:
 		st.add_index(0)
 		st.add_index(1 + k)

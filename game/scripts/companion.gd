@@ -29,6 +29,8 @@ var cds := {"mercy": 0.0, "purify": 0.0, "breath": 0.0}
 var fighting := false
 ## Riding behind you?
 var behind := false
+## A scene is being played: she says nothing of her own accord (ActOne).
+var hush := false
 ## Where a scene wants her, and which way she looks there (INF: nowhere).
 var post := Vector3.INF
 var post_yaw := 0.0
@@ -193,7 +195,7 @@ func say(text: String, secs := 0.0) -> void:
 
 ## One of her lines for something that happened. now: even if she has only just spoken.
 func bark(event: String, now := false) -> void:
-	if not now and (_bark_t > 0.0 or hud.saying() or story.in_dialogue()):
+	if not now and (hush or _bark_t > 0.0 or hud.saying() or story.in_dialogue()):
 		return
 	var pool: Array = cfg.barks.events.get(event, [])
 	if pool.is_empty():
@@ -210,7 +212,7 @@ func _heard(id: String) -> bool:
 
 
 func _notice() -> void:
-	if _bark_t > 0.0 or fighting or hud.saying() or story.in_dialogue() or player.dead:
+	if hush or _bark_t > 0.0 or fighting or hud.saying() or story.in_dialogue() or player.dead:
 		return
 	var here := Vector2(player.global_position.x, player.global_position.z)
 	for p: Dictionary in cfg.barks.places:
@@ -469,6 +471,7 @@ func drive(delta: float) -> void:
 		_keep_back(delta)
 	else:
 		_follow(delta)
+	_out_of_the_way(delta)
 	_ground(delta)
 	# Not getting anywhere?
 	if _speed > 1.0 and (v.global_position - _last).length() < _speed * delta * 0.25:
@@ -510,6 +513,25 @@ func _follow(delta: float) -> void:
 		return
 	var goal: Vector3 = _crumbs[0] if not _crumbs.is_empty() else p
 	_step(goal, clampf(pace + (left - gap) * 0.9, 1.0, 9.6), delta)
+
+
+## Not between you and your own view: a step to the side, on whichever hand she is already.
+func _out_of_the_way(delta: float) -> void:
+	var cam := player.camera.global_position
+	v.body.visible = Vector2(cam.x - v.global_position.x, cam.z - v.global_position.z).length() > 0.75 or absf(cam.y - v.global_position.y - 1.2) > 1.4
+	var a := cam * Vector3(1, 0, 1)
+	var line := player.global_position * Vector3(1, 0, 1) - a
+	var to := v.global_position * Vector3(1, 0, 1) - a
+	var along := to.dot(line) / maxf(line.length_squared(), 0.01)
+	if along < -0.15 or along > 0.92 or line.length() < 0.8:
+		return
+	var off := to - line * along
+	if off.length() > 0.95:
+		return
+	var way := off.normalized() if off.length() > 0.05 else Vector3(-line.z, 0, line.x).normalized() * _hand
+	var s := v.global_position + way * minf(delta * 2.6, 0.95 - off.length())
+	if absf(data.height(s.x, s.z) - v.global_position.y) < 0.6 and not v._deep_at(s) and v._in_sight(s + way * 0.3):
+		v.global_position = Vector3(s.x, v.global_position.y, s.z)
 
 
 ## A place at your shoulder: free ground, in sight of you, on whichever hand is clear.
@@ -628,7 +650,7 @@ func _appear() -> bool:
 	back = back.normalized() if back.length() > 0.05 else Vector3.BACK
 	var space := get_world_3d().direct_space_state
 	for r: float in [7.5, 6.0, 9.5, 4.5, 3.0]:
-		for a: float in [0.0, 0.4, -0.4, 0.8, -0.8]:
+		for a: float in [0.55, -0.55, 0.9, -0.9, 0.3, -0.3, 0.0]:
 			var s := p + back.rotated(Vector3.UP, a) * r
 			var floor_y := v._surface(Vector3(s.x, p.y + 1.2, s.z), p.y - 2.5)
 			s.y = maxf(floor_y, data.height(s.x, s.z)) if absf(data.height(s.x, s.z) - p.y) < 3.0 else floor_y

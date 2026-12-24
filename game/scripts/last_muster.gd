@@ -59,9 +59,31 @@ func set_v(key: String, value: Variant) -> void:
 	RegionStore.put(REALM, "muster." + key, value)
 
 
-## Are they standing at their posts?
+## Are they standing at their posts? (Once the word has come, or is on its way, they are RollCall's.)
 func manned() -> bool:
-	return BlightScar.loose(state) and BlightScar.is_back(int(get_v("fallen", -1)), world.sky.day)
+	return not called_for() and BlightScar.loose(state) and BlightScar.is_back(int(get_v("fallen", -1)), world.sky.day)
+
+
+## Has somebody come to read them the roll?
+func called_for() -> bool:
+	return state.has_flag("roll_called") or world.quests != null and world.quests.is_active("word_from_the_crown")
+
+
+## The watch that stood here goes to its place in the ranks.
+func stand_down() -> void:
+	for g in guards:
+		if is_instance_valid(g):
+			g.queue_free()
+	guards.clear()
+	_show_chest()
+
+
+## Where a bird can sit: the top of the old banner's pole.
+func pole_top() -> Vector3:
+	return _pole
+
+
+var _pole := Vector3.INF
 
 
 ## A spot in the camp (x, z from its middle) as a point on the ground.
@@ -140,12 +162,23 @@ func _place(from: Node3D, e: Array) -> void:
 				_solid(mi, Vector3(0.2, 1.5, box.size.z * 0.86), Vector3(s * 0.82, 0.7, 0), s * 0.62)
 		"BannerPole":
 			_solid(mi, Vector3(0.25, 3.0, 0.25), Vector3(0.1, 1.4, 0.05))
+			_pole = _peak(mi)
 		_:
 			_solid(mi, box.size * Vector3(0.96, 1.0, 0.9), box.get_center())
 			if e[0] == "Chest":
 				_chest = Interactable.new("Open the muster chest", 2.0, func(_i: Interactable) -> void: _open_chest())
 				mi.add_child(_chest)
 				_chest.position = Vector3(0, 0.3, 0.6)
+
+
+## The highest point of a piece, where it stands.
+func _peak(mi: MeshInstance3D) -> Vector3:
+	var best := Vector3(0, -INF, 0)
+	for s in mi.mesh.get_surface_count():
+		for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+			if v.y > best.y:
+				best = v
+	return mi.global_transform * best
 
 
 func _solid(n: Node3D, size: Vector3, at: Vector3, tilt := 0.0) -> void:
@@ -265,14 +298,14 @@ func _pay(g: Oathless) -> void:
 
 func _show_chest() -> void:
 	if _chest and is_instance_valid(_chest):
-		_chest.enabled = get_v("fallen", -1) != -1 and not get_v("chest", false) or manned() and left() > 0
+		_chest.enabled = (get_v("fallen", -1) != -1 or called_for()) and not get_v("chest", false) or manned() and left() > 0
 
 
 func _open_chest() -> void:
 	if left() > 0:
 		world.hud.toast("Not while they are standing over it.", "warn")
 		return
-	if get_v("chest", false) or int(get_v("fallen", -1)) < 0:
+	if get_v("chest", false) or int(get_v("fallen", -1)) < 0 and not called_for():
 		return
 	set_v("chest", true)
 	_show_chest()
@@ -313,9 +346,29 @@ func _keep_vigils() -> void:
 				g = _raise("guard", at, deg_to_rad(float(e[2])), hash(id), self)
 				g.died.connect(func(_o: Oathless) -> void: RegionStore.put(REALM, "vigil." + id, world.sky.day))
 				_vigils[id] = g
+				if RollCall.has_word(state):
+					_can_be_told(g, id)
 		elif g.alive() and g.state == "still" and (d > float(v.near) + 25.0 or not on and d > 40.0):
 			g.queue_free()
 			_vigils.erase(id)
+
+
+## You have the word that he is waiting for ("the_word", Maelis's): he lets you come near and say it.
+func _can_be_told(g: Oathless, id: String) -> void:
+	g.steadfast = true
+	var ask := Interactable.new("Give him the word", 3.0, func(i: Interactable) -> void:
+		i.queue_free()
+		RegionStore.put(REALM, "vigil." + id, NEVER)
+		g.let_go()
+		world.hud.say("", str(cfg.word), 4.5)
+		if world.audio:
+			world.audio.play_at("named", g.global_position + Vector3.UP, 0.0, 1.0, 60.0)
+		state.add_xp(int(cfg.word_xp)))
+	g.add_child(ask)
+	ask.position.y = 1.0
+
+
+const NEVER := 1000000      # a day that doesn't come
 
 
 func _process(delta: float) -> void:

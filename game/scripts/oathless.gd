@@ -24,8 +24,15 @@ var health := 230.0
 var max_health := 230.0
 ## Touched by the Breach: some blades bite deeper (Player.blow_mult).
 var blighted := true
-## "still", "waking", "fight", "strike", "rest", "reel", "home", "dead".
+## "still", "waking", "fight", "strike", "rest", "reel", "home", "dead", "released".
 var state := "still"
+## Somebody else it has been sent for (RollCall: whoever is reading the names), until you give it
+## something nearer to think about.
+var quarry: Node3D
+## It stands where it is whatever happens round it.
+var steadfast := false
+## Seconds it has stood over its quarry with the sword up.
+var looming := 0.0
 var post := Vector3.INF
 var post_yaw := 0.0
 var strike := ""
@@ -73,16 +80,7 @@ func setup(which: String, hero: Player, at: Vector3, yaw: float, seed_value: int
 	post = at
 	post_yaw = yaw
 	body = ExplorerBody.new()
-	var captain: bool = cfg.get("captain", false)
-	body.outfit = {"model": "male", "kit": "ranger", "hair_style": "none", "accessories": ["sword"], "seed": seed_value, "jacket": Color(0.1, 0.09, 0.09), "pants": Color(0.08, 0.08, 0.08), "boots": Color(0.06, 0.05, 0.05)}
-	body.empty = true
-	var pieces := []
-	for s in Armour.SLOTS:
-		pieces.append({"set": "crown", "slot": s, "level": 3 if captain else 0, "wear": (0.30 if captain else snappedf(rng.randf_range(0.42, 0.56), 0.05))})
-	body.armour = pieces
-	body.armour_extra = ["visor", "light"]
-	body.sword_model = "crown_sword"
-	body.shield_look = {"face": Color(0.23, 0.13, 0.08) if not captain else Color(0.34, 0.06, 0.05), "trim": Color(0.27, 0.25, 0.23) if not captain else Color(0.62, 0.45, 0.2)}
+	_dress(seed_value)
 	add_child(body)
 	body.scale = Vector3.ONE * float(cfg.get("scale", 1.0))
 	var col := CollisionShape3D.new()
@@ -93,6 +91,21 @@ func setup(which: String, hero: Player, at: Vector3, yaw: float, seed_value: int
 	col.position.y = 0.95
 	add_child(col)
 	collision_layer = 2
+	add_to_group("foes")
+
+
+## What stands there: crown steel with nobody in it, and a violet light behind the visor.
+func _dress(seed_value: int) -> void:
+	var captain: bool = cfg.get("captain", false)
+	body.outfit = {"model": "male", "kit": "ranger", "hair_style": "none", "accessories": ["sword"], "seed": seed_value, "jacket": Color(0.1, 0.09, 0.09), "pants": Color(0.08, 0.08, 0.08), "boots": Color(0.06, 0.05, 0.05)}
+	body.empty = true
+	var pieces := []
+	for s in Armour.SLOTS:
+		pieces.append({"set": "crown", "slot": s, "level": 3 if captain else 0, "wear": (0.30 if captain else snappedf(rng.randf_range(0.42, 0.56), 0.05))})
+	body.armour = pieces
+	body.armour_extra = ["visor", "light"]
+	body.sword_model = "crown_sword"
+	body.shield_look = {"face": Color(0.23, 0.13, 0.08) if not captain else Color(0.34, 0.06, 0.05), "trim": Color(0.27, 0.25, 0.23) if not captain else Color(0.62, 0.45, 0.2)}
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = Color(0.55, 0.22, 1.0)
 	_lamp.omni_range = 3.2
@@ -101,7 +114,6 @@ func setup(which: String, hero: Player, at: Vector3, yaw: float, seed_value: int
 	_lamp.shadow_enabled = false
 	_lamp.visible = false
 	body.add_child(_lamp)
-	add_to_group("foes")
 	add_to_group("oathless")
 
 
@@ -130,7 +142,7 @@ func _shield_on_back(on: bool) -> void:
 # ---------- What Player asks ----------
 
 func alive() -> bool:
-	return state != "dead"
+	return not state in ["dead", "released"]
 
 
 func is_hostile_to_player() -> bool:
@@ -161,8 +173,9 @@ func _covers(from: Vector3) -> bool:
 
 
 func take_hit(amount: float, from_pos: Vector3) -> void:
-	if state == "dead":
+	if not alive() or steadfast:
 		return
+	quarry = null        # you, then
 	_rouse_all()
 	if _covers(from_pos):
 		guard_left -= amount
@@ -186,16 +199,35 @@ func take_damage(amount: float, from_pos: Vector3, _burn := false, _element := "
 
 ## A heavy blow or a parry. The blows that the visor warns of don't stop for a stagger.
 func stagger() -> void:
-	if state in ["dead", "still", "waking"]:
+	if state in ["dead", "released", "still", "waking"]:
 		return
 	if strike != "" and _move().get("steady", false) and strike_t / _len < float(_move().live[1]) and health > 0.0:
 		return
 	_open()
 
 
+## Somebody with the right to it has said its name: the helm comes up, and then it goes down on one
+## knee over its sword, and the light goes out.
+func let_go() -> void:
+	if not alive():
+		return
+	state = "released"
+	strike = ""
+	guard_t = 0.0
+	_t = 0.0
+	_flare = 0.0
+	velocity = Vector3.ZERO
+	_pressing.erase(get_instance_id())
+	remove_from_group("foes")
+	_shield_on_back(true)
+	body.upper_pose = ""
+	body.cancel_action()
+	body.play_once("Vigil_End", 0.35, 1.0)
+
+
 ## The guard is beaten down: on one knee, wide open.
 func _open() -> void:
-	if state == "dead":
+	if not alive():
 		return
 	strike = ""
 	state = "reel"
@@ -212,7 +244,7 @@ func _open() -> void:
 ## Everyone on watch together stirs together.
 func _rouse_all() -> void:
 	for o in get_tree().get_nodes_in_group("oathless"):
-		if o.state == "still" and o.global_position.distance_to(global_position) < 16.0:
+		if o.state == "still" and not o.steadfast and o.global_position.distance_to(global_position) < 16.0:
 			o._wake()
 
 
@@ -258,15 +290,20 @@ func _physics_process(delta: float) -> void:
 	if state == "dead":
 		_settle(delta)
 		return
-	var to := (player.global_position - global_position) * Vector3(1, 0, 1)
+	if state == "released":
+		if not body.busy():
+			body.play("Vigil_Rest", 0.3)
+		return
+	var mark := quarry if quarry and is_instance_valid(quarry) else player as Node3D
+	var to := (mark.global_position - global_position) * Vector3(1, 0, 1)
 	var d := to.length()
 	var dir := to / maxf(d, 0.001)
 	var want := Vector3.ZERO
 	body.upper_pose = ""
 	match state:
 		"still":
-			body.play("Vigil", 0.4)
-			if d < float(data().wake) and not player.dead and absf(player.global_position.y - global_position.y) < 4.0:
+			body.play(str(cfg.get("watch", "Vigil")), 0.4)
+			if not steadfast and d < float(cfg.get("wake", data().wake)) and not player.dead and absf(player.global_position.y - global_position.y) < 4.0:
 				_wake()
 				_rouse_all()
 			return   # an empty suit costs nothing
@@ -333,11 +370,14 @@ func _fight(delta: float, d: float, dir: Vector3) -> Vector3:
 	if body.off_away and body.off_away.visible:
 		_shield_on_back(false)
 	var far_from_post := (global_position * Vector3(1, 0, 1)).distance_to(post * Vector3(1, 0, 1))
-	if player.dead or far_from_post > float(data().leash) or d > 26.0:
+	if player.dead or far_from_post > float(cfg.get("leash", data().leash)) or d > 26.0:
 		state = "home"
 		return Vector3.ZERO
 	_turn(dir, delta)
 	var pace := float(cfg.speed)
+	if quarry and is_instance_valid(quarry):
+		return _loom(delta, d, dir, pace)
+	looming = 0.0
 	_think -= delta
 	if _think <= 0.0:
 		_think = rng.randf_range(0.35, 0.9)
@@ -366,6 +406,21 @@ func _fight(delta: float, d: float, dir: Vector3) -> Vector3:
 	body.upper_time = 0.0
 	body.play("Walk", 0.25, v.length() / 1.35 * (-1.0 if v.dot(dir) < -0.3 else 1.0))
 	return v
+
+
+## After somebody who won't fight back: straight up to them, and there it stands with the sword raised.
+func _loom(delta: float, d: float, dir: Vector3, pace: float) -> Vector3:
+	guard_t = 0.0
+	body.upper_pose = ""
+	if d > 1.7:
+		looming = maxf(0.0, looming - delta)
+		body.play("Jog_Fwd" if d > 4.0 else "Walk", 0.25, 0.9 * pace if d > 4.0 else 1.2)
+		return dir * (3.1 if d > 4.0 else 1.6) * pace
+	looming += delta
+	body.play("Sword_Idle", 0.3)
+	body.upper_pose = "Sword_Heavy"
+	body.upper_time = 0.30 + 0.03 * sin(_t * 5.0)
+	return Vector3.ZERO
 
 
 ## One of its moves that reaches from here, by weight ("" = none).
@@ -482,7 +537,7 @@ func _go_home(delta: float) -> Vector3:
 			_shield_on_back(true)
 		body.play("Sword_Idle", 0.3)
 		return Vector3.ZERO
-	if not player.dead and player.global_position.distance_to(global_position) < float(data().wake) * 0.8 and (player.global_position - post).length() < float(data().leash) * 0.8:
+	if not player.dead and player.global_position.distance_to(global_position) < float(cfg.get("wake", data().wake)) * 0.8 and (player.global_position - post).length() < float(cfg.get("leash", data().leash)) * 0.8:
 		state = "fight"
 	_turn(to.normalized(), delta, 5.0)
 	body.play("Walk", 0.25, 1.25)
@@ -491,7 +546,7 @@ func _go_home(delta: float) -> Vector3:
 
 ## The light behind the visor: out while it stands, up when it wakes, bright before a heavy blow.
 func _shine(delta: float) -> void:
-	var want := 0.0 if state in ["still", "dead"] else (0.35 if state == "reel" else 1.0)
+	var want := 0.0 if state in ["still", "dead", "released"] else (0.35 if state == "reel" else 1.0)
 	_glow = move_toward(_glow, want, delta * (1.4 if state != "dead" else 0.8))
 	_flare = move_toward(_flare, 1.0 if strike != "" and _move().get("tell", false) and strike_t / _len < float(_move().live[0]) else 0.0, delta * 5.0)
 	var on := _glow > 0.02

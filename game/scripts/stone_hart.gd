@@ -28,7 +28,7 @@ const HOOF := {"F": Vector3(0.55, 0.0, -0.2), "H": Vector3(0.55, 0.0, 2.0)}
 
 static var _hart: Dictionary = {}
 
-var mode := "asleep"              ## asleep, waking, stalk, attack, charge, stunned, kneel, fallen, freed, peace
+var mode := "asleep"              ## asleep, waking, stalk, attack, charge, stunned, kneel, fallen, freed, peace, rest
 var mt := 0.0                     ## seconds in this mode
 var stage := 0                    ## crystals broken
 var crystals := {}                ## part -> HartCrystal (while it lives)
@@ -86,6 +86,7 @@ const POSES := {
 	"bellow": {"drop": 0.05, "pitch": 0.10, "neck": 0.42, "head": -0.55},
 	"bow": {"drop": 0.20, "pitch": -0.22, "neck": -1.10, "head": 0.55},
 	"proud": {"neck": 0.10, "head": 0.02},
+	"lying": {"drop": 2.62, "pitch": -0.03, "fold_f": 1.0, "fold_h": 1.0, "neck": -0.32, "head": 0.22},
 }
 
 
@@ -391,10 +392,12 @@ func _process(delta: float) -> void:
 			_free(delta)
 		"peace":
 			_peace(delta)
+		"rest":
+			_rest_there(delta)
 	if player and (player.dead or (alive() and mode != "waking" and player.global_position.distance_to(centre) > float(data().arena) + 14.0)):
 		_calm_down()
 	global_position.y = height_at.call(global_position.x, global_position.z)
-	speed = (global_position - before).length() / maxf(delta, 0.0001) if mode in ["stalk", "charge", "peace"] else 0.0
+	speed = (global_position - before).length() / maxf(delta, 0.0001) if mode in ["stalk", "charge", "peace", "rest"] else 0.0
 	_shine(delta)
 	_pose_body(delta)
 	_swing_runes(delta)
@@ -678,6 +681,79 @@ func _peace(delta: float) -> void:
 		phase = fposmod(phase + 1.3 * delta / float(data().stride), 1.0)
 
 
+# ---------- Where a story has it (ActOne) ----------
+
+## Whom it looks at while it rests (null: nobody).
+var eyes: Node3D
+var _bed := Vector3.ZERO
+var _bed_yaw := 0.0
+var _lying := false
+var _shuffle := 0.0
+
+
+## Goes to this place and lies down, its head this way. now: it is lying there already.
+func lie_at(at: Vector3, yaw: float, now := false) -> void:
+	if not mode in ["peace", "rest"]:
+		return
+	mode = "rest"
+	mt = 0.0
+	_bed = at
+	_bed_yaw = yaw
+	_lying = now
+	if now:
+		global_position = at
+		rotation.y = yaw
+		_pose_to("lying")
+		p = p_to.duplicate()
+	else:
+		_pose_to("", 1.2)
+
+
+## Gets up, turns round, and lies down again with its back to them.
+func turn_its_back(on: Vector3) -> void:
+	var away := _flat(global_position - on)
+	eyes = null
+	lie_at(global_position, atan2(-away.x, -away.z))
+	noise.emit("rise", global_position)
+
+
+## Its own again.
+func let_go() -> void:
+	if mode != "rest":
+		return
+	mode = "peace"
+	mt = 0.0
+	eyes = null
+	_shuffle = 0.0
+	_pose_to("proud", 1.4)
+
+
+func resting() -> bool:
+	return mode == "rest" and _lying and mt > 1.8
+
+
+func _rest_there(delta: float) -> void:
+	gold = move_toward(gold, 0.85, delta * 0.1)
+	_shuffle = move_toward(_shuffle, 0.0, delta * 1.6)
+	if _lying or float(p.drop) > 0.35:
+		return      # down, or still getting up
+	var to := _flat(_bed - global_position)
+	if to.length() > 1.0:
+		_turn_to(to.normalized(), delta, 0.6)
+		global_position += _fwd() * 1.3 * delta
+		phase = fposmod(phase + 1.3 * delta / float(data().stride), 1.0)
+		return
+	if absf(angle_difference(rotation.y, _bed_yaw)) > 0.04:
+		_turn_to(Vector3(-sin(_bed_yaw), 0, -cos(_bed_yaw)), delta, 0.75)
+		_shuffle = move_toward(_shuffle, 0.55, delta * 3.2)
+		phase = fposmod(phase + delta * 0.5, 1.0)
+		return
+	_lying = true
+	mt = 0.0
+	_pose_to("lying", 1.5)
+	noise.emit("fall", global_position)
+
+
 ## Puts it back as it was left (a load): healed and at peace, or with so many growths gone.
 func restore(broken: int, is_free: bool) -> void:
 	for i in clampi(broken, 0, 3):
@@ -706,7 +782,7 @@ func _shine(delta: float) -> void:
 	var awake := 0.0 if mode == "asleep" else 1.0
 	mat.set_shader_parameter("gold", gold)
 	mat.set_shader_parameter("violet_energy", move_toward(float(mat.get_shader_parameter("violet_energy")), 1.0 + 1.8 * awake, delta * 1.5))
-	_rune_mat.set_shader_parameter("glow", clampf(gold * 1.2, 0.0, 1.0) if mode in ["freed", "peace"] else 0.10 * stage + (0.25 if mode == "charge" else 0.0))
+	_rune_mat.set_shader_parameter("glow", clampf(gold * 1.2, 0.0, 1.0) if mode in ["freed", "peace", "rest"] else 0.10 * stage + (0.25 if mode == "charge" else 0.0))
 	(_crystal_mats.shard as ShaderMaterial).set_shader_parameter("energy", 1.0 + (3.0 + 1.6 * sin(t * 4.0) if mode == "fallen" else 0.8 * awake))
 	for k in crystals:
 		var m: ShaderMaterial = _crystal_mats[k]
@@ -740,7 +816,9 @@ func _pose_body(delta: float) -> void:
 	var k := 1.0 - exp(-p_rate * delta)
 	for n in p:
 		p[n] = lerpf(p[n], p_to[n], k)
-	var walking := clampf(speed / float(data().walk), 0.0, 1.0) if mode in ["stalk", "charge", "peace"] else 0.0
+	var walking := clampf(speed / float(data().walk), 0.0, 1.0) if mode in ["stalk", "charge", "peace", "rest"] else 0.0
+	if mode == "rest":
+		walking = maxf(walking, _shuffle)
 	run_mix = move_toward(run_mix, 1.0 if mode == "charge" and speed > 4.0 else 0.0, delta * 2.5)
 	flinch = maxf(0.0, flinch - delta * 1.6)
 	var breath := sin(t * 0.9) * (0.018 if mode != "asleep" else 0.03)
@@ -752,8 +830,9 @@ func _pose_body(delta: float) -> void:
 	_bone_rot("Spine", Vector3(0, p.bend * 0.5, 0))
 	_bone_rot("Chest", Vector3(breath, p.bend * 0.5, 0))
 	var look := 0.0
-	if mode in ["stalk", "peace"] and player:
-		var to := global_transform.basis.inverse() * _flat(player.global_position - global_position)
+	var seen: Node3D = player if mode in ["stalk", "peace"] else (eyes if mode == "rest" and is_instance_valid(eyes) else null)
+	if seen:
+		var to := global_transform.basis.inverse() * _flat(seen.global_position - global_position)
 		look = clampf(atan2(-to.x, -to.z), -0.8, 0.8)
 	_bone_rot("Neck", Vector3(p.neck + 0.05 * walking * sin(phase * TAU * 2.0) + 0.3 * flinch - 0.12 * run_mix, p.neck_yaw + look * 0.55, 0))
 	_bone_rot("Head", Vector3(p.head + 0.04 * sin(t * 0.7), p.head_yaw + look * 0.35, 0.06 * sin(t * 0.43)))

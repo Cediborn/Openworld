@@ -41,6 +41,8 @@ var ashlar_tint := Color(0.93, 0.95, 0.97)   ## the dressed limestone
 var _bridge_rise := 0.0
 var model: StoneModel          ## what the Blender model shows (the colliders are ours)
 var village: Village
+## Everybody has gone to bed: no lamps (ValcourtWays).
+var dark := false
 ## Rooms are furnished the first time you come near (keeps memory down on phones).
 var furnished := false
 ## The upper storey's rooms ({root, light, name}), furnished with the rest.
@@ -87,6 +89,9 @@ func _process(delta: float) -> void:
 			e.light.visible = (e.root as Node3D).global_position.distance_to(player.global_position) < 30.0 and (up or not lamps_by_storey)
 		if up and lamps_by_storey:
 			for e in rooms:
+				e.light.visible = false
+		if dark:
+			for e in rooms + upper_rooms:
 				e.light.visible = false
 
 

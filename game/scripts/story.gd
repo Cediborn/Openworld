@@ -272,7 +272,7 @@ func _cull_villagers() -> void:
 	for i in list.size():
 		var v: Villager = list[i][1]
 		var d := sqrt(list[i][0])
-		var on: bool = d < far and i < cap or v.driver.is_valid()   # (whoever travels with you, or has a part in a scene)
+		var on: bool = d < far and i < cap or v.driver.is_valid() and not v.local   # (whoever travels with you)
 		if v.hiding and not v.visible:
 			on = false
 		# Someone with a mission for you keeps their "!" in view from afar,
@@ -312,7 +312,7 @@ func _find_focus() -> void:
 		return
 	var best: float = npc_cfg.talk_distance
 	for v in villagers:
-		if not v.visible:
+		if not v.visible or v.deaf:
 			continue
 		var d := v.global_position.distance_to(player.global_position)
 		if v.quiet and d < best and not _turned_to(v):

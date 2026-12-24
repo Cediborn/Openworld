@@ -198,8 +198,13 @@ func set_zone(weights: Array) -> void:
 		zone_w[i] = lerpf(zone_w[i], weights[i], 0.02)
 
 
+## The clock waits at this hour, once it gets there: the light a scene is played in (INF = it runs on).
+var hold_at := INF
+
 func _process(delta: float) -> void:
 	var t := time_of_day + delta * 24.0 / (day_minutes * 60.0)
+	if hold_at != INF and t >= hold_at and t < hold_at + 0.5:
+		t = maxf(time_of_day, hold_at)
 	if t >= 24.0:
 		day += 1
 	time_of_day = fmod(t, 24.0)

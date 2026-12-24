@@ -114,6 +114,7 @@ func _spawn_caravan(j: Dictionary, at: Vector2) -> void:
 	var chance := float(cfg.ambush_chance)
 	if _camp_near(at, 350.0) != "":
 		chance = float(cfg.ambush_near_camp)
+	chance *= IronCrown.roads(world.state, _on_ground(at))      # it depends on who has the west
 	if rng.randf() < chance and not world.get("in_title"):
 		g["ambush_ready"] = true
 
@@ -178,7 +179,7 @@ func _far_ambushes() -> void:
 		if first:
 			return
 		for j: Dictionary in economy.journeys.duplicate():
-			if not j.get("physical", false) and _camp_near(economy.journey_pos(j)[0], 300.0) != "" and rng.randf() < float(cfg.far_ambush_per_hour):
+			if not j.get("physical", false) and _camp_near(economy.journey_pos(j)[0], 300.0) != "" and rng.randf() < float(cfg.far_ambush_per_hour) * IronCrown.roads(world.state, _on_ground(economy.journey_pos(j)[0])):
 				economy.lose(j, true)
 
 
@@ -219,6 +220,8 @@ func _pick_kind(p: Vector3) -> String:
 			continue
 		if night and k in ["hunter", "gatherer", "pilgrim"]:
 			continue
+		if c.has("crown") and IronCrown.ruler(world.state) != c.crown:
+			continue      # whose men walk these roads
 		if c.has("near_towns") and not c.near_towns.any(func(t: String) -> bool: return _dist_town(p, t) < 450.0):
 			continue
 		var w := float(c.weight)
@@ -281,7 +284,7 @@ func spawn_kind(kind: String, p: Vector3) -> Dictionary:
 		lines.append(l % dest_name if "%s" in l else l)
 	var n := 2 if c.get("pair", false) else 1
 	for k in n:
-		var outfit: Dictionary = (cfg.guard_outfit if c.get("guard", false) else c.outfit).duplicate()
+		var outfit: Dictionary = (c.outfit if c.has("outfit") else cfg.guard_outfit).duplicate()
 		if k == 1 and outfit.get("model", "") == "male":
 			outfit.model = "female"
 		var v := _person({"id": "road_%s_%d_%d" % [kind, _serial, k], "name": names[(_serial + k) % names.size()], "role": "guard" if c.get("guard", false) else "traveller",
@@ -289,6 +292,8 @@ func spawn_kind(kind: String, p: Vector3) -> Dictionary:
 			"mortal": 60.0, "outfit": outfit, "loot": {"coins": rng.randi_range(3, 15)}, "lines": {"default": lines}},
 			at + Vector2(k * 1.3, k * 0.7), path)
 		g.people.append(v)
+		if c.has("armour"):
+			v.body.set_armour(c.armour)
 		if c.get("camp", false):
 			v.cfg.mode = "sit"
 			v.walking = false

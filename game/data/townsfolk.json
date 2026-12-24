@@ -61,7 +61,7 @@
      "lines": {"default": ["Sixty years on this water. There's a drowned hall under the deep, you know. I've seen the light down there.", "The keep's soldiers fish too. Badly."]}}
   ],
   "swanmere": [
-    {"id": "sw_guard_w", "name": "Sentry Aldric", "kind": "guard", "at": [-3.0, 17.6], "face": [0, 1], "outfit": {"model": "male", "jacket": [0.12, 0.2, 0.45], "pants": [0.1, 0.1, 0.12], "boots": [0.2, 0.14, 0.1], "hair": [0.2, 0.15, 0.1], "skin": 1, "accessories": ["helmet", "spear"], "kit": "ranger"},
+    {"id": "sw_guard_w", "name": "Sentry Osric", "kind": "guard", "at": [-3.0, 17.6], "face": [0, 1], "outfit": {"model": "male", "jacket": [0.12, 0.2, 0.45], "pants": [0.1, 0.1, 0.12], "boots": [0.2, 0.14, 0.1], "hair": [0.2, 0.15, 0.1], "skin": 1, "accessories": ["helmet", "spear"], "kit": "ranger"},
      "lines": {"default": ["Swanmere's gate is open to honest folk. Mind the bridge planks; the moat's deeper than it looks.", "The swans? They belong to the castle. Don't feed them bread, the steward will hear of it."]}},
     {"id": "sw_guard_e", "name": "Sentry Bryn", "kind": "guard", "at": [3.0, 17.6], "face": [0, 1], "outfit": {"model": "female", "jacket": [0.12, 0.2, 0.45], "pants": [0.1, 0.1, 0.12], "boots": [0.2, 0.14, 0.1], "hair": [0.35, 0.2, 0.1], "skin": 2, "accessories": ["helmet", "spear"], "kit": "ranger"},
      "lines": {"default": ["Name and business? ... I'm joking. Go on in.", "Nothing gets past this gate but the mist off the moat."]}},
@@ -97,7 +97,7 @@
      "lines": {"default": ["Petitions on the first day of the week. Complaints on the second. Compliments any time.", "When the throne is empty, I speak for it. It rarely disagrees."]}},
     {"id": "vc_cook", "name": "Madame Ysolde", "kind": "staff", "room": "Kitchen", "at": [-3.5, -6.0], "face": [0, -1], "outfit": {"model": "female", "jacket": [0.9, 0.88, 0.82], "pants": [0.3, 0.25, 0.2], "boots": [0.2, 0.14, 0.1], "hair": [0.15, 0.1, 0.06], "skin": 5, "accessories": ["chef_hat", "apron"], "apron_color": [0.95, 0.95, 0.92]},
      "lines": {"default": ["A palace kitchen feeds two hundred mouths a day and complains about none of them.", "Taste this. No, don't tell me. I can see on your face."]}},
-    {"id": "vc_maid", "name": "Nell", "kind": "staff", "room": "Servants' Hall", "at": [2.0, -6.0], "face": [0, 1], "outfit": {"model": "female", "jacket": [0.2, 0.2, 0.25], "pants": [0.2, 0.2, 0.25], "boots": [0.2, 0.14, 0.1], "hair": [0.6, 0.3, 0.1], "skin": 1, "accessories": ["apron", "cap"], "apron_color": [0.95, 0.95, 0.92]},
+    {"id": "vc_maid", "name": "Nell", "kind": "staff", "room": "Servants' Hall", "at": [2.0, -6.0], "face": [0, 1], "outfit": {"model": "female", "photo_face": "kessa", "hair_style": "buns", "jacket": [0.2, 0.2, 0.25], "skirt_color": [0.17, 0.17, 0.22], "pants": [0.2, 0.2, 0.25], "boots": [0.2, 0.14, 0.1], "hair": [0.6, 0.3, 0.1], "skin": 1, "accessories": ["apron", "skirt"], "apron_color": [0.86, 0.84, 0.78], "apron_color": [0.86, 0.84, 0.78]},
      "lines": {"default": ["Up before the lamps, down after them. That's the servants' hall for you.", "Sit, if you like. Nobody upstairs will notice you've gone."]}}
   ]
 }
