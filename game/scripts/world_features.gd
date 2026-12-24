@@ -294,6 +294,7 @@ func _build_structure(st: Dictionary) -> void:
 			Structures.pillar(root, Vector3(1.6, 0.4, 1.6), 2.5, 0.25)
 			Structures.pillar(root, Vector3(-1.6, 0.4, 1.6), 2.5, 0.25)
 	named_nodes[st.id] = root
+	SolidParts.join(root)      # (what opens or sinks has a node of its own below it)
 
 
 ## Sanctuary: a ring of stone walls with a great sealed door facing south and
@@ -933,16 +934,18 @@ func _sync_ashwarden() -> void:
 		sc.fights_back = false
 		var c := Creature.new()
 		add_child(c)
-		c.setup(sc, 55)
+		sc.glow_color = [0.4, 1.0, 0.5]
+		c.setup(sc, 55, false)      # (its body comes with you: _process)
 		c.home = Vector3(233, 0, -107)
 		c.height_at = func(x: float, z: float) -> float: return data.height(x, z)
 		c.global_position = _g([233, -107])
 		c.threat = player
 		c.remove_from_group("creatures")   # never a target, never in a fight
-		c.mat.set_shader_parameter("glow_color", Color(0.4, 1.0, 0.5))
 		var l := Structures.label(c, "Ashwarden", Vector3(0, 2.8, 0), 56, Color(0.6, 1.0, 0.6))
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		named_nodes["ashwarden"] = c
+	if named_nodes.has("ashwarden"):
+		(named_nodes.ashwarden as Creature).body_for(player.global_position, 160.0)
 
 
 # ---------- Rare bosses ----------

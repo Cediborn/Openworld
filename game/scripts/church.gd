@@ -91,6 +91,7 @@ func setup(world_data: WorldData, entry: Dictionary, village: Village) -> void:
 	bell_player.position = Vector3(-w * 0.5 + 2.5, FLOOR + 22.0, d * 0.5 - 2.5)
 	add_child(bell_player)
 	_set_lights(false)
+	SolidParts.join(self, true)
 
 
 ## World position of a point given in church space.

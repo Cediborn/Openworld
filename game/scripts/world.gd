@@ -90,6 +90,7 @@ var booted := false
 
 func _ready() -> void:
 	_parse_args()
+	LightPictures.on = mobile
 	if "--test-zone" in OS.get_cmdline_user_args():
 		# The Terrain3D green-valley test zone (also from exported builds).
 		get_tree().change_scene_to_file.call_deferred("res://world/test_zone/green_valley.tscn")
@@ -276,11 +277,13 @@ func _boot() -> void:
 		var wildlife := Wildlife.new()
 		add_child(wildlife)
 		wildlife.setup(data, player, lite)
+		await wildlife.settle()
 		creatures = wildlife.animals
 	if await _step("horses"):
 		stable = Stable.new()
 		add_child(stable)
 		stable.setup(data, player)
+		await stable.settle()
 	if await _step("sound"):
 		audio = GameAudio.new()
 		add_child(audio)

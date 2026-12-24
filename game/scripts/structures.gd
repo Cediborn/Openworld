@@ -49,7 +49,7 @@ static func earth(tint := Color(0.60, 0.575, 0.55), size := 0.4, pictures := ["r
 	for n: String in pictures:
 		if ResourceLoader.exists(TEX + n + "/albedo.jpg"):
 			m.set_shader_parameter("earth", load(TEX + n + "/albedo.jpg"))
-			m.set_shader_parameter("earth_normal", load(TEX + n + "/normal.jpg"))
+			m.set_shader_parameter("earth_normal", LightPictures.half(TEX + n + "/normal.jpg"))
 			break
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("size", size)
@@ -60,12 +60,12 @@ static func earth(tint := Color(0.60, 0.575, 0.55), size := 0.4, pictures := ["r
 ## Normal map, and on PC the packed AO/roughness/metal map (Poly Haven "arm":
 ## R = ambient occlusion, G = roughness), so stone, wood and tile catch the
 ## light as the real surface would. Phones skip the extra map (one sampler
-## fewer per pixel on triplanar materials).
+## fewer per pixel on triplanar materials) and have the bumps at half size.
 static func surface_maps(m: StandardMaterial3D, dir: String) -> void:
 	if ResourceLoader.exists(dir + "/normal.jpg"):
 		m.normal_enabled = true
-		m.normal_texture = load(dir + "/normal.jpg")
-	if not OS.has_feature("mobile") and ResourceLoader.exists(dir + "/arm.jpg"):
+		m.normal_texture = LightPictures.half(dir + "/normal.jpg")
+	if not LightPictures.on and ResourceLoader.exists(dir + "/arm.jpg"):
 		var arm: Texture2D = load(dir + "/arm.jpg")
 		m.roughness_texture = arm
 		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
@@ -212,6 +212,8 @@ static func rock(parent: Node3D, model: String, pos: Vector3, scl: float, yaw: f
 	var n: Node3D
 	if ResourceLoader.exists(path):
 		n = load(path).instantiate()
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			LightPictures.lighten(mi.mesh)
 	else:
 		n = Node3D.new()
 		sphere(n, 1.0, Vector3(0, 0.6, 0), old_stone(), Vector3(1.2, 0.8, 1.0))

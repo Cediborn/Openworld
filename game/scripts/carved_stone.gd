@@ -9,9 +9,9 @@ static var _mats := {}
 static var _meshes := {}      # "barrow" -> {piece: Mesh}
 
 
-## Every file a place needs, for the Preloader.
+## Every file a place needs, for the Preloader (a phone reads its half pictures by itself).
 static func files(place: String) -> Array:
-	return [DIR + place + ".glb", DIR + place + "_albedo.png", DIR + place + "_normal.png"]
+	return [DIR + place + ".glb"] + ([] if LightPictures.on else [DIR + place + "_albedo.png", DIR + place + "_normal.png"])
 
 
 ## The stone of a place. key: another copy, that can be lit by itself (its carving, "glow" 0..1, in `light`).
@@ -20,8 +20,8 @@ static func material(place: String, key := "", light := Color(1.0, 0.68, 0.26)) 
 	if not _mats.has(id):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/spatial_rune_stone.gdshader")
-		m.set_shader_parameter("runes", load(DIR + place + "_albedo.png"))
-		m.set_shader_parameter("normal_tex", load(DIR + place + "_normal.png"))
+		m.set_shader_parameter("runes", LightPictures.half(DIR + place + "_albedo.png"))
+		m.set_shader_parameter("normal_tex", LightPictures.half(DIR + place + "_normal.png"))
 		m.set_shader_parameter("normal_depth", 1.0)
 		m.set_shader_parameter("grain", Props.noise())
 		m.set_shader_parameter("detail", 22.0)

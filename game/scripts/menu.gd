@@ -74,9 +74,7 @@ func _ready() -> void:
 	add_child(root)
 	_build_title()
 	_build_pause()
-	_build_settings()
 	_build_slots()
-	_build_credits()
 	_build_confirm()
 	visible = false
 
@@ -240,9 +238,8 @@ func _tile(text: String, icon_name: String, cb: Callable) -> Button:
 # ---------- Settings ----------
 
 func _build_settings() -> void:
-	settings_box = Control.new()
-	settings_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(settings_box)
+	_sync_fns.clear()
+	settings_box = _under_dialogs()
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.01, 0.015, 0.018, 0.6)
@@ -654,10 +651,8 @@ const CREDITS := [
 
 
 func _build_credits() -> void:
-	credits_box = Control.new()
-	credits_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(credits_box)
-	var art := Brand.picture(load(Opening.ART))
+	credits_box = _under_dialogs()
+	var art := Brand.picture_while_seen(Opening.ART)
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	credits_box.add_child(art)
 	var dim := ColorRect.new()
@@ -811,24 +806,49 @@ func hide_menu() -> void:
 	visible = false
 	showing = ""
 	confirm_box.visible = false
+	_put_away()
 	_stop_drift()
 
 
 func _open_settings(from: String) -> void:
 	back_to = from
 	draft = settings.duplicate()
+	if settings_box == null:
+		_build_settings()
 	_sync()
 	_show("settings")
+
+
+## The settings and the credits are made when they are opened and gone when they are closed
+## (ten megabytes that would otherwise wait the whole game for somebody to read them).
+func _put_away() -> void:
+	if settings_box and showing != "settings":
+		settings_box.queue_free()
+		settings_box = null
+		_sync_fns.clear()
+	if credits_box and showing != "credits":
+		credits_box.queue_free()
+		credits_box = null
+
+
+## A new page of the menu, behind any question it asks.
+func _under_dialogs() -> Control:
+	var page := Control.new()
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(page)
+	root.move_child(page, confirm_box.get_index())
+	return page
 
 
 func _show(which: String) -> void:
 	visible = true
 	showing = which
+	_put_away()
+	if which == "credits" and credits_box == null:
+		_build_credits()
 	title_box.visible = which == "title"
 	pause_box.visible = which == "pause"
-	settings_box.visible = which == "settings"
 	slots_box.visible = which == "slots"
-	credits_box.visible = which == "credits"
 	var shown: Control = {"title": title_box, "pause": pause_box, "settings": settings_box, "slots": slots_box, "credits": credits_box}.get(which)
 	UiTheme.reveal(shown, 0.3 if which == "title" else 0.18)
 

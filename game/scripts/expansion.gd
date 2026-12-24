@@ -366,7 +366,7 @@ func wire(w: Node) -> void:
 	if w.stable:
 		w.stable.notify = func(t: String) -> void: hud.toast(t, "item")
 		w.stable.play_sfx = sfx
-		await w.stable.ensure_nav_paced()
+		w.stable.ensure_nav()
 		player.whistled.connect(func() -> void: w.stable.whistle())
 	# Hunting: animals and monsters drop meat, hides and materials.
 	if w.features:

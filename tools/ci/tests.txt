@@ -19,6 +19,11 @@
 4 | 6 | integration/region_streaming_test.gd
 # Townsfolk bodies only near you; paths round walls; saves split by realm
 2 | 6 | integration/simulation_lod_test.gd
+# Light on a phone's memory: animals and horses with a body only near you, walls without nodes, half pictures, the horses' map
+4 | 6 | integration/wildlife_bodies_test.gd -- --mobile
+4 | 6 | unit/solid_parts_test.gd
+4 | 6 | unit/light_pictures_test.gd
+4 | 6 | unit/horse_nav_test.gd
 2 | 6 | integration/world_nav_test.gd
 # The Brickton slice, both ways (farm, raid, den, choice, barrow, mending, save and load)
 2 | 6 | integration/brickton_slice_test.gd

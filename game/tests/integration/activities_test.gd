@@ -259,7 +259,7 @@ func _init() -> void:
 	# ---- The horse ----
 	var stable: Stable = world.stable
 	var h := stable.owned()
-	stable._ensure_nav()
+	stable.ensure_nav()
 	var lava := Vector2.INF
 	for x in range(150, 450, 6):
 		for z in range(-250, 50, 6):

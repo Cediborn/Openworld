@@ -44,7 +44,7 @@ static func bark_material(kind := 0, woods := false) -> ShaderMaterial:
 		m.shader = load("res://shaders/spatial_veg_bark.gdshader")
 		if ResourceLoader.exists(BARK[kind][0]):
 			m.set_shader_parameter("bark", load(BARK[kind][0]))
-			m.set_shader_parameter("bark_normal", load(BARK[kind][1]))
+			m.set_shader_parameter("bark_normal", LightPictures.half(BARK[kind][1]))
 		else:
 			m.set_shader_parameter("tint", Color(0.24, 0.19, 0.15))
 		if ResourceLoader.exists(BARK[kind][0]):
@@ -85,8 +85,8 @@ static func far_mesh() -> Mesh:
 			frames.append(Vector2(box.size.y, box.position.y))
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/spatial_veg_tree_far.gdshader")
-		m.set_shader_parameter("look", load("res://assets/vegetation/trees_far.png"))
-		m.set_shader_parameter("face", load("res://assets/vegetation/trees_far_normal.png"))
+		m.set_shader_parameter("look", LightPictures.half("res://assets/vegetation/trees_far.png"))
+		m.set_shader_parameter("face", LightPictures.half("res://assets/vegetation/trees_far_normal.png"))
 		m.set_shader_parameter("tint", PackedColorArray(LEAF_TINT))
 		m.set_shader_parameter("frames", frames)
 		_mats["far"] = m

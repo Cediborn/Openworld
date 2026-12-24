@@ -28,8 +28,14 @@ static func noise() -> NoiseTexture2D:
 
 # ---------- Trees ----------
 
+static var _bark: StandardMaterial3D
+
+
 static func bark_material() -> StandardMaterial3D:
+	if _bark:
+		return _bark
 	var m := StandardMaterial3D.new()
+	_bark = m
 	m.albedo_color = Color(0.27, 0.21, 0.16)
 	m.roughness = 0.95
 	m.albedo_texture = _noise_tex(0.08)

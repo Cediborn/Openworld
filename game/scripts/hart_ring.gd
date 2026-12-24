@@ -113,7 +113,7 @@ func stream_in() -> void:
 	if _here:
 		return
 	var held := []
-	for p: String in [MODEL, ALBEDO, NORMAL] + HART:
+	for p: String in [MODEL] + ([] if LightPictures.on else [ALBEDO, NORMAL]) + HART:
 		Preloader.request(p)
 		await Preloader.wait_for(get_tree(), p)
 		held.append(Preloader.fetch(p))
@@ -153,8 +153,8 @@ func stream_out() -> void:
 func _paint() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/spatial_rune_stone.gdshader")
-	_mat.set_shader_parameter("runes", load(ALBEDO))
-	_mat.set_shader_parameter("normal_tex", load(NORMAL))
+	_mat.set_shader_parameter("runes", LightPictures.half(ALBEDO))
+	_mat.set_shader_parameter("normal_tex", LightPictures.half(NORMAL))
 	_mat.set_shader_parameter("normal_depth", 1.0)
 	_mat.set_shader_parameter("grain", Props.noise())
 	_mat.set_shader_parameter("detail", 22.0)

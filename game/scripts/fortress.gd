@@ -67,6 +67,7 @@ func setup(world_data: WorldData, entry: Dictionary, paced := false) -> void:
 		if paced:
 			await get_tree().process_frame
 	_commit()
+	SolidParts.join(self)
 
 
 func set_night(amount: float) -> void:

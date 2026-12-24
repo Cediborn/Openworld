@@ -20,11 +20,11 @@ func _init() -> void:
 		var n: Node = e[0]
 		by[n.get_class()] = int(by.get(n.get_class(), 0)) + 1
 		branch[e[1]] = int(branch.get(e[1], 0)) + 1
-		if n is CollisionShape3D and n.shape:
-			var k: String = n.shape.get_class()
-			if not shapes.has(k):
-				shapes[k] = {}
-			shapes[k][n.shape] = true
+		if n is CollisionObject3D:
+			for o: int in n.get_shape_owners():
+				for i in n.shape_owner_get_shape_count(o):
+					var shape: Shape3D = n.shape_owner_get_shape(o, i)
+					(shapes.get_or_add(shape.get_class(), {}) as Dictionary)[shape] = true
 		for c in n.get_children(true):
 			var name := str(e[1])
 			if n == w or (n.get_parent() == w and n.get_script()):

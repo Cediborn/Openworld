@@ -88,8 +88,17 @@ signal killed(c: Creature)
 var blighted := false
 
 
+## The skins, held here: a body made later doesn't have the graphics card prepare them again.
+const FUR := preload("res://shaders/spatial_creature_fur.gdshader")
+const SPIRIT := preload("res://shaders/spatial_creature_spirit.gdshader")
+const OATH := preload("res://shaders/spatial_creature_oath.gdshader")
+var _tint := 1.0
+var _pulse := 0.0
+
+
 ## Builds the creature from its species config. seed_value varies size, tint and timing.
-func setup(species_cfg: Dictionary, seed_value: int) -> void:
+## with_body: off for those that get theirs when you come near (Wildlife, Stable: embody).
+func setup(species_cfg: Dictionary, seed_value: int, with_body := true) -> void:
 	cfg = species_cfg
 	rng.seed = seed_value
 	body = cfg.get("body", "quad")
@@ -97,10 +106,25 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 	health = cfg.get("health", 60.0)
 	blighted = cfg.get("blighted", false)
 	add_to_group("creatures")
-	model = load(cfg.model).instantiate()
-	add_child(model)
 	var s: Array = cfg.get("scale", [1.0, 1.0])
 	size_scale = rng.randf_range(s[0], s[1])
+	_tint = rng.randf_range(0.9, 1.1)
+	_pulse = rng.randf() * TAU
+	phase = rng.randf()
+	call_timer = rng.randf_range(4.0, 20.0)
+	_choose_idle()
+	if with_body:
+		embody()
+
+
+## Makes its body: the model with its skeleton and skin. Two or three megabytes a kind and as much
+## again for a few of them, so an animal far off has none; where it stands, what it is doing and how
+## hurt it is stay with it all the same.
+func embody() -> void:
+	if model:
+		return
+	model = (Preloader.fetch(cfg.model) as PackedScene).instantiate()
+	add_child(model)
 	model.scale = Vector3.ONE * size_scale
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	var bounds := AABB()
@@ -111,19 +135,18 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 	model_size = Vector3(bounds.size.x, bounds.size.y, bounds.size.z)
 	var spirit: bool = cfg.get("shader", "") == "spirit"
 	mat = ShaderMaterial.new()
-	mat.shader = load("res://shaders/spatial_creature_spirit.gdshader" if spirit else (
-			"res://shaders/spatial_creature_oath.gdshader" if cfg.has("glow_map") else "res://shaders/spatial_creature_fur.gdshader"))
+	mat.shader = SPIRIT if spirit else (OATH if cfg.has("glow_map") else FUR)
 	if cfg.has("glow_map"):      # gold and violet light painted on the model (tools/creatures/crowns)
 		mat.set_shader_parameter("glow_tex", load(cfg.glow_map))
 		for k: String in cfg.get("shine", {}):
 			mat.set_shader_parameter(k, cfg.shine[k])
 	mat.set_shader_parameter("fur_noise", Props.noise())
-	mat.set_shader_parameter("tint", rng.randf_range(0.9, 1.1))
+	mat.set_shader_parameter("tint", _tint)
 	var gc: Array = cfg.get("glow_color", [1.0, 0.5, 0.1])
 	mat.set_shader_parameter("glow_color", Color(gc[0], gc[1], gc[2]))
 	mat.set_shader_parameter("glow_energy", float(cfg.get("glow_energy", 0.0)))
 	mat.set_shader_parameter("base_roughness", float(cfg.get("roughness", 0.85)))
-	mat.set_shader_parameter("pulse_offset", rng.randf() * TAU)
+	mat.set_shader_parameter("pulse_offset", _pulse)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		# Photo-textured models carry their texture in the model's own material.
 		var own := mi.mesh.surface_get_material(0) as BaseMaterial3D if mi.mesh and mi.mesh.get_surface_count() > 0 else null
@@ -140,9 +163,33 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 	for i in skeleton.get_bone_count():
 		bone[skeleton.get_bone_name(i)] = i
 	hips_rest = skeleton.get_bone_rest(bone["Hips"]).origin
-	phase = rng.randf()
-	call_timer = rng.randf_range(4.0, 20.0)
-	_choose_idle()
+	_last_yaw = rotation.y
+
+
+## For one that stays where it is (a horse left at a rail): a body while `eye` is within `reach` metres,
+## and none again well beyond. Its model comes off storage in the background; ask twice a second.
+func body_for(eye: Vector3, reach: float) -> void:
+	var d := global_position.distance_to(eye)
+	if model == null and d < reach:
+		Preloader.request(cfg.model)
+		if not Preloader.loading(cfg.model):
+			embody()
+	elif d > reach + 40.0:
+		disembody()
+
+
+## Puts the body away again (nobody is near enough to see it).
+func disembody() -> void:
+	if model == null:
+		return
+	model.queue_free()
+	model = null
+	skeleton = null
+	mat = null
+	bone.clear()
+	if telegraph:
+		telegraph.queue_free()
+		telegraph = null
 
 
 ## Held still for a moment by a blow (Player.hit_stop).
@@ -207,7 +254,7 @@ func hit_radius() -> float:
 ## two-legged and floating creatures, nose to tail for the others.
 func body_axis() -> Array:
 	var h := model_size.y * size_scale
-	var base := global_position + model.position
+	var base := global_position + (model.position if model else Vector3.ZERO)
 	if body in ["biped", "float"]:
 		var lo := 0.25 if body == "biped" else float(cfg.get("hover", 0.4)) + 0.3
 		return [base + Vector3.UP * lo * size_scale, base + Vector3.UP * h * 0.85]
@@ -950,6 +997,8 @@ func _rot(name: String, euler: Vector3) -> void:
 
 
 func _pose() -> void:
+	if skeleton == null:
+		return
 	atk_off.clear()
 	atk_hips = Vector3.ZERO
 	if state == State.ATTACK and not atk.is_empty():

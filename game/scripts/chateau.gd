@@ -85,6 +85,7 @@ func setup_chateau(world_data: WorldData, entry: Dictionary, v: Village) -> void
 	_bridge()
 	_moat_dressing()
 	_commit()
+	SolidParts.join(self)
 
 
 func _process(delta: float) -> void:

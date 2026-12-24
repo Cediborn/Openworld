@@ -26,6 +26,7 @@ var ring_rng := RandomNumberGenerator.new()
 var ring_cols := {}  # tile key -> [[list, item], ...] waiting to become solid
 var ring_bodies := {}  # tile key -> StaticBody3D while near
 var _ring_tick := 0.0
+var _rounds := {}      # (radius, height) -> the shape of all trunks and rocks like that
 var _seen_from := Vector3.INF
 var field: NearField
 
@@ -84,6 +85,7 @@ func _parts_for(item: Dictionary) -> Dictionary:
 			if not ResourceLoader.exists(light):
 				return {}
 			var full: Mesh = load(light if mobile else LIGHT + item.id + "_near.tres")
+			LightPictures.lighten(full)
 			return {"near": [[full, null]], "far": [] if mobile else [[load(light), null]]}
 		"mushroom":
 			var near := Glow.mushroom(vrng)
@@ -382,21 +384,25 @@ func _tile_multimesh(part: Array, list: Array, centre: Vector3, begin: float, en
 func _add_colliders(key: Vector2i, list: Array, item: Dictionary, store := bodies) -> void:
 	if not store.has(key):
 		var b := StaticBody3D.new()
-		add_child(b)
+		add_child.call_deferred(b)      # (once its shapes are in)
 		store[key] = b
 	var body: StaticBody3D = store[key]
-	for xf in list:
-		var s: float = xf.basis.get_scale().x
-		var col := CollisionShape3D.new()
+	for xf: Transform3D in list:
+		var s := xf.basis.get_scale().x
 		if item.kind in ["oak", "pine", "mushroom"] or item.id in ["dead_tree", "quiver_tree"]:
-			var c := CylinderShape3D.new()
-			c.radius = float({"mushroom": 0.95, "oak": 0.48, "pine": 0.26}.get(item.kind, 0.4)) * s
-			c.height = 4.0
-			col.shape = c
-			col.position = xf.origin + Vector3(0, 2.0, 0)
+			var r := float({"mushroom": 0.95, "oak": 0.48, "pine": 0.26}.get(item.kind, 0.4)) * s
+			SolidParts.add(body, _round(r, 4.0), Transform3D(Basis(), xf.origin + Vector3(0, 2.0, 0)))
 		else:
-			var sp := SphereShape3D.new()
-			sp.radius = 0.55 * s
-			col.shape = sp
-			col.position = xf.origin + Vector3(0, 0.2 * s, 0)
-		body.add_child(col)
+			SolidParts.add(body, _round(0.55 * s), Transform3D(Basis(), xf.origin + Vector3(0, 0.2 * s, 0)))
+
+
+## A trunk of about this thickness, or (with no height) a ball: one shape for all that are alike.
+func _round(r: float, tall := 0.0) -> Shape3D:
+	var key := Vector2(snappedf(r, 0.02), tall)
+	if not _rounds.has(key):
+		var shape: Shape3D = CylinderShape3D.new() if tall > 0.0 else SphereShape3D.new()
+		shape.set("radius", key.x)
+		if tall > 0.0:
+			shape.set("height", tall)
+		_rounds[key] = shape
+	return _rounds[key]

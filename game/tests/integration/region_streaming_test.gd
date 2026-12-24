@@ -9,6 +9,11 @@ var world: Node
 var fails := 0
 
 
+## How many colliders the site's own file has.
+func _colliders(site: String) -> int:
+	return (JSON.parse_string(FileAccess.get_file_as_string("res://data/sites/%s.json" % site)).colliders as Array).size()
+
+
 func check(ok: bool, msg: String) -> void:
 	print(("PASS " if ok else "FAIL ") + msg)
 	if not ok:
@@ -53,7 +58,7 @@ func _init() -> void:
 	# At the start (Brickton) both are far away: far forms only, colliders in.
 	for s in [fort, castle]:
 		check(not s.is_streamed_in() and s.far != null and s.far.visible, "%s starts as its far form" % s.info.name)
-		check(s.get_node("Colliders").get_child_count() == s.site.colliders.size(), "%s has all its colliders even unloaded" % s.info.name)
+		check(SolidParts.count(s.get_node("Colliders")) == _colliders(s.info.site), "%s has all its colliders even unloaded" % s.info.name)
 
 	# Arrive at Kesargarh: its full model loads, the far form hides.
 	var before := mem()
@@ -64,6 +69,7 @@ func _init() -> void:
 	for i in 10:
 		await process_frame
 	var loaded := mem()
+	var stones: WeakRef = weakref((fort.model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh)
 	print("  memory: %.1f MB before, %.1f MB with Kesargarh loaded" % [before, loaded])
 
 	# Ride away (back to Brickton): it unloads and the memory comes back.
@@ -72,21 +78,21 @@ func _init() -> void:
 	check(fort.far.visible, "and its far form is back")
 	for i in 30:
 		await process_frame
+	check(stones.get_ref() == null, "and nothing holds on to its walls")
 	var after := mem()
 	print("  memory after leaving: %.1f MB" % after)
 	# A second visit leaves nothing more behind. (The first one also fills
-	# caches everyone shares, and wakes and sleeps the townsfolk on the way.)
+	# caches everyone shares, and wakes and sleeps the townsfolk and animals on the way.)
 	p.respawn(fort.spot("gate_out") + Vector3(0, 0.3, 0))
 	await wait_until(func(): return fort.is_streamed_in(), 15.0)
 	for i in 30:
 		await process_frame
-	var again := mem()
 	p.respawn(Vector3(0, world.data.height(0, 40) + 0.3, 40))
 	await wait_until(func(): return not fort.is_streamed_in(), 5.0)
 	for i in 30:
 		await process_frame
 	var after2 := mem()
-	check(after2 < again and after2 <= after + 2.0, "the memory comes back (%.1f after one visit, %.1f loaded again, %.1f after the second)" % [after, again, after2])
+	check(after2 <= after + 2.0, "a second visit leaves nothing more behind (%.1f after one, %.1f after two)" % [after, after2])
 
 	# Hanakawa and the Vermilion Keep (built in code): their meshes stream through a cache.
 	var hk: Hanakawa = world.expansion.hanakawa
@@ -98,7 +104,7 @@ func _init() -> void:
 		await process_frame
 	check(not hk.is_streamed_in() and hk.far.visible, "far from Brickton, Hanakawa is streamed out (far form up)")
 	check(hk._visuals.all(func(mi): return mi.mesh == null), "and its %d batched meshes are freed" % hk._visuals.size())
-	var shapes := hk.find_children("*", "CollisionShape3D", true, false).size()
+	var shapes := SolidParts.count(hk)
 	check(shapes > 100, "its colliders stay (%d)" % shapes)
 	p.respawn(hk.global_position + Vector3(0, 0.3, 0))
 	check(await wait_until(func(): return hk.is_streamed_in(), 15.0), "arriving at Hanakawa brings its meshes back")

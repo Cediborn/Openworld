@@ -523,7 +523,7 @@ the Red Silk Sash. Pit bets pay triple.
 
 ### The tavern
 
-Rowan sells food and drink, tells rumours (which can mark hidden places) and runs a drinking contest: drink only while
+Corwin sells food and drink, tells rumours (which can mark hidden places) and runs a drinking contest: drink only while
 the marker is steady, as the room wobbles and blurs, and outlast the regulars.
 
 ### Hunting
@@ -716,7 +716,8 @@ then `godot --headless --path game --import` and `godot --path game`.
 settings). Every test is listed in `tools/ci/tests.txt`. On every push to `main`, `.github/workflows/build.yml` runs them in
 five groups side by side (`tools/ci/run_tests.sh <group>`), including a full playthrough of the quests, builds Windows and
 Android at the same time, and publishes both only if everything passed: about 25 minutes. A test that fails is run once
-more; one that only passes the second time shows up as a warning on the run. Phone memory must stay under 800 MB, PC under 900,
+more; one that only passes the second time shows up as a warning on the run. Phone memory must stay under 620 MB, PC under 740
+(`pit_stability_test.gd`; raise it on purpose for a new realm, never past 800 on a phone),
 and `phone_load_test.gd` counts what a phone is given to draw at nine places and has a limit for each.
 `.github/workflows/phone-test.yml` (push a branch named `phone-test/...`, or start it by hand) installs the real Android
 app on an emulator, cuts it off while it loads the farm, starts it again, checks that everything is there and walks it
@@ -729,6 +730,21 @@ walking off cuts short; what has happened is kept in story flags only, so a scen
 with `roll_call.gd` (the forty: one light figure drawn thirty-nine times, `tools/bake_ranks.gd`), `valcourt_ways.gd`,
 `iron_crown.gd`, `odran.gd`, `soldier.gd`, `old_mews.gd`, `falcon.gd` and `scene_camera.gd`. Its quests are
 `tools/content/act1_law.py`; the story behind them is `design/narrative/act-1-the-law.md`.
+
+**Light on a phone's memory.** What isn't near you is not loaded, or only as much of it as is needed:
+
+- *Animals and horses* have a body only while you are near. A kind of animal comes off storage as you walk towards where it
+  lives and is let go when you leave; where each one stands, and how hurt it is, stays (`Creature.embody`, `wildlife.gd`, `stable.gd`).
+- *Walls, floors and trunks* stop you without a node for each: all the solid parts of a place are one body (`solid_parts.gd`).
+- *Pictures*: on phones the bumps of walls, roofs and bark, the scanned rocks and plants and the carved stones are read at half
+  size, straight from their files (`light_pictures.gd`). Colours stay as they are.
+- *The horses' map* is a byte for every 4 m, and the way to you is worked out only when you whistle (`horse_nav.gd`). Where the land
+  itself stops a horse comes from a file: run `tools/bake_horse_ground.gd` after changing the land or a floor.
+- *People's movements* are packed: run `tools/pack_anims.gd` after `tools/bake_anims.gd`.
+- *The title's pictures, the settings and the credits* are there only while they are open.
+
+`tools/weigh.gd` lists every picture, model, sound and shape that is loaded, and what it weighs; `tools/mem_probe.gd` follows the
+memory step by step while the world loads.
 
 **Pipelines**
 
@@ -779,8 +795,8 @@ with `roll_call.gd` (the forty: one light figure drawn thirty-nine times, `tools
 - The story ends with act 1 for now; what comes next is said in words only.
 - Market stalls, tents and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
-- Phone memory at the Pit is about 780 MB of 800 in the headless phone test; the real app on a 4 GB Android 13 emulator
-  takes 740 to 825 MB, graphics included. It has not been measured on a real phone (Settings > Help > *Copy report* does it).
+- Phone memory is about 560 MB in the headless phone test (it was 780). It has not been measured on a real phone
+  (Settings > Help > *Copy report* does it).
 - Animals and monsters use a navigation mesh; people still find their way with a local grid plan when blocked; doors are not
   opened by them (they walk through doorways, which are open).
 - Bandit camps and road folk use the people's bodies and animations; there is no separate death animation per
@@ -821,6 +837,7 @@ with `roll_call.gd` (the forty: one light figure drawn thirty-nine times, `tools
 | 24 Dec, later | Phase 4, the rest of act 1. Six quests, from the maker's mark to who wears the crown of the west: Aldric's lesson, the falcon and the Old Mews, the night the forty are let go, three ways into Valcourt, the fight with Lord Odran, and a choice that changes banners, prices, roads and talk. Soldiers who give up. The cast's own heads and clothes, cut from their sheets. The powers of the First Oath, with a branch and a button of their own. Elara travels with you. A closer view when you talk to people, conversations with more than two in them, and a clean screen while they last. Blight gets into wounds. The green country beyond Brickton is called the Western Crowns. Tests: act_one_test.gd, act_one_ends_test.gd, oath_powers_test.gd, companion_test.gd. The Android app is tried on an emulator that really draws it |
 | 24 Dec, evening | **Much lighter on phones**: at the Hart's Ring a phone had 7 million triangles to draw in every picture and now has under 0.8, at Valcourt's gate 2.5 million and 3,400 separate pieces, now under 1 million and 1,000, with the same view. Rocks, ferns and flowers are light versions of the scanned ones, drawn only round you; houses behind hills and rooms nobody can see into are left out; a room's books and boards are joined up. **What people wear holds up close to**: modelled hats, caps, coifs and kettle helmets, spears held upright, a bound book, shoulder bags, no skin showing through a collar. Valcourt's gate guards wear their lord's red, and the people of the house have something new to say once it is settled who has the crown. People who walk with you can be talked to when you look at them, not only when you face them. The admin panel has a **Story** tab that goes straight to a chapter. **Fixed**: whoever the story sends on ahead (Maelis to the Last Muster, or to Valcourt's gate) no longer stays behind for good if you jump over the map straight after talking to them. Tests: near_field_test.gd, hills_between_test.gd, phone_load_test.gd |
 | 24 Dec, fixes | **What you are in the middle of no longer follows you.** Load another save or start a new game while somebody is talking, and their words stayed on the screen and your answer counted in the wrong save; the same went for a scene of the story, a boat, a fishing rod or a drinking contest. All of it now ends where you leave it. If you fell in the middle of a scene you could wake at home unable to walk: no more. A chest you opened as you fell still gives you what was in it, and what the Stone Hart is worth can no longer be lost by quitting during its last scene. You can't travel over the map while somebody is talking to you. Test: cut_short_test.gd. The phone test no longer presses ESC (the pause key) when the emulator is slow to say which app is in front |
+| 24 Dec, night | **Room on phones for the next realm**: the game takes about 170 to 190 MB less memory everywhere, and looks the same. Animals and horses have a body only while you are near them; walls, floors and trunks no longer have a node each; on phones the bumps of walls and bark, and pebbles and carved stones, use half-size pictures; the horses' map went from 16 MB to a quarter of one; people's movements are packed; the title's pictures, the settings and the credits are there only while open. Less to load at the start as well. Tests: wildlife_bodies_test.gd, solid_parts_test.gd, light_pictures_test.gd, horse_nav_test.gd |
 
 ## Keeping this README current
 

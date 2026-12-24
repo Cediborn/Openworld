@@ -102,6 +102,7 @@ func setup_town(world_data: WorldData, entry: Dictionary, v: Village, paced := f
 		await get_tree().process_frame
 	_trees()
 	_commit()
+	SolidParts.join(self)
 
 
 func _edo_materials() -> void:

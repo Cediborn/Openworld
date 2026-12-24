@@ -163,7 +163,7 @@ static func bark() -> StandardMaterial3D:
 		if ResourceLoader.exists(dir + "/albedo.jpg"):
 			_bark.albedo_texture = load(dir + "/albedo.jpg")
 			_bark.normal_enabled = true
-			_bark.normal_texture = load(dir + "/normal.jpg")
+			_bark.normal_texture = LightPictures.half(dir + "/normal.jpg")
 			_bark.normal_scale = 1.4
 	return _bark
 
