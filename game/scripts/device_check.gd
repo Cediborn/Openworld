@@ -17,6 +17,8 @@ const STOPS := [
 	["valcourt", Vector2(-632, -20), Vector3(-632, 8.0, -90), 11.0],
 	["swanmere", Vector2(-90, -20), Vector3(-90, 9.0, -80), 11.0],
 	["keep", Vector2(-130, 70), Vector3(-130, 9.0, 130), 11.0],
+	["wood", Vector2(-352, 166), Vector3(-362, 2.0, 215), 10.0],
+	["ring", Vector2(-742, -304), Vector3(-790, 2.5, -320), 9.0],
 ]
 
 var world: Node
@@ -56,6 +58,7 @@ func _run() -> void:
 	var e: Expansion = world.expansion
 	check(e != null and e.farm != null and e.barrow != null, "Hollow Farm and the Old Barrow are in the world")
 	check(e != null and e.church != null and e.chateau != null and e.palace != null and e.fortress != null and e.hanakawa != null and e.kwaeso != null and e.sites.size() == 2, "every town and castle is in the world")
+	check(e != null and e.ring != null and e.muster != null and e.scars.size() == 2, "the Hart's Ring, the Last Muster and the sick ground are in the world")
 	if e and e.farm:
 		check(e.farm.people.has("maren") and e.farm.people.has("elara"), "Maren and Elara are in the world")
 	for s in STOPS:
@@ -80,6 +83,10 @@ func _run() -> void:
 				check(e.palace and e.palace.model._near != null, "Valcourt's stonework has come in")
 			"swanmere":
 				check(e.chateau and e.chateau.model._near != null, "Swanmere's stonework has come in")
+			"wood":
+				check(not Trees._wood.is_empty(), "the woods stand")
+			"ring":
+				check(e.ring and e.ring.is_streamed_in() and is_instance_valid(e.ring.hart), "the nine stones and the Stone Hart are there")
 		say("at %s: %s, %.1f frames a second" % [s[0], PhoneReport.memory_line(), frames * 1000.0 / maxf(1.0, Time.get_ticks_msec() - t)])
 		await get_tree().create_timer(9.0).timeout
 	for l in PhoneReport.text(world).split("\n"):
