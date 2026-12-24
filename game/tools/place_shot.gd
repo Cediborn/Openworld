@@ -3,7 +3,8 @@ extends SceneTree
 ## is left to load whatever it loads (nothing is forced in). Needs a display.
 ## godot --path game -s res://tools/place_shot.gd -- <outdir> [--mobile] [--leave-out="part,part"] name[,name...]
 ## (or name:x;height;z;look x;height;z;hour for a spot of your own)
-## --flags=oath_mark,... sets story flags first; --wait=seconds before each picture (9).
+## --flags=oath_mark,... sets story flags first; --wait=seconds before each picture (9);
+## --sharp draws at full size with smooth edges, whatever the settings say (pictures to show people).
 const SHOTS := {
 	# name: [eye x, height above ground, z, look x, look height, z, hour]
 	"farm": [-372, 7.5, 150, -372, 1.0, 100, 9.5],
@@ -36,11 +37,14 @@ func _init() -> void:
 	var names := []
 	var flags := PackedStringArray()
 	var wait := 9000
+	var sharp := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--flags="):
 			flags = a.substr(8).split(",")
 		elif a.begins_with("--wait="):
 			wait = int(float(a.substr(7)) * 1000.0)
+		elif a == "--sharp":
+			sharp = true
 		elif a.begins_with("--"):
 			pass
 		elif out == "":
@@ -65,6 +69,9 @@ func _init() -> void:
 		n.visible = false
 	if w.weather:
 		w.weather.set_weather("clear", 1000.0)
+	if sharp:
+		root.scaling_3d_scale = 1.0
+		root.msaa_3d = Viewport.MSAA_4X
 	for f in flags:
 		w.state.set_flag(f)
 	w.player.process_mode = Node.PROCESS_MODE_DISABLED

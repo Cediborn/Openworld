@@ -6,6 +6,8 @@
 2 | 6 | unit/world/world_data_test.gd
 3 | 6 | unit/world/terrain_lod_test.gd
 3 | 6 | unit/world/outer_lands_test.gd
+# Tsukimi's land (act 2): the road up can be walked, the lake is deep, no tree in the way, not on any map
+3 | 6 | unit/tsukimi_land_test.gd
 # Identity test (the name everywhere, saves and app id untouched by it, loading, intro, credits)
 3 | 6 | integration/brand_test.gd
 # Admin panel test (travel, spawn, events, time, weather, player cheats)

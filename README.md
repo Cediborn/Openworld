@@ -74,7 +74,14 @@ racing track (north-west) stand out there. Between Valcourt and Whitecrest an av
 road to **the Hart's Ring**, nine carved stones round the sleeping guardian of the west, and north of Valcourt lies
 **the Last Muster**, the rotting camp of the old king's guard.
 
-Mountains, on the island and on the horizon, have gullies, rock layers and relief.
+**Behind Hanakawa** (the country there is called the Eastern Isles) a path leaves the ring road into a bamboo forest and
+climbs, in long bends, through the outer mountains. No map shows it. Over the saddle lies **Tsukimi's valley**: a still,
+dark lake with two islands of golden willows, bamboo and red pines under the snow, wooded slopes and crags, a slope where
+a temple stair will climb, and white mountains beyond. After dark lights burn at the ends of the willows' strands. (The
+village itself is being built: act 2.)
+
+Mountains, on the island and on the horizon, have gullies, rock layers and relief. Nobody walks off the edge of the map
+any more, however high they climb.
 
 Lands blend into each other over a wide, noise-broken band (ground textures, trees, rocks and plants all thin out by how
 much of each land is there), and the grass changes on the way: it dries and scorches brown towards the Ember Wastes
@@ -91,6 +98,7 @@ and the ground under them).
   cache) and the Lantern Grotto (a shrine and a red glass lantern).
 - **Ponds, brooks and falls**: Meadow Pond, the Millpond, Glimmer Pool, Glow Hollow Pool, three Frost Peaks tarns,
   Hanakawa's two ponds, the Meadow Brook, Mill Brook and Hana River, and two waterfalls.
+- **Tsukimi's lake**, 68 m up in the south-western mountains, calm as a mirror.
 - A secret: somewhere under the Deep Water lies a drowned hall. Nothing marks it on the map.
 
 ### Buildings and towns
@@ -758,6 +766,13 @@ memory step by step while the world loads.
 - **Woods** (`trees.py`): three oaks and three spruces. Their leaves and needles are modelled one by one and rendered into
   bunches; the crowns are domes of those, each leaf darkened by the crown over it. Phones get a lighter version, and from
   85 m (phones) or 115 m (PC) every tree is one painted square with its own light (`scripts/trees.gd`, `vegetation.gd`).
+  `east_trees.py` makes the Eastern ones the same way: red pines, clumps of bamboo, bare winter trees, and Tsukimi's
+  willows. Snow lies on what faces up, more on some boughs than on others.
+- **Tsukimi's valley** is described in `game/data/tsukimi.json`, in metres from the middle of its lake.
+  `game/tools/bake_world.gd` carves the valley, the pass, the lake and the temple's hill into the mountains from it;
+  `tools/world_generation/plant_tsukimi.py` then sets every tree, bush and rock by rules into `data/planted.json`. After
+  either, run `game/tools/bake_horse_ground.gd` too. The trees of the outer lands are still thrown over the land as it was
+  before (`data/before_tsukimi.bin`), so that none of them moved.
 - **Rocks and plants** are scanned models of up to 100,000 triangles each. `game/tools/make_scatter_models.gd` makes the
   light ones that are drawn, one for phones and one for PCs (`assets/vegetation/scatter/`); run it after changing the list in
   `data/vegetation.json`.
@@ -839,6 +854,7 @@ memory step by step while the world loads.
 | 24 Dec, evening | **Much lighter on phones**: at the Hart's Ring a phone had 7 million triangles to draw in every picture and now has under 0.8, at Valcourt's gate 2.5 million and 3,400 separate pieces, now under 1 million and 1,000, with the same view. Rocks, ferns and flowers are light versions of the scanned ones, drawn only round you; houses behind hills and rooms nobody can see into are left out; a room's books and boards are joined up. **What people wear holds up close to**: modelled hats, caps, coifs and kettle helmets, spears held upright, a bound book, shoulder bags, no skin showing through a collar. Valcourt's gate guards wear their lord's red, and the people of the house have something new to say once it is settled who has the crown. People who walk with you can be talked to when you look at them, not only when you face them. The admin panel has a **Story** tab that goes straight to a chapter. **Fixed**: whoever the story sends on ahead (Maelis to the Last Muster, or to Valcourt's gate) no longer stays behind for good if you jump over the map straight after talking to them. Tests: near_field_test.gd, hills_between_test.gd, phone_load_test.gd |
 | 24 Dec, fixes | **What you are in the middle of no longer follows you.** Load another save or start a new game while somebody is talking, and their words stayed on the screen and your answer counted in the wrong save; the same went for a scene of the story, a boat, a fishing rod or a drinking contest. All of it now ends where you leave it. If you fell in the middle of a scene you could wake at home unable to walk: no more. A chest you opened as you fell still gives you what was in it, and what the Stone Hart is worth can no longer be lost by quitting during its last scene. You can't travel over the map while somebody is talking to you. Test: cut_short_test.gd. The phone test no longer presses ESC (the pause key) when the emulator is slow to say which app is in front |
 | 24 Dec, night | **Room on phones for the next realm**: the game takes about 170 to 190 MB less memory everywhere, and looks the same. Animals and horses have a body only while you are near them; walls, floors and trunks no longer have a node each; on phones the bumps of walls and bark, and pebbles and carved stones, use half-size pictures; the horses' map went from 16 MB to a quarter of one; people's movements are packed; the title's pictures, the settings and the credits are there only while open. Less to load at the start as well. Tests: wildlife_bodies_test.gd, solid_parts_test.gd, light_pictures_test.gd, horse_nav_test.gd |
+| 24 Dec, late | **Act 2 begins: the land.** A road that is on no map leaves the ring road behind Hanakawa, goes through a bamboo forest and climbs a snow pass to a hidden valley with a lake, islands of golden willows with lights in them at night, bamboo, red pines and bare winter trees. Snow has drifts and a light and a dark side, lies on ledges and on the tops of boughs instead of over whole trees, and paths through it are muddy; the mountains beyond the south-west are white and wooded. The country round Hanakawa is called the Eastern Isles. You can no longer climb off the edge of the map. Test: tsukimi_land_test.gd |
 
 ## Keeping this README current
 

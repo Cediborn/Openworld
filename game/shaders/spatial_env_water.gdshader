@@ -23,6 +23,7 @@ uniform float night = 0.0;               // dims the sky glint at night
 uniform float glow = 0.0;
 uniform float rain = 0.0;                // 0..1: rain on the surface (busier ripples, duller sheen)
 uniform float wind = 0.8;                // weather wind: choppier water                // Glow Hollow: the water gives off a soft blue light
+uniform float calm = 0.0;                // 0 open water .. 1 a mirror under the mountains
 
 varying float v_depth;
 varying float v_turb;
@@ -51,7 +52,7 @@ void fragment() {
 		vec3 n3 = texture(ripple_noise, uv * 0.9 + vec2(TIME * 0.37, -TIME * 0.41)).rgb;
 		ripple += (n3 - 0.5) * rain * 1.6;
 	}
-	ripple *= 0.8 + wind * 0.25;
+	ripple *= (0.8 + wind * 0.25) * (1.0 - calm);
 
 	float depth_t = clamp(v_depth / max(clarity, 0.01), 0.0, 1.0);
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, depth_t);

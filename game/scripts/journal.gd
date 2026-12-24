@@ -1306,21 +1306,26 @@ func _make_map() -> Texture2D:
 		for i in n:
 			var x := -WorldData.SIZE * 0.5 + i * step
 			var z := -WorldData.SIZE * 0.5 + j * step
-			var w := data.zone(x, z)
+			# Tsukimi and the road to it are left out: there the map has mountains and nothing else.
+			var left_out := not Tsukimi.on_the_map and Tsukimi.covers(x, z)
+			var w: Array = [1.0, 0.0, 0.0, 0.0, 0.0] if left_out else data.zone(x, z)
+			var high: Callable = Tsukimi.on_paper if left_out else data.height
 			var c := Color(0, 0, 0)
 			for k in 5:
 				c += cols[k] * float(w[k])
-			var h := data.height(x, z)
-			c = c * clampf(0.92 + (h - data.height(x - step, z - step)) * 0.06, 0.62, 1.15)
+			var h: float = high.call(x, z)
+			c = c * clampf(0.92 + (h - float(high.call(x - step, z - step))) * 0.06, 0.62, 1.15)
 			if h > 70.0:
 				c = c.lerp(Color(0.5, 0.42, 0.34), clampf((h - 70.0) / 80.0, 0.0, 0.45))   # mountain ranges read darker
 			if h > 150.0:
 				c = c.lerp(Color(0.96, 0.96, 0.94), clampf((h - 150.0) / 60.0, 0.0, 0.8))  # snow caps
-			if int(h / 15.0) != int(data.height(x + step, z) / 15.0) or int(h / 15.0) != int(data.height(x, z + step) / 15.0):
+			if int(h / 15.0) != int(float(high.call(x + step, z)) / 15.0) or int(h / 15.0) != int(float(high.call(x, z + step)) / 15.0):
 				c = c.lerp(Color(0.45, 0.32, 0.18), 0.35)   # contour line
 			if h < WorldData.LAVA_LEVEL + 0.05 and float(w[2]) > 0.3:
 				c = Color(0.72, 0.24, 0.1)
-			if data.is_water(x, z):
+			if left_out:
+				pass
+			elif data.is_water(x, z):
 				c = Color(0.42, 0.58, 0.66).lerp(Color(0.85, 0.9, 0.92), float(w[1]) * 0.8)   # ice in Frost Peaks
 				if not (data.is_water(x + step, z) and data.is_water(x - step, z) and data.is_water(x, z + step) and data.is_water(x, z - step)):
 					c = c.lerp(Color(0.2, 0.25, 0.27), 0.55)   # inked shoreline

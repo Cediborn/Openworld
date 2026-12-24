@@ -77,6 +77,22 @@ func load_data() -> bool:
 	return true
 
 
+## This land with some of its cells as they once were: whole numbers, four to a cell (which cell,
+## its height in mm, its snow, its trail). Everything else is shared with it.
+func as_before(cells: PackedInt32Array) -> WorldData:
+	var was := WorldData.new()
+	was.heights = heights.duplicate()      # (plain "=" would be the same array, and change this land too)
+	was.biome = biome.duplicate()
+	was.mask = mask.duplicate()
+	was._floors = _floors
+	for i in range(0, cells.size(), 4):
+		var k := cells[i]
+		was.heights[k] = cells[i + 1] / 1000.0
+		was.biome[k * 4] = cells[i + 2]
+		was.mask[k * 2] = cells[i + 3]
+	return was
+
+
 ## The few places where somebody has dug the ground level by hand (data/groundworks.json).
 func level_ground() -> void:
 	if not FileAccess.file_exists("res://data/groundworks.json"):
@@ -146,6 +162,7 @@ func carve_water() -> void:
 			water.lakes.append(h.bay)
 		if h.has("moat"):
 			water.lakes.append(h.moat)
+	water.lakes.append(Tsukimi.lake())
 	for r in water.get("rivers", []):
 		var pts: Array = r.points
 		var half: float = r.width * 0.5
@@ -179,7 +196,8 @@ func carve_water() -> void:
 		for b in l.get("lobes", []):
 			var e: Dictionary = b.duplicate()
 			e["level"] = l.level
-			e["carve"] = {"floor": b.floor}
+			if b.has("floor"):
+				e["carve"] = {"floor": b.floor}
 			basins.append(e)
 	for l in basins:
 		var c := Vector2(l.center[0], l.center[1])
@@ -293,8 +311,16 @@ func zone(x: float, z: float) -> Array:
 
 ## What people call the country here.
 func place_name(x: float, z: float) -> String:
+	var hidden := Tsukimi.called(x, z)
+	if hidden != "":
+		return hidden
 	var i := dominant_zone(x, z)
-	return "The Western Crowns" if i == 0 and x < CROWNS_FROM and z < 300.0 else ZONE_NAMES[i]
+	if i == 0 and x < CROWNS_FROM and z < 300.0:
+		return "The Western Crowns"
+	# The country round Hanakawa, beyond the old wall.
+	if i == 0 and x < -240.0 and z > 240.0 and Vector2(x, z).length() > RING_INNER:
+		return "The Eastern Isles"
+	return ZONE_NAMES[i]
 
 
 func dominant_zone(x: float, z: float) -> int:

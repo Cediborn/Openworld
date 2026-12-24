@@ -140,7 +140,9 @@ void fragment() {
 	float cliff = smoothstep(0.30, 0.45, slope + (micro - 0.5) * 0.1);
 	float trail = smoothstep(0.3, 0.7, pm.r + (micro - 0.5) * 0.4);
 	float road = smoothstep(0.4, 0.6, pm.g);
-	float snow_cap = smoothstep(snow_line - 15.0, snow_line + 15.0, world_pos.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.55, slope + (micro - 0.5) * 0.15));   // snow lies on ledges, sheer faces show rock
+	float line = mix(snow_line, 52.0, smoothstep(0.75, 1.0, w[1]));      // (it comes further down in the snow country)
+	float snow_cap = smoothstep(line - 15.0, line + 15.0, world_pos.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.55, slope + (micro - 0.5) * 0.15));   // snow lies on ledges, sheer faces show rock
+	snow_cap *= 1.0 - trail * smoothstep(0.75, 1.0, w[1]);      // (feet keep the ways open)
 
 	if (grass_reach > 0.0) {
 		float turf = clamp(1.0 - b.r * 2.6 - b.g * 3.0, 0.0, 1.0);
@@ -159,15 +161,19 @@ void fragment() {
 		}
 	}
 
-	// Trails through snow are trampled snow, not bare dirt.
-	vec3 trail_c = mix(layer_albedo(5, xz), layer_albedo(1, xz) * 0.82, smoothstep(0.3, 0.7, w[1]));
+	// Trails through snow are trampled snow, with the mud coming up through it.
+	vec3 dirt = layer_albedo(5, xz);
+	vec3 mud = mix(vec3(dot(dirt, vec3(0.3, 0.59, 0.11))), dirt, 0.45) * vec3(0.60, 0.55, 0.51);
+	vec3 slush = mix(mud, layer_albedo(1, xz) * 0.80, smoothstep(0.38, 0.60, micro * 0.7 + macro * 0.3));
+	vec3 trail_c = mix(dirt, slush, smoothstep(0.3, 0.7, w[1]));
 	col = mix(col, trail_c, trail);
 	col = mix(col, layer_albedo(6, xz), road);
 	vec3 bw = tri_weights(world_nrm);
 	if (cliff > 0.001) {
 		vec3 stone = crag(macro_noise, world_pos, bw, 1.0);
 		float far = smoothstep(90.0, 150.0, distance(world_pos, CAMERA_POSITION_WORLD) + (micro - 0.5) * 50.0);
-		vec3 rock = cliff_albedo(world_pos, bw, far) * stone * 1.12;
+		stone = max(stone, vec3(0.46) * w[1]);      // (against snow the creases would be holes)
+		vec3 rock = cliff_albedo(world_pos, bw, far) * stone * mix(vec3(1.12), vec3(1.45, 1.54, 1.70), w[1]);      // (and lit by all that white)
 		// Moss and turf hold on to the gentler ledges, snow to the high ones.
 		rock = mix(rock, grass_colour(b, macro, micro) * 0.55, smoothstep(0.62, 0.40, slope) * smoothstep(0.45, 0.65, micro * 0.5 + macro * 0.5) * (1.0 - smoothstep(60.0, 110.0, world_pos.y)) * (1.0 - clamp(b.r + b.g, 0.0, 1.0)) * 0.7);
 		col = mix(col, rock * mix(vec3(1.0), vec3(0.55, 0.5, 0.52), w[2]), cliff);
@@ -175,6 +181,17 @@ void fragment() {
 		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(cut, 0.0)).xyz, cliff * (1.0 - snow_cap * 0.7)));
 	}
 	col = mix(col, layer_albedo(1, xz), snow_cap);
+	// Wind has heaped the snow of the snow country: long low drifts, with a light and a dark side.
+	float deep = clamp(w[1] * 1.4 - 0.2, 0.0, 1.0) * (1.0 - cliff) * (1.0 - trail * 0.7);
+	if (deep > 0.01) {
+		vec2 along = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * xz * vec2(0.016, 0.042);
+		const float APART = 0.012;
+		float here = texture(macro_noise, along).r;
+		vec2 rise = vec2(texture(macro_noise, along + vec2(APART, 0.0)).r, texture(macro_noise, along + vec2(0.0, APART)).r) - here;
+		vec2 lean = transpose(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8))) * rise;
+		NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz * 2.6 * deep);
+		col *= mix(1.0, 0.86 + 0.28 * here, deep);
+	}
 	if (use_normal_maps) {
 		nrm = mix(nrm, layer_normal(5, xz), trail);
 		nrm = mix(nrm, layer_normal(6, xz), road);

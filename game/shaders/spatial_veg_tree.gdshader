@@ -11,6 +11,8 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float wind = 0.05;             // metres at the end of a bough, for every metre of height
 uniform vec3 eye = vec3(0.0);          // where the player looks from (also while shadows are drawn)
 uniform float swap = 1e9;              // beyond this many metres the painted tree stands here instead
+uniform float snowed = 0.0;            // snow on a tree that stands by itself
+uniform float holds = 1.0;             // how well this kind holds snow (bare twigs hardly do)
 
 varying float open_sky;
 varying float snow;
@@ -21,7 +23,7 @@ void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float mine = fract(dot(root.xz, vec2(0.371, 0.713)));
 	open_sky = COLOR.r;
-	snow = INSTANCE_CUSTOM.r * INSTANCE_CUSTOM.a;
+	snow = max(INSTANCE_CUSTOM.r * INSTANCE_CUSTOM.a, snowed) * holds;
 	tone = (INSTANCE_CUSTOM.g - 0.5) * INSTANCE_CUSTOM.a + (COLOR.b - 0.5) * 0.5;
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float phase = dot(wp.xz, vec2(0.25, 0.18)) + mine * 6.0;
@@ -47,8 +49,10 @@ void fragment() {
 	ALPHA = t.a * (1.0 + far * 0.30) * seen;
 	ALPHA_SCISSOR_THRESHOLD = 0.45;
 	vec3 c = t.rgb * tint * (1.0 + tone * vec3(0.34, 0.16, 0.10)) * mix(0.28, 1.0, open_sky);
-	float s = snow * smoothstep(0.30, 0.85, facing.y + (t.g - 0.2) * 0.4) * smoothstep(0.2, 0.7, open_sky);
-	ALBEDO = mix(c, vec3(0.86, 0.90, 0.95), s);
+	// Snow lies on what faces up, more on some boughs than on others; the rest stays green.
+	float bed = facing.y + (t.g - 0.2) * 0.8 + (COLOR.b - 0.5) * 0.50;
+	float s = smoothstep(1.10 - 0.44 * snow, 1.36 - 0.44 * snow, bed) * step(0.01, snow) * smoothstep(0.2, 0.6, open_sky);
+	ALBEDO = mix(c, vec3(0.60, 0.64, 0.70), s * 0.92);
 	// (Both sides of a sheet are lit the way its dome faces.)
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	ROUGHNESS = 0.9;

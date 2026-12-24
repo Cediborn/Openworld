@@ -227,13 +227,14 @@ func _boot() -> void:
 	veg.data = data
 	veg.begin()
 	if await _step("trees"):
-		veg.add_kinds(["oak", "pine"])
+		veg.add_kinds(["oak", "pine", "red_pine", "bamboo", "bare_tree"])
 	if await _step("rocks"):
 		veg.add_kinds(["model_rock"])
 	if await _step("plants"):
 		veg.add_kinds(["model_plant"])
 	if await _step("mushrooms and crystals"):
 		veg.add_kinds(["mushroom", "crystal"])
+	veg.done()
 	if await _step("village"):
 		village = Village.new()
 		add_child(village)

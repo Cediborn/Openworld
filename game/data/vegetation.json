@@ -1,5 +1,5 @@
 {
- "_comment": "What grows where. zones: weight per zone [meadow, snow, lava, glow, village]. per_ha = instances per hectare at full zone weight (phones use mobile_scale of it). kind: oak, pine, model (Poly Haven gltf), mushroom, crystal. near/far = view distances in metres (far 0 = no far version); phones see 0.7 of it. Up to 110 m they are drawn by the near field (scripts/near_field.gd), only round you. Models are light versions of the scanned ones: tools/make_scatter_models.gd. mobile=false: left out on phones.",
+ "_comment": "What grows where. zones: weight per zone [meadow, snow, lava, glow, village]. per_ha = instances per hectare at full zone weight (phones use mobile_scale of it). kind: oak, pine, red_pine, bamboo, bare_tree, model (Poly Haven gltf), mushroom, crystal. The Eastern trees are set one by one (data/planted.json) or in groves, never scattered. near/far = view distances in metres (far 0 = no far version); phones see 0.7 of it. Up to 110 m they are drawn by the near field (scripts/near_field.gd), only round you. Models are light versions of the scanned ones: tools/make_scatter_models.gd. mobile=false: left out on phones.",
  "mobile_scale": 0.45,
  "_comment_places": "clearings: kept free of trees, plants and rocks: [x0, z0, x1, z1] or [x, z, radius]. groves: woods, extra items per hectare in a round patch.",
  "clearings": [[-416, 76, -328, 143], [-337, 160, 9], [-330, 167, 6], [-379, 213, 10], [-343, 228, -301, 309], [-325, 240, 9], [-397, 146, 2.5], [-392, 172, 2.5], [-388, 194, 2.5],
@@ -47,6 +47,66 @@
    "max_slope": 0.5,
    "path_clear": 5,
    "far": 1000
+  },
+  {
+   "id": "red_pine",
+   "kind": "red_pine",
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "max_slope": 0.5,
+   "path_clear": 4,
+   "gap": 3.4,
+   "far": 1000
+  },
+  {
+   "id": "bamboo",
+   "kind": "bamboo",
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.85,
+    1.2
+   ],
+   "max_slope": 0.5,
+   "path_clear": 4,
+   "gap": 2.5,
+   "far": 800
+  },
+  {
+   "id": "bare_tree",
+   "kind": "bare_tree",
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "max_slope": 0.5,
+   "path_clear": 4,
+   "gap": 3.0,
+   "far": 800
   },
   {
    "id": "dead_tree",
@@ -179,6 +239,72 @@
    "near": 110,
    "far": 0,
    "mobile": false
+  },
+  {
+   "id": "snow_rock",
+   "kind": "model",
+   "like": "rock_mid",
+   "snow": 1.0,
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.6
+   ],
+   "max_slope": 0.7,
+   "path_clear": 2,
+   "near": 75,
+   "far": 0
+  },
+  {
+   "id": "snow_stones",
+   "kind": "model",
+   "like": "rock_small",
+   "snow": 0.9,
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.6
+   ],
+   "max_slope": 0.7,
+   "path_clear": 2,
+   "near": 50,
+   "far": 0
+  },
+  {
+   "id": "snow_boulder",
+   "kind": "model",
+   "like": "boulder",
+   "snow": 1.0,
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.6
+   ],
+   "max_slope": 0.7,
+   "path_clear": 2,
+   "near": 320,
+   "far": 0
   },
   {
    "id": "basalt_a",

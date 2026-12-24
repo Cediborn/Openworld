@@ -8,6 +8,8 @@ const TILE := 128.0
 const VENDOR := "res://assets/vendor/polyhaven/textures/"
 ## How deep the player wades into lava before standing on the hidden floor (m).
 const LAVA_WADE_DEPTH := 0.45
+## How far inside the map's edge you are stopped (m).
+const MAP_EDGE := 5.0
 ## Poly Haven texture per layer, and how many times it repeats per metre.
 const LAYERS := [
 	["sparse_grass", 0.22], ["snow_02", 0.15], ["dark_rock_02", 0.12], ["forest_floor", 0.2],
@@ -15,7 +17,7 @@ const LAYERS := [
 ]
 ## Colour grade applied to each photo layer.
 const TINTS := [
-	Vector3(0.8, 0.98, 0.58), Vector3(1.0, 1.0, 1.05), Vector3(0.45, 0.4, 0.42), Vector3(0.38, 0.3, 0.55),
+	Vector3(0.8, 0.98, 0.58), Vector3(0.76, 0.785, 0.84), Vector3(0.45, 0.4, 0.42), Vector3(0.38, 0.3, 0.55),
 	Vector3(0.8, 0.95, 0.6), Vector3(0.85, 0.8, 0.75), Vector3(0.9, 0.9, 0.9), Vector3(0.66, 0.64, 0.63),
 ]
 const FALLBACK := [
@@ -209,6 +211,14 @@ func _build_collision() -> void:
 	body.add_child(col)
 	body.set_meta("climbable", true)   # the island's rock faces (Player climbing)
 	add_child(body)
+	# The outermost mountains can be climbed, but nobody walks off the edge of the map.
+	var edges := []
+	for side in 4:
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		edges.append([Vector3(4.0, 1200.0, WorldData.SIZE), Transform3D(turn, turn * Vector3(WorldData.SIZE * 0.5 - MAP_EDGE + 2.0, 300.0, 0.0))])
+	var edge := SolidParts.boxes(edges)
+	edge.name = "EdgeOfTheMap"
+	add_child(edge)
 
 
 func _build_lava() -> void:
@@ -261,6 +271,9 @@ func _build_far_ring() -> void:
 			# horizon from the island instead of standing over it like a wall.
 			var env: float = smoothstep(1060.0, 2300.0, rad) * (1.0 - smoothstep(3600.0, 4200.0, rad))
 			var h: float = 40.0 + env * (90.0 + (ridge.get_noise_2d(x, z) * 0.5 + 0.5) * 480.0)
+			# Under the corners of the map it stays well below the ground (Tsukimi's valley lies in one).
+			if maxf(absf(x), absf(z)) < WorldData.SIZE * 0.5:
+				h = -60.0
 			row.append(Vector3(x, h, z))
 		pts.append(row)
 	for r in rings:

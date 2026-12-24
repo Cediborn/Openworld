@@ -18,6 +18,7 @@ var chateau: Chateau
 var palace: Palace
 var hanakawa: Hanakawa
 var kwaeso: Kwaeso
+var tsukimi: Tsukimi
 ## Places modelled whole in Blender (Kesargarh, Whitecrest Castle).
 var sites: Array[BlenderSite] = []
 ## The people of the other towns (Hanakawa, Kwaeso, Lantern Bay).
@@ -153,6 +154,10 @@ func build_landmarks(w: Node) -> void:
 				kwaeso = Kwaeso.new()
 				add_child(kwaeso)
 				kwaeso.setup_village(data, h, village)
+			"hidden_valley":
+				tsukimi = Tsukimi.new()
+				add_child(tsukimi)
+				tsukimi.setup(data, w.get("lite") == true)
 			"blender_site":
 				var s := BlenderSite.new()
 				add_child(s)
@@ -420,6 +425,8 @@ func set_night(amount: float) -> void:
 		hanakawa.set_night(amount)
 	if kwaeso:
 		kwaeso.set_night(amount)
+	if tsukimi:
+		tsukimi.set_night(amount)
 	for s in sites:
 		s.set_night(amount)
 	if lamps:

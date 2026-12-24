@@ -32,6 +32,8 @@ var field: NearField
 
 
 var cfg: Dictionary = {}
+var _before: WorldData
+var _by_hand := {}
 
 
 func begin() -> void:
@@ -58,7 +60,7 @@ func add_kinds(groups: Array) -> void:
 		var xforms := _cleared(_scatter(item, scale_mul))
 		xforms.append_array(_grove(item, scale_mul))
 		_emit(item, parts, xforms)
-		_emit(item, parts, _scatter_ring(item, scale_mul), true)
+		_emit(item, parts, _scatter_ring(item, scale_mul) + _planted(item), true)
 	field.again()
 
 
@@ -80,12 +82,21 @@ func _parts_for(item: Dictionary) -> Dictionary:
 			return {"woods": Trees.OAK}
 		"pine":
 			return {"woods": Trees.SPRUCE}
+		"red_pine":
+			return {"woods": Trees.RED_PINE}
+		"bamboo":
+			return {"woods": Trees.BAMBOO}
+		"bare_tree":
+			return {"woods": Trees.BARE}
 		"model":
-			var light: String = LIGHT + item.id + "_lite.tres"
+			var like: String = LIGHT + str(item.get("like", item.id))
+			var light: String = like + "_lite.tres"
 			if not ResourceLoader.exists(light):
 				return {}
-			var full: Mesh = load(light if mobile else LIGHT + item.id + "_near.tres")
+			var full: Mesh = load(light if mobile else like + "_near.tres")
 			LightPictures.lighten(full)
+			if item.has("snow"):
+				return {"near": [[_snowed(full, float(item.snow)), null]], "far": [] if mobile else [[_snowed(load(light), float(item.snow)), null]]}
 			return {"near": [[full, null]], "far": [] if mobile else [[load(light), null]]}
 		"mushroom":
 			var near := Glow.mushroom(vrng)
@@ -94,6 +105,22 @@ func _parts_for(item: Dictionary) -> Dictionary:
 		"crystal":
 			return {"near": Glow.crystals(vrng), "far": []}
 	return {}
+
+
+## The same rock with snow lying on it.
+static func _snowed(mesh: Mesh, deep: float) -> Mesh:
+	var out: Mesh = mesh.duplicate()
+	for s in out.get_surface_count():
+		var bare := mesh.surface_get_material(s) as BaseMaterial3D
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/spatial_snowy_rock.gdshader")
+		if bare:
+			m.set_shader_parameter("photo", bare.albedo_texture)
+			m.set_shader_parameter("relief", bare.normal_texture)
+			m.set_shader_parameter("tint", bare.albedo_color)
+		m.set_shader_parameter("deep", deep)
+		out.surface_set_material(s, m)
+	return out
 
 
 # ---------- Where it goes ----------
@@ -158,7 +185,7 @@ func _grove(item: Dictionary, scale_mul: float) -> Array:
 		var r2 := RandomNumberGenerator.new()
 		r2.seed = hash(str(g.id) + item.id)
 		var rad := float(g.radius)
-		var gap := float(item.get("gap", 0.0)) if not item.kind in ["oak", "pine"] else 3.2
+		var gap := float(item.get("gap", 0.0 if not item.kind in ["oak", "pine"] else 3.2))
 		for t in int(float(g.items[item.id]) * PI * rad * rad / 10000.0 * lerpf(1.0, scale_mul, 0.6)):
 			var a := r2.randf() * TAU
 			var d := sqrt(r2.randf())
@@ -178,6 +205,9 @@ func _grove(item: Dictionary, scale_mul: float) -> Array:
 
 ## The same item over the outer lands (a ring between the two mountain walls).
 func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
+	if float(item.per_ha) <= 0.0:
+		return []
+	var was := _as_it_was()
 	var r0 := WorldData.RING_INNER - 20.0
 	var r1 := WorldData.RING_OUTER - 10.0
 	var tries := int(item.per_ha * PI * (r1 * r1 - r0 * r0) / 10000.0 * scale_mul)
@@ -187,17 +217,50 @@ func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
 		var a := ring_rng.randf() * TAU
 		var x := cos(a) * r
 		var z := sin(a) * r
-		var w := data.zone(x, z)
+		var w := was.zone(x, z)
 		var p := 0.0
 		for i in 5:
 			p += w[i] * float(item.zones[i])
-		if ring_rng.randf() > p or 1.0 - data.normal(x, z).y > item.max_slope:
+		if ring_rng.randf() > p or 1.0 - was.normal(x, z).y > item.max_slope:
 			continue
-		if _near_path(x, z, item.path_clear) or _near_house(x, z) or data.is_water(x, z) or data.in_floor(x, z):
+		if _near_path(x, z, item.path_clear, was) or _near_house(x, z) or data.is_water(x, z) or data.in_floor(x, z):
 			continue
 		var s := ring_rng.randf_range(item.scale[0], item.scale[1])
-		out.append(Transform3D(Basis(Vector3.UP, ring_rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, data.height(x, z) - 0.1 * s, z)))
+		var turn := ring_rng.randf() * TAU
+		if not Tsukimi.on_its_road(x, z):
+			out.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(x, data.height(x, z) - 0.1 * s, z)))
 	return out
+
+
+## The land before the pass to Tsukimi was cut through it (tools/bake_world.gd): the outer trees are
+## thrown over this one, so that each of them stands where it always stood.
+func _as_it_was() -> WorldData:
+	if _before == null:
+		_before = data.as_before(FileAccess.get_file_as_bytes("res://data/before_tsukimi.bin").to_int32_array())
+	return _before
+
+
+## Trees and bamboo that somebody has set one by one (data/planted.json, written by
+## tools/world_generation/plant_tsukimi.py): x, z, turn, size. Phones leave some of them out.
+func _planted(item: Dictionary) -> Array:
+	if _by_hand.is_empty():
+		_by_hand = JSON.parse_string(FileAccess.get_file_as_string("res://data/planted.json"))
+	var rows: Array = _by_hand.kinds.get(item.id, [])
+	var out := []
+	for i in int(rows.size() * (float(_by_hand.phones) if mobile else 1.0)):
+		var r: Array = rows[i]
+		# (A small bare tree is a bush: its bole is under the snow.)
+		var sunk := 0.12 if item.kind != "model" else 0.12 * float(r[3])
+		if item.kind == "bare_tree" and float(r[3]) < 0.4:
+			sunk = 4.6 * float(r[3])
+		out.append(Transform3D(Basis(Vector3.UP, r[2]).scaled(Vector3.ONE * float(r[3])), Vector3(r[0], data.height(r[0], r[1]) - sunk, r[1])))
+	return out
+
+
+## Everything is planted: what was only needed for that can go.
+func done() -> void:
+	_before = null
+	_by_hand = {}
 
 
 func _process(delta: float) -> void:
@@ -222,9 +285,9 @@ func _process(delta: float) -> void:
 			ring_bodies.erase(key)
 
 
-func _near_path(x: float, z: float, clear: float) -> bool:
+func _near_path(x: float, z: float, clear: float, land := data) -> bool:
 	for o in [Vector2.ZERO, Vector2(clear, 0), Vector2(-clear, 0), Vector2(0, clear), Vector2(0, -clear)]:
-		if data.on_path(x + o.x, z + o.y) > 0.2:
+		if land.on_path(x + o.x, z + o.y) > 0.2:
 			return true
 	return false
 
@@ -276,7 +339,7 @@ func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) ->
 
 
 static func _solid(item: Dictionary) -> bool:
-	return item.kind == "mushroom" or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal"]
+	return item.kind == "mushroom" or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal", "snow_rock", "snow_boulder"]
 
 
 ## Plants and pebbles: only those round you are drawn. They thin out towards the edge of what you
@@ -318,6 +381,7 @@ func _emit_woods(item: Dictionary, first: int, xforms: Array, ring: bool) -> voi
 		if not field.has_kind(id):
 			# (The shaders put up to seven metres on or off for each tree.)
 			field.add_kind(id, Trees.wood_mesh(first + k, mobile), _swap() + 9.0, 26.0, true, true)
+	var kit := Trees.kit_of(first)
 	for key: Vector2i in tiles:
 		var list: Array = tiles[key]
 		var centre := Vector3((key.x + 0.5) * tile, 0, (key.y + 0.5) * tile)
@@ -325,10 +389,10 @@ func _emit_woods(item: Dictionary, first: int, xforms: Array, ring: bool) -> voi
 		for xf: Transform3D in list:
 			var h := hash(Vector2(snappedf(xf.origin.x, 0.1), snappedf(xf.origin.z, 0.1)))
 			var k: int = [0, 0, 0, 0, 1, 1, 1, 2, 2, 2][posmod(h, 10)]
-			var look := Color(smoothstep(0.35, 0.8, float(data.zone(xf.origin.x, xf.origin.z)[1])), posmod(h / 10, 100) / 99.0, first + k, 1.0)
+			var look := Color(smoothstep(0.35, 0.8, float(data.zone(xf.origin.x, xf.origin.z)[1])), posmod(h / 10, 100) / 99.0, first + k - int(Trees.KITS[kit].first), 1.0)
 			field.plant(Trees.NAMES[first + k], xf, look)
 			all.append([xf, look])
-		_painted_tile(Trees.far_mesh(), all, centre, float(item.far) * (0.6 if mobile else 1.0))
+		_painted_tile(Trees.far_mesh(kit), all, centre, float(item.far) * (0.6 if mobile else 1.0))
 		if ring:
 			(ring_cols.get_or_add(key, []) as Array).append([list, item])
 		else:
@@ -389,8 +453,10 @@ func _add_colliders(key: Vector2i, list: Array, item: Dictionary, store := bodie
 	var body: StaticBody3D = store[key]
 	for xf: Transform3D in list:
 		var s := xf.basis.get_scale().x
-		if item.kind in ["oak", "pine", "mushroom"] or item.id in ["dead_tree", "quiver_tree"]:
-			var r := float({"mushroom": 0.95, "oak": 0.48, "pine": 0.26}.get(item.kind, 0.4)) * s
+		if item.kind == "bamboo" or (item.kind == "bare_tree" and s < 0.4):
+			continue      # (you push through between the culms, and through a bush)
+		if item.kind in ["oak", "pine", "red_pine", "bare_tree", "mushroom"] or item.id in ["dead_tree", "quiver_tree"]:
+			var r := float({"mushroom": 0.95, "oak": 0.48, "pine": 0.26, "red_pine": 0.26, "bare_tree": 0.18}.get(item.kind, 0.4)) * s
 			SolidParts.add(body, _round(r, 4.0), Transform3D(Basis(), xf.origin + Vector3(0, 2.0, 0)))
 		else:
 			SolidParts.add(body, _round(0.55 * s), Transform3D(Basis(), xf.origin + Vector3(0, 0.2 * s, 0)))
