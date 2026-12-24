@@ -18,6 +18,8 @@ uniform sampler2D path_map : filter_linear, repeat_disable;
 uniform sampler2D floor_mask : filter_linear, repeat_disable;   // 1 m cells under building floors
 uniform float world_size = 1024.0;
 uniform float texel = 2.0;
+uniform sampler2D raised : filter_linear, repeat_disable;       // a mound built on the land: metres above it
+uniform vec4 raised_at = vec4(0.0);                              // its corner (x, z) and its size (0: none)
 group_uniforms ring;
 uniform vec4 reach = vec4(0.0, 0.0, 14.0, 18.0);  // grows in between x and y metres, out between z and w
 uniform float blade_width = 0.01;        // half of it
@@ -44,6 +46,11 @@ vec2 map_uv(vec2 xz) {
 	return (xz + world_size * 0.5) / texel / res + 0.5 / res;
 }
 
+float lift(vec2 xz) {
+	vec2 q = (xz - raised_at.xy) / max(raised_at.zw, vec2(0.01));
+	return raised_at.z > 0.0 && q == clamp(q, 0.0, 1.0) ? textureLod(raised, q, 0.0).r : 0.0;
+}
+
 void vertex() {
 	vec2 xz = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 1.0)).xz;
 	float r1 = fract(UV2.x + dot(floor(xz * 0.25), vec2(0.37, 0.71)));
@@ -57,8 +64,16 @@ void vertex() {
 	float h = texture(height_map, uv).r;
 	vec2 grade = vec2(texture(height_map, map_uv(xz + vec2(texel, 0.0))).r, texture(height_map, map_uv(xz + vec2(0.0, texel))).r) - h;
 	vec3 ground = normalize(vec3(-grade.x, texel, -grade.y));
-	float cover = grass_cover(b, texture(path_map, uv).rg, 1.0 - ground.y, h);
-	cover *= 1.0 - smoothstep(0.15, 0.6, texture(floor_mask, (xz + world_size * 0.5) / world_size).r);
+	float slope = 1.0 - ground.y;
+	float on = lift(xz);
+	if (on > 0.05) {
+		vec2 more = vec2(lift(xz + vec2(0.7, 0.0)), lift(xz + vec2(0.0, 0.7))) - on;
+		ground = normalize(vec3(-grade.x / texel - more.x / 0.7, 1.0, -grade.y / texel - more.y / 0.7));
+		slope = 0.0;
+		h += on;
+	}
+	float cover = grass_cover(b, texture(path_map, uv).rg, slope, h);
+	cover *= 1.0 - smoothstep(0.15, 0.6, texture(floor_mask, (xz + world_size * 0.5) / world_size).r) * (1.0 - step(0.3, on));
 	float broad = texture(variation, xz * 0.017).r;
 	float clump = texture(variation, xz * 0.085 + 0.31).r;
 	bool flower = CUSTOM0.w > 0.5;

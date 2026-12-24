@@ -176,6 +176,18 @@ static func mark_scar(owner_id: String, where: Vector4) -> void:
 	_scars_new = true
 
 
+## A mound somebody has built on the land (OldBarrow), so that the meadow grows over it:
+## how many metres it stands above the ground, over the patch `at` (x, z). One counts.
+static var _raised: ImageTexture
+static var _raised_at := Rect2()
+
+
+static func raise_ground(above: Image, at: Rect2) -> void:
+	_raised = ImageTexture.create_from_image(above)
+	_raised_at = at
+	_scars_new = true
+
+
 func _send_scars() -> void:
 	_scars_new = false
 	var list := PackedVector4Array()
@@ -185,6 +197,9 @@ func _send_scars() -> void:
 		list.append(Vector4(0, 0, 1, 0))
 	for m in materials:
 		m.set_shader_parameter("scars", list)
+		if _raised:
+			m.set_shader_parameter("raised", _raised)
+			m.set_shader_parameter("raised_at", Vector4(_raised_at.position.x, _raised_at.position.y, _raised_at.size.x, _raised_at.size.y))
 
 
 func _process(_delta: float) -> void:
@@ -234,7 +249,7 @@ func _lay(cam: Camera3D, at := cam.global_transform) -> void:
 			if d - half > lim.y or d + half < lim.x:
 				continue
 			var p := Vector3(x, data.terrain_height(x, z), z) - eye
-			var r := half * 1.25 + 1.2 + d * TURN
+			var r := half * 1.25 + 1.2 + d * TURN + (6.0 if _raised_at.has_point(Vector2(x, z)) else 0.0)
 			if d > half and (right.dot(p) > r or left.dot(p) > r or foot.dot(p) > r or top.dot(p) > r):
 				continue
 			# A quarter turn or more, picked by the place: the same piece never repeats side by side.

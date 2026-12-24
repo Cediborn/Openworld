@@ -215,6 +215,39 @@ static func flame_light(parent: Node3D, pos: Vector3, c := Color(1.0, 0.6, 0.25)
 	return l
 
 
+const FIRE := [Color(1.0, 0.86, 0.52), Color(1.0, 0.30, 0.05)]
+const WITCHFIRE := [Color(0.86, 0.72, 1.0), Color(0.40, 0.10, 1.0)]
+const OATHFIRE := [Color(1.0, 0.94, 0.74), Color(1.0, 0.58, 0.12)]
+
+## The stuff of flames in a pair of colours (heart, edge); shared by all that burn alike.
+static func flame_mat(colors: Array) -> ShaderMaterial:
+	var key := "flame|%s|%s" % [colors[0], colors[1]]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/spatial_flame.gdshader")
+		m.set_shader_parameter("grain", Props.noise())
+		m.set_shader_parameter("core", colors[0])
+		m.set_shader_parameter("edge", colors[1])
+		_mats[key] = m
+	return _mats[key]
+
+
+## A flame standing on pos, `size` metres high.
+static func flame(parent: Node3D, pos: Vector3, size := 0.7, colors := FIRE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.86, 1.0)
+	q.center_offset = Vector3(0, 0.5, 0)
+	mi.mesh = q
+	mi.material_override = flame_mat(colors)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-0.6, 0, -0.6), Vector3(1.2, 1.1, 1.2))
+	mi.position = pos
+	mi.scale = Vector3.ONE * size
+	parent.add_child(mi)
+	return mi
+
+
 # ---------- Camps ----------
 
 ## Tent: an A-frame of canvas. abandoned = slumped and torn.
@@ -237,25 +270,12 @@ static func campfire(parent: Node3D, pos: Vector3, lit := true) -> Node3D:
 	var f := Node3D.new()
 	f.position = pos
 	parent.add_child(f)
-	for i in 8:
-		var a := TAU * i / 8.0
-		sphere(f, 0.16, Vector3(cos(a) * 0.55, 0.08, sin(a) * 0.55), old_stone(Color(0.5, 0.5, 0.5)), Vector3(1, 0.7, 1))
-	for i in 3:
-		cyl(f, 0.06, 0.06, 0.9, Vector3(0, 0.12, 0), wood(Color(0.3, 0.22, 0.15)), Vector3(PI * 0.5, TAU * i / 3.0, 0.2))
+	HouseKit.piece("Firepit", f, Transform3D(Basis(Vector3.UP, pos.x + pos.z * 0.7), Vector3.ZERO), 110.0)
 	if lit:
-		var flame := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = 0.25
-		cm.height = 0.6
-		flame.mesh = cm
-		flame.material_override = glow_mat(Color(1.0, 0.55, 0.15), 4.0)
-		flame.position = Vector3(0, 0.4, 0)
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		f.add_child(flame)
+		flame(f, Vector3(0, 0.10, 0), 1.05)
+		flame(f, Vector3(0.16, 0.08, 0.10), 0.62)
+		flame(f, Vector3(-0.15, 0.08, -0.12), 0.56)
 		flame_light(f, Vector3(0, 0.8, 0), Color(1.0, 0.6, 0.25), 1.8, 10.0)
-	else:
-		sphere(f, 0.35, Vector3(0, 0.02, 0), plain(Color(0.08, 0.07, 0.06), 1.0), Vector3(1, 0.15, 1))
 	return f
 
 

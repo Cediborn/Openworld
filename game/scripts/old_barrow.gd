@@ -22,7 +22,7 @@ const ROOMS := [
 	[0.6, -8.0, 1.5, 2.9], [-8.0, -17.0, 5.5, 3.7], [-17.0, -26.0, 1.5, 2.9],
 	[-26.0, -35.0, 5.5, 3.9], [-35.0, -38.0, 1.6, 2.9], [-38.0, -51.0, 6.6, 5.2]]
 const WALL := 0.6
-const VENTS := [-19.2, -21.6, -24.0]
+const VENTS := [-18.5, -21.5, -24.5]
 const VENT_CYCLE := 3.3
 const VENT_ON := 1.1
 const VENT_DAMAGE := 10.0
@@ -30,6 +30,7 @@ const VENT_DAMAGE := 10.0
 const STONES := [["drum", -3.9, -29.2], ["crown", -2.6, -33.0], ["wave", 0.0, -28.4], ["blade", 2.6, -33.0], ["coin", 3.9, -29.2]]
 const ORDER := ["crown", "blade", "coin", "drum", "wave"]
 const STONE_NAMES := {"crown": "the stone of the crown", "blade": "the stone of the blade", "coin": "the stone of the golden coin", "drum": "the stone of the drum", "wave": "the stone of the wave"}
+const MURAL := "res://assets/sites/crowns/barrow_mural.png"
 const VIOLET := Color(0.6, 0.25, 1.0)
 const GOLD := Color(1.0, 0.78, 0.35)
 
@@ -49,8 +50,12 @@ var _lit: Array = []          # stones woken so far
 var _stone_nodes := {}        # id -> {node, glow material, light}
 var _vents: Array = []        # {mat, puff, z}
 var _lights: Array[OmniLight3D] = []
-var _violet_mats: Array[StandardMaterial3D] = []
-var _seal_mat: StandardMaterial3D
+var _glows: Array[ShaderMaterial] = []     # carved stone that is lit: violet, then gold
+var _fires: Array[MeshInstance3D] = []
+var _crystal: ShaderMaterial
+var _seal_mat: ShaderMaterial
+var _door_mat: ShaderMaterial
+var _gate_mat: ShaderMaterial
 var _t := 0.0
 var _vent_hurt := 0.0
 var _epoch := -1
@@ -113,20 +118,32 @@ func stream_center() -> Vector3:
 
 
 func stream_radius() -> float:
-	return 95.0
+	return 130.0
 
 
 func is_streamed_in() -> bool:
 	return _inside != null
 
 
-## Everything under the mound is made as you come through the wood, and freed when you leave.
+## The stones and everything under the mound are made as you come through the wood, and
+## freed when you leave.
 func stream_in() -> void:
 	if _inside:
 		return
+	var held := []
+	for f: String in CarvedStone.files("barrow") + CarvedStone.files("hart_ring") + [MURAL, BlightScar.MODEL]:
+		Preloader.request(f)
+		await Preloader.wait_for(get_tree(), f)
+		if not is_inside_tree() or _inside:
+			return
+		held.append(Preloader.fetch(f))
 	_inside = Node3D.new()
 	add_child(_inside)
+	_dress_front()
 	_build_rooms()
+	await get_tree().process_frame
+	if _inside == null:
+		return
 	_dress_rooms()
 	refresh()
 
@@ -141,31 +158,50 @@ func stream_out() -> void:
 	ally = null
 	_inside.queue_free()
 	_inside = null
+	for c in _door.get_children():
+		if c is MeshInstance3D:
+			c.queue_free()
 	_gate = null
+	_crystal = null
 	_seal_mat = null
+	_door_mat = null
+	_gate_mat = null
 	_stone_nodes.clear()
 	_vents.clear()
 	_lights.clear()
-	_violet_mats = _violet_mats.slice(0, 1)   # the sign over the door stays
+	_glows.clear()
+	_fires.clear()
+	CarvedStone.forget("barrow")
+	CarvedStone.forget("hart_ring")
 
 
 # ---------- Stone ----------
 
 ## Everything indoors: the sun never reaches it (see StoneModel.SUNLESS).
-func _in(mi: GeometryInstance3D) -> GeometryInstance3D:
-	mi.layers = StoneModel.SUNLESS
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	return mi
+func _in(n: Node) -> Node:
+	for mi in [n] + n.find_children("*", "GeometryInstance3D", true, false):
+		if mi is GeometryInstance3D:
+			mi.layers = StoneModel.SUNLESS
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
 
 
-func _block(size: Vector3, pos: Vector3, mat: Material, solid := true, rot := Vector3.ZERO) -> MeshInstance3D:
-	return _in(Structures.box(_inside, size, pos, mat, rot, solid))
+## Stone that can be lit: a copy of the barrow's stone with a light of its own.
+func _lit_stone(key: String, glow: float, place := "barrow", light := VIOLET) -> ShaderMaterial:
+	var m := CarvedStone.material(place, key, light)
+	m.set_shader_parameter("glow", glow)
+	if light == VIOLET and not m in _glows:
+		_glows.append(m)
+	return m
 
 
+## Rooms of old stone (tools/blender/wild_places.py): uprights side by side, dry stone
+## stepping in over them, cap stones across, flags underfoot. What you bump into are
+## plain boxes; dark ones behind the stones close the gaps between them.
 func _build_rooms() -> void:
-	var stone := AncientSite.slot_material("stone", Color(0.8, 0.78, 0.74))
-	var rough := AncientSite.slot_material("granite", Color(0.82, 0.82, 0.8))
-	var slab := AncientSite.slot_material("floor", Color(0.9, 0.88, 0.86))
+	var dark := AncientSite.slot_material("granite", Color(0.40, 0.38, 0.36))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20
 	for i in ROOMS.size():
 		var r: Array = ROOMS[i]
 		var z0: float = r[0]
@@ -175,62 +211,150 @@ func _build_rooms() -> void:
 		var mid := (z0 + z1) * 0.5
 		var length := z0 - z1
 		var hall := hw > 3.0
-		_block(Vector3(hw * 2.0 + WALL * 2.0, 0.5, length), Vector3(0, -0.25, mid), slab)
-		_block(Vector3(hw * 2.0 + WALL * 2.0, 0.5, length), Vector3(0, h + 0.25, mid), rough)
+		var wide := hw * 2.0 + WALL * 2.0
+		var lay := {}
+		Structures.collider(_inside, Vector3(wide, 0.5, length), Vector3(0, -0.25, mid))
+		Structures.collider(_inside, Vector3(wide, 0.5, length), Vector3(0, h + 0.25, mid))
+		_in(Structures.box(_inside, Vector3(wide, 0.3, length), Vector3(0, -0.23, mid), dark))
+		_in(Structures.box(_inside, Vector3(wide + 0.6, 0.3, length), Vector3(0, h + 0.75, mid), dark))
 		for s in [-1.0, 1.0]:
-			_block(Vector3(WALL, h, length), Vector3(s * (hw + WALL * 0.5), h * 0.5, mid), stone if not hall else rough)
+			Structures.collider(_inside, Vector3(WALL, h, length), Vector3(s * (hw + WALL * 0.5), h * 0.5, mid))
+			_in(Structures.box(_inside, Vector3(0.3, h + 0.8, length), Vector3(s * (hw + 0.45), h * 0.5, mid), dark))
+			_wall(lay, rng, Vector2(s * hw, z0), Vector2(s * hw, z1), -s * PI * 0.5, h, hall)
 		if hall:
-			# End walls, open where the passages come in.
-			for e in [[z0, float(ROOMS[i - 1][2]), float(ROOMS[i - 1][3])], [z1, float(ROOMS[i + 1][2]) if i + 1 < ROOMS.size() else 0.0, float(ROOMS[i + 1][3]) if i + 1 < ROOMS.size() else 0.0]]:
+			# End walls, open where the passages come in, each opening with its posts and lintel.
+			for e in [[z0, float(ROOMS[i - 1][2]), float(ROOMS[i - 1][3]), PI], [z1, float(ROOMS[i + 1][2]) if i + 1 < ROOMS.size() else 0.0, float(ROOMS[i + 1][3]) if i + 1 < ROOMS.size() else 0.0, 0.0]]:
 				var gap: float = e[1]
 				var side := hw - gap
 				for s in [-1.0, 1.0]:
-					_block(Vector3(side, h, WALL), Vector3(s * (gap + side * 0.5), h * 0.5, e[0]), rough)
-				if gap > 0.0:
-					_block(Vector3(gap * 2.0, h - e[2], WALL), Vector3(0, (h + e[2]) * 0.5, e[0]), stone)
-			# Corbelled corners and pillars: rough courses stepping in under the roof.
-			for s in [-1.0, 1.0]:
-				_block(Vector3(0.5, 0.45, length), Vector3(s * (hw - 0.2), h - 0.22, mid), stone, false)
-				_block(Vector3(0.28, 0.4, length), Vector3(s * (hw - 0.1), h - 0.62, mid), stone, false)
-				var n := 2 if hw < 6.0 else 3
-				for k in n:
-					var z := lerpf(z0 - 1.4, z1 + 1.4, float(k) / (n - 1))
-					_block(Vector3(0.62, h, 0.62), Vector3(s * (hw - 0.3), h * 0.5, z), stone)
-					_block(Vector3(0.84, 0.3, 0.84), Vector3(s * (hw - 0.3), 0.15, z), rough, false)
-		else:
-			# Upright slabs along the passages, a little out of true.
-			for k in int(length / 1.5):
+					Structures.collider(_inside, Vector3(side, h, WALL), Vector3(s * (gap + side * 0.5), h * 0.5, e[0]))
+				_in(Structures.box(_inside, Vector3(wide, h + 0.8 - float(e[2]), 0.3), Vector3(0, (h + 0.8 + float(e[2])) * 0.5, float(e[0]) - cos(e[3]) * 0.40), dark))
+				if gap <= 0.0:
+					_in(Structures.box(_inside, Vector3(wide, h + 0.8, 0.3), Vector3(0, h * 0.5, float(e[0]) - cos(e[3]) * 0.40), dark))
+					_wall(lay, rng, Vector2(-hw, e[0]), Vector2(hw, e[0]), e[3], h, true)
+					continue
+				Structures.collider(_inside, Vector3(gap * 2.0, h - e[2], WALL), Vector3(0, (h + e[2]) * 0.5, e[0]))
+				var into := cos(e[3])
 				for s in [-1.0, 1.0]:
-					_block(Vector3(0.16, h * 0.92, 0.95), Vector3(s * (hw - 0.05), h * 0.46, z0 - 0.75 - k * 1.5), rough, false, Vector3(0, 0, s * 0.03 * sin(k * 2.7 + s)))
+					_in(Structures.box(_inside, Vector3(side + 0.3, float(e[2]) + 0.1, 0.3), Vector3(s * (gap + side * 0.5 + 0.45), float(e[2]) * 0.5, float(e[0]) - into * 0.40), dark))
+					_wall(lay, rng, Vector2(s * hw, e[0]), Vector2(s * (gap + 0.42), e[0]), e[3], minf(h, 2.8), true)
+					_lay(lay, "Pillar", Transform3D(Basis(Vector3.UP, e[3]) * Basis.from_scale(Vector3(0.70, 0.70, 0.70)), Vector3(s * (gap + 0.20), 0.0, float(e[0]) + into * 0.05)))
+				_lay(lay, "Lintel", Transform3D(Basis(Vector3.UP, e[3]) * Basis.from_scale(Vector3(0.74, 0.64, 0.46)), Vector3(0, 2.70, float(e[0]) + into * 0.08)))
+				_courses(lay, rng, Vector2(-hw, e[0]), Vector2(hw, e[0]), e[3], 3.30, h, 0.0)
+			# Pillars along the sides.
+			var n := 2 if hw < 6.0 else 3
+			for k in n:
+				var z := lerpf(z0 - 1.4, z1 + 1.4, float(k) / (n - 1))
+				for s in [-1.0, 1.0]:
+					Structures.collider(_inside, Vector3(0.62, h, 0.62), Vector3(s * (hw - 0.3), h * 0.5, z))
+					_lay(lay, "Pillar", Transform3D(Basis(Vector3.UP, rng.randi_range(0, 3) * PI * 0.5) * Basis.from_scale(Vector3(0.92, (h + 0.15) / 4.0, 0.92)), Vector3(s * (hw - 0.3), -0.05, z)))
+		# Cap stones across, one or several in a row.
+		var across := 1 if not hall else ceili(hw * 2.0 / 3.75)
+		var rows := ceili(length / 1.42)
+		for j in rows:
+			for c in across:
+				var span := (hw * 2.0 + (0.5 if not hall else 0.0)) / across
+				var turn := Basis(Vector3.UP, (PI if rng.randf() < 0.5 else 0.0) + rng.randf_range(-0.03, 0.03))
+				_lay(lay, "CapA" if rng.randf() < 0.5 else "CapB", Transform3D(turn * Basis.from_scale(Vector3(span / 3.86, 1.0, length / rows / 1.40)),
+					Vector3((c - (across - 1) * 0.5) * span, h + 0.16 + rng.randf_range(0.0, 0.07), z0 - (j + 0.5) * length / rows)))
+		# Flags underfoot.
+		if i != 2:          # (the passage that breathes has its own: see _dress_rooms)
+			var nx := maxi(1, roundi(hw * 2.0 / 3.0))
+			var nz := maxi(1, roundi(length / 3.0))
+			for j in nz:
+				for c in nx:
+					_lay(lay, "Flag", Transform3D(Basis.from_scale(Vector3(hw * 2.0 / nx / 3.0 * 1.02, 1.0, length / nz / 3.0 * 1.02)) * Basis(Vector3.UP, rng.randi_range(0, 1) * PI),
+						Vector3((c - (nx - 1) * 0.5) * hw * 2.0 / nx, 0.0, z0 - (j + 0.5) * length / nz)))
+		for piece: String in lay:
+			_in(CarvedStone.lay("barrow", piece, _inside, lay[piece]))
+
+
+func _lay(lay: Dictionary, piece: String, at: Transform3D) -> void:
+	(lay.get_or_add(piece, []) as Array).append(at)
+
+
+## A wall of uprights from a to b (x, z), looking into the room along yaw; above them, up
+## to h, dry stone that steps in a little with every course.
+func _wall(lay: Dictionary, rng: RandomNumberGenerator, a: Vector2, b: Vector2, yaw: float, h: float, hall: bool) -> void:
+	var way := (b - a).normalized()
+	var l := a.distance_to(b)
+	var turn := Basis(Vector3.UP, yaw)
+	var into := turn * Vector3(0, 0, 1)
+	var tall := minf(h - 0.02, 2.72 if h < 4.5 else 2.95) if hall else h - 0.02
+	var at := 0.0
+	var was := ""
+	while at < l - 0.05:
+		var k: String = ["OrthoA", "OrthoB", "OrthoA", "OrthoC"][rng.randi() % 4]
+		if k == was and k != "OrthoA":
+			k = "OrthoA"
+		was = k
+		var size: Vector2 = {"OrthoA": Vector2(1.34, 2.50), "OrthoB": Vector2(1.16, 2.36), "OrthoC": Vector2(1.46, 2.62)}[k]
+		var w := size.x
+		if l - at < w * 1.45:
+			w = l - at
+		var p := a + way * (at + w * 0.5)
+		_lay(lay, k, Transform3D(turn * Basis(Vector3.FORWARD, rng.randf_range(-0.018, 0.018)) * Basis.from_scale(Vector3((w + 0.04) / size.x, (tall + 0.08) / size.y, 1.0)),
+			Vector3(p.x, -0.07, p.y) - into * (0.14 + rng.randf_range(-0.03, 0.03))))
+		at += w
+	if hall:
+		_courses(lay, rng, a, b, yaw, tall - 0.10, h, 0.07 if h < 4.5 else 0.24)
+
+
+func _courses(lay: Dictionary, rng: RandomNumberGenerator, a: Vector2, b: Vector2, yaw: float, from: float, to: float, step: float) -> void:
+	var way := (b - a).normalized()
+	var l := a.distance_to(b)
+	var turn := Basis(Vector3.UP, yaw)
+	var into := turn * Vector3(0, 0, 1)
+	var y := from
+	var row := 0
+	while y < to - 0.06:
+		var x := 0.0
+		while x < l - 0.05:
+			var w := minf(rng.randf_range(1.9, 3.1), l - x)
+			if l - x - w < 0.8:
+				w = l - x
+			var p := a + way * (x + w * 0.5)
+			_lay(lay, "CourseA" if rng.randf() < 0.5 else "CourseB", Transform3D(turn * Basis(Vector3.UP, PI if step == 0.0 and rng.randf() < 0.0 else 0.0) * Basis.from_scale(Vector3(w / 2.0, 1.5, 1.5)),
+				Vector3(p.x, y, p.y) - into * (0.30 - step * row)))
+			x += w
+		y += 0.50
+		row += 1
+
+
+const MOUND_X := 18.0
+const MOUND_BACK := -62.0
+const MOUND_FRONT := 0.55
+
+## How high the mound stands over a point of the barrow (its own x and z, y = 0 the floor):
+## gentle sides, a long back that rises towards the Warden's chamber, shoulders that come
+## down with the dry stone on both sides of the door.
+func _mound_height(x: float, z: float) -> float:
+	var w := global_transform * Vector3(x, 0, z)
+	var ground := data.terrain_height(w.x, w.z) - floor_y
+	var top := lerpf(5.3, 7.3, smoothstep(-20.0, -38.0, z))
+	var e := absf(x) / MOUND_X
+	var f := pow(maxf(0.0, 1.0 - pow(e, 2.6)), 0.95) * (1.0 - pow(clampf((MOUND_BACK + 12.0 - z) / 12.0, 0.0, 1.0), 2.0))
+	var bump := 0.16 * sin(x * 0.7 + z * 0.33) + 0.12 * sin(z * 0.61 - x * 0.2)
+	var h := lerpf(ground - 0.4, top + bump, f)
+	var front := lerpf(4.05, ground - 0.4, smoothstep(2.4, 9.4, absf(x))) + maxf(0.0, 0.2 - z) * 0.62
+	return maxf(minf(h, front), ground - 0.4)
 
 
 ## The grassed mound over it all.
 func _build_mound() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx := 26
-	var nz := 44
-	var hx := 13.5
-	var z_front := 1.4
-	var z_back := -59.0
+	var nx := 34
+	var nz := 48
 	var faces := PackedVector3Array()
 	var pts := []
 	for j in nz + 1:
 		var row := []
 		for i in nx + 1:
-			var x := lerpf(-hx, hx, float(i) / nx)
-			var z := lerpf(z_front, z_back, float(j) / nz)
-			var w := global_transform * Vector3(x, 0, z)
-			var ground := data.terrain_height(w.x, w.z) - floor_y
-			# Steep sides, a flat-topped ridge that rises towards the Warden's chamber.
-			var top := lerpf(4.1, 6.5, smoothstep(-20.0, -42.0, z))
-			var ex := pow(absf(x) / hx, 3.2)
-			var ez := pow(clampf((z - (z_back + 9.0)) / -9.0, 0.0, 1.0), 2.4)
-			# The shoulders slope down to the front; only the doorway is cut straight.
-			var ef := pow(clampf((z + 5.0) / 6.4, 0.0, 1.0), 1.6) * smoothstep(2.6, 7.0, absf(x))
-			var f := clampf(1.0 - maxf(ex, maxf(ez, ef)), 0.0, 1.0)
-			var bump := 0.18 * sin(x * 1.1 + z * 0.4) + 0.12 * sin(z * 0.9)
-			row.append(Vector3(x, maxf(lerpf(ground - 0.35, top + bump, smoothstep(0.0, 0.75, f)), ground - 0.35), z))
+			var x := lerpf(-MOUND_X - 1.0, MOUND_X + 1.0, float(i) / nx)
+			var t := float(j) / nz
+			var z := lerpf(MOUND_FRONT, MOUND_BACK - 1.0, t * t * 0.35 + t * 0.65)      # finer towards the front
+			row.append(Vector3(x, _mound_height(x, z), z))
 		pts.append(row)
 	for j in nz:
 		for i in nx:
@@ -240,11 +364,20 @@ func _build_mound() -> void:
 				st.set_smooth_group(0)
 				st.set_uv(Vector2(p.x, p.z) * 0.25)
 				st.add_vertex(p)
+	# Its cut face, behind the stones: earth, down to the ground or to the lintel.
+	for i in nx:
+		var a: Vector3 = pts[0][i]
+		var b: Vector3 = pts[0][i + 1]
+		var low := 3.0 if maxf(absf(a.x), absf(b.x)) < 1.8 else -1.2
+		for p in [a, b, Vector3(a.x, minf(low, a.y), a.z), b, Vector3(b.x, minf(low, b.y), b.z), Vector3(a.x, minf(low, a.y), a.z)]:
+			st.set_smooth_group(1)
+			st.set_uv(Vector2(p.x, p.y) * 0.25)
+			st.add_vertex(p)
 	st.index()
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = Structures.tex_mat_any(["leafy_grass", "sparse_grass", "forest_floor"], Color(0.46, 0.6, 0.3), 0.3)
+	mi.material_override = Structures.tex_mat_any(["leafy_grass", "sparse_grass", "forest_floor"], Color(0.56, 0.68, 0.36), 0.3)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(mi)
 	var body := StaticBody3D.new()
@@ -255,58 +388,93 @@ func _build_mound() -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	add_child(body)
+	_let_grass_grow()
 
 
-## The way in: two great uprights and a lintel, dry-stone wings, the slab across the door.
+## Tells the meadow how high the mound stands, so that it grows over it like any hill.
+func _let_grass_grow() -> void:
+	var a := global_transform * Vector3(-MOUND_X, 0, MOUND_FRONT)
+	var b := global_transform * Vector3(MOUND_X, 0, MOUND_BACK)
+	var at := Rect2(minf(a.x, b.x), minf(a.z, b.z), absf(a.x - b.x), absf(a.z - b.z))
+	var img := Image.create(72, 124, false, Image.FORMAT_RH)
+	var back := global_transform.affine_inverse()
+	for j in img.get_height():
+		for i in img.get_width():
+			var x := at.position.x + at.size.x * (i + 0.5) / img.get_width()
+			var z := at.position.y + at.size.y * (j + 0.5) / img.get_height()
+			var l := back * Vector3(x, floor_y, z)
+			var up := _mound_height(l.x, l.z) + floor_y - data.terrain_height(x, z)
+			img.set_pixel(i, j, Color(maxf(0.0, up), 0, 0))
+	GrassField.raise_ground(img, at)
+
+
+## The way in, as you bump into it; its stones come with the rest (_dress_front).
 func _build_front() -> void:
-	var stone := Structures.old_stone(Color(0.74, 0.73, 0.68))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
 	for s in [-1.0, 1.0]:
-		Structures.box(self, Vector3(1.0, 3.7, 1.1), Vector3(s * 2.05, 1.6, 1.0), stone, Vector3(0.02, 0.06 * s, 0.03 * s), true)
-		for c in 6:
-			for k in 6 - c / 2:
-				Structures.box(self, Vector3(rng.randf_range(0.8, 1.25), 0.56, rng.randf_range(0.7, 0.95)), Vector3(s * (3.1 + k * 1.05 + rng.randf_range(-0.1, 0.1)), 0.05 + c * 0.55, 0.75 - k * 0.12 - c * 0.08), stone,
-					Vector3(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.12, 0.12), rng.randf_range(-0.04, 0.04)))
-		Structures.collider(self, Vector3(6.4, 3.4, 0.9), Vector3(s * 5.6, 1.5, 0.6))
-	Structures.box(self, Vector3(5.6, 0.95, 1.35), Vector3(0, 3.75, 0.95), stone, Vector3(0.02, 0.0, 0.015), true)
-	# The Wardens' sign over the door: an eye in a broken circle, faintly violet.
-	var sign_m := Structures.glow_mat(VIOLET, 1.1).duplicate() as StandardMaterial3D
-	_violet_mats.append(sign_m)
-	for k in 9:
-		var a := TAU * k / 11.0 - 0.6
-		Structures.box(self, Vector3(0.05, 0.17, 0.03), Vector3(cos(a) * 0.3, 3.76 + sin(a) * 0.3, 1.64), sign_m, Vector3(0, 0, a))
-	Structures.sphere(self, 0.075, Vector3(0, 3.76, 1.63), sign_m, Vector3(1.5, 0.8, 0.4))
-	# Standing stones in a loose ring before it.
-	for e in [[-5.6, 6.0, 2.4], [-3.4, 9.6, 1.9], [3.8, 9.2, 2.2], [6.2, 5.4, 1.7]]:
-		var w := global_transform * Vector3(e[0], 0, e[1])
-		Structures.standing_stone(self, Vector3(e[0], data.terrain_height(w.x, w.z) - floor_y, e[1]), e[2], e[0])
+		Structures.collider(self, Vector3(1.0, 3.7, 1.1), Vector3(s * 2.05, 1.6, 1.0))
+		Structures.collider(self, Vector3(6.0, 3.2, 0.9), Vector3(s * 5.4, 1.2, 0.5))
+	Structures.collider(self, Vector3(5.6, 0.95, 1.35), Vector3(0, 3.8, 0.95))
 	_door = Node3D.new()
 	add_child(_door)
 	_door.position = Vector3(0, 0, 0.35)
-	Structures.box(_door, Vector3(3.1, 3.0, 0.4), Vector3(0, 1.45, 0), stone, Vector3.ZERO, true)
-	Structures.box(_door, Vector3(0.07, 2.2, 0.05), Vector3(0.35, 1.4, 0.2), sign_m, Vector3(0, 0, 0.12))   # the crack it leaks from
-	# Steps, if the ground falls away before the door.
+	Structures.collider(_door, Vector3(3.1, 3.0, 0.4), Vector3(0, 1.45, 0))
+	for e in AVENUE:
+		var w := global_transform * Vector3(e[0], 0, e[1])
+		Structures.collider(self, Vector3(0.8, 2.6, 0.7) * float(e[2]), Vector3(e[0], data.terrain_height(w.x, w.z) - floor_y + 1.0, e[1]), Vector3(0, e[3], 0))
+	for k in _steps():
+		Structures.collider(self, Vector3(3.4, 1.0, 0.42), Vector3(0, -0.5 - k * 0.13, 0.85 + k * 0.4))
+
+
+## Standing stones in a loose ring before the door: x, z, size, turn.
+const AVENUE := [[-5.6, 6.0, 0.72, 0.5], [-3.4, 9.6, 0.56, 0.25], [3.8, 9.2, 0.64, -0.3], [6.2, 5.4, 0.50, -0.6]]
+
+
+## Steps, if the ground falls away before the door.
+func _steps() -> int:
 	var foot := global_transform * Vector3(0, 0, 2.4)
-	var rise := floor_y - data.terrain_height(foot.x, foot.z)
-	for k in clampi(ceili(rise / 0.14), 1, 9):
-		Structures.box(self, Vector3(3.4, 1.0, 0.42), Vector3(0, -0.5 - k * 0.13, 0.85 + k * 0.4), stone, Vector3.ZERO, true)
+	return clampi(ceili((floor_y - data.terrain_height(foot.x, foot.z)) / 0.14), 1, 9)
 
 
+## Two great uprights under a lintel with the Wardens' sign, dry stone falling away on both
+## sides, and the slab across the door with violet leaking through what is cut into it.
+func _dress_front() -> void:
+	for s in [-1.0, 1.0]:
+		CarvedStone.put("barrow", "Jamb", _inside, Transform3D(Basis(Vector3.UP, 0.05 * s) * Basis(Vector3.FORWARD, 0.025 * s), Vector3(s * 2.05, -0.10, 1.0)))
+	CarvedStone.put("barrow", "Lintel", _inside, Transform3D(Basis(Vector3.UP, 0.012) * Basis(Vector3.FORWARD, -0.012), Vector3(0, 3.30, 0.95))).material_override = _lit_stone("lintel", 0.35)
+	CarvedStone.put("barrow", "Wing", _inside, Transform3D(Basis(Vector3.UP, 0.10), Vector3(2.62, -0.10, 0.62)))
+	CarvedStone.put("barrow", "WingR", _inside, Transform3D(Basis(Vector3.UP, -0.13), Vector3(-2.62, -0.05, 0.62)))
+	_door_mat = _lit_stone("door", 0.55)
+	CarvedStone.put("barrow", "Door", _door, Transform3D(Basis(), Vector3(0, -0.05, 0))).material_override = _door_mat
+	for e in AVENUE:
+		var w := global_transform * Vector3(e[0], 0, e[1])
+		CarvedStone.put("barrow", "Jamb", _inside, Transform3D(Basis(Vector3.UP, e[3]) * Basis(Vector3.FORWARD, 0.05 * sin(float(e[0]) * 3.0)) * Basis.from_scale(Vector3(0.85, 1.0, 0.7) * float(e[2])), Vector3(e[0], data.terrain_height(w.x, w.z) - floor_y, e[1])))
+	for k in _steps():
+		CarvedStone.put("barrow", "CapA" if k % 2 == 0 else "CapB", _inside, Transform3D(Basis(Vector3.UP, PI * (k % 2)) * Basis.from_scale(Vector3(0.86, 0.9, 0.42)), Vector3(0, -0.18 - k * 0.13, 0.90 + k * 0.4)))
+	# What grows on the mound.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	for k in 16:
+		var x := rng.randf_range(-9.0, 9.0)
+		var z := rng.randf_range(-1.5, -16.0) if k < 11 else rng.randf_range(-16.0, -44.0)
+		var y := _mound_height(x, z)
+		if y < 0.6 or absf(x) < 3.0 and z > -3.0:
+			continue
+		Structures.rock(_inside, ["fern_02", "shrub_02", "fern_02", "shrub_04"][k % 4], Vector3(x, y - 0.08, z), rng.randf_range(0.8, 1.5) * (1.0 if k % 2 == 0 else 0.7), rng.randf() * TAU, Color.WHITE)
+
+
+## An iron basket of witchfire (y = 0 is the floor).
 func _brazier(x: float, z: float, lit := true) -> void:
-	var iron := Structures.plain(Color(0.12, 0.11, 0.11), 0.6, 0.6)
-	_in(Structures.cyl(_inside, 0.3, 0.16, 0.24, Vector3(x, 0.98, z), iron, Vector3.ZERO, false, 12))
-	_in(Structures.cyl(_inside, 0.05, 0.07, 0.95, Vector3(x, 0.47, z), iron, Vector3.ZERO, true, 8))
+	_in(HouseKit.piece("Brazier", _inside, Transform3D(Basis(Vector3.UP, x + z), Vector3(x, 0, z))))
+	Structures.collider(_inside, Vector3(0.5, 1.1, 0.5), Vector3(x, 0.55, z))
 	if lit:
-		var m := Structures.glow_mat(VIOLET, 2.2).duplicate() as StandardMaterial3D
-		_violet_mats.append(m)
-		var f := _in(Structures.sphere(_inside, 0.17, Vector3(x, 1.2, z), m, Vector3(1, 1.5, 1)))
-		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_lamp(x, 1.75, z, 2.4, 8.0)
+		for e in [[0.0, 0.0, 0.95], [0.10, 0.06, 0.6], [-0.09, -0.05, 0.55]]:
+			_fires.append(_in(Structures.flame(_inside, Vector3(x + float(e[0]), 0.93, z + float(e[1])), e[2], Structures.WITCHFIRE)))
 
 
 func _lamp(x: float, y: float, z: float, energy: float, reach: float) -> void:
 	var l := OmniLight3D.new()
-	l.light_color = VIOLET.lerp(Color.WHITE, 0.25)
+	l.light_color = VIOLET.lerp(Color.WHITE, 0.42)
 	l.light_energy = energy
 	l.omni_range = reach
 	l.omni_attenuation = 1.2
@@ -319,37 +487,49 @@ func _lamp(x: float, y: float, z: float, energy: float, reach: float) -> void:
 
 
 func _dress_rooms() -> void:
-	var bone := Structures.plain(Color(0.76, 0.72, 0.62), 0.9)
-	var rough := AncientSite.slot_material("granite", Color(0.9, 0.88, 0.84))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
 	# The hall: stone biers with their dead long gone to bone, and a chest in the corner.
+	var skulls := []
+	var bones := []
 	for s in [-1.0, 1.0]:
 		for z in [-10.6, -14.4]:
-			_block(Vector3(1.0, 0.7, 2.2), Vector3(s * 4.0, 0.35, z), rough)
-			for k in 7:
-				_in(Structures.cyl(_inside, 0.022, 0.03, rng.randf_range(0.25, 0.48), Vector3(s * 4.0 + rng.randf_range(-0.3, 0.3), 0.74, z + rng.randf_range(-0.8, 0.8)), bone, Vector3(PI * 0.5, rng.randf() * TAU, 0), false, 6))
-			_in(Structures.sphere(_inside, 0.11, Vector3(s * 4.0, 0.8, z - 0.85), bone, Vector3(0.9, 1, 1.15)))
+			var at := Transform3D(Basis(), Vector3(s * 4.0, 0, z))
+			_in(CarvedStone.put("barrow", "Bier", _inside, at))
+			Structures.collider(_inside, Vector3(1.1, 0.75, 2.3), at.origin + Vector3(0, 0.375, 0))
+			# On its back, as it was laid, more or less.
+			skulls.append(at * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.7, 0.7)) * Basis(Vector3.RIGHT, -PI * 0.5 + rng.randf_range(-0.2, 0.3)), Vector3(rng.randf_range(-0.05, 0.05), 0.855, -0.78)))
+			for e in [[-0.21, -0.40, 1.62, 0.85], [0.22, -0.36, 1.50, 0.85], [-0.25, -0.03, 1.35, 0.72], [0.20, 0.0, 1.9, 0.72], [-0.10, 0.28, 1.60, 1.08], [0.11, 0.30, 1.50, 1.08], [-0.11, 0.74, 1.55, 0.98], [0.13, 0.76, 1.75, 0.98], [0.0, -0.56, 0.05, 0.42], [0.02, 0.05, 0.12, 0.40]]:
+				if rng.randf() < 0.82:
+					bones.append(at * Transform3D(Basis(Vector3.UP, float(e[2]) + rng.randf_range(-0.25, 0.25)).scaled(Vector3.ONE * float(e[3])), Vector3(float(e[0]) + rng.randf_range(-0.03, 0.03), 0.745, float(e[1]))))
+	# The oldest of them, moved aside to make room: a heap in the corner of each hall.
+	for c in [[-4.9, -16.3, 0.6], [4.75, -27.0, 3.9]]:
+		for k in 13:
+			var ring := 0 if k < 7 else (1 if k < 11 else 2)
+			var a := k * 2.4
+			var d: float = [0.30, 0.17, 0.03][ring] * (1.0 if k != 0 else 0.0)
+			skulls.append(Transform3D(Basis(Vector3.UP, float(c[2]) + rng.randf_range(-0.9, 0.9)) * Basis(Vector3.RIGHT, rng.randf_range(-0.35, 0.2)), Vector3(float(c[0]) + cos(a) * d, [0.0, 0.155, 0.30][ring], float(c[1]) + sin(a) * d)))
+		for k in 9:
+			bones.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(float(c[0]) + rng.randf_range(-0.6, 0.6), 0.02, float(c[1]) + rng.randf_range(-0.4, 0.6))))
+	_in(CarvedStone.lay("barrow", "Skull", _inside, skulls))
+	_in(CarvedStone.lay("barrow", "Bone", _inside, bones))
 	_brazier(-2.4, -12.5)
 	_brazier(2.4, -12.5)
-	_lamp(0, 2.6, -12.5, 2.0, 11.0)
-	_lamp(0, 2.2, -3.5, 0.7, 7.0)
+	_lamp(0, 2.7, -12.5, 2.6, 12.0)
+	_lamp(0, 2.2, -3.5, 2.0, 8.0)
 	# The passage: cracks in the floor that breathe.
-	for z in VENTS:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.05, 0.02, 0.08)
-		m.emission_enabled = true
-		m.emission = VIOLET
-		m.emission_energy_multiplier = 0.4
-		for k in 4:
-			var c := _in(Structures.box(_inside, Vector3(1.9 - k * 0.3, 0.03, 0.08), Vector3(0, 0.02, z + (k - 1.5) * 0.2), m, Vector3(0, 0.5 * sin(k * 2.2), 0)))
-			c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in VENTS.size():
+		var z: float = VENTS[i]
+		var m := _lit_stone("vent%d" % i, 0.35)
+		var tile := CarvedStone.put("barrow", "FlagCracked", _inside, Transform3D(Basis(Vector3.UP, PI * (i % 2)).scaled(Vector3(1.03, 1.0, 1.01)), Vector3(0, 0, z)))
+		tile.material_override = m
+		_in(tile)
 		var p := CPUParticles3D.new()
-		p.amount = 26
+		p.amount = 30
 		p.lifetime = 0.55
 		p.emitting = false
 		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		p.emission_box_extents = Vector3(1.1, 0.05, 0.4)
+		p.emission_box_extents = Vector3(1.3, 0.05, 0.22)
 		p.direction = Vector3.UP
 		p.spread = 8.0
 		p.initial_velocity_min = 3.0
@@ -369,115 +549,94 @@ func _dress_rooms() -> void:
 		p.position = Vector3(0, 0.05, z)
 		_inside.add_child(p)
 		_vents.append({"mat": m, "puff": p, "z": z})
-	_lamp(0, 2.0, -21.6, 0.8, 7.0)
-	# The chamber of the five stones, and the mural that tells their order.
+	_lamp(0, 2.0, -21.6, 2.2, 8.5)
+	# The chamber of the five stones (their cup marks count the order they swore in), and
+	# the painted wall that tells it.
 	for e in STONES:
 		var n := Node3D.new()
 		_inside.add_child(n)
 		n.position = Vector3(e[1], 0, e[2])
 		n.rotation.y = atan2(-float(e[1]), -30.5 - float(e[2]))
-		_in(Structures.box(n, Vector3(0.75, 1.5, 0.4), Vector3(0, 0.75, 0), rough, Vector3(-0.05, 0, 0.02), true))
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.24, 0.22, 0.2)
-		m.emission_enabled = true
-		m.emission = GOLD
-		m.emission_energy_multiplier = 0.0
-		_carve(n, e[0], m)
+		var m := _lit_stone("sign_" + str(e[0]), 0.0, "barrow", GOLD)
+		var stone := CarvedStone.put("barrow", "Sign" + str(e[0]).capitalize(), n, Transform3D(Basis(Vector3.RIGHT, -0.05), Vector3.ZERO))
+		stone.material_override = m
+		_in(stone)
+		Structures.collider(n, Vector3(0.9, 1.6, 0.4), Vector3(0, 0.8, 0))
 		var it := Interactable.new("Touch " + STONE_NAMES[e[0]], 1.7, func(_i: Interactable) -> void: touch(e[0]))
 		n.add_child(it)
 		it.position = Vector3(0, 0.3, 0.7)
 		_stone_nodes[e[0]] = {"node": n, "mat": m, "use": it}
-	_lamp(0, 3.0, -30.5, 1.7, 10.0)
+	_lamp(-2.6, 2.6, -30.5, 3.0, 11.0)
+	_lamp(2.8, 2.6, -31.0, 2.6, 10.0)
 	_mural()
-	# The inner gate.
+	# The inner gate: the door's twin. Its spirals fill with light as the stones wake.
 	_gate = Node3D.new()
 	_inside.add_child(_gate)
 	_gate.position = Vector3(0, 0, -36.5)
-	_in(Structures.box(_gate, Vector3(3.3, 2.95, 0.45), Vector3(0, 1.47, 0), AncientSite.slot_material("stone", Color(0.7, 0.68, 0.66)), Vector3.ZERO, true))
-	for k in 5:
-		var a := TAU * k / 5.0 - PI * 0.5
-		_in(Structures.sphere(_gate, 0.1, Vector3(cos(a) * 0.55, 1.5 + sin(a) * 0.55, 0.23), Structures.plain(Color(0.3, 0.28, 0.25), 0.7), Vector3(1, 1, 0.4)))
-	# The Warden's chamber: the seal stone, cracked, on a stepped dais.
-	for k in 3:
-		_in(Structures.cyl(_inside, 2.3 - k * 0.5, 2.35 - k * 0.5, 0.18, Vector3(0, 0.09 + k * 0.18, -47.2), rough, Vector3.ZERO, true, 28))
-	_seal_mat = StandardMaterial3D.new()
-	_seal_mat.albedo_color = Color(0.08, 0.04, 0.12)
-	_seal_mat.emission_enabled = true
-	_seal_mat.emission = VIOLET
-	_seal_mat.emission_energy_multiplier = 2.4
-	_in(Structures.cyl(_inside, 0.42, 0.52, 1.5, Vector3(0, 1.25, -47.2), rough, Vector3(0.03, 0, 0.04), true, 5))
-	for k in 5:
-		var a := TAU * k / 5.0
-		_in(Structures.box(_inside, Vector3(0.05, 1.3, 0.05), Vector3(cos(a) * 0.44, 1.3, -47.2 + sin(a) * 0.44), _seal_mat, Vector3(0.1 * sin(a), 0, 0.18 * cos(a))))
+	Structures.collider(_gate, Vector3(3.3, 2.95, 0.45), Vector3(0, 1.47, 0))
+	_gate_mat = _lit_stone("gate", 0.0, "barrow", GOLD)
+	var slab := CarvedStone.put("barrow", "Door", _gate, Transform3D(Basis.from_scale(Vector3(1.0, 0.96, 1.0)), Vector3(0, -0.04, 0)))
+	slab.material_override = _gate_mat
+	_in(slab)
+	# The Warden's chamber: the floor that every one of the five locks has, and the seal on it, cracked.
+	var dais := CarvedStone.put("hart_ring", "Floor", _inside, Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.31, -47.2)))
+	dais.material_override = _lit_stone("barrow", 0.45, "hart_ring")
+	_in(dais)
+	_seal_mat = _lit_stone("seal", 0.9)
+	var seal := CarvedStone.put("barrow", "Seal", _inside, Transform3D((Basis(Vector3.UP, 0.3) * Basis.from_euler(Vector3(0.03, 0, 0.04))).scaled(Vector3.ONE * 1.3), Vector3(0, 0.0, -47.2)))
+	seal.material_override = _seal_mat
+	_in(seal)
+	Structures.collider(_inside, Vector3(1.05, 2.2, 1.05), Vector3(0, 1.1, -47.2))
 	for s in [-1.0, 1.0]:
 		_brazier(s * 4.6, -41.2)
 		_brazier(s * 4.6, -48.6)
-	_lamp(0, 3.8, -44.5, 2.6, 15.0)
+	_lamp(0, 3.8, -44.5, 4.0, 16.0)
 	# Violet crystal where the corruption has come up through the floor.
-	for e in [[-5.2, -45.0, 1.4], [5.4, -44.0, 1.1], [-3.4, -50.0, 1.7], [3.6, -50.0, 1.2], [4.6, -9.4, 0.7], [-4.7, -33.6, 0.8]]:
-		var cl := Structures.crystal_cluster(_inside, Vector3(e[0], 0, e[1]), VIOLET, 5, e[2], hash(str(e)), 1.6)
-		for mi in cl.find_children("*", "MeshInstance3D", true, false):
-			_in(mi)
-			var m2 := (mi as MeshInstance3D).material_override as StandardMaterial3D
-			if m2 and not m2 in _violet_mats:
-				_violet_mats.append(m2)
+	_crystal = ShaderMaterial.new()
+	_crystal.shader = preload("res://shaders/spatial_blight_crystal.gdshader")
+	var from: Node3D = (Preloader.fetch(BlightScar.MODEL) as PackedScene).instantiate()
+	for e in [["ClusterM", -5.2, -45.0, 1.05], ["ClusterM", 5.4, -44.0, 0.85], ["ClusterL", -3.9, -50.1, 0.62], ["ClusterM", 3.8, -50.0, 1.0], ["ClusterS", 4.7, -9.3, 1.1], ["ClusterS", -4.8, -33.8, 1.3], ["ClusterS", -5.7, -47.6, 1.4], ["ClusterS", 1.3, -50.3, 1.2]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = (from.find_child(e[0], true, false) as MeshInstance3D).mesh
+		mi.material_override = _crystal
+		_inside.add_child(mi)
+		mi.transform = Transform3D(Basis(Vector3.UP, float(e[1]) * 2.0).scaled(Vector3.ONE * float(e[3])), Vector3(e[1], 0, e[2]))
+		_in(mi)
+		if e[0] != "ClusterS":
+			Structures.collider(_inside, Vector3(0.9, 1.4, 0.9) * float(e[3]), Vector3(e[1], 0.7 * float(e[3]), e[2]))
+	from.free()
+	# Roots have found the joints of the roof.
+	for e in [[-0.5, 2.88, -2.6, 0.9], [0.6, 2.88, -6.3, 0.8], [-3.2, 3.62, -9.6, 1.2], [1.8, 3.62, -15.7, 1.0], [0.4, 2.88, -19.9, 0.8], [2.7, 3.82, -28.0, 1.3], [-1.2, 3.82, -34.0, 1.1], [3.4, 5.1, -40.6, 1.7], [-4.0, 5.1, -46.0, 1.9]]:
+		_in(HouseKit.piece("Roots", _inside, Transform3D(Basis(Vector3.UP, float(e[2])).scaled(Vector3.ONE * float(e[3])), Vector3(e[0], e[1], e[2])), 30.0))
 	# What the grandmother left: her satchel and lantern, against the wall by the stones.
-	_in(Structures.box(_inside, Vector3(0.42, 0.3, 0.2), Vector3(-4.7, 0.16, -27.2), Structures.plain(Color(0.34, 0.2, 0.12), 0.8), Vector3(0.1, 0.6, 0.2)))
-	_in(Structures.cyl(_inside, 0.07, 0.08, 0.2, Vector3(-4.2, 0.1, -27.0), Structures.plain(Color(0.4, 0.32, 0.16), 0.4, 0.7), Vector3(PI * 0.5, 0.4, 0), false, 8))
+	_in(HouseKit.piece("Satchel", _inside, Transform3D(Basis(Vector3.UP, 0.9), Vector3(-4.75, 0, -27.25))))
+	_in(HouseKit.piece("Lantern", _inside, Transform3D(Basis(Vector3.UP, 0.4) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(-4.2, 0.09, -27.1))))
 	_build_chest()
-
-
-## Each stone's sign, cut into its face.
-func _carve(n: Node3D, id: String, m: Material) -> void:
-	var z := 0.215
-	var bar := func(size: Vector2, at: Vector2, turn := 0.0) -> void:
-		_in(Structures.box(n, Vector3(size.x, size.y, 0.03), Vector3(at.x, 0.95 + at.y, z), m, Vector3(-0.05, 0, turn)))
-	match id:
-		"crown":
-			bar.call(Vector2(0.36, 0.05), Vector2(0, -0.12))
-			for x in [-0.16, 0.0, 0.16]:
-				bar.call(Vector2(0.045, 0.24), Vector2(x, 0.02 + (0.05 if x == 0.0 else 0.0)))
-			for x in [-0.08, 0.08]:
-				bar.call(Vector2(0.045, 0.16), Vector2(x, -0.03), 0.5 * signf(x))
-		"blade":
-			bar.call(Vector2(0.05, 0.46), Vector2(0, 0.04))
-			bar.call(Vector2(0.24, 0.045), Vector2(0, -0.14))
-		"coin":
-			for k in 10:
-				var a := TAU * k / 10.0
-				bar.call(Vector2(0.04, 0.115), Vector2(cos(a), sin(a)) * 0.17, a)
-			bar.call(Vector2(0.09, 0.09), Vector2.ZERO, PI * 0.25)
-		"drum":
-			for y in [-0.17, 0.17]:
-				bar.call(Vector2(0.34, 0.045), Vector2(0, y))
-			for e in [[-0.13, 0.35], [-0.045, -0.35], [0.045, 0.35], [0.13, -0.35]]:
-				bar.call(Vector2(0.03, 0.34), Vector2(e[0], 0), e[1] * 0.6)
-		"wave":
-			for r in 3:
-				for k in 5:
-					bar.call(Vector2(0.1, 0.035), Vector2(-0.16 + k * 0.08, -0.13 + r * 0.13 + 0.025 * (1 if k % 2 == 0 else -1)), 0.5 if k % 2 == 0 else -0.5)
 
 
 ## Five figures with raised hands round a small light, painted on the chamber's west wall.
 func _mural() -> void:
-	var paint := [Color(0.45, 0.16, 0.12), Color(0.2, 0.26, 0.36), Color(0.62, 0.46, 0.16), Color(0.34, 0.26, 0.14), Color(0.16, 0.34, 0.36)]
-	var x := -5.18
-	_in(Structures.box(_inside, Vector3(0.04, 2.1, 4.6), Vector3(x, 1.75, -30.4), Structures.plain(Color(0.5, 0.46, 0.38), 0.95)))
-	for k in 5:
-		var m := Structures.plain(paint[k], 0.95)
-		var z := -28.8 - k * 0.8
-		_in(Structures.box(_inside, Vector3(0.02, 0.85, 0.3), Vector3(x + 0.03, 1.45, z), m))
-		_in(Structures.sphere(_inside, 0.12, Vector3(x + 0.03, 2.0, z), m, Vector3(0.2, 1.1, 1)))
-		_in(Structures.box(_inside, Vector3(0.02, 0.55, 0.07), Vector3(x + 0.03, 2.05, z - 0.2), m, Vector3(-0.35, 0, 0)))
-	var light := Structures.glow_mat(GOLD, 0.7)
-	_in(Structures.sphere(_inside, 0.13, Vector3(x + 0.03, 2.55, -30.4), light, Vector3(0.2, 1, 1)))
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(MURAL)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.roughness = 0.97
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(4.7, 2.35)
+	mi.mesh = q
+	mi.material_override = m
+	_inside.add_child(mi)
+	mi.transform = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-5.27, 1.62, -30.4))
+	_in(mi)
 	var it := Interactable.new("Look at the painted wall", 2.4, func(_i: Interactable) -> void:
 		world.story.open({"speaker": "", "lore": "The five who swore", "lines": [
 			"Five figures, hands raised round a small light. Under each, a line in the old script. Elara has the words.",
 			"\"The crown spoke first, for someone had to. The blade bowed, and answered.\"",
 			"\"Gold came late, and loud. The drum remembered every name. The sea said nothing at all, and closed the ring.\""]}))
 	_inside.add_child(it)
-	it.position = Vector3(x + 0.9, 0.4, -30.4)
+	it.position = Vector3(-4.28, 0.4, -30.4)
 
 
 func _build_chest() -> void:
@@ -485,10 +644,8 @@ func _build_chest() -> void:
 	_inside.add_child(c)
 	c.position = Vector3(4.6, 0, -16.0)
 	c.rotation.y = -PI * 0.5
-	_in(Structures.box(c, Vector3(0.95, 0.55, 0.6), Vector3(0, 0.28, 0), Structures.wood(Color(0.42, 0.3, 0.2)), Vector3.ZERO, true))
-	_in(Structures.box(c, Vector3(1.0, 0.12, 0.66), Vector3(0, 0.6, 0), Structures.wood(Color(0.36, 0.25, 0.16))))
-	for x in [-0.32, 0.32]:
-		_in(Structures.box(c, Vector3(0.07, 0.68, 0.68), Vector3(x, 0.33, 0), Structures.plain(Color(0.2, 0.18, 0.16), 0.5, 0.7)))
+	_in(HouseKit.piece("Chest", c))
+	Structures.collider(c, Vector3(1.0, 0.72, 0.64), Vector3(0, 0.36, 0))
 	var it := Interactable.new("Open the burial chest", 1.9)
 	c.add_child(it)
 	it.position = Vector3(0, 0.3, 0.6)
@@ -511,7 +668,7 @@ func _build_probe() -> void:
 	var probe := ReflectionProbe.new()
 	probe.interior = true
 	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-	probe.ambient_color = Color(0.075, 0.07, 0.1)
+	probe.ambient_color = Color(0.17, 0.155, 0.21)
 	probe.ambient_color_energy = 1.0
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.size = Vector3(15.0, 8.0, 52.0)
@@ -535,7 +692,7 @@ func refresh() -> void:
 	_lit = ORDER.duplicate() if get_v("gate", false) else []
 	_set_solid(_door, not get_v("open", false))
 	_door.position.x = 2.9 if get_v("open", false) else 0.0
-	if _inside == null:
+	if _inside == null or _gate == null:
 		_colour()
 		return
 	_set_solid(_gate, not get_v("gate", false))
@@ -558,20 +715,27 @@ func cleansed() -> bool:
 
 ## Violet while the seal bleeds; gold once it is quiet.
 func _colour() -> void:
-	var c := GOLD if cleansed() else VIOLET
-	for m in _violet_mats:
-		m.albedo_color = c if m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED else m.albedo_color
-		m.emission = c
+	var quiet := cleansed()
+	var c := GOLD if quiet else VIOLET
+	for m in _glows:
+		m.set_shader_parameter("gold", c)
 	for l in _lights:
-		l.light_color = c.lerp(Color.WHITE, 0.25)
-	if _seal_mat:
-		_seal_mat.emission = c
+		l.light_color = c.lerp(Color.WHITE, 0.42)
+	for f in _fires:
+		f.material_override = Structures.flame_mat(Structures.OATHFIRE if quiet else Structures.WITCHFIRE)
+	if _crystal:        # burnt out, and no longer growing
+		_crystal.set_shader_parameter("fade", 0.12 if quiet else 1.0)
+		_crystal.set_shader_parameter("energy", 0.2 if quiet else 1.6)
+	if _door_mat:
+		_door_mat.set_shader_parameter("glow", 0.22 if quiet else 0.55)
 
 
 func _show_stones() -> void:
 	for id in _stone_nodes:
-		_stone_nodes[id].mat.emission_energy_multiplier = 2.2 if id in _lit else 0.0
+		_stone_nodes[id].mat.set_shader_parameter("glow", 1.15 if id in _lit else 0.0)
 		_stone_nodes[id].use.enabled = not id in _lit
+	if _gate_mat:
+		_gate_mat.set_shader_parameter("glow", 0.95 * _lit.size() / ORDER.size())
 
 
 ## The five stones: right order opens the way; a wrong one silences them all and wakes something.
@@ -700,7 +864,8 @@ func _process(delta: float) -> void:
 	var here := inside(player.global_position)
 	if not cleansed():
 		var beat := 0.75 + 0.25 * sin(_t * 1.6)
-		_seal_mat.emission_energy_multiplier = 2.4 * beat
+		if _seal_mat:
+			_seal_mat.set_shader_parameter("glow", 0.95 * beat)
 	_vents_update(delta, here)
 	_ally_update()
 	if not here:
@@ -726,8 +891,10 @@ func _vents_update(delta: float, here: bool) -> void:
 		var t := fposmod(_t - i * 0.75, VENT_CYCLE)
 		var on := t < VENT_ON and not quiet
 		var warn := t > VENT_CYCLE - 0.6 and not quiet
-		(v.mat as StandardMaterial3D).emission_energy_multiplier = 5.0 if on else (2.4 if warn else (0.0 if quiet else 0.4))
-		(v.puff as CPUParticles3D).emitting = on and here
+		(v.mat as ShaderMaterial).set_shader_parameter("glow", 2.6 if on else (1.3 if warn else (0.0 if quiet else 0.35)))
+		var puff: CPUParticles3D = v.puff
+		puff.emitting = on and here
+		puff.visible = t < VENT_ON + puff.lifetime and not quiet      # (at rest its sparks all sit in one bright spot)
 		if on and here and _vent_hurt <= 0.0:
 			var l := global_transform.affine_inverse() * player.global_position
 			if absf(l.z - float(v.z)) < 0.75 and l.y < 1.0:
@@ -748,7 +915,8 @@ func _mark() -> void:
 	state.set_flag("barrow_cleansed")
 	state.set_flag("oath_mark")
 	_colour()
-	_seal_mat.emission_energy_multiplier = 3.0
+	if _seal_mat:
+		_seal_mat.set_shader_parameter("glow", 1.2)
 	player.body.set_mark(true)
 	player.shake = maxf(player.shake, 0.2)
 	if player.fx:

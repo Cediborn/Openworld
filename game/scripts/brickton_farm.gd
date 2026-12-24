@@ -42,6 +42,7 @@ var animals: Array[Creature] = []
 var _centre := Vector3.ZERO
 const RADIUS := 170.0
 var _dress: Node3D          # what is laid out only while you are near
+var _barn_light: OmniLight3D      # what the open doors let in, by day
 var _breach: Node3D         # the stretch of pen fence the wolves came through
 var _signs: Node3D          # tracks and tufts after the raid
 var _solid: StaticBody3D    # fences and walls (always there: wolves and people go round them)
@@ -292,6 +293,13 @@ func _lay_barn() -> void:
 		Structures.hay(n, Vector3(e[0], e[1], e[2]), e[3])
 	for e in [[-3.4, 0.01, -1.2, 0.5], [0.3, 0.01, 0.8, 1.9], [-3.2, 2.28, 1.3, 1.0]]:
 		HouseKit.piece("LooseHay", n, Transform3D(Basis(Vector3.UP, e[3]), Vector3(e[0], e[1], e[2])), 60.0)
+	# Daylight from the doorway, thrown back by the earth floor.
+	var glow := Structures.flame_light(n, Vector3(0.6, 1.5, 0.8), Color(1.0, 0.93, 0.82), 0.9, 9.0)
+	glow.light_specular = 0.0
+	glow.distance_fade_enabled = true
+	glow.distance_fade_begin = 32.0
+	glow.distance_fade_length = 10.0
+	_barn_light = glow
 	Structures.bedroll(n, Vector3(w * 0.36, 0.02, -d * 0.3), 0.12, Color(0.4, 0.3, 0.24))
 	Structures.barrel(n, Vector3(w * 0.42, 0, 0.6))
 	Structures.crate(n, Vector3(w * 0.4, 0, 1.7), 0.3)
@@ -447,8 +455,11 @@ func _lay_den() -> void:
 	# Ferns in the wet places, a bed of dead grass, bones.
 	for e in [[-5.2, 1.9, 1.1, 0.4], [-4.0, 2.2, 0.8, 2.2], [5.1, 0.5, 1.0, 1.2], [3.3, 2.5, 0.7, 3.4], [-6.2, 0.2, 1.2, 5.0], [5.2, -1.6, 1.1, 4.1]]:
 		Structures.rock(n, "fern_02", on_ground.call(e[0], e[1], -0.03), e[2], e[3], Color.WHITE)
-	for e in [[-2.6, 3.02, -1.1, 0.8, 0.9], [1.5, 3.05, -2.2, 0.7, 2.6], [-0.4, 2.98, -2.6, 0.6, 4.4]]:
-		Structures.rock(n, "fern_02", Vector3(e[0], e[1] + DEN_SUNK, e[2]), e[3], e[4], Color.WHITE)
+	var rock := den.mesh.generate_triangle_mesh()
+	for e in [[-2.6, -1.1, 0.8, 0.9], [1.5, -2.2, 0.7, 2.6], [-0.4, -2.6, 0.6, 4.4], [-4.7, -2.0, 0.7, 1.7]]:      # and on its back
+		var top := rock.intersect_ray(Vector3(e[0], 8.0, e[1]), Vector3.DOWN)
+		if not top.is_empty():
+			Structures.rock(n, "fern_02", (top.position as Vector3) + Vector3(0, DEN_SUNK - 0.05, 0), e[2], e[3], Color.WHITE)
 	for e in [[0.3, -2.3, 0.4, 1.15], [-0.7, -3.1, 1.9, 1.0]]:
 		HouseKit.piece("LooseHay", n, Transform3D(Basis(Vector3.UP, e[2]).scaled(Vector3.ONE * float(e[3])), on_ground.call(e[0], e[1], 0.0)), 45.0)
 	for e in [[1.9, 1.7, 0.5, 1.0], [-1.7, 2.6, 2.4, 0.9]]:
@@ -688,6 +699,9 @@ func _process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = 0.5
+	if is_instance_valid(_barn_light):
+		var h: float = sky.time_of_day
+		_barn_light.light_energy = 0.9 * smoothstep(5.6, 8.0, h) * smoothstep(20.2, 17.6, h)
 	if _epoch != RegionStore.epoch:
 		refresh()
 	var day: int = sky.day

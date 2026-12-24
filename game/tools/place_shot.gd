@@ -86,8 +86,14 @@ func _init() -> void:
 		cam.global_position = at
 		cam.look_at(Vector3(s[3], w.data.height(s[3], s[5]) + s[4], s[5]))
 		cam.current = true
-		root.disable_3d = false
+		# Let everything near stream in by itself, with nothing to draw meanwhile.
+		root.disable_3d = true
 		var t := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t < 90000 and get_nodes_in_group("streamed").any(func(n: Node) -> bool:
+				return not n.is_streamed_in() and Vector2(n.stream_center().x - at.x, n.stream_center().z - at.z).length() < n.stream_radius()):
+			await process_frame
+		root.disable_3d = false
+		t = Time.get_ticks_msec()
 		while Time.get_ticks_msec() - t < wait:
 			w.sky.time_of_day = s[6]
 			await process_frame
