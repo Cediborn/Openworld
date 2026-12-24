@@ -20,7 +20,6 @@ const DAYLIGHT := Color(0.78, 0.88, 1.0)
 var window_mat: StandardMaterial3D
 ## The inside face of each window: bright with daylight by day, dark at night.
 var inner_window_mat: StandardMaterial3D
-var _smoke_mesh: QuadMesh
 var data: WorldData
 var mats := {}
 ## One entry per house: {"root", "h" (village.json entry), "w", "d", "floors",
@@ -285,7 +284,7 @@ func _house(h: Dictionary) -> Node3D:
 	var chimney := Vector3(w * 0.25, top + rise * 0.6 + 0.6, -d * 0.2)
 	_box(root, Vector3(0.7, 2.2, 0.7), chimney, stone)
 	_box(root, Vector3(0.95, 0.14, 0.95), chimney + Vector3(0, 1.15, 0), stone)
-	_smoke(root, chimney + Vector3(0, 1.4, 0))
+	Structures.chimney_smoke(root, chimney + Vector3(0, 1.4, 0))
 	# Door and windows on the street side (+z).
 	var door := _tex_mat("weathered_brown_planks", Color(0.4, 0.28, 0.2), 1.2)
 	var hinge := _door(root, door_x, d, door, timber)
@@ -387,52 +386,6 @@ func _studs(add_beam: Callable, turn: float, half: float, out: float, y: float, 
 				_strut(add_beam, turn, out, Vector2(x + bay, y + 0.1), Vector2(x, y + 1.5))
 			elif i == bays - 1:
 				_strut(add_beam, turn, out, Vector2(x, y + 0.1), Vector2(x + bay, y + 1.5))
-
-
-## Thin smoke curling up from a chimney.
-func _smoke(root: Node3D, at: Vector3) -> void:
-	if _smoke_mesh == null:
-		_smoke_mesh = QuadMesh.new()
-		_smoke_mesh.size = Vector2(0.9, 0.9)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.vertex_color_use_as_albedo = true
-		var g := GradientTexture2D.new()
-		g.fill = GradientTexture2D.FILL_RADIAL
-		g.fill_from = Vector2(0.5, 0.5)
-		g.fill_to = Vector2(1.0, 0.5)
-		var grad := Gradient.new()
-		grad.set_color(0, Color(1, 1, 1, 0.55))
-		grad.set_color(1, Color(1, 1, 1, 0))
-		g.gradient = grad
-		m.albedo_texture = g
-		_smoke_mesh.material = m
-	var p := CPUParticles3D.new()
-	p.mesh = _smoke_mesh
-	p.amount = 10
-	p.lifetime = 5.0
-	p.preprocess = 5.0
-	p.position = at
-	p.direction = Vector3.UP
-	p.spread = 8.0
-	p.initial_velocity_min = 0.5
-	p.initial_velocity_max = 0.8
-	p.gravity = Vector3(0.25, 0.05, 0.1)
-	p.scale_amount_min = 0.8
-	p.scale_amount_max = 1.4
-	var curve := Curve.new()
-	curve.add_point(Vector2(0, 0.4))
-	curve.add_point(Vector2(1, 2.2))
-	p.scale_amount_curve = curve
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.75, 0.74, 0.72, 0.0))
-	ramp.add_point(0.15, Color(0.7, 0.7, 0.7, 0.5))
-	ramp.set_color(ramp.get_point_count() - 1, Color(0.8, 0.8, 0.8, 0.0))
-	p.color_ramp = ramp
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(p)
 
 
 ## Plaster walls with a doorway in the front (+z) wall, a boarded floor on

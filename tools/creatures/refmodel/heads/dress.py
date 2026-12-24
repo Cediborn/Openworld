@@ -37,12 +37,12 @@ def dress(n,times=2,reach=0.024):
     N=smoothN(Q,H["F"],key)
     # is this vertex under hair? what each photograph says, by how squarely it sees it
     lin=lambda X: ((X-[0,ey])*[1,-1]/s)@w["R"]+w["mid"]; S=fh.SIDE[n]; tip=w["tip"]; xs=w["xs"]; off=w["off"]
-    ls=lambda Z,Y: np.stack([xs[tip]+(Z-w["nose_z"])/s, w["mid"][1]+off+(ey-Y)/s],1)
+    tc,ts=w["turn"]; ls=lambda Z,Y,lat=0.0: np.stack([xs[tip]+((Z-w["nose_z"])*tc-lat*ts)/s, w["mid"][1]+off+(ey-Y)/s],1)
     def look(m,p): 
         x=np.clip(p[:,0].astype(int),0,m.shape[1]-1); y=np.clip(p[:,1].astype(int),0,m.shape[0]-1); return m[y,x]
     nape_y=ey-(hs.NAPE[n]-off-w["mid"][1])*s
     def hairy(P,N,P0):
-        a=look(hf,lin(P[:,:2])); b=look(hp,ls(P[:,2],P[:,1])); wa=step(0.15,0.6,N[:,2]); wb=step(0.15,0.6,np.abs(N[:,0])); back=(P[:,1]>nape_y).astype(float); wc=step(0.0,0.5,-N[:,2])+0.35*step(0.3,0.8,N[:,1])*(P[:,2]<0.05)+1e-3
+        a=look(hf,lin(P[:,:2])); b=look(hp,ls(P[:,2],P[:,1],np.abs(P[:,0]))); wa=step(0.15,0.6,N[:,2]); wb=step(0.15,0.6,np.abs(N[:,0])); back=(P[:,1]>nape_y).astype(float); wc=step(0.0,0.5,-N[:,2])+0.35*step(0.3,0.8,N[:,1])*(P[:,2]<0.05)+1e-3
         h=(a*wa+b*wb*(1-0.6*wa)+back*wc*(1-wb*0.7))/(wa+wb*(1-0.6*wa)+wc*(1-wb*0.7)); h[earish(P0,ey,model)]=0; return h
     h=hairy(Q,N,P0); which=(h[F0]>0.12).any(1)
     P1,F1,flag,uv0,hw,base,keyf=Q,F0,None,H["UV"],H["hw"],P0,None
@@ -58,7 +58,8 @@ def dress(n,times=2,reach=0.024):
     # what the hair's outline is, all round
     cy=ey+0.030; fc=lin(np.array([[0.0,cy]]))[0]; zf,zb=0.0,0.0
     row=int(ls(np.array([0.0]),np.array([cy]))[0,1]); m=np.where(hp[row]>0.5)[0]; cz=-0.012; sc=ls(np.array([cz]),np.array([cy]))[0]
-    full=np.maximum(hp,(w["smask"]*1.0)*(np.arange(hp.shape[0])[:,None]<row)); 
+    full=np.maximum(hp,(w["smask"]*1.0)*(np.arange(hp.shape[0])[:,None]<row))
+    for x0_,y0_,x1_,y1_ in hs.OFF.get(n,()): full[y0_:y1_,x0_:x1_]=0
     aF,rR=outline(hf,fc[0],fc[1],s,-25,90,1); _,rL=outline(hf,fc[0],fc[1],s,-25,90,-1); aS,rS=outline(full,sc[0],sc[1],s,0,230)
     def clean(r,sg): 
         ok=~np.isnan(r); r=np.interp(np.arange(len(r)),np.where(ok)[0],r[ok]); return ndimage.gaussian_filter1d(ndimage.median_filter(r,7,mode="nearest"),sg,mode="nearest")

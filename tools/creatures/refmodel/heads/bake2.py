@@ -24,18 +24,18 @@ def bake(n):
     fu=r["lin"](Pd[:,:2])+corr; S=fh.SIDE[n]; ls=r["ls"]
     a=[]; d=[]
     for (px,py),(l1,l2) in ((S[4],(33,263)),(S[5],(61,291))):
-        p=np.array([(T[l1,2]+T[l2,2])/2,(T[l1,1]+T[l2,1])/2]); a.append(p); d.append(np.array([px,py])-ls(p[None,0],p[None,1])[0])
+        p=np.array([(T[l1,2]+T[l2,2])/2,(T[l1,1]+T[l2,1])/2]); a.append(p); d.append(np.array([px,py])-ls(p[None,0],p[None,1],abs(T[l1,0]))[0])
     Q=w["Q"]
     for (dy,z),(px,py) in zip(fh.EAR[model],S[:4]):
-        c=np.where(H["P"][:,0]<-0.07)[0]; i=c[np.argmin(np.hypot(H["P"][c,1]-ey-dy,H["P"][c,2]-z))]; p=Q[i,[2,1]]; a.append(p); d.append(np.array([px,py])-ls(p[None,0],p[None,1])[0])
+        c=np.where(H["P"][:,0]<-0.07)[0]; i=c[np.argmin(np.hypot(H["P"][c,1]-ey-dy,H["P"][c,2]-z))]; p=Q[i,[2,1]]; a.append(p); d.append(np.array([px,py])-ls(p[None,0],p[None,1],0.078)[0])
     for mm in (6,4,17,200): a.append(T[mm,[2,1]]); d.append(np.zeros(2))
-    sc=fh.tps(np.array(a),np.array(d),Pd[:,[2,1]],smooth=1e-6); sc=np.clip(sc,-14,14)*(1-r["W"])[:,None]; su=ls(Pd[:,2],Pd[:,1])+sc
+    sc=fh.tps(np.array(a),np.array(d),Pd[:,[2,1]],smooth=1e-6); sc=np.clip(sc,-14,14)*(1-r["W"])[:,None]; tc,ts=w["turn"]; sa_=ls(Pd[:,2],Pd[:,1],-Pd[:,0])+sc; sb_=ls(Pd[:,2],Pd[:,1],Pd[:,0])+sc
     front,side=w["front"],w["side"]; fm=ndimage.distance_transform_edt(faces.cutout(front)); sm=ndimage.distance_transform_edt(w["smask"])
     hh2=step(0.35,0.75,hh); acc=[]; earT=dr.earish(base,ey,model)
-    for img,px,depth,mask,ax in ((front,fu,-Pd[:,2],fm,2),(side,su,Pd[:,0],sm,0),(side,su,-Pd[:,0],sm,-1)):
+    for img,px,depth,mask,ax in ((front,fu,-Pd[:,2],fm,2),(side,sa_,Pd[:,0]*tc-Pd[:,2]*ts,sm,0),(side,sb_,-Pd[:,0]*tc-Pd[:,2]*ts,sm,-1)):
         zb,_=raster.zbuf(np.stack([px[:,0],px[:,1],depth],1),F,img.shape[1],img.shape[0]); p=I(px); dd=I(depth)
         ui=np.clip(p[:,0].astype(int),0,img.shape[1]-1); vi=np.clip(p[:,1].astype(int),0,img.shape[0]-1); ok=(p[:,0]>1)&(p[:,0]<img.shape[1]-2)&(p[:,1]>1)&(p[:,1]<img.shape[0]-2); vis=ok&(dd<=zb[vi,ui]+0.006)
-        nn_=M[:,2] if ax==2 else (-M[:,0] if ax==0 else M[:,0]); q=(step(0.22,0.62,nn_)*(1-hh2)+step(0.38,0.72,nn_)*hh2) if ax==2 else (step(0.18,0.55,nn_)*(1-hh2)+step(0.10,0.45,nn_)*hh2)
+        nn_=M[:,2] if ax==2 else ((-M[:,0] if ax==0 else M[:,0])*tc+M[:,2]*ts); q=(step(0.22,0.62,nn_)*(1-hh2)+step(0.38,0.72,nn_)*hh2) if ax==2 else (step(0.18,0.55,nn_)*(1-hh2)+step(0.10,0.45,nn_)*hh2)
         if ax==2: q=q*(1-0.97*earT)
         acc.append([sample(img.astype(np.float32)/255,p[:,0]-0.5,p[:,1]-0.5),q*vis*np.clip((mask[vi,ui]-3)/5,0,1)])
     def calm(q):

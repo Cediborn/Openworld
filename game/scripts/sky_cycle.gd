@@ -43,8 +43,12 @@ var overcast := 0.0
 var coverage := 0.3
 var weather_fog := 0.0
 var flash := 0.0
+## 0..1, by Weather: how far into Tsukimi's valley you are. A paler sky, and shade that the snow all round lights up.
+var winter := 0.0
 var clouds: MeshInstance3D
 var cloud_mat: ShaderMaterial
+const CLOUDS_AT := 650.0          ## metres above the sea
+var _clouds_to := 2900.0          # how far off they have faded out
 
 
 func setup(is_mobile: bool, config: Dictionary) -> void:
@@ -210,7 +214,14 @@ func _process(delta: float) -> void:
 	time_of_day = fmod(t, 24.0)
 	var cam := get_viewport().get_camera_3d()
 	if cam:
-		clouds.global_position = Vector3(cam.global_position.x, 650.0, cam.global_position.z)
+		clouds.global_position = Vector3(cam.global_position.x, CLOUDS_AT, cam.global_position.z)
+		# Whatever the view distance: the clouds are gone before the camera stops seeing them.
+		var up := CLOUDS_AT - cam.global_position.y
+		var seen := minf(2900.0, sqrt(maxf(cam.far * cam.far - up * up, 1.0)) * 0.94)
+		if absf(seen - _clouds_to) > 20.0:
+			_clouds_to = seen
+			cloud_mat.set_shader_parameter("fade_start", seen * 0.48)
+			cloud_mat.set_shader_parameter("fade_end", seen)
 	_apply()
 
 
@@ -243,24 +254,24 @@ func _apply() -> void:
 	var golden := clampf(1.0 - absf(elev - 8.0) / 22.0, 0.0, 1.0) * day
 	night = 1.0 - smoothstep(-10.0, 2.0, elev)
 
-	sun.light_energy = 1.7 * day * (1.0 - overcast * 0.6) + flash * 6.0
+	sun.light_energy = 1.7 * day * (1.0 - overcast * 0.6) * (1.0 - winter * 0.10) + flash * 6.0
 	sun.visible = day > 0.01 or flash > 0.01
 	sun.light_color = Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.68, 0.38), golden)
 	# Moonlight, and an ambient that keeps people and paths readable at night.
 	moon.light_energy = MOON_ENERGY * night * (1.0 + zone_w[1] * 0.35)
 	moon.visible = night > 0.05
 	# Lava country glows at night; the hollow's plants and crystals too.
-	env.ambient_light_energy = lerpf(NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2, DAY_AMBIENT_ENERGY * (1.0 + overcast * 0.2), day) + flash * 2.0
+	env.ambient_light_energy = lerpf(NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2, DAY_AMBIENT_ENERGY * (1.0 + overcast * 0.2) * (1.0 + winter * 0.50), day) + flash * 2.0
 	# By day part of the ambient is a fixed warm-grey fill, so shade never goes black.
-	env.ambient_light_sky_contribution = lerpf(0.25, 0.7, day)
+	env.ambient_light_sky_contribution = lerpf(0.25, lerpf(0.7, 0.42, winter), day)
 	var amb := NIGHT_AMBIENT.lerp(Color(0.75, 0.85, 1.0), zone_w[1] * 0.6)
 	amb = amb.lerp(Color(0.95, 0.45, 0.22), zone_w[2] * 0.85).lerp(Color(0.5, 0.35, 0.8), zone_w[3] * 0.6)
-	env.ambient_light_color = amb.lerp(Color(0.78, 0.76, 0.72).lerp(Color(0.62, 0.66, 0.72), overcast), day)
+	env.ambient_light_color = amb.lerp(Color(0.78, 0.76, 0.72).lerp(Color(0.62, 0.66, 0.72), overcast).lerp(Color(0.74, 0.78, 0.86), winter), day)
 	# The sky keeps its light a while after the land has lost the sun: afterglow, then the blue hour.
 	var sky_day := smoothstep(-13.0, 4.0, elev)
 	# Its fire is at its height as the sun touches the edge, and it comes and goes without a step.
 	var sky_gold := maxf(golden, smoothstep(26.0, 3.0, elev) * smoothstep(-14.0, -3.0, elev))
-	for k: Array in [["sun_dir", to_sun], ["moon_dir", to_moon], ["day", sky_day], ["golden", sky_gold], ["night", night], ["overcast", overcast], ["flash", flash], ["cast", SKY_CAST]]:
+	for k: Array in [["sun_dir", to_sun], ["moon_dir", to_moon], ["day", sky_day], ["golden", sky_gold], ["night", night], ["overcast", overcast], ["flash", flash], ["cast", SKY_CAST], ["winter", winter]]:
 		sky_mat.set_shader_parameter(k[0], k[1])
 
 	# Base fog for the time of day, then tinted by the zone the player is in.

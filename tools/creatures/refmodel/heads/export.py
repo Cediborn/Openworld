@@ -12,7 +12,8 @@ def skinweights(model):
     node=next(n for n in g["nodes"] if "mesh" in n and n["name"].lower().startswith("superhero")); pr=g["meshes"][node["mesh"]]["primitives"][0]["attributes"]; J=acc(pr["JOINTS_0"]).astype(int); W=acc(pr["WEIGHTS_0"]).astype(float); names=[g["nodes"][j]["name"] for j in g["skins"][node["skin"]]["joints"]]
     return [{names[j]:w for j,w in zip(a,b) if w>0.01} for a,b in zip(J,W)]
 # the colours of their eyes, by eye: the photographs are too small to tell
-IRIS={"elara":(0.36,0.40,0.26),"maelis_caldor":(0.38,0.45,0.36),"odran_valcourt":(0.36,0.45,0.55),"aldric":(0.36,0.26,0.18),"rowan":(0.38,0.29,0.17)}
+IRIS={"elara":(0.36,0.40,0.26),"maelis_caldor":(0.38,0.45,0.36),"odran_valcourt":(0.36,0.45,0.55),"aldric":(0.36,0.26,0.18),"rowan":(0.38,0.29,0.17),
+"kaizen":(0.20,0.13,0.09),"kage":(0.19,0.125,0.09),"hisato":(0.21,0.14,0.10),"isolde":(0.42,0.50,0.46)}
 def eye_picture(n,iris_uv):
     """an eye ball's sheet: the iris in the colour it has in the photograph, veins, the shade of the lid"""
     w=fh.solve(n,False); f=w["front"].astype(np.float32)/255; L=w["L"]; cols=[]

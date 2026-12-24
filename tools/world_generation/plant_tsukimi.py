@@ -72,6 +72,10 @@ def off(line, x, z):
 
 ROAD = rounded(T["pass"])
 PATHS = [rounded(p) for p in T["paths"]]
+HOUSES = [(x, z, yaw, 6.2 if n in ("Hearth", "Halfburnt") else 5.2, 4.9) for n, x, z, yaw in T.get("houses", [])]
+HOUSES += [(q[1], q[2], q[3], (q[4] if len(q) > 4 else 2.0) / 2 + 0.6, 1.4) for q in T.get("things", [])]
+HOUSES += [(x + math.sin(way) * long / 2, z + math.cos(way) * long / 2, way, 1.6, long / 2 + 1.0) for x, z, way, long in T.get("jetties", [])]
+HOUSES += [(x, z, yaw, 1.2, 2.8) for x, z, yaw in T.get("boats", [])]
 VILLAGE = [(-7, 68), (-7, 50), (-24, 47), (-44, 42), (-58, 28), (-61, 10)], [(-7, 50), (12, 47), (34, 42), (50, 28)]
 
 
@@ -111,8 +115,20 @@ def on_the_map(x, z):
     return abs(X) < HALF - 6 and abs(Z) < HALF - 6
 
 
+def built_on(x, z, room):
+    """A house stands there, or something that belongs to one."""
+    for hx, hz, yaw, w, d in HOUSES:
+        c, s = math.cos(yaw), math.sin(yaw)
+        u, v = (x - hx) * c - (z - hz) * s, (x - hx) * s + (z - hz) * c
+        if abs(u) < w + room and abs(v) < d + room:
+            return True
+    return False
+
+
 def kept_clear(x, z, room):
     """Ways, water, the stair, the court and the houses' ground."""
+    if built_on(x, z, room):
+        return True
     if off(ROAD, x, z) < 2.6 + room or any(off(p, x, z) < 2.0 + room for p in PATHS):
         return True
     if any(off(v, x, z) < 12.5 for v in VILLAGE):
@@ -239,6 +255,15 @@ for kind, x, z, s in [("red_pine", -27, 112, 1.18), ("red_pine", 33, 118, 1.10),
                       ("red_pine", -3, -97, 0.86), ("red_pine", 47, -108, 0.95), ("pine", -2, -113, 0.9), ("pine", 46.5, -91, 0.78), ("red_pine", 33, -40, 0.62), ("bare_tree", 11.5, -40, 0.62),
                       ("bare_tree", -18, 62, 0.7), ("bare_tree", 66, 30, 0.9), ("red_pine", 64, -6, 0.9), ("bare_tree", -72, -22, 0.9), ("red_pine", -62, -30, 1.0), ("bare_tree", -46, -44, 0.95)]:
     put(kind, x, z, s)
+# What has come down from the crag behind the temple, and the firs that found a hold in it.
+px, pz, phx, phz = T["pads"][0][:4]
+for i in range(26):
+    x = px - phx - 2 + (2 * phx + 6) * (i + RND.uniform(0.2, 0.8)) / 26
+    put("snow_boulder", x, pz - phz - RND.uniform(0.3, 2.6), RND.uniform(0.34, 0.92))
+for i in range(9):
+    x = px - phx - 1 + (2 * phx + 4) * (i + RND.uniform(0.2, 0.8)) / 9
+    if abs(x - px) > 6.5 or i % 2:
+        put("pine", x, pz - phz - RND.uniform(0.2, 1.8), RND.uniform(0.34, 0.62))
 # Rocks along the water, in groups, on the islands' edges and at the foot of the crags; low bare
 # bushes between them and at the sides of the ways.
 for ix, iz, ir, _ in T["isles"]:
@@ -253,7 +278,7 @@ for i in range(2600):
     y = height(x, z)
     if not 67.7 < y < 69.7 or any(math.hypot(x - q[0], z - q[1]) < q[2] * 1.3 for q in T["isles"]):
         continue
-    if THICK(x * 2.6, z * 2.6) < 0.56:
+    if THICK(x * 2.6, z * 2.6) < 0.56 or built_on(x, z, 0.7):
         continue
     if RND.random() < 0.40 and y < 69.0 and GROUND.free(x, z, 1.5) and off(T_JETTIES, x, z) > 2.5:
         put("snow_boulder", x, z, RND.choice((0.2, 0.26, 0.3, 0.36, 0.5, 0.62)))

@@ -36,20 +36,29 @@ LEAVES = {"Pine": OUT + "pine_tufts.png", "Bamboo": OUT + "bamboo_sprays.png", "
 # ---------- Needles, leaves and twigs ----------
 
 def pine_pad(seed):
-    """A cushion of a red pine's foliage from above, 1.1 m across: tufts of long needles at the ends of forking twigs."""
+    """A cushion of a red pine's foliage from above, 1.1 m across: tufts of long needles along twigs that spread
+    like fingers, with the sky between them. (A round cushion turns into one big leaf as soon as you step back.)"""
     rnd = random.Random(seed)
     m = Mesh()
-    ph = rnd.uniform(0, 6)
-    spots, tries = [], 0
-    while len(spots) < 74 and tries < 9000:
-        tries += 1
-        a = rnd.random() * math.tau
-        rim = 0.47 * (0.88 + 0.09 * math.sin(3 * a + ph) + 0.07 * math.sin(5 * a + ph * 1.7))
-        r = rim * math.sqrt(rnd.random())
-        p = np.array((math.cos(a) * r, 0.10 * (1 - (r / 0.5) ** 2) + rnd.uniform(-0.10, 0.03), math.sin(a) * r))
-        if all(np.linalg.norm((p - q) * (1, 0.5, 1)) > 0.076 for q in spots):
-            spots.append(p)
-    seen = [np.array((rnd.uniform(-0.08, 0.08), -0.20, rnd.uniform(-0.08, 0.08)))]
+    spots = []
+    many = rnd.randint(8, 9)
+    turn = rnd.uniform(0, math.tau)
+    for i in range(many):
+        a = turn + math.tau * (i + rnd.uniform(-0.22, 0.22)) / many
+        far = 0.455 * (rnd.uniform(0.86, 1.0) if i % 2 == 0 else rnd.uniform(0.56, 0.80))
+        bend = rnd.uniform(-0.5, 0.5)
+        s, k = 0.07 if i % 3 == 0 else 0.13, rnd.choice((-1, 1))
+        while s <= far + 0.001:
+            b = a + bend * (s / 0.5) ** 2
+            d, e = np.array((math.cos(b), 0, math.sin(b))), np.array((-math.sin(b), 0, math.cos(b)))
+            wide = 0.0 if s > far - 0.05 else k * rnd.uniform(0.018, 0.050) * min(1.0, s / 0.2)
+            q = d * s + e * wide
+            q[1] = 0.10 * (1 - (s / 0.5) ** 2) + rnd.uniform(-0.08, 0.03)
+            if all(np.linalg.norm((q - o) * (1, 0.3, 1)) > 0.058 for o in spots):
+                spots.append(q)
+            s += rnd.uniform(0.062, 0.080)
+            k = -k
+    seen = [np.array((rnd.uniform(-0.04, 0.04), -0.20, rnd.uniform(-0.04, 0.04)))]
     v, n, c, f = [], [], [], []
     for p in sorted(spots, key=lambda q: math.hypot(q[0], q[2])):
         low = p + np.array((0, -0.05, 0))
@@ -64,15 +73,15 @@ def pine_pad(seed):
         for _ in range(rnd.randint(96, 128)):
             a, lean = rnd.random() * math.tau, rnd.uniform(-0.12, 1.15)
             d = unit((side * math.cos(a) + lift * math.sin(a)) * math.cos(lean) + out * math.sin(lean))
-            L = rnd.uniform(0.066, 0.098)
-            w = unit(np.cross(d, UP + side * rnd.uniform(-0.5, 0.5))) * 0.00135
+            L = rnd.uniform(0.062, 0.100)
+            w = unit(np.cross(d, UP + side * rnd.uniform(-0.5, 0.5))) * 0.00150
             o = len(v)
             b = p + d * 0.004
             v.extend([b - w, b + w, b + d * L + w * 0.35, b + d * L - w * 0.35])
             n.extend([UP] * 4)
             k = tone * rnd.uniform(0.72, 1.22)
             base = np.array((0.066, 0.118, 0.040)) * k
-            c.extend([tuple(base * 0.95)] * 2 + [tuple(base * (1.45, 1.35, 1.15))] * 2)
+            c.extend([tuple(base * 1.12)] * 2 + [tuple(base * (1.36, 1.30, 1.12))] * 2)
             f.append((o, o + 1, o + 2, o + 3))
     m.add(v, n, c, [(0, 0)] * len(v), f, 0)
     return m
@@ -435,7 +444,7 @@ def red_pine(name, lite):
         return unit(unit((q - c) / (r, h * 1.6, r)) * 0.6 + UP * 0.75 + unit((q - mid) * (1, 0.3, 1)) * 0.25)
     spots = []
     for c, r, h in pads:
-        cnt = max(3, round((3.0 if lite else 7.5) * r * r + 1))
+        cnt = max(4, round((4.2 if lite else 10.0) * r * r + 1))
         off = rnd.uniform(0, 6)
         for i in range(cnt):
             q = math.sqrt((i + 0.35) / cnt)
@@ -450,7 +459,7 @@ def red_pine(name, lite):
     light = np.array([sky(p + n * 0.22, pads) for p, n in spots])
     light = np.clip(light / np.percentile(light, 90), 0, 1) ** 1.15
     for (p, n), l in zip(spots, light):
-        size = rnd.uniform(1.55, 1.95) if lite else rnd.uniform(1.12, 1.45)
+        size = rnd.uniform(1.70, 2.10) if lite else rnd.uniform(1.22, 1.58)
         along = (rnd.uniform(-1, 1), 0, rnd.uniform(-1, 1))
         sheet(m, p, n, along, size, size, cell4(rnd.randrange(4), rnd, True), float(l), rnd.random(), normals, 0.75, 0.0 if lite else 0.20)
     return m

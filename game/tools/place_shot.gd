@@ -77,6 +77,7 @@ func _init() -> void:
 	w.player.process_mode = Node.PROCESS_MODE_DISABLED
 	w.player.body.visible = false
 	var cam := Camera3D.new()
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	root.add_child(cam)
 	cam.fov = 62
 	cam.far = 1200

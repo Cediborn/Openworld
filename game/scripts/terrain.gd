@@ -6,6 +6,8 @@ extends Node3D
 
 const TILE := 128.0
 const VENDOR := "res://assets/vendor/polyhaven/textures/"
+## The snow of "snow_02" (Poly Haven, CC0) with the twigs and scratches painted out, which showed again every few metres.
+const SNOW := "res://assets/ground/snow.jpg"
 ## How deep the player wades into lava before standing on the hidden floor (m).
 const LAVA_WADE_DEPTH := 0.45
 ## How far inside the map's edge you are stopped (m).
@@ -79,7 +81,7 @@ func _make_material() -> ShaderMaterial:
 func _layer_array(map: String) -> Texture2DArray:
 	var images: Array[Image] = []
 	for l in LAYERS:
-		var p: String = VENDOR + l[0] + "/" + map + ".jpg"
+		var p: String = SNOW if l[0] == "snow_02" and map == "albedo" else VENDOR + l[0] + "/" + map + ".jpg"
 		if not ResourceLoader.exists(p):
 			return null
 		var img: Image = (load(p) as Texture2D).get_image()

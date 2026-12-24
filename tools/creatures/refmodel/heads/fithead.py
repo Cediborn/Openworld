@@ -3,14 +3,21 @@ import numpy as np, cv2, r3d, lm, prof, fit
 from PIL import Image
 from scipy.interpolate import RBFInterpolator
 from scipy.spatial import cKDTree
-MODEL={"rowan":"male","elara":"female","kaizen":"male","osei":"male","asare":"male","aldric":"male","vaelith_man":"male","vaelith_restored":"male","odran_valcourt":"male","maelis_caldor":"female"}
+MODEL={"rowan":"male","elara":"female","kaizen":"male","osei":"male","asare":"male","aldric":"male","vaelith_man":"male","vaelith_restored":"male","odran_valcourt":"male","maelis_caldor":"female",
+"kage":"male","isolde":"female","hisato":"male"}
 # side marks, panel px, facing right: ear top, ear bottom, ear rear, tragus, outer eye corner, mouth corner; and the
 # row above which the outline is hair
 SIDE={"rowan":((277,269),(307,375),(252,305),(303,330),(432,299),(452,417),236),
 "elara":((322,238),(336,305),(303,260),(342,277),(442,250),(455,339),208),
 "aldric":((292,231),(313,317),(268,257),(313,282),(418,249),(422,341),152),
 "odran_valcourt":((280,240),(310,341),(256,270),(309,295),(437,265),(450,379),158),
-"maelis_caldor":((296,251),(321,341),(268,275),(323,300),(451,267),(472,381),236)}
+"maelis_caldor":((296,251),(321,341),(268,275),(323,300),(451,267),(472,381),236),
+"kaizen":((317,264),(335,358),(293,295),(340,314),(451,295),(468,402),262),
+"kage":((303,219),(332,306),(282,241),(326,251),(435,231),(451,340),232),
+"isolde":((275,277),(298,354),(250,303),(299,305),(426,266),(443,377),240),
+"hisato":((288,256),(319,370),(261,298),(316,305),(427,285),(453,409),262)}
+# how many degrees the "side" view is turned towards us (0: a true profile)
+TURN={"kage":21,"isolde":11,"hisato":17}
 # the same marks on the base heads: metres above the eye line, depth
 EAR={"male":((0.0165,-0.013),(-0.049,-0.004),(-0.007,-0.032),(-0.014,0.001)),
 "female":((0.014,-0.028),(-0.047,-0.014),(-0.009,-0.0435),(-0.014,-0.011))}
@@ -34,7 +41,8 @@ def solve(n, verbose=True, sym=0.6):
     m,x=prof.silhouette(p); xs=x.astype(float)
     ft=L[4,1]*0.5+L[1,1]*0.5; r=np.arange(int(ft)-45,int(ft)+45); tip=r[np.argmax(xs[r])]; off=tip-ft
     nose_z=Z[[1,4]].mean(); S=SIDE[n]
-    depth=lambda xpx: nose_z+(xpx-xs[tip])*s
+    tc,ts=np.cos(np.radians(TURN.get(n,0))),np.sin(np.radians(TURN.get(n,0)))
+    depth=lambda xpx,lat=0.0: nose_z+((xpx-xs[tip])*s+lat*ts)/tc
     high=lambda ypx: ey-(ypx-off-mid[1])*s
     pts=[]; val=[]
     for mm in MID:
@@ -43,15 +51,15 @@ def solve(n, verbose=True, sym=0.6):
         if yy<S[6]: continue
         want=depth(np.interp(yy,np.arange(len(xs)),xs)); pts.append((0.0,T[mm,1])); val.append(want-Z[mm])
     for (px,py),(l1,l2),w in ((S[4],(33,263),0.0),(S[5],(61,291),0.0),(S[3],(234,454),0.006)):
-        want=depth(px)+w; pts.append((abs(T[l1,0]),(T[l1,1]+T[l2,1])/2)); val.append(want-(Z[l1]+Z[l2])/2)
+        want=depth(px,abs(T[l1,0]))+w; pts.append((abs(T[l1,0]),(T[l1,1]+T[l2,1])/2)); val.append(want-(Z[l1]+Z[l2])/2)
     pts=np.array(pts); val=np.array(val)
     # both sides alike
     A=np.vstack([pts,pts[pts[:,0]>0]*[-1,1]]); V=np.concatenate([val,val[pts[:,0]>0]])
     dz=tps(A,V[:,None],T[:,:2],smooth=3e-6)[:,0]; T[:,2]=Z+np.clip(dz,-0.03,0.03)
-    ear=[(high(py),depth(px)) for px,py in S[:4]]
+    ear=[(high(py),depth(px,0.078)) for px,py in S[:4]]
     if verbose: print(n,"conf %.0f"%conf,"mm/px %.3f"%(s*1000),"off %.1f"%off,"move mean %.1f max %.1f mm"%(np.linalg.norm(T-B,axis=1).mean()*1000,np.linalg.norm(T-B,axis=1).max()*1000),
         "mid dz",(val[:-3]*1000).round(0),"eye %.0f mouth %.0f ear %.0f"%tuple(val[-3:]*1000), "eye row %.0f vs side"%(L[33,1]+off), S[4][1], "mouth %.0f"%(L[61,1]+off), S[5][1])
-    return dict(H=H,L=L,T=T,s=s,mid=mid,R=R,front=f,side=p,smask=m,xs=xs,tip=tip,nose_z=nose_z,off=off,ear=ear,ey=ey)
+    return dict(turn=(tc,ts),H=H,L=L,T=T,s=s,mid=mid,R=R,front=f,side=p,smask=m,xs=xs,tip=tip,nose_z=nose_z,off=off,ear=ear,ey=ey)
 def warp(n, verbose=True):
     w=solve(n,verbose); H=w["H"]; T=w["T"]; P=H["P"].copy(); hw=H["hw"]; B=H["X"]
     A=[]; D=[]

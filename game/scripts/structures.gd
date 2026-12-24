@@ -271,6 +271,56 @@ static func flame(parent: Node3D, pos: Vector3, size := 0.7, colors := FIRE) -> 
 	return mi
 
 
+
+static var _smoke_mesh: QuadMesh
+
+## Thin smoke curling up from a chimney, or out through thatch.
+static func chimney_smoke(root: Node3D, at: Vector3) -> CPUParticles3D:
+	if _smoke_mesh == null:
+		_smoke_mesh = QuadMesh.new()
+		_smoke_mesh.size = Vector2(0.9, 0.9)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		var grad := Gradient.new()
+		grad.set_color(0, Color(1, 1, 1, 0.55))
+		grad.set_color(1, Color(1, 1, 1, 0))
+		g.gradient = grad
+		m.albedo_texture = g
+		_smoke_mesh.material = m
+	var p := CPUParticles3D.new()
+	p.mesh = _smoke_mesh
+	p.amount = 10
+	p.lifetime = 5.0
+	p.preprocess = 5.0
+	p.position = at
+	p.direction = Vector3.UP
+	p.spread = 8.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 0.8
+	p.gravity = Vector3(0.25, 0.05, 0.1)
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.4
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.4))
+	curve.add_point(Vector2(1, 2.2))
+	p.scale_amount_curve = curve
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.75, 0.74, 0.72, 0.0))
+	ramp.add_point(0.15, Color(0.7, 0.7, 0.7, 0.5))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.8, 0.8, 0.8, 0.0))
+	p.color_ramp = ramp
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(p)
+	return p
+
+
 # ---------- Camps ----------
 
 ## Tent: an A-frame of canvas. abandoned = slumped and torn.

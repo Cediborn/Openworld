@@ -83,6 +83,11 @@ void fragment() {
 	}
 	ALBEDO = col * (1.0 - rain * 0.15);
 	EMISSION = vec3(0.15, 0.45, 0.85) * glow * (0.35 + 0.65 * (1.0 - depth_t)) * (0.6 + ripple.x * 0.4);
+	if (!falling) {
+		// A still lake keeps the last of the sky's blue when the land has gone dark.
+		float away = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		EMISSION += vec3(0.030, 0.058, 0.118) * night * calm * (0.35 + 0.65 * away * away * away) * (1.0 + ripple.y * 1.5);
+	}
 	METALLIC = 0.0;
 	SPECULAR = mix(0.5, 0.25, night);
 }

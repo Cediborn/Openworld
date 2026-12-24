@@ -6,9 +6,12 @@ from scipy.spatial import cKDTree
 import fithead as fh, bakehead as bh
 step=bh.step
 # side panel: the row under which the hair ends at the nape; and how the hair is worn
-NAPE={"rowan":436,"elara":372,"aldric":322,"odran_valcourt":360,"maelis_caldor":392}
+NAPE={"rowan":436,"elara":372,"aldric":322,"odran_valcourt":360,"maelis_caldor":392,"kaizen":372,"kage":322,"isolde":384,"hisato":383}
 # which way it is combed: out from a crown so many degrees up at the back, or in to where it is tied
-POLE={"rowan":("from",62),"aldric":("from",70),"odran_valcourt":("from",66),"elara":("to",(0.035,1.575,-0.075)),"maelis_caldor":("to",(0.0,1.585,-0.085))}
+POLE={"rowan":("from",62),"aldric":("from",70),"odran_valcourt":("from",66),"elara":("to",(0.035,1.575,-0.075)),"maelis_caldor":("to",(0.0,1.585,-0.085)),
+"kaizen":("to",(0.0,1.800,-0.105)),"kage":("to",(0.0,1.690,-0.115)),"isolde":("to",(-0.045,1.555,-0.085)),"hisato":("to",(0.0,1.795,-0.115))}
+# what hangs or stands off the head in the side panel (buns, tails, loops): left out of the outline, made as pieces of their own
+OFF={"kaizen":[(0,0,252,200),(0,200,205,400)],"kage":[(0,236,246,560)],"hisato":[(0,0,224,215),(280,0,352,88)],"isolde":[]}
 OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
 BROW=[70,63,105,66,107,9,336,296,334,293,300]
 def lab(im): return cv2.cvtColor(im.astype(np.float32)/255,cv2.COLOR_RGB2LAB)
@@ -21,7 +24,7 @@ def masks(w,n):
     # the side of the head, over the ear, too
     S=fh.SIDE[n]; ex,ey=S[0]; side=Lp[int(ey-0.45*d):int(ey-0.12*d), int(ex-0.3*d):int(ex+0.25*d)].reshape(-1,3)
     hair=np.vstack([band,side]); sk=[]
-    for i in (9,50,280,205,425,6,151 if n in ("elara","maelis_caldor","aldric","odran_valcourt") else 9): 
+    for i in (9,50,280,205,425,6,151 if n in ("elara","maelis_caldor","aldric","odran_valcourt","kage","isolde","hisato") else 9): 
         x,y=L[i,:2].astype(int); sk.append(Lf[y-5:y+6,x-5:x+6].reshape(-1,3))
     skin=np.vstack(sk)
     def model(s): 
@@ -40,6 +43,7 @@ def masks(w,n):
     row=S[4][1]-0.30*d; hp[(xx>S[3][0]+0.16*d)&(yy>row)]=0; hp[(xx>S[3][0]-0.02*d)&(yy>S[3][1])]=0
     ear=((xx-(S[0][0]+S[1][0]+S[2][0]*0.6)/2.6)/(0.17*d))**2+((yy-(S[0][1]+S[1][1])/2)/((S[1][1]-S[0][1])*0.56))**2<1; hp[ear]=0
     hp[yy>NAPE[n]]=0
+    for x0,y0,x1,y1 in OFF.get(n,()): hp[y0:y1,x0:x1]=0
     k=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)); out=[]
     for m in (hf,hp):
         b=(m>0.5).astype(np.uint8); b=cv2.morphologyEx(b,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13))); b=cv2.morphologyEx(b,cv2.MORPH_OPEN,k)

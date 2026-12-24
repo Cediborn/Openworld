@@ -76,9 +76,14 @@ road to **the Hart's Ring**, nine carved stones round the sleeping guardian of t
 
 **Behind Hanakawa** (the country there is called the Eastern Isles) a path leaves the ring road into a bamboo forest and
 climbs, in long bends, through the outer mountains. No map shows it. Over the saddle lies **Tsukimi's valley**: a still,
-dark lake with two islands of golden willows, bamboo and red pines under the snow, wooded slopes and crags, a slope where
-a temple stair will climb, and white mountains beyond. After dark lights burn at the ends of the willows' strands. (The
-village itself is being built: act 2.)
+dark lake with two islands of golden willows, bamboo and red pines under the snow, wooded slopes and crags, and white
+mountains beyond. On its shore stands what is left of the village: houses burnt to the posts with snow on their beams,
+one that burnt from one end only, a storehouse without a roof, one new house in pale wood and fresh straw, and the house
+with the hearth, where a fire burns in the floor and the windows are lit at night. You can go into all of them. Jetties,
+split wood, reed fences, six stone saints by the road. A long stair climbs from a stone gate through the bamboo to a
+temple under the crag. The valley has a winter of its own whatever the weather is elsewhere: a pale sky, a few flakes in
+the air, steam on the lake at dawn. After dark lights burn at the ends of the willows' strands, and paper lanterns float
+on the water, one for every house. (Nobody lives there yet: act 2 is being built.)
 
 Mountains, on the island and on the horizon, have gullies, rock layers and relief. Nobody walks off the edge of the map
 any more, however high they climb.
@@ -772,7 +777,12 @@ memory step by step while the world loads.
   `game/tools/bake_world.gd` carves the valley, the pass, the lake and the temple's hill into the mountains from it;
   `tools/world_generation/plant_tsukimi.py` then sets every tree, bush and rock by rules into `data/planted.json`. After
   either, run `game/tools/bake_horse_ground.gd` too. The trees of the outer lands are still thrown over the land as it was
-  before (`data/before_tsukimi.bin`), so that none of them moved.
+  before (`data/before_tsukimi.bin`), so that none of them moved. `game/tools/blender/tsukimi_village.py` models the
+  village and the temple on that land (houses, jetties, fences and everything that stands about are placed in the same
+  file): every board and panel of plaster is one from the owner's own picture of a half-burnt wall, cut to size by
+  `tsukimi_textures.py`, and `burn` says how black each end of a house is. It also writes what is solid, where the floors,
+  lights and doors are (`data/sites/tsukimi.json`); a door gets a stepping stone and an unseen slope, since nobody here
+  lifts their feet for a step. `scripts/tsukimi.gd` streams it in. After moving a house, plant the trees again.
 - **Rocks and plants** are scanned models of up to 100,000 triangles each. `game/tools/make_scatter_models.gd` makes the
   light ones that are drawn, one for phones and one for PCs (`assets/vegetation/scatter/`); run it after changing the list in
   `data/vegetation.json`.
@@ -855,6 +865,7 @@ memory step by step while the world loads.
 | 24 Dec, fixes | **What you are in the middle of no longer follows you.** Load another save or start a new game while somebody is talking, and their words stayed on the screen and your answer counted in the wrong save; the same went for a scene of the story, a boat, a fishing rod or a drinking contest. All of it now ends where you leave it. If you fell in the middle of a scene you could wake at home unable to walk: no more. A chest you opened as you fell still gives you what was in it, and what the Stone Hart is worth can no longer be lost by quitting during its last scene. You can't travel over the map while somebody is talking to you. Test: cut_short_test.gd. The phone test no longer presses ESC (the pause key) when the emulator is slow to say which app is in front |
 | 24 Dec, night | **Room on phones for the next realm**: the game takes about 170 to 190 MB less memory everywhere, and looks the same. Animals and horses have a body only while you are near them; walls, floors and trunks no longer have a node each; on phones the bumps of walls and bark, and pebbles and carved stones, use half-size pictures; the horses' map went from 16 MB to a quarter of one; people's movements are packed; the title's pictures, the settings and the credits are there only while open. Less to load at the start as well. Tests: wildlife_bodies_test.gd, solid_parts_test.gd, light_pictures_test.gd, horse_nav_test.gd |
 | 24 Dec, late | **Act 2 begins: the land.** A road that is on no map leaves the ring road behind Hanakawa, goes through a bamboo forest and climbs a snow pass to a hidden valley with a lake, islands of golden willows with lights in them at night, bamboo, red pines and bare winter trees. Snow has drifts and a light and a dark side, lies on ledges and on the tops of boughs instead of over whole trees, and paths through it are muddy; the mountains beyond the south-west are white and wooded. The country round Hanakawa is called the Eastern Isles. You can no longer climb off the edge of the map. Test: tsukimi_land_test.gd |
+| 24 Dec, midnight | **The village of Tsukimi and its temple** (act 2). Fourteen buildings from the owner's four pictures: burnt, half burnt, being built and lived in, all open to walk into; jetties, a boat, wood stacks, reed fences, stone saints, a stone gate, the long stair and the hall. Lit windows, a hearth fire and smoke, lanterns floating on the lake, steam at dawn, and a winter light of the valley's own in which shade is lit by the snow. Red pines have fingers of needles instead of round pads; snow everywhere lost the dark scratches that showed again every few metres; clouds no longer end in a straight line at short view distances. Test: tsukimi_village_test.gd |
 
 ## Keeping this README current
 

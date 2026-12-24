@@ -220,6 +220,8 @@ func wire(w: Node) -> void:
 		palace.player = player
 	if kwaeso:
 		kwaeso.player = player
+	if tsukimi:
+		tsukimi.player = player
 	for s in sites:
 		s.player = player
 	if race:
