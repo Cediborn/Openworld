@@ -654,19 +654,7 @@ func _plant(parent: Node3D, model: String, pos: Vector3, size: float, yaw: float
 
 ## A little leafy tree for the tub by the wall.
 func _tub_tree(parent: Node3D, pos: Vector3) -> void:
-	if not Trees.has_photo_leaves():
-		Structures.sphere(parent, 0.7, pos + Vector3(0, 0.85, 0), Structures.plain(Color(0.25, 0.45, 0.2), 0.9))
-		return
-	var trng := RandomNumberGenerator.new()
-	trng.seed = 41
-	var parts := Trees.broadleaf(trng, 2.3, 90)
-	for i in 2:
-		var mi := MeshInstance3D.new()
-		mi.mesh = parts[i]
-		mi.material_override = Trees.bark_material() if i == 0 else Trees.leaf_material(Trees.LEAF_TEX, Color(0.62, 0.78, 0.5))
-		mi.position = pos
-		mi.visibility_range_end = 90.0
-		parent.add_child(mi)
+	Trees.stand(parent, Trees.OAK + 1, pos, 0.7, 2.3, Color(1.1, 1.1, 1.0), true, 90.0)
 
 
 # ---------- HUD ----------

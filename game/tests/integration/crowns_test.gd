@@ -35,6 +35,7 @@ func go(x: float, z: float) -> void:
 	await wait(0.3)
 	await world.streamer.load_around(p.global_position)
 	await wait(0.4)
+	await talk_through()      # (a place found for the first time says what it looks like)
 
 
 func talk_through(pick := 0) -> void:

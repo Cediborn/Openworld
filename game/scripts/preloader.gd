@@ -14,6 +14,7 @@ extends RefCounted
 
 ## Paths the boot always loads (besides the blender sites from landmarks.json).
 const ALWAYS := [
+	"res://assets/vegetation/trees.glb",
 	"res://assets/sites/church_far.glb",
 	"res://assets/sites/swanmere_far.glb",
 	"res://assets/sites/valcourt_far.glb",

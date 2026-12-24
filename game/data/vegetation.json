@@ -25,8 +25,7 @@
    ],
    "max_slope": 0.35,
    "path_clear": 7,
-   "near": 90,
-   "far": 600
+   "far": 1000
   },
   {
    "id": "pine",
@@ -45,8 +44,7 @@
    ],
    "max_slope": 0.5,
    "path_clear": 5,
-   "near": 90,
-   "far": 650
+   "far": 1000
   },
   {
    "id": "dead_tree",

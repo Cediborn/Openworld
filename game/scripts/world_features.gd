@@ -213,17 +213,7 @@ func _build_structure(st: Dictionary) -> void:
 			for i in int(st.get("count", 2)):
 				Structures.standing_stone(root, Vector3(-2.2 + 4.4 * i, 0, 0), 3.6 + i * 0.4, 0.2 * i)
 		"oak":
-			var r2 := RandomNumberGenerator.new()
-			r2.seed = 99
-			var parts := Props.make_tree(r2, 13.0)
-			var bark := MeshInstance3D.new()
-			bark.mesh = parts[0]
-			bark.material_override = Props.bark_material()
-			root.add_child(bark)
-			var leaves := MeshInstance3D.new()
-			leaves.mesh = parts[1]
-			leaves.material_override = Props.leaf_material(Color(0.12, 0.25, 0.08), Color(0.35, 0.5, 0.18))
-			root.add_child(leaves)
+			Trees.stand(root, Trees.OAK + 2, Vector3(0, -0.1, 0), 0.6, 13.0)
 			Structures.cyl(root, 0.6, 0.7, 4.0, Vector3(0, 2.0, 0), Structures.plain(Color(0, 0, 0, 0)), Vector3.ZERO, true).visible = false
 		"wagon":
 			Structures.wagon(root, Vector3.ZERO, 0.0, false)
