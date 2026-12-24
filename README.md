@@ -682,6 +682,9 @@ only run it on OpenGL, not the phone's Vulkan.
   `white_castle.py`, `kwaeso_assets.py`, `mira_cottage.py`) and kits of parts laid over plain shapes (`house_kit.py`,
   `east_kit.py`, and `farm_kit.py`: barn, wagon, well, ricks and everything else that stands about a farm or a market).
   `bake_far.py` paints the cut stone of Valcourt, Swanmere and the church onto their distant versions.
+- **Woods** (`trees.py`): three oaks and three spruces. Their leaves and needles are modelled one by one and rendered into
+  bunches; the crowns are domes of those, each leaf darkened by the crown over it. Phones get a lighter version, and from
+  85 m (phones) or 115 m (PC) every tree is one painted square with its own light (`scripts/trees.gd`, `vegetation.gd`).
 - **Carved stone** (`stonework.py`, `hart_ring.py`, `wild_places.py`, `crowns_places.py`): stones, doors, seals and signs
   are cut as solid shapes, then baked in Blender to light models with a normal map; the alpha of their colour marks the
   carving, so it can wake and glow (`shaders/spatial_rune_stone.gdshader`, `scripts/carved_stone.gd`).
@@ -709,7 +712,7 @@ only run it on OpenGL, not the phone's Vulkan.
 - Elara does not travel with you yet. The fourth skill branch, *The First Oath*, is still asleep.
 - The Stone Hart, the Oathless and the blighted beasts have been fought by tests, not yet by a person: how hard they hit
   is a first guess.
-- Wild trees, rocks and bushes, market stalls and street lamps are still simple shapes.
+- Market stalls, tents and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
 - Phone memory at the Pit is about 700 MB of 800 in the headless phone test; the real app on a 4 GB Android 13 emulator
   takes about 690 MB, graphics included. It has not been measured on a real phone (Settings > Help > *Copy report* does it).
@@ -749,7 +752,7 @@ only run it on OpenGL, not the phone's Vulkan.
 | 23 Dec, later | creatures no longer slip through walls when they circle you, spring back, lunge or get knocked away: they slide along them |
 | 23 Dec, evening | phone fixes. A launch cut off while loading no longer makes the next one leave out the farm, the den, Maren, Elara and the finished stonework of Valcourt and the church (`scripts/boot_guard.gd`); models load one at a time, because two at once could lock up a phone for good; a place that fails to load no longer stops the others. A new opening leads you to Maren, then Elara; markers name people; Journal > People > *Show me the way*; messages take turns. Valcourt, Swanmere and the church look finished from afar, windows lit at night. Settings > Help > *Copy report*. The real Android app is tried in an emulator (tests boot_guard_test.gd, opening_test.gd) |
 | 24 Dec | builds take about 25 minutes instead of 75: the tests run in five groups side by side, next to the export. The riding test measures movement against the time really shown, so a stall on the build server no longer fails it |
-| 24 Dec | Phase 3, the Western Crowns. **Gear**: armour for head, chest, hands and legs you can see on yourself, three sets, five levels at Bram's forge, a bow with real arrows. **Skills**: three branches of four for each class, eight techniques on their own button. **Enemies**: blighted wolves and stags, the Thornback boar, the Oathless and their captain, two places of sick ground, the Last Muster. **The first guardian**, the Stone Hart, in its ring of nine stones. Three quests. The barn, the wolves' den and the barrow are modelled in Blender, with every cart, well, rick, crate and fire in the towns. A new sky, the same on phones as on PC. Tests: crowns_test.gd, techniques_test.gd, gear_skills_test.gd |
+| 24 Dec | Phase 3, the Western Crowns. **Gear**: armour for head, chest, hands and legs you can see on yourself, three sets, five levels at Bram's forge, a bow with real arrows. **Skills**: three branches of four for each class, eight techniques on their own button. **Enemies**: blighted wolves and stags, the Thornback boar, the Oathless and their captain, two places of sick ground, the Last Muster. **The first guardian**, the Stone Hart, in its ring of nine stones. Three quests. The barn, the wolves' den and the barrow are modelled in Blender, with every cart, well, rick, crate and fire in the towns. The wild trees are oaks and spruces modelled leaf by leaf. Trodden ground runs out into the grass, and no sky shows through the mountains any more. A new sky, the same on phones as on PC. Tests: crowns_test.gd, techniques_test.gd, gear_skills_test.gd |
 
 ## Keeping this README current
 

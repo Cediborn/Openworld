@@ -141,7 +141,7 @@ func _wanted(m: String) -> Dictionary:
 
 ## Would the gun button bring out the bow (its picture says so)?
 func _next_is_bow() -> bool:
-	return player.bow != null and player.bow.owned() and (player.gun == player.bow or not player.gun.drawn and not player.gun.owned())
+	return player.bow != null and (player.gun if player.gun.drawn else player.at_hand()) == player.bow
 
 
 func _sync() -> void:

@@ -207,7 +207,7 @@ func _build_button() -> void:
 	dev_button = Button.new()
 	dev_button.text = "DEV"
 	dev_button.focus_mode = Control.FOCUS_NONE
-	dev_button.position = Vector2(18, 74)
+	dev_button.position = Vector2(18, 176)      # (under the health and the coins)
 	dev_button.custom_minimum_size = Vector2(70, 44)
 	dev_button.add_theme_font_size_override("font_size", 16)
 	dev_button.modulate.a = 0.75

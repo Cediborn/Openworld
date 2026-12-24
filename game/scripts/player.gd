@@ -66,15 +66,27 @@ var bow: Bow
 var guns: Array = []
 
 
-## The gun button: the first thing you have, then the next, then away.
+var _armed := false      # has anything been drawn yet
+
+
+## What the gun button would bring out while nothing is in your hands: what you had last, to
+## begin with the bow if you have one. Null with nothing to shoot with.
+func at_hand() -> Firearm:
+	var have := guns.filter(func(g: Firearm) -> bool: return g.owned())
+	if have.is_empty():
+		return null
+	return gun if _armed and gun in have else have[0]
+
+
+## The gun button: what is at hand, then the next, then away.
 func next_gun() -> void:
 	var have := guns.filter(func(g: Firearm) -> bool: return g.owned())
 	if have.is_empty():
 		gun.toggle()   # says you have nothing to shoot with
 		return
 	if not gun.drawn:
-		if not gun in have:
-			gun = have[0]
+		gun = at_hand()
+		_armed = true
 		gun.set_drawn(true)
 		return
 	var i := have.find(gun)
