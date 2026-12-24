@@ -16,6 +16,7 @@ adb logcat -G 16M
 adb shell settings put system screen_off_timeout 3600000
 adb shell svc power stayon true
 adb shell settings put secure immersive_mode_confirmations confirmed   # no "Viewing full screen" card over the game
+adb shell settings put global hide_error_dialogs 1   # no "Pixel Launcher isn't responding" box over it either
 adb install -r -g "$APK" || exit 1
 ACT=$(adb shell cmd package resolve-activity --brief $PKG | tail -1 | tr -d '\r')
 log "activity $ACT; $(adb shell getprop ro.build.version.release | tr -d '\r'); $(adb shell cat /proc/meminfo | head -3 | tr -d '\r' | tr '\n' ' ')"
@@ -27,6 +28,12 @@ start() {
 }
 said() { adb logcat -d -s godot:V Godot:V godot4:V 2>/dev/null | grep -a DEVICECHECK | sed 's/.*DEVICECHECK //' | tr -d '\r'; }
 alive() { adb shell pidof $PKG | tr -d '\r'; }
+# shot <file>: the screen, with any of the system's own boxes sent away first
+shot() {
+  local f; f=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r')
+  case "$f" in *$PKG*) ;; *) log "in front of the game: $f"; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null; adb shell input keyevent KEYCODE_ESCAPE; sleep 2 ;; esac
+  adb exec-out screencap -p > "$1"
+}
 mem() { adb shell dumpsys meminfo $PKG | tr -d '\r' | grep -E "TOTAL PSS|TOTAL RSS|Native Heap|GL mtrack|EGL mtrack|\.so mmap|Unknown" | head -8; }
 
 # wait_for <text> <seconds>: gives up sooner if nothing at all happens for 5 minutes
@@ -51,7 +58,7 @@ log "first launch, to be cut off in the middle"
 start
 wait_for "loading the farm and the wood" 1200
 r=$?
-adb exec-out screencap -p > $OUT/0_loading.png
+shot $OUT/0_loading.png
 said > $OUT/first_launch.txt; tail -3 $OUT/first_launch.txt
 if [ $r != 0 ]; then adb logcat -d > $OUT/logcat_first.txt; fi
 mem | tee $OUT/mem_loading.txt
@@ -68,7 +75,7 @@ while [ $SECONDS -lt $e ]; do
   for s in $(said | grep -oE "^at [a-z]+" | cut -d' ' -f2); do
     case " $seen " in *" $s "*) ;; *)
       seen="$seen $s"
-      adb exec-out screencap -p > $OUT/$(echo $seen | wc -w)_$s.png
+      shot $OUT/$(echo $seen | wc -w)_$s.png
       { echo "== $s"; mem; } >> $OUT/mem.txt
       log "$(said | grep "^at $s" | tail -1)" ;;
     esac
@@ -79,6 +86,9 @@ while [ $SECONDS -lt $e ]; do
 done
 adb logcat -d > $OUT/logcat.txt
 said > $OUT/said.txt
+# Pictures that are all alike are not pictures of the game.
+different=$(md5sum $OUT/*.png | cut -d' ' -f1 | sort -u | wc -l)
+[ -f $OUT/RESULT ] || [ $different -ge 6 ] || echo "FAIL only $different different pictures: something lies over the game" > $OUT/RESULT
 [ -f $OUT/RESULT ] || { if grep -q "^DONE fails=0" $OUT/said.txt; then echo "PASS" ; else echo "FAIL $(grep -c '^FAIL' $OUT/said.txt) checks"; fi > $OUT/RESULT; }
 cat $OUT/said.txt | tail -60; cat $OUT/mem.txt; cat $OUT/RESULT
 grep -q PASS $OUT/RESULT
