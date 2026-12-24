@@ -68,6 +68,13 @@ var hide_spot := Vector3.INF
 var foe: Node3D
 var attack_cd := 0.0
 var patrol_i := 0
+## Somebody else has them for now (Companion, ActOne): called with delta instead of their own
+## day, chatter and fears. They still turn to you while you talk.
+var driver := Callable()
+## What they say when you speak to them, ahead of everything but a quest: -> conversation or {}.
+var talk_hook := Callable()
+## No "Talk to" over them unless you stop and turn to them (somebody who is always at your elbow).
+var quiet := false
 ## Fewer animation updates when far from the camera (set by Story).
 var lod := 0
 var _lod_skip := 0
@@ -257,7 +264,7 @@ func _process(delta: float) -> void:
 		return
 	if marker.visible:
 		marker.position.y = MARKER_Y * body.scale.x + 0.12 * sin(Time.get_ticks_msec() * 0.004 + home.x)
-	if lod > 0:
+	if lod > 0 and not driver.is_valid():
 		# Far away: update a third as often, with three frames' worth of time.
 		_lod_skip = (_lod_skip + 1) % 3
 		if _lod_skip != 0:
@@ -274,7 +281,13 @@ func _process(delta: float) -> void:
 	if talking and player:
 		var to := player.global_position - global_position
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 6.0, 0, 1))
-		body.play("Idle_Talking", 0.3)
+		body.play(cfg.get("talk_anim", "Idle_Talking"), 0.3)
+		return
+	if driver.is_valid():
+		_say_t -= delta
+		if _say and _say_t <= 0.0:
+			_say.visible = false
+		driver.call(delta)
 		return
 	_routine_check -= delta
 	if _routine_check <= 0.0:
@@ -843,6 +856,8 @@ static func _anim_speed(anim_name: String) -> float:
 ## away to simulate: puts them where their day has them by now (home in
 ## their room at night, out again by day) instead of replaying the walk.
 func catch_up() -> void:
+	if driver.is_valid():
+		return
 	if talking or hiding or cfg.get("keep", false) or wanted_routine() == routine:
 		return
 	var want := wanted_routine()

@@ -99,5 +99,8 @@
 2 | 6 | unit/gear_skills_test.gd
 2 | 6 | integration/techniques_test.gd
 4 | 12 | integration/crowns_test.gd
+# The First Oath, Phase 4 (the powers on their own button; Elara on the road, on a horse and in a fight)
+2 | 6 | integration/oath_powers_test.gd
+3 | 7 | integration/companion_test.gd
 # Play every quest, shrine, treasure and event start to finish
 2 | 25 | integration/playthrough_test.gd

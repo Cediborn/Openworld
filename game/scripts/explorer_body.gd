@@ -20,7 +20,8 @@ const ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump_Start", "Jump", "Jump
 	"Sword_Slash4", "Sword_Thrust", "Sword_Lunge", "Sword_Heavy", "Sword_Break", "Sword_Spin", "Sword_Backstep", "Sword_Finisher",
 	"Slide", "Swim_Crawl", "Spill", "Wave", "Kiss", "Climb_Idle", "Climb_Up", "Climb_Side", "Climb_PullUp",
 	"Mount", "Dismount", "Mount_R", "Dismount_R",
-	"Shield_Bash", "Earthsplitter", "Flash_Cut", "Rising_Fist", "Ground_Punch", "Bow_Draw", "Pull_Free", "Vigil", "Reeling"]
+	"Shield_Bash", "Earthsplitter", "Flash_Cut", "Rising_Fist", "Ground_Punch", "Bow_Draw", "Pull_Free", "Vigil", "Reeling",
+	"Oath_Guard", "Oath_Bind", "Oath_Edict", "Mend", "Reach_Out", "Yield", "Command", "Fist_Raise", "Read_Roll", "Hands_Behind", "Arms_Folded", "Staff_Idle", "Falcon_Fist"]
 ## Animations that play once and then hand control back to locomotion.
 const ONE_SHOTS := ["Climb_PullUp", "Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
 	"Whistle", "Pistol_Shoot", "Pistol_Reload",
@@ -28,7 +29,8 @@ const ONE_SHOTS := ["Climb_PullUp", "Jump_Start", "Jump", "Jump_Land", "Sword_Sl
 	"Bow_Shoot", "Fish_Cast", "Drink",
 	"Sword_Slash4", "Sword_Thrust", "Sword_Lunge", "Sword_Heavy", "Sword_Break", "Sword_Spin", "Sword_Backstep", "Sword_Finisher", "Spill",
 	"Mount", "Dismount", "Mount_R", "Dismount_R",
-	"Shield_Bash", "Earthsplitter", "Flash_Cut", "Rising_Fist", "Ground_Punch", "Pull_Free"]
+	"Shield_Bash", "Earthsplitter", "Flash_Cut", "Rising_Fist", "Ground_Punch", "Pull_Free",
+	"Oath_Guard", "Oath_Bind", "Oath_Edict", "Mend", "Reach_Out", "Command", "Fist_Raise"]
 ## The explorer's look; villagers pass their own outfit before being added.
 ## kit: "ranger" or "peasant" (Quaternius modular outfits); hair: a style from
 ## HAIR_FILES; skin: index into SKIN_TONES. Colours tint the clothes (see

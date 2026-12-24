@@ -38,6 +38,8 @@ var armor: String:
 ## Skills learned (data/skills.json), in the order they were, and the technique on the button.
 var skills: Array = []
 var technique := ""
+## The Oath power on its button (data/skills.json "powers").
+var oath_power := ""
 ## Upgrade level of a weapon or a piece of armour: id -> 1..5 (Gear.improve).
 var levels := {}
 ## Clothes the explorer wears (an "outfit" item; every outfit is always carried).
@@ -322,7 +324,7 @@ func add_note(kind: String, title: String, text: String) -> void:
 
 func save_state() -> Dictionary:
 	return {"coins": coins, "xp": xp, "level": level, "reputation": reputation, "items": items,
-		"hero": hero, "weapon": weapon, "ranged": ranged, "armor": armor, "worn": worn, "levels": levels, "skills": skills, "technique": technique, "outfit": outfit, "flags": flags}
+		"hero": hero, "weapon": weapon, "ranged": ranged, "armor": armor, "worn": worn, "levels": levels, "skills": skills, "technique": technique, "oath_power": oath_power, "outfit": outfit, "flags": flags}
 
 
 func load_state(s: Dictionary) -> void:
@@ -360,6 +362,7 @@ func load_state(s: Dictionary) -> void:
 	hero = Hero.clean(s.get("hero", {}))
 	skills = (s.get("skills", []) as Array).filter(func(id: Variant) -> bool: return id is String and not Skills.skill(id).is_empty())
 	technique = str(s.get("technique", ""))
+	oath_power = str(s.get("oath_power", ""))
 	if s.is_empty():
 		items = {"potion": 3}
 		Hero.outfit_start(hero, self)

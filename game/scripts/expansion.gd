@@ -24,6 +24,8 @@ var sites: Array[BlenderSite] = []
 var townsfolk: Townsfolk
 var farm: BricktonFarm
 var barrow: OldBarrow
+## Elara, when she travels with you.
+var companion: Companion
 var ring: HartRing
 var scars: Array[BlightScar] = []
 var muster: LastMuster
@@ -33,7 +35,7 @@ var weapon_hud: CanvasLayer
 var crosshair: Control
 var ammo_label: Label
 var tech_mark: Control
-var _tech_icon: Texture2D
+var _mark_icons := {}
 var lamps: LightPool
 var night := 0.0
 ## A soft light near the camera at night so you can always see your explorer
@@ -293,6 +295,11 @@ func wire(w: Node) -> void:
 		farm = BricktonFarm.new()
 		add_child(farm)
 		farm.setup(w)
+		companion = Companion.new()
+		add_child(companion)
+		companion.setup(w, farm.people[Companion.WHO])
+		if w.sky:
+			w.sky.time_skipped.connect(func(_h: float) -> void: companion.on_rest())
 	if not world.has_method("sub_step") or await world.sub_step("the old barrow"):
 		barrow = OldBarrow.new()
 		add_child(barrow)
@@ -694,21 +701,25 @@ func _build_weapon_hud() -> void:
 	tech_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tech_mark.draw.connect(func() -> void:
 		var t := Skills.technique(player.technique)
-		if t.is_empty():
-			return
-		var at := Vector2(214, -56)
-		var wait := player.tech_cd
-		tech_mark.draw_circle(at, 25, Color(Brand.BASALT, 0.72))
-		tech_mark.draw_arc(at, 25, -PI / 2, -PI / 2 + TAU * (1.0 - clampf(wait / maxf(1.0, float(t.get("cooldown", 10.0))), 0.0, 1.0)), 40, UiTheme.GOLD, 2.0, true)
-		if _tech_icon == null or _tech_icon.resource_path.get_file().get_basename() != t.icon:
-			_tech_icon = load("res://assets/ui/touch/%s.svg" % t.icon)   # (kept: a texture nobody holds draws as a white square)
-		tech_mark.draw_texture_rect(_tech_icon, Rect2(at - Vector2(15, 15), Vector2(30, 30)), false, Color(UiTheme.CREAM, 0.35 if wait > 0.0 else 1.0))
-		var txt := str(ceili(wait)) if wait > 0.0 else "Z"
-		var f := UiTheme.bold_font()
-		tech_mark.draw_string_outline(f, at + Vector2(30, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color.BLACK)
-		tech_mark.draw_string(f, at + Vector2(30, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.CREAM))
+		if not t.is_empty():
+			_draw_mark(Vector2(214, -56), t.icon, player.tech_cd, float(t.get("cooldown", 10.0)), "Z")
+		if player.oath and player.oath.current != "":
+			_draw_mark(Vector2(294 if not t.is_empty() else 214, -56), Skills.power(player.oath.current).icon, player.oath.wait(), player.oath.whole_wait(), "O"))
 	weapon_hud.add_child(tech_mark)
 	world.hud.visibility_changed.connect(func() -> void: weapon_hud.visible = world.hud.visible)   # not over the pause menu
+
+
+## A round mark with a picture, what is left of its wait, and its key.
+func _draw_mark(at: Vector2, icon: String, wait: float, whole: float, key: String) -> void:
+	tech_mark.draw_circle(at, 25, Color(Brand.BASALT, 0.72))
+	tech_mark.draw_arc(at, 25, -PI / 2, -PI / 2 + TAU * (1.0 - clampf(wait / maxf(1.0, whole), 0.0, 1.0)), 40, UiTheme.GOLD, 2.0, true)
+	if not _mark_icons.has(icon):
+		_mark_icons[icon] = load("res://assets/ui/touch/%s.svg" % icon)   # (kept: a texture nobody holds draws as a white square)
+	tech_mark.draw_texture_rect(_mark_icons[icon], Rect2(at - Vector2(15, 15), Vector2(30, 30)), false, Color(UiTheme.CREAM, 0.35 if wait > 0.0 else 1.0))
+	var txt := str(ceili(wait)) if wait > 0.0 else key
+	var f := UiTheme.bold_font()
+	tech_mark.draw_string_outline(f, at + Vector2(30, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color.BLACK)
+	tech_mark.draw_string(f, at + Vector2(30, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.CREAM)
 
 
 func _process(_delta: float) -> void:
@@ -717,7 +728,7 @@ func _process(_delta: float) -> void:
 		ammo_label.visible = crosshair.visible and not world.touch   # on phones the buttons carry the numbers
 		crosshair.queue_redraw()
 	if tech_mark and player:
-		tech_mark.visible = not world.touch and player.technique != "" and player.brawl.is_empty()
+		tech_mark.visible = not world.touch and (player.technique != "" or player.oath and player.oath.current != "") and player.brawl.is_empty()
 		if tech_mark.visible:
 			tech_mark.queue_redraw()
 

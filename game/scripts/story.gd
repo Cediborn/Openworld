@@ -272,7 +272,7 @@ func _cull_villagers() -> void:
 	for i in list.size():
 		var v: Villager = list[i][1]
 		var d := sqrt(list[i][0])
-		var on: bool = d < far and i < cap
+		var on: bool = d < far and i < cap or v.driver.is_valid()   # (whoever travels with you, or has a part in a scene)
 		if v.hiding and not v.visible:
 			on = false
 		# Someone with a mission for you keeps their "!" in view from afar,
@@ -315,6 +315,8 @@ func _find_focus() -> void:
 		if not v.visible:
 			continue
 		var d := v.global_position.distance_to(player.global_position)
+		if v.quiet and d < best and not _turned_to(v):
+			continue
 		if d < best:
 			best = d
 			focus = v
@@ -335,6 +337,13 @@ func _find_focus() -> void:
 				focus = it
 				label = it.label
 	hud.set_prompt(label, touch)
+
+
+## Standing still, close by and looking at them (for people who walk with you).
+func _turned_to(v: Villager) -> bool:
+	var to := (v.global_position - player.global_position) * Vector3(1, 0, 1)
+	var flat := (player.velocity * Vector3(1, 0, 1)).length()
+	return flat < 0.4 and to.length() < 2.4 and player.move_intent.length() < 0.2 and Vector3(sin(player.body.rotation.y), 0, cos(player.body.rotation.y)).dot(to.normalized()) > 0.35
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -388,8 +397,6 @@ func open(c: Dictionary, with: Villager = null) -> void:
 			state.add_note("lore", c.lore, "\n".join(c.lines))
 		elif c.has("note"):
 			state.add_note("rumour", c.note, "\n".join(c.lines))
-	if with:
-		with.set_talking(true)
 	player.in_conversation = true
 	hud.set_prompt("", touch)
 	if not touch:
@@ -397,17 +404,48 @@ func open(c: Dictionary, with: Villager = null) -> void:
 	_show_line()
 
 
+## A line may begin with "@id ": then it is that person's (somebody else who stands there).
 func _show_line() -> void:
 	var lines: Array = convo.lines
 	var last := line_i == lines.size() - 1
+	var text: String = lines[line_i]
+	var who := dialogue_with
 	var speaker: String = convo.get("speaker", dialogue_with.display_name if dialogue_with else "")
-	hud.show_dialogue(speaker, lines[line_i], convo.get("choices", []) if last else [])
+	if text.begins_with("@"):
+		var id := text.get_slice(" ", 0).trim_prefix("@")
+		text = text.substr(id.length() + 2)
+		who = by_id.get(id)
+		speaker = who.display_name if who else ("" if id == "-" else id.capitalize())
+	_speak(who)
+	hud.show_dialogue(speaker, text, convo.get("choices", []) if last else [])
+
+
+## Whoever has the word now: they talk, whoever had it stops, and the camera looks at them.
+var _speaking: Villager
+var talk_cam: TalkCamera
+
+func _speak(who: Villager) -> void:
+	if _speaking and is_instance_valid(_speaking) and _speaking != who:
+		_speaking.set_talking(false)
+	_speaking = who
+	if who:
+		who.set_talking(true)
+	if talk_cam == null:
+		talk_cam = TalkCamera.new()
+		talk_cam.player = player
+		add_child(talk_cam)
+	if who and who.visible and not convo.get("no_camera", false):
+		talk_cam.look(who)
+	elif who == null and not convo.get("no_camera", false):
+		talk_cam.rest()
 
 
 func _start_dialogue(v: Villager) -> void:
 	var c: Dictionary = {}
 	if quests:
 		c = quests.handle_talk(v)
+	if c.is_empty() and v.talk_hook.is_valid():
+		c = v.talk_hook.call()
 	if c.is_empty():
 		c = _original_talk(v)
 	if c.is_empty() and services.is_valid():
@@ -466,6 +504,11 @@ func _finish(next: Dictionary) -> void:
 		return
 	if with:
 		with.set_talking(false)
+	if _speaking and is_instance_valid(_speaking):
+		_speaking.set_talking(false)
+	_speaking = null
+	if talk_cam:
+		talk_cam.rest()
 	player.in_conversation = false
 	dialogue_with = null
 	if not touch and not get_tree().paused and DisplayServer.get_name() != "headless":

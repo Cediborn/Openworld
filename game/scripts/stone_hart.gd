@@ -357,6 +357,7 @@ func _process(delta: float) -> void:
 	if hold_t > 0.0:
 		hold_t -= delta
 		delta *= 0.05
+	delta *= slow
 	t += delta
 	mt += delta
 	var before := global_position

@@ -19,7 +19,7 @@ var on_journal: Callable
 ## (y < 0) or the top right (y > 0): centre x, y and width.
 const PLACES := {
 	"main": [-176, -150, 112], "left": [-291, -126, 82], "guard": [-254, -237, 82], "evade": [-148, -264, 82], "upper": [-64, -192, 82], "corner": [-66, -84, 82],
-	"tech": [-356, -216, 82],
+	"tech": [-356, -216, 82], "oath": [-240, -338, 82], "oath_next": [-326, -306, 54],
 	"pause": [-44, 44, 60], "journal": [-114, 44, 60], "belt_1": [-44, 116, 60], "belt_2": [-44, 188, 60], "belt_3": [-44, 260, 60],
 }
 const _TOP := {"pause": ["pause", "pause", ""], "journal": ["journal", "journal", ""]}
@@ -45,6 +45,9 @@ const WITH_BELT := {"foot": 3, "gun": 3, "bow": 3, "ride": 1, "swim": 1, "climb"
 ## Where a learned technique (data/skills.json) has its own button.
 const WITH_TECH := ["foot", "bow"]
 const TECH_ICONS := ["bash", "quake", "crescent", "flash", "arrow", "snare", "rising"]
+## Where the powers of the First Oath have theirs (OathPowers), with a small one beside it to change power.
+const WITH_OATH := ["foot", "bow", "gun"]
+const OATH_ICONS := ["oath_guard", "oath_bind", "oath_edict", "oath_next"]
 ## Icons for what a boat, a fishing line or a contest asks for (Player.touch_labels).
 const TASK_ICONS := {"FISH": "rod", "STRIKE": "hook", "REEL": "reel", "DRINK": "mug", "DRAW": "bow", "PUSH": "push", "PUSH!": "push", "GET OUT": "out", "ROW HARD": "oar"}
 
@@ -81,7 +84,7 @@ func _ready() -> void:
 	for m in MODES.values() + [_TOP, _BELT]:
 		for b in m.values():
 			_load(b[1])
-	for i in TASK_ICONS.values() + TECH_ICONS + ["cancel", "button_dark", "button_dark_lit", "button_pale", "button_pale_lit"]:
+	for i in TASK_ICONS.values() + TECH_ICONS + OATH_ICONS + ["cancel", "button_dark", "button_dark_lit", "button_pale", "button_pale_lit"]:
 		_load(i)
 
 
@@ -136,6 +139,10 @@ func _wanted(m: String) -> Dictionary:
 			out[place] = ["gun", "bow" if _next_is_bow() else "gun", ""]
 	if m in WITH_TECH and player.technique != "":
 		out["tech"] = ["technique", Skills.technique(player.technique).get("icon", "heavy"), ""]
+	if m in WITH_OATH and player.oath and player.oath.current != "":
+		out["oath"] = ["oath", Skills.power(player.oath.current).icon, ""]
+		if player.oath.known.size() > 1:
+			out["oath_next"] = ["oath_next", "oath_next", ""]
 	return out
 
 
@@ -288,6 +295,10 @@ func _press(action: String) -> void:
 			player.gun_toggle_pressed = true
 		"technique":
 			player.technique_pressed = true
+		"oath":
+			player.oath_pressed = true
+		"oath_next":
+			player.oath_next_pressed = true
 		"whistle":
 			player.whistle_pressed = true
 		"pause":
@@ -356,6 +367,10 @@ func state_of(action: String) -> String:
 				return "off"
 		"technique":
 			return "off" if player.tech_cd > 0.0 else ""
+		"oath":
+			if player.oath.wait() > 0.0:
+				return "off"
+			return "call" if player.bound_t > 0.0 or player.oath.wanted else ""
 	return ""
 
 
@@ -427,16 +442,17 @@ func _draw_button(b: Dictionary, u: float) -> void:
 	draw_texture_rect(_tex[b.icon], Rect2(c + up - icon_size * 0.5, icon_size), false, Color(UiTheme.CREAM, a))
 	if b.caption != "":
 		_text(c + Vector2(0, rect.size.y * 0.33), b.caption, 15.0 if big else 12.5, u, a)
-	if b.action == "technique" and player.tech_cd > 0.0:
+	var wait: float = player.tech_cd if b.action == "technique" else (player.oath.wait() if b.action == "oath" else 0.0)
+	if wait > 0.0:
 		# What is left of the wait: a shade that drains round the clock, and the seconds.
-		var full := maxf(1.0, float(Skills.technique(player.technique).get("cooldown", 10.0)) * player.perk("cooldown"))
-		var f := clampf(player.tech_cd / full, 0.0, 1.0)
+		var full: float = maxf(1.0, float(Skills.technique(player.technique).get("cooldown", 10.0)) * player.perk("cooldown")) if b.action == "technique" else player.oath.whole_wait()
+		var f := clampf(wait / full, 0.0, 1.0)
 		var pie := PackedVector2Array([c])
 		for i in 25:
 			pie.append(c + Vector2.from_angle(-PI / 2 - TAU * f * i / 24.0) * rect.size.x * 0.46)
 		if f > 0.01:
 			draw_colored_polygon(pie, Color(0, 0, 0, 0.5 * b.shown))
-		_text(c + Vector2(0, 9.0 * u), str(ceili(player.tech_cd)), 26.0, u, b.shown)
+		_text(c + Vector2(0, 9.0 * u), str(ceili(wait)), 26.0, u, b.shown)
 	elif b.action == "attack" and _mode == "bow" and (player.gun as Bow).draw_t > 0.0:
 		draw_arc(c, rect.size.x * 0.47, -PI / 2, -PI / 2 + TAU * (player.gun as Bow).draw_t, 40, UiTheme.GOLD_BRIGHT, 5.0 * u, true)
 	var n := badge_of(b)

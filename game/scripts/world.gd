@@ -303,6 +303,8 @@ func _boot() -> void:
 	if audio:
 		# Each weapon style and move has its own whoosh: heavy cuts are deep, quick blades light.
 		player.swung_move.connect(func(_id: String, kind: String) -> void:
+			if kind == "oath":
+				return   # (it has its own sound)
 			var snd := "sword_heavy" if kind == "heavy" else ("sword_quick" if player.weapon_style == "quick" else "sword_swing_%d" % (player.swing % 3))
 			var pitch := 0.88 if player.weapon_style == "long" else 1.0
 			get_tree().create_timer(0.12).timeout.connect(func() -> void: audio.sfx(snd, -6.0, randf_range(0.95, 1.05) * pitch)))

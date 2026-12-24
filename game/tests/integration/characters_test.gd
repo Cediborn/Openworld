@@ -59,7 +59,9 @@ func _townsfolk() -> void:
 		var has_eyes := parts.any(func(mi): return mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name.contains("Eyes"))
 		var has_head := parts.any(func(mi): return mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name.contains("Superhero"))
 		var has_brows := parts.any(func(mi): return mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name.contains("Hair"))
-		if not (has_eyes and has_head and has_brows and parts.size() >= 6):
+		# The cast bring a modelled head, hair and all, and clothes cut in a few large pieces.
+		var own: bool = ExplorerBody.own_head(str(b.outfit.get("photo_face", ""))) and str(b.outfit.get("costume", "")) != ""
+		if not (has_eyes and has_head and has_brows and parts.size() >= 6) and not (own and parts.size() >= 2):
 			all_built = false
 			print("  incomplete: ", v.name, " parts=", parts.size())
 		var tris := 0

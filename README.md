@@ -147,6 +147,14 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
   quartermaster, a bookie and a crowd for the Pit.
 - **Looks**: people are built from modelled outfits dyed per person, with reshaped faces, photo faces for many, six skin
   tones, hairstyles, beards and brows, and aprons and hoods.
+- **The cast** have faces and clothes of their own, cut from their character sheets: Rowan, Elara, Aldric, Maelis Caldor,
+  Lord Odran and his guard. When you talk to somebody the view goes to their face, and moves to whoever speaks next.
+- **Elara travels with you** once the story has got that far. She walks at your side where there is room and in your
+  footsteps where there isn't, rides behind you, and turns up again if you leave her far behind. In a fight she stays
+  back and looks after you: *Nature's Mercy* (a green circle where wounds close and blighted beasts burn) when you are
+  badly hurt, *Purification* (she takes blight out of a wound), and *Last Breath* (once in a while the blow that would
+  kill you doesn't). She finds yarrow by the way and brews a draught from it when you rest, and says what she thinks of
+  where you are. Stop and turn to her to talk, or to send her home. (`scripts/companion.gd`, `data/companion.json`)
 - **Mira Vale**, the blonde lantern-maker with the red-tied braid, has a stall on Lantern Bay's shore (west of Old Pell's
   pier) and her own cottage. Fetch her lantern head from Heron Rock (by boat), give her things she likes, take her to the
   Lantern Festival and ask her out under the fireworks. There is a kiss, sunsets together that leave you Well Rested,
@@ -198,6 +206,7 @@ On phones only the essential people are spawned in some places, to save memory.
 | Gallop | W or Shift | GALLOP |
 | Whistle for your horse | T | Horse button |
 | Technique (once learned) | Z | Its own round button, left of the shield; the ring round it shows how long until you can use it again |
+| Oath power (once woken) | O; I changes to the next one | Its own round button above the shield; the small one beside it changes the power |
 | Bow and shotgun | G draws, changes and puts away | Bow or shotgun button |
 | Shoot / aim | S / hold right mouse | Big button (auto-aims at the crosshair) |
 | Bow | hold attack to draw, let go to loose | hold DRAW, let go |
@@ -301,8 +310,8 @@ Settings: `styles` in `game/data/game_config.json`. The new weapons are built in
 ### Skills and techniques
 
 Every level after the first gives a point. Journal > **Skills** shows your class's three branches of four skills; each
-opens the next, and *Start again* gives every point back. A fourth branch, *The First Oath*, sleeps until later in the
-story. A **technique** is a move of its own, on its own button, with a few seconds' wait between uses.
+opens the next, and *Start again* gives every point back. A **technique** is a move of its own, on its own button, with a
+few seconds' wait between uses.
 
 | Class | Branches | Techniques |
 |---|---|---|
@@ -311,7 +320,20 @@ story. A **technique** is a move of its own, on its own button, with a few secon
 | Hunter | The Bow, The Spear, The Wild | **Power Shot** goes through everything in its way; **Snare Trap** holds the first thing to tread in it |
 | Brawler | Fists, Iron Body, The Brawl | **Rising Fist** lifts whoever is in front; **Groundbreaker** hits the ground, and the ground hits everyone else |
 
-All of it is in `game/data/skills.json` (`scripts/skills.gd`, `skills_page.gd`; the moves run in `scripts/player.gd`).
+A fourth branch, **The First Oath**, belongs to every class and sleeps until the story wakes it. Its powers have a button
+of their own. Two of them are taught to you by the story and cost no point:
+
+| Oath power | What it does |
+|---|---|
+| Oathguard | a dome of gold round you and whoever is near: it stops blows and arrows, keeps foes out, and breaks whatever is holding you |
+| Binding Law | a ring runs out along the ground and holds what it reaches |
+| Edict of the First King | a field you stand in: foes inside it are slower and weaker, and your wounds close |
+
+All of it is in `game/data/skills.json` (`scripts/skills.gd`, `skills_page.gd`; the moves run in `scripts/player.gd`, the
+powers in `scripts/oath_powers.gd`).
+
+**Blight in a wound**: a bite from a blighted beast won't close by itself for a while, and your health bar turns violet.
+Elara can take it out.
 
 ### Weapons
 
@@ -691,7 +713,10 @@ only run it on OpenGL, not the phone's Vulkan.
 - **Animals**: `tools/creatures/refmodel/` sculpts each one from reference pictures (`species.py` holds measurements,
   `build.py` builds); `tools/creatures/crowns/` makes the blighted beasts and the Stone Hart.
 - **People**: CC0 parts on one skeleton (`scripts/explorer_body.gd`); animations baked by `tools/bake_anims.gd`. See
-  `game/assets/character/ASSETS.md`.
+  `game/assets/character/ASSETS.md`. The cast's heads and clothes are cut from their reference sheets
+  (`tools/creatures/refmodel/heads/`, `costumes/`, described in `tools/creatures/refmodel/PEOPLE.md`).
+- **Circles of light** (`tools/materials/oath_seals.py`) and the sounds of the second half of act 1
+  (`tools/audio/synth_oath.py`) are drawn and synthesized. Pictures of its scenes: `tools/act_shot.gd`, `tools/oath_shot.gd`.
 - **Data**: content is generated from `tools/content/*.py` into `game/data/`. Roads for travellers come from
   `tools/world_generation/bake_roads.py` (`data/roads.json`).
 - **Sites, gear, birds and pickups**: `game/tools/blender/ancient_sites.py`, `sword.py`, `weapons.py`, `armour.py`,
@@ -709,7 +734,6 @@ only run it on OpenGL, not the phone's Vulkan.
 
 - The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
 - The barn, the wolves' den, the barrow and the Hart's Ring were designed without reference pictures. Heroes from Kesargarh, Kwaeso and (men) the Eastern Isles use painted faces, not photo ones.
-- Elara does not travel with you yet. The fourth skill branch, *The First Oath*, is still asleep.
 - The Stone Hart, the Oathless and the blighted beasts have been fought by tests, not yet by a person: how hard they hit
   is a first guess.
 - Market stalls, tents and street lamps are still simple shapes.
@@ -753,6 +777,7 @@ only run it on OpenGL, not the phone's Vulkan.
 | 23 Dec, evening | phone fixes. A launch cut off while loading no longer makes the next one leave out the farm, the den, Maren, Elara and the finished stonework of Valcourt and the church (`scripts/boot_guard.gd`); models load one at a time, because two at once could lock up a phone for good; a place that fails to load no longer stops the others. A new opening leads you to Maren, then Elara; markers name people; Journal > People > *Show me the way*; messages take turns. Valcourt, Swanmere and the church look finished from afar, windows lit at night. Settings > Help > *Copy report*. The real Android app is tried in an emulator (tests boot_guard_test.gd, opening_test.gd) |
 | 24 Dec | builds take about 25 minutes instead of 75: the tests run in five groups side by side, next to the export. The riding test measures movement against the time really shown, so a stall on the build server no longer fails it |
 | 24 Dec | Phase 3, the Western Crowns. **Gear**: armour for head, chest, hands and legs you can see on yourself, three sets, five levels at Bram's forge, a bow with real arrows. **Skills**: three branches of four for each class, eight techniques on their own button. **Enemies**: blighted wolves and stags, the Thornback boar, the Oathless and their captain, two places of sick ground, the Last Muster. **The first guardian**, the Stone Hart, in its ring of nine stones. Three quests. The barn, the wolves' den and the barrow are modelled in Blender, with every cart, well, rick, crate and fire in the towns. The wild trees are oaks and spruces modelled leaf by leaf. Trodden ground runs out into the grass, and no sky shows through the mountains any more. A new sky, the same on phones as on PC. Tests: crowns_test.gd, techniques_test.gd, gear_skills_test.gd |
+| 24 Dec, later | Phase 4, the rest of act 1 (in progress). The cast's own heads and clothes, cut from their sheets. The powers of the First Oath, with a branch and a button of their own. Elara travels with you. A closer view when you talk to people, and conversations with more than two in them. Blight gets into wounds. Tests: oath_powers_test.gd, companion_test.gd |
 
 ## Keeping this README current
 

@@ -77,6 +77,8 @@ func effect(id: String) -> float:
 func apply() -> void:
 	if player == null:
 		return
+	if player.oath and not player.oath_changed.is_connected(_keep_oath):
+		player.oath_changed.connect(_keep_oath)
 	var w := state.item(state.weapon)
 	player.perks = Skills.perks(state)
 	player.damage_mult = state.sword_damage_mult() * effect(state.weapon)
@@ -87,6 +89,9 @@ func apply() -> void:
 	player.weapon_bane = str(w.get("bane", ""))
 	player.weapon_style = str(w.get("style", "normal"))
 	player.technique = state.technique
+	if player.oath:
+		player.oath.known = Skills.powers(state)
+		player.oath.current = state.oath_power if state.oath_power in player.oath.known else ""
 	# What the class adds: its own weapons in practised hands, a shield, and the rest.
 	var hero: Dictionary = state.hero
 	if not hero.get("legacy", false) and player.weapon_style in Hero.class_of(hero).get("styles", []):
@@ -101,6 +106,11 @@ func apply() -> void:
 		player.armor_mult *= 1.0 - (1.0 - state.damage_taken(id)) * effect(id)
 		player.move_mult *= float(state.item(id).get("move", 1.0))
 	player.armor_mult = maxf(player.armor_mult, 0.42)
+
+
+## The Oath power chosen with the button is remembered.
+func _keep_oath(id: String) -> void:
+	state.oath_power = id
 
 
 ## What a full repair of everything you carry would cost.

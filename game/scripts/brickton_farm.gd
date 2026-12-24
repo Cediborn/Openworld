@@ -858,6 +858,9 @@ func _place_people(now := false) -> void:
 		if not is_instance_valid(v):
 			continue
 		_say_lines(p, v)
+		if v.driver.is_valid():
+			place_of[p.id] = "away"     # she is on the road with you (Companion)
+			continue
 		var slot := _wanted(p)
 		var want: String = slot[1]
 		var held := _story_place(p.id)
@@ -894,6 +897,12 @@ func _place_people(now := false) -> void:
 				v.set_hiding(true, to)
 		else:
 			_walk(v, to)
+
+
+## Somebody who has been away with you takes up their own day again.
+func reclaim(id: String) -> void:
+	place_of[id] = "away"
+	_place_people()
 
 
 ## Which way someone faces at a place (degrees): towards what they are doing there.

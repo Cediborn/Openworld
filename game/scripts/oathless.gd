@@ -37,6 +37,8 @@ var guard_t := 0.0
 var stagger_t := 0.0
 ## Held still by a blow (Player.hit_stop).
 var hold_t := 0.0
+## 1, or less while something slows it (OathPowers: the Edict of the First King).
+var slow := 1.0
 var rng := RandomNumberGenerator.new()
 var _len := 1.0
 var _live_done := false
@@ -248,8 +250,9 @@ func _physics_process(delta: float) -> void:
 	if hold_t > 0.0:
 		hold_t -= delta
 		delta *= 0.05
+	delta *= slow
 	if body.anim:
-		body.anim.speed_scale = 0.05 if hold_t > 0.0 else 1.0
+		body.anim.speed_scale = 0.05 if hold_t > 0.0 else slow
 	_t += delta
 	_shine(delta)
 	if state == "dead":
@@ -296,7 +299,9 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, want.x, 16.0 * delta)
 	velocity.z = move_toward(velocity.z, want.z, 16.0 * delta)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 18.0 * delta
+	velocity *= Vector3(slow, 1, slow)
 	move_and_slide()
+	velocity /= Vector3(slow, 1, slow)
 	if Vector2(velocity.x, velocity.z).length() > 0.5:
 		_step_t -= delta * Vector2(velocity.x, velocity.z).length()
 		if _step_t <= 0.0:

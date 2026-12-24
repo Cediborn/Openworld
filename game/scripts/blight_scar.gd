@@ -467,7 +467,7 @@ class Heart extends Node3D:
 			_wave += float(c.speed) * delta
 			if not _struck and absf(d - _wave) < 0.55 and scar.player.is_on_floor():
 				_struck = true
-				scar.player.take_damage(float(c.damage), global_position)
+				scar.player.take_damage(float(c.damage), global_position, false, "blight")
 			if _wave > float(c.reach):
 				_wave = -1.0
 				_t = 0.0

@@ -47,6 +47,8 @@ var health := 100.0
 var dead := false
 var attack_pressed := false   # set by the touch attack button
 var technique_pressed := false   # the technique button, or Z
+var oath_pressed := false        # the Oath button, or O
+var oath_next_pressed := false   # the next Oath power on that button, or I
 var dodge_pressed := false    # set by the touch dodge button
 var block_held := false       # set by the touch block button
 var potion_pressed := false   # set by the touch potion button
@@ -286,6 +288,9 @@ func _ready() -> void:
 	camera.current = true
 	fx = ImpactFx.new()
 	add_child(fx)
+	oath = OathPowers.new()
+	oath.player = self
+	add_child(oath)
 	trail = SwordTrail.new()
 	trail.body = body
 	add_child(trail)
@@ -330,6 +335,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			heavy_pressed = true
 		elif event.keycode == KEY_Z:
 			technique_pressed = true
+		elif event.keycode == KEY_O:
+			oath_pressed = true
+		elif event.keycode == KEY_I:
+			oath_next_pressed = true
 
 
 func _physics_process(delta: float) -> void:
@@ -393,6 +402,11 @@ func _physics_process(delta: float) -> void:
 	var want_heavy := heavy_pressed and brawl.is_empty()
 	var want_technique := technique_pressed and brawl.is_empty()
 	technique_pressed = false
+	var want_oath := oath_pressed and brawl.is_empty()
+	oath_pressed = false
+	if oath_next_pressed:
+		oath_next_pressed = false
+		_next_oath()
 	var want_crouch := crouch_pressed and brawl.is_empty()
 	crouch_pressed = false
 	since_damage += delta
@@ -438,8 +452,19 @@ func _physics_process(delta: float) -> void:
 		key_block = false
 		want_heavy = false
 		want_technique = false
+		want_oath = false
 		want_crouch = false
 		_shot_queued = 0.0
+	if bound_t > 0.0:
+		# Held where you stand (Lord Odran's order): only an oath of your own breaks it.
+		bound_t = maxf(0.0, bound_t - delta)
+		stick = Vector2.ZERO
+		want_jump = false
+		want_attack = false
+		want_dodge = false
+		want_heavy = false
+		want_technique = false
+		want_crouch = false
 	if want_whistle:
 		whistle()
 	if seat:
@@ -512,6 +537,11 @@ func _physics_process(delta: float) -> void:
 		use_technique(wish)
 		want_attack = false
 		want_heavy = false
+	if want_oath and not dead and not move_id.begins_with("oath:"):
+		use_oath(wish)
+		want_attack = false
+		want_heavy = false
+		want_dodge = false
 	_update_combat(delta, want_attack, want_dodge, want_block, want_potion, wish, want_heavy)
 
 	# Push the stick a little to walk, all the way to jog; sprint button to run.
@@ -745,8 +775,15 @@ func _mend(hp: float) -> void:
 	health_changed.emit(health, max_health)
 
 
-## A blow that would have killed: "Stand Your Ground" keeps you up, once in a while.
+## Somebody beside you who may hold a blow off that would have killed you (Companion.last_breath).
+var saver: Callable
+
+## A blow that would have killed: a friend, or "Stand Your Ground", keeps you up, once in a while.
 func _saved() -> bool:
+	if saver.is_valid() and saver.call():
+		health = max_health * 0.3
+		since_damage = 0.0
+		return true
 	if perk("last_stand", 0.0) <= 0.0 or last_stand_cd > 0.0:
 		return false
 	last_stand_cd = 120.0
@@ -754,6 +791,11 @@ func _saved() -> bool:
 	since_damage = 0.0
 	stood_ground.emit()
 	return true
+
+
+## Seconds the blight is still in a wound: it won't close by itself until then.
+var sick_t := 0.0
+signal sickened
 
 
 ## Freezes the swing (and what it hit) for a moment: the weight of the blow.
@@ -808,6 +850,38 @@ func _context_move(want: String, aim: Vector3) -> String:
 		_spin_cd = float(combat.get("spin_cooldown", 4.0))
 		return "spin"
 	return ""
+
+
+# ---------- The powers of the First Oath (OathPowers) ----------
+
+## What the mark on your arm can do, and the seconds you are still held by somebody else's.
+var oath: OathPowers
+var bound_t := 0.0
+signal oath_changed(name: String)
+
+
+## Uses the Oath power on the button. False if it can't be.
+func use_oath(wish := Vector3.ZERO) -> bool:
+	var why := oath.block()
+	if why != "":
+		said.emit(why)
+		return false
+	if gun and gun.drawn:
+		gun.set_drawn(false)
+	_end_swing()
+	blocking = false
+	dodge_t = -1.0
+	stagger_t = 0.0
+	_start_move("oath:" + oath.current, wish)
+	oath.begin()
+	return true
+
+
+func _next_oath() -> void:
+	var n := oath.next()
+	if n != "":
+		oath_changed.emit(oath.current)
+		said.emit(n)
 
 
 # ---------- Techniques (data/skills.json) ----------
@@ -979,7 +1053,8 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 		body.anim.speed_scale = 0.05 if _hold_t > 0.0 else 1.0
 	# Health comes back slowly once you've been out of harm for a while.
 	well_rested = maxf(0.0, well_rested - delta)
-	if not dead and brawl.is_empty() and since_damage > combat.get("regen_delay", 6.0) and health < max_health:
+	sick_t = maxf(0.0, sick_t - delta)
+	if not dead and brawl.is_empty() and sick_t <= 0.0 and since_damage > combat.get("regen_delay", 6.0) and health < max_health:
 		health = minf(max_health, health + combat.get("regen_per_second", 5.0) * delta * (2.0 if well_rested > 0.0 else 1.0))
 		health_changed.emit(health, max_health)
 	if heal_left > 0.0 and not dead:
@@ -1067,6 +1142,8 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 			var k := smoothstep(float(swing_live[0]) - 0.08, float(swing_live[1]), f)
 			swing_yaw = _spin_from + TAU * float(move.spin) * k
 			body.rotation.y = swing_yaw
+		if move_id.begins_with("oath:"):
+			oath.at(f)
 		if move_id.begins_with("tech:"):
 			_technique_hits(f)
 			if move.has("dash"):
@@ -1079,7 +1156,7 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 					velocity.x = 0.0
 					velocity.z = 0.0
 		if f >= float(swing_live[0]) and f <= float(swing_live[1]):
-			if not (move.has("sweep") or move.has("wave") or move.has("dash")):
+			if not (move.has("sweep") or move.has("wave") or move.has("dash") or move.has("oath")):
 				_blade_sweep(move)
 			if trail:
 				trail.limb = move.get("limb", "")
@@ -1152,7 +1229,7 @@ func _technique_def(id: String) -> Dictionary:
 
 
 func _start_move(id: String, wish: Vector3) -> void:
-	var c := move_def(id) if not id.begins_with("tech:") else _technique_def(id.trim_prefix("tech:"))
+	var c: Dictionary = OathPowers.move(id.trim_prefix("oath:")) if id.begins_with("oath:") else (_technique_def(id.trim_prefix("tech:")) if id.begins_with("tech:") else move_def(id))
 	move = c
 	move_id = id
 	body.set_sword_drawn(true)
@@ -1358,10 +1435,12 @@ func take_damage(amount: float, from_pos: Vector3, burn := false, element := "")
 		if from_pos != Vector3.INF:
 			opening_t = 2.0   # rolled right through it
 		return
+	if not burn and oath.stops(from_pos):
+		return
 	if burn:
 		amount *= resist.get("fire", 1.0)
 	else:
-		amount *= armor_mult * float(resist.get(element, 1.0))
+		amount *= armor_mult * float(resist.get(element, 1.0)) * oath.weaken(from_pos)
 		if blocking and from_pos != Vector3.INF:
 			var to := from_pos - global_position
 			to.y = 0
@@ -1376,6 +1455,10 @@ func take_damage(amount: float, from_pos: Vector3, burn := false, element := "")
 				blocked_hit.emit()
 	health -= amount
 	since_damage = 0.0
+	if element == "blight" and not blocking:
+		if sick_t <= 0.0:
+			sickened.emit()
+		sick_t = float(combat.get("blight_time", 12.0))
 	if not burn:
 		if swing < 0 and dodge_t < 0.0 and not blocking and horse == null:
 			body.play_once("Hit_Chest", 0.05)
@@ -1429,6 +1512,8 @@ func _parry(from_pos: Vector3) -> void:
 
 ## A blow made to open a guard: the arm is knocked aside, and you with it for a moment.
 func break_guard(from_pos: Vector3) -> void:
+	if oath.guard_t > 0.0:
+		return
 	blocking = false
 	_guard_age = 99.0
 	stagger_t = maxf(stagger_t, 0.75 / maxf(1.0, perk("poise")))
@@ -1442,6 +1527,9 @@ func break_guard(from_pos: Vector3) -> void:
 func _die() -> void:
 	health = 0.0
 	dead = true
+	bound_t = 0.0
+	sick_t = 0.0
+	oath.clear()
 	if horse:
 		dismount()
 	_end_swing()

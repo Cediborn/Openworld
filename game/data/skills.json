@@ -1,7 +1,17 @@
 {
- "_comment": "Skill trees (scripts/skills.gd, journal page Skills). One point per level after the first. Each class has three branches of four; a skill needs the one before it. perks add up with the class's own (scripts/skills.gd ADD lists the ones that are added, the rest multiply). tech: a technique for the technique button (Z), described under techniques. The fourth branch, The First Oath, wakes later in the story.",
- "add": ["health", "parry", "kill_heal", "parry_heal", "loot", "last_stand", "flow"],
- "oath": {"name": "The First Oath", "line": "The mark on your hand is warm, and that is all. Something in it has not woken yet."},
+ "_comment": "Skill trees (scripts/skills.gd, journal page Skills). One point per level after the first. Each class has three branches of four; a skill needs the one before it. perks add up with the class's own (scripts/skills.gd ADD lists the ones that are added, the rest multiply). tech: a technique for the technique button (Z), described under techniques. The fourth branch, The First Oath, is everybody's, and sleeps until the story wakes it.",
+ "add": ["health", "parry", "kill_heal", "parry_heal", "loot", "last_stand", "flow", "dome_heal"],
+ "oath": {"name": "The First Oath", "line": "Say it, and it is so.", "icon": "shrine", "asleep": "The mark on your arm is warm, and that is all. Something in it has not woken yet.", "skills": [
+  {"id": "o_guard", "name": "Oathguard", "text": "Oath power. A dome of gold round you and whoever is near. It stops blows and arrows, and breaks whatever is holding you.", "power": "oathguard", "story": "Somebody has to teach you this one."},
+  {"id": "o_roof", "name": "Under One Roof", "text": "The dome stands half as long again, and wounds close under it.", "perks": {"dome": 1.5, "dome_heal": 5}},
+  {"id": "o_binding", "name": "Binding Law", "text": "Oath power. A ring runs out along the ground, and what it reaches is held where it stands.", "power": "binding_law", "story": "It sleeps in the stone of the Law, wherever that is now."},
+  {"id": "o_edict", "name": "Edict of the First King", "text": "Oath power. A field you stand in. Foes inside it are slower and weaker, and your own wounds close.", "power": "edict"}]},
+ "_powers_comment": "The Oath powers (scripts/oath_powers.gd): their own button, O on a keyboard. at: the part of the clip at which it happens. radius in metres, time and cooldown in seconds. A power that comes with the story costs no point.",
+ "powers": {
+  "oathguard": {"name": "Oathguard", "icon": "oath_guard", "anim": "Oath_Guard", "pace": 1.25, "at": 0.16, "sound": "oath_guard", "radius": 2.9, "time": 4.0, "cooldown": 20, "shove": 4.0, "reel": 3.4},
+  "binding_law": {"name": "Binding Law", "icon": "oath_bind", "anim": "Oath_Bind", "pace": 1.15, "at": 0.30, "sound": "oath_bind", "radius": 9.0, "time": 4.0, "time_big": 1.6, "run": 0.5, "cooldown": 28, "damage": 0.5},
+  "edict": {"name": "Edict of the First King", "icon": "oath_edict", "anim": "Oath_Edict", "pace": 1.1, "at": 0.28, "sound": "oath_edict", "radius": 6.5, "time": 9.0, "cooldown": 50, "slow": 0.55, "weaker": 0.5, "heal": 0.035}
+ },
  "classes": {
   "knight": [
    {"id": "wall", "name": "The Wall", "line": "Let them break on you.", "icon": "armor", "skills": [

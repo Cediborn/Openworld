@@ -57,7 +57,7 @@ func setup(game_state: GameState) -> void:
 
 ## Fills the page for the hero as they are now.
 func refresh() -> void:
-	var cls: String = state.hero.get("class", "knight")
+	var cls: String = state.hero.get("class", "knight") + ("+" if Skills.awake(state) else "")
 	if _built_for != cls:
 		_built_for = cls
 		_build()
@@ -75,7 +75,7 @@ func refresh() -> void:
 			b.add_theme_stylebox_override(s, UiTheme.flat(fill if s != "hover" else fill.lightened(0.12), Brand.EMBER if id == chosen else edge, 4 if id == chosen else (2 if got or can else 1), 6))
 		for s in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(s, UiTheme.INK if got or can else Color(UiTheme.INK_SOFT, 0.75))
-		b.icon = UiTheme.icon("skill") if Skills.skill(id).has("tech") else null
+		b.icon = UiTheme.icon("skill") if Skills.skill(id).has("tech") or Skills.skill(id).has("power") else null
 		b.add_theme_color_override("icon_normal_color", edge)
 	for l in _links:
 		(l[0] as ColorRect).color = GOT if l[1] in state.skills else Color(0.42, 0.33, 0.22, 0.45)
@@ -96,7 +96,10 @@ func _build() -> void:
 		c.free()
 	_nodes.clear()
 	_links.clear()
-	for b: Dictionary in Skills.branches(state.hero):
+	var all := Skills.branches(state.hero).duplicate()
+	if Skills.awake(state):
+		all.append(Skills.cfg().oath)
+	for b: Dictionary in all:
 		var col := _column(b.name, b.line, b.icon)
 		var skills: Array = b.skills
 		for i in skills.size():
@@ -122,12 +125,14 @@ func _build() -> void:
 				refresh())
 			col.add_child(btn)
 			_nodes[id] = btn
+	if Skills.awake(state):
+		return
 	# The branch that sleeps.
 	var o: Dictionary = Skills.cfg().oath
 	var last := _column(o.name, "", "shrine")
 	last.size_flags_stretch_ratio = 0.62
 	last.modulate = Color(1, 1, 1, 0.62)
-	var t := UiTheme.label(o.line, 18, UiTheme.INK_SOFT, UiTheme.italic_font())
+	var t := UiTheme.label(o.asleep, 18, UiTheme.INK_SOFT, UiTheme.italic_font())
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -168,6 +173,8 @@ func _show(id: String) -> void:
 		t += "\n\n[color=%s]Its own button%s. Ready again after %d seconds.[/color]" % [Journal.SOFT_HEX, "" if DisplayServer.is_touchscreen_available() else " (Z)", int(tech.cooldown)]
 		if tech.get("needs", "") == "shield":
 			t += "\n[color=%s]Needs your shield on your arm.[/color]" % Journal.SOFT_HEX
+	if s.has("power"):
+		t += "\n\n[color=%s]On the Oath button%s. Ready again after %d seconds.[/color]" % [Journal.SOFT_HEX, "" if DisplayServer.is_touchscreen_available() else " (O; I changes the power)", int(Skills.power(s.power).cooldown)]
 	var why := Skills.why_not(state, id)
 	if why == "Learned":
 		t += "\n\n[color=%s]✔  Learned[/color]" % Journal.DONE_HEX
@@ -178,16 +185,20 @@ func _show(id: String) -> void:
 	_again.visible = not state.skills.is_empty()
 	for c in _tech_row.get_children():
 		c.queue_free()
-	var known := Skills.techniques(state)
+	var oath: bool = s.has("power")
+	var known := Skills.techniques(state) if not oath else Skills.powers(state)
 	_tech_row.visible = known.size() > 1
 	if known.size() > 1:   # which one the button uses
 		for k: String in known:
-			var b := UiTheme.button(Skills.technique(k).name, "", func() -> void:
-				state.technique = k
+			var b := UiTheme.button(Skills.power(k).name if oath else Skills.technique(k).name, "", func() -> void:
+				if oath:
+					state.oath_power = k
+				else:
+					state.technique = k
 				state.apply_stats()
 				refresh(), Vector2(0, 52))
 			b.toggle_mode = true
-			b.set_pressed_no_signal(state.technique == k)
+			b.set_pressed_no_signal((state.oath_power if oath else state.technique) == k)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.clip_text = true
 			b.add_theme_font_size_override("font_size", 17)

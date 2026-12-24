@@ -16,6 +16,10 @@ static func cfg() -> Dictionary:
 				for s: Dictionary in b.skills:
 					_index[s.id] = [s, before, b.id, c]
 					before = s.id
+		var above := ""
+		for s: Dictionary in _cfg.oath.skills:      # everybody's, whatever their class
+			_index[s.id] = [s, above, "oath", ""]
+			above = s.id
 	return _cfg
 
 
@@ -34,17 +38,20 @@ static func earned(level: int) -> int:
 	return maxi(0, level - 1)
 
 
+## (What the story teaches costs nothing.)
 static func left(state: GameState) -> int:
-	return maxi(0, earned(state.level) - state.skills.size())
+	return maxi(0, earned(state.level) - state.skills.filter(func(id: String) -> bool: return not skill(id).has("story")).size())
 
 
 ## Why a skill can't be learned now ("" = it can).
 static func why_not(state: GameState, id: String) -> String:
 	cfg()
-	if not _index.has(id) or _index[id][3] != state.hero.get("class", "knight"):
+	if not _index.has(id) or not _index[id][3] in ["", state.hero.get("class", "knight")]:
 		return "Not for you"
 	if id in state.skills:
 		return "Learned"
+	if skill(id).has("story"):
+		return str(skill(id).story).trim_suffix(".")
 	if _index[id][1] != "" and not _index[id][1] in state.skills:
 		return "Learn %s first" % skill(_index[id][1]).name
 	if left(state) <= 0:
@@ -59,15 +66,31 @@ static func learn(state: GameState, id: String) -> bool:
 	var t := str(skill(id).get("tech", ""))
 	if t != "" and state.technique == "":
 		state.technique = t
+	var p := str(skill(id).get("power", ""))
+	if p != "" and state.oath_power == "":
+		state.oath_power = p
 	state.apply_stats()
 	state.changed.emit()
 	return true
 
 
-## Gives every point back.
+## Something the story teaches: no point asked. Does nothing if it is already known.
+static func grant(state: GameState, id: String) -> void:
+	if id in state.skills or skill(id).is_empty():
+		return
+	state.skills.append(id)
+	if state.oath_power == "":
+		state.oath_power = str(skill(id).get("power", ""))
+	state.apply_stats()
+	state.changed.emit()
+
+
+## Gives every point back (what the story taught stays).
 static func forget_all(state: GameState) -> void:
-	state.skills.clear()
+	state.skills = state.skills.filter(func(id: String) -> bool: return skill(id).has("story"))
 	state.technique = ""
+	if not state.oath_power in powers(state):
+		state.oath_power = (powers(state) + [""])[0]
 	state.apply_stats()
 	state.changed.emit()
 
@@ -80,6 +103,21 @@ static func technique(id: String) -> Dictionary:
 ## The techniques a hero has learned.
 static func techniques(state: GameState) -> Array:
 	return state.skills.map(func(id: String) -> String: return str(skill(id).get("tech", ""))).filter(func(t: String) -> bool: return t != "")
+
+
+## Has the branch of the First Oath woken?
+static func awake(state: GameState) -> bool:
+	return not powers(state).is_empty()
+
+
+## What an Oath power is and does (data/skills.json "powers").
+static func power(id: String) -> Dictionary:
+	return cfg().get("powers", {}).get(id, {})
+
+
+## The Oath powers a hero has.
+static func powers(state: GameState) -> Array:
+	return state.skills.map(func(id: String) -> String: return str(skill(id).get("power", ""))).filter(func(t: String) -> bool: return t != "")
 
 
 ## Everything the hero's class, skills and full set of armour give, in one table.

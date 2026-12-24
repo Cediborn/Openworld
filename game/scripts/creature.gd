@@ -147,6 +147,8 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 
 ## Held still for a moment by a blow (Player.hit_stop).
 var hold_t := 0.0
+## 1, or less while something slows it (OathPowers: the Edict of the First King).
+var slow := 1.0
 ## Ground still to be covered from being knocked back (eases out).
 var shove := Vector3.ZERO
 
@@ -157,6 +159,7 @@ func _process(delta: float) -> void:
 	if hold_t > 0.0:
 		hold_t -= delta
 		delta *= 0.05
+	delta *= slow
 	t += delta
 	if shove.length_squared() > 0.0001:
 		var go := shove * minf(1.0, delta * 14.0)
@@ -578,7 +581,7 @@ func _resolve_impact() -> void:
 			var arc := cos(deg_to_rad(float(atk.get("arc", 80.0)) * 0.5))
 			hit = vertical and d < reach and (d < hit_radius() + 0.3 or atk_dir.dot(to.normalized()) >= arc)
 		if hit:
-			threat.take_damage(float(cfg.get("damage", 10.0)) * float(atk.get("damage", 1.0)), global_position, false, cfg.get("element", ""))
+			threat.take_damage(float(cfg.get("damage", 10.0)) * float(atk.get("damage", 1.0)), global_position, false, cfg.get("element", "blight" if blighted else ""))
 	if atk.has("burst") and threat is Player and threat.fx:      # light and splinters flung out all round it
 		var at := _impact_point() + Vector3.UP * 0.15
 		at.y = height_at.call(at.x, at.z) + 0.15

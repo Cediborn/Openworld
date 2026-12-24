@@ -255,6 +255,22 @@ void fragment() {
 	notice.modulate.a = 0.0
 	root.add_child(notice)
 
+	# What someone says while the game goes on (Elara on the road, an order over a fight).
+	subtitle = _label(24)
+	subtitle.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	subtitle.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	subtitle.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.offset_left = -330
+	subtitle.offset_right = 330
+	subtitle.offset_bottom = -96
+	subtitle.offset_top = -196
+	subtitle.add_theme_constant_override("outline_size", 7)
+	subtitle.modulate.a = 0.0
+	root.add_child(subtitle)
+
 	defeated = _label(70)
 	defeated.add_theme_font_override("font", UiTheme.title_font())
 	defeated.text = "You were defeated"
@@ -334,7 +350,27 @@ void fragment() {
 	col.add_child(hint)
 
 
+var subtitle: Label
+var _sub_t := 0.0
+
+## Something said while you play on: the speaker's name and the words, low in the middle.
+func say(who: String, text: String, secs := 0.0) -> void:
+	subtitle.text = ("%s: %s" % [who, text]) if who != "" else text
+	_sub_t = secs if secs > 0.0 else clampf(1.6 + text.length() * 0.055, 2.6, 7.5)
+
+
+func saying() -> bool:
+	return _sub_t > 0.0
+
+
+## The blight is in a wound: the health bar shows it.
+func set_sick(on: bool) -> void:
+	health_bar.modulate = Color(0.86, 0.62, 1.35) if on else Color.WHITE
+
+
 func _process(delta: float) -> void:
+	_sub_t = maxf(0.0, _sub_t - delta)
+	subtitle.modulate.a = move_toward(subtitle.modulate.a, 1.0 if _sub_t > 0.0 and not dialogue.visible else 0.0, delta * 5.0)
 	if hurt_amount > 0.0:
 		hurt_amount = maxf(0.0, hurt_amount - delta * 1.6)
 	(hurt_rect.material as ShaderMaterial).set_shader_parameter("amount", hurt_amount)
