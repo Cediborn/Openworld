@@ -78,6 +78,7 @@ var opening: Opening
 var admin: AdminPanel
 ## Loads and frees the heavy parts of places as the player moves (Phase 1).
 var streamer: RegionStreamer
+var hills: HillsBetween
 ## Navigation mesh tiles round the player (creatures, foes and people walk round things).
 var nav: WorldNav
 ## Loading progress (0..1) at the current boot step.
@@ -395,6 +396,15 @@ func _boot() -> void:
 			Quality.merge_static(n)
 			Quality.limit_draw_distance(n, lite)
 	Quality.fade_lights(self, lite)
+	hills = HillsBetween.new()
+	add_child(hills)
+	hills.data = data
+	var houses: Array = village.buildings.map(func(b: Dictionary) -> Node3D: return b.root) if village else []
+	if expansion:
+		houses.append_array([expansion.palace, expansion.chateau, expansion.church] + find_children("*", "Cottage", true, false))
+	for house: Node3D in houses + [town]:
+		if house:
+			hills.add_place(house)
 	_build_ui()
 	_mark("first frame")
 	await _warm_up_shaders()

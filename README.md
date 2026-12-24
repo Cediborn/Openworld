@@ -146,9 +146,11 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
 - **The Vermilion Keep** has a garrison: guards, patrols, recruits drilling, a sparring pair, officers, nobles, a
   quartermaster, a bookie and a crowd for the Pit.
 - **Looks**: people are built from modelled outfits dyed per person, with reshaped faces, photo faces for many, six skin
-  tones, hairstyles, beards and brows, and aprons and hoods.
+  tones, hairstyles, beards and brows, and aprons and hoods. Felt hats, caps, cook's hats, coifs and the watch's kettle
+  helmets are modelled in Blender (`tools/blender/hats.py`) and fitted to every head. Guards hold their spears upright
+  with the foot on the ground.
 - **The cast** have faces and clothes of their own, cut from their character sheets: Rowan, Elara, Aldric, Maelis Caldor,
-  Lord Odran and his guard. When you talk to somebody the view goes to their face, moves to whoever speaks next, and
+  Lord Odran and his guard, the two at Valcourt's gate with them. When you talk to somebody the view goes to their face, moves to whoever speaks next, and
   everything else leaves the screen until you are done.
 - **Elara travels with you** once the story has got that far. She walks at your side where there is room and in your
   footsteps where there isn't, rides behind you, and turns up again if you leave her far behind. In a fight she stays
@@ -684,7 +686,10 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
 
 **Performance**: phones render at a resolution that rises and falls to hold the frame rate. Laptop mode (and `--lite` /
 `--full` launch flags) trades detail for speed. High adds bounce light and screen-space reflections. Heavy building
-detail loads only near you; from afar you see the same building painted onto a few simple shapes. If a launch is cut off
+detail loads only near you; from afar you see the same building painted onto a few simple shapes. Plants, pebbles and the
+modelled trees are drawn only round you, in batches put together again every few steps (`scripts/near_field.gd`); houses with
+a hill between you and them are left out (`scripts/hills_between.gd`), and so are the rooms of a castle while you are
+outside its walls. If a launch is cut off
 while loading, the next one loads everything again; only a part that stops the game twice running is left out, and then
 the title screen says which and offers *Load it all*.
 
@@ -709,7 +714,8 @@ then `godot --headless --path game --import` and `godot --path game`.
 settings). Every test is listed in `tools/ci/tests.txt`. On every push to `main`, `.github/workflows/build.yml` runs them in
 five groups side by side (`tools/ci/run_tests.sh <group>`), including a full playthrough of the quests, builds Windows and
 Android at the same time, and publishes both only if everything passed: about 25 minutes. A test that fails is run once
-more; one that only passes the second time shows up as a warning on the run. Phone memory must stay under 800 MB, PC under 900.
+more; one that only passes the second time shows up as a warning on the run. Phone memory must stay under 800 MB, PC under 900,
+and `phone_load_test.gd` counts what a phone is given to draw at nine places and has a limit for each.
 `.github/workflows/phone-test.yml` (push a branch named `phone-test/...`, or start it by hand) installs the real Android
 app on an emulator, cuts it off while it loads the farm, starts it again, checks that everything is there and walks it
 round the world, Lord Odran's court included, with a picture and a memory reading at each stop; the results go to the
@@ -734,6 +740,9 @@ with `roll_call.gd` (the forty: one light figure drawn thirty-nine times, `tools
 - **Woods** (`trees.py`): three oaks and three spruces. Their leaves and needles are modelled one by one and rendered into
   bunches; the crowns are domes of those, each leaf darkened by the crown over it. Phones get a lighter version, and from
   85 m (phones) or 115 m (PC) every tree is one painted square with its own light (`scripts/trees.gd`, `vegetation.gd`).
+- **Rocks and plants** are scanned models of up to 100,000 triangles each. `game/tools/make_scatter_models.gd` makes the
+  light ones that are drawn, one for phones and one for PCs (`assets/vegetation/scatter/`); run it after changing the list in
+  `data/vegetation.json`.
 - **Carved stone** (`stonework.py`, `hart_ring.py`, `wild_places.py`, `crowns_places.py`): stones, doors, seals and signs
   are cut as solid shapes, then baked in Blender to light models with a normal map; the alpha of their colour marks the
   carving, so it can wake and glow (`shaders/spatial_rune_stone.gdshader`, `scripts/carved_stone.gd`).
@@ -806,6 +815,7 @@ with `roll_call.gd` (the forty: one light figure drawn thirty-nine times, `tools
 | 24 Dec | builds take about 25 minutes instead of 75: the tests run in five groups side by side, next to the export. The riding test measures movement against the time really shown, so a stall on the build server no longer fails it |
 | 24 Dec | Phase 3, the Western Crowns. **Gear**: armour for head, chest, hands and legs you can see on yourself, three sets, five levels at Bram's forge, a bow with real arrows. **Skills**: three branches of four for each class, eight techniques on their own button. **Enemies**: blighted wolves and stags, the Thornback boar, the Oathless and their captain, two places of sick ground, the Last Muster. **The first guardian**, the Stone Hart, in its ring of nine stones. Three quests. The barn, the wolves' den and the barrow are modelled in Blender, with every cart, well, rick, crate and fire in the towns. The wild trees are oaks and spruces modelled leaf by leaf. Trodden ground runs out into the grass, and no sky shows through the mountains any more. A new sky, the same on phones as on PC. Tests: crowns_test.gd, techniques_test.gd, gear_skills_test.gd |
 | 24 Dec, later | Phase 4, the rest of act 1. Six quests, from the maker's mark to who wears the crown of the west: Aldric's lesson, the falcon and the Old Mews, the night the forty are let go, three ways into Valcourt, the fight with Lord Odran, and a choice that changes banners, prices, roads and talk. Soldiers who give up. The cast's own heads and clothes, cut from their sheets. The powers of the First Oath, with a branch and a button of their own. Elara travels with you. A closer view when you talk to people, conversations with more than two in them, and a clean screen while they last. Blight gets into wounds. The green country beyond Brickton is called the Western Crowns. Tests: act_one_test.gd, act_one_ends_test.gd, oath_powers_test.gd, companion_test.gd. The Android app is tried on an emulator that really draws it |
+| 24 Dec, evening | **Much lighter on phones**: at the Hart's Ring a phone had 7 million triangles to draw in every picture and now has under 0.8, at Valcourt's gate 2.5 million and 3,400 separate pieces, now under 1 million and 1,000, with the same view. Rocks, ferns and flowers are light versions of the scanned ones, drawn only round you; houses behind hills and rooms seen from outside are left out; a room's books and boards are joined up. **What people wear holds up close to**: modelled hats, caps, coifs and kettle helmets, spears held upright, a bound book, shoulder bags, no skin showing through a collar. Valcourt's gate guards wear their lord's red, and the people of the house have something new to say once it is settled who has the crown. People who walk with you can be talked to when you look at them, not only when you face them. Tests: near_field_test.gd, hills_between_test.gd, phone_load_test.gd |
 
 ## Keeping this README current
 

@@ -1,11 +1,18 @@
 class_name Vegetation
 extends Node3D
 ## Scatters trees, plants, rocks, mushrooms and crystals over the island using
-## the rules in data/vegetation.json. Instances are grouped per 128 m tile and
-## drawn with MultiMesh, each tile hiding itself beyond its view distance.
+## the rules in data/vegetation.json. What can be seen from afar is grouped per 128 m tile and
+## drawn with MultiMesh, each tile hiding itself beyond its view distance. What is only seen from
+## near by (plants, pebbles, the trees round you as they are modelled) is drawn by a NearField.
+## Rocks and plants are light versions of the scanned ones (tools/make_scatter_models.gd).
 
 const TILE := 128.0
 const PH_MODELS := "res://assets/vendor/polyhaven/models/"
+const LIGHT := "res://assets/vegetation/scatter/"
+## Rocks and plants seen no further than this (m) are drawn by the field, the rest in tiles.
+const FIELD_REACH := 110.0
+## Beyond this (and half a tile) a big rock is the light one on a PC too.
+const ROCK_NEAR := 60.0
 
 var data: WorldData
 var mobile := false
@@ -20,6 +27,7 @@ var ring_cols := {}  # tile key -> [[list, item], ...] waiting to become solid
 var ring_bodies := {}  # tile key -> StaticBody3D while near
 var _ring_tick := 0.0
 var _seen_from := Vector3.INF
+var field: NearField
 
 
 var cfg: Dictionary = {}
@@ -29,6 +37,9 @@ func begin() -> void:
 	rng.seed = 4242
 	ring_rng.seed = 4343
 	cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/vegetation.json"))
+	field = NearField.new()
+	field.name = "NearField"
+	add_child(field)
 
 
 ## Adds one group of items. Groups: oak, pine, mushroom, crystal,
@@ -47,6 +58,7 @@ func add_kinds(groups: Array) -> void:
 		xforms.append_array(_grove(item, scale_mul))
 		_emit(item, parts, xforms)
 		_emit(item, parts, _scatter_ring(item, scale_mul), true)
+	field.again()
 
 
 static func _group_of(item: Dictionary) -> String:
@@ -68,10 +80,11 @@ func _parts_for(item: Dictionary) -> Dictionary:
 		"pine":
 			return {"woods": Trees.SPRUCE}
 		"model":
-			var path: String = PH_MODELS + item.model + "/" + item.model + ".gltf"
-			if not ResourceLoader.exists(path):
+			var light: String = LIGHT + item.id + "_lite.tres"
+			if not ResourceLoader.exists(light):
 				return {}
-			return {"near": _model_parts(path, item.get("tint", null)), "far": []}
+			var full: Mesh = load(light if mobile else LIGHT + item.id + "_near.tres")
+			return {"near": [[full, null]], "far": [] if mobile else [[load(light), null]]}
 		"mushroom":
 			var near := Glow.mushroom(vrng)
 			vrng.seed = hash(item.id)
@@ -79,46 +92,6 @@ func _parts_for(item: Dictionary) -> Dictionary:
 		"crystal":
 			return {"near": Glow.crystals(vrng), "far": []}
 	return {}
-
-
-## Flattens a gltf scene into (mesh, material) pairs at the scene's transforms.
-func _model_parts(path: String, tint) -> Array:
-	var scene: Node3D = load(path).instantiate()
-	var out := []
-	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		var xf := Transform3D()
-		var n: Node = mi
-		while n != scene and n is Node3D:
-			xf = (n as Node3D).transform * xf
-			n = n.get_parent()
-		for s in mi.mesh.get_surface_count():
-			var mat: Material = mi.get_active_material(s)
-			if tint != null and mat is BaseMaterial3D:
-				mat = mat.duplicate()
-				mat.albedo_color = Color(tint[0], tint[1], tint[2])
-			var single := ArrayMesh.new()
-			var arrays: Array = mi.mesh.surface_get_arrays(s)
-			if not xf.is_equal_approx(Transform3D()):
-				var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-				var nr: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-				for i in v.size():
-					v[i] = xf * v[i]
-					nr[i] = (xf.basis * nr[i]).normalized()
-				arrays[Mesh.ARRAY_VERTEX] = v
-				arrays[Mesh.ARRAY_NORMAL] = nr
-			single.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-			# Phones skip building extra detail levels at load time (slow and memory hungry).
-			out.append([single if mobile else _with_lods(single), mat])
-	scene.free()
-	return out
-
-
-## Adds automatic level-of-detail versions so distant copies draw fewer triangles.
-static func _with_lods(mesh: ArrayMesh) -> ArrayMesh:
-	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(0))
-	im.generate_lods(25.0, 60.0, [])
-	return im.get_mesh()
 
 
 # ---------- Where it goes ----------
@@ -231,6 +204,8 @@ func _process(delta: float) -> void:
 	if cam and cam.global_position.distance_squared_to(_seen_from) > 1.0:
 		_seen_from = cam.global_position
 		Trees.look_from(_seen_from, _swap())
+	if cam:
+		field.look(cam.global_position)
 	if _ring_tick > 0.0 or cam == null or ring_cols.is_empty():
 		return
 	_ring_tick = 0.5
@@ -265,6 +240,9 @@ func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) ->
 	if parts.has("woods"):
 		_emit_woods(item, parts.woods, xforms, ring)
 		return
+	if item.kind == "model" and float(item.near) <= FIELD_REACH:
+		_emit_near(item, parts.near[0][0], xforms, ring)
+		return
 	var tile := TILE * (2.0 if ring else 1.0)   # the outer lands in bigger tiles: a quarter of the nodes
 	var tiles := {}
 	for xf in xforms:
@@ -274,7 +252,10 @@ func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) ->
 		tiles[key].append(xf)
 	var near_d: float = item.near * (0.7 if mobile else 1.0)
 	var far_d: float = item.far * (0.6 if mobile else 1.0)
-	var collide: bool = item.kind == "mushroom" or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal"]
+	if item.kind == "model" and not mobile:
+		far_d = near_d
+		near_d = ROCK_NEAR
+	var collide := _solid(item)
 	for key in tiles:
 		var list: Array = tiles[key]
 		var centre := Vector3((key.x + 0.5) * tile, 0, (key.y + 0.5) * tile)
@@ -292,6 +273,36 @@ func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) ->
 			_add_colliders(key, list, item)
 
 
+static func _solid(item: Dictionary) -> bool:
+	return item.kind == "mushroom" or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal"]
+
+
+## Plants and pebbles: only those round you are drawn. They thin out towards the edge of what you
+## can make out instead of stopping there.
+func _emit_near(item: Dictionary, mesh: Mesh, xforms: Array, ring: bool) -> void:
+	var reach: float = float(item.near) * (0.7 if mobile else 1.0)
+	if not field.has_kind(item.id):
+		for s in mesh.get_surface_count():
+			var m := mesh.surface_get_material(s) as BaseMaterial3D
+			if m:
+				m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+				m.distance_fade_min_distance = reach
+				m.distance_fade_max_distance = reach * 0.75
+		var tall := mesh.get_aabb().size.length() * float(item.scale[1])
+		field.add_kind(item.id, mesh, reach, tall, not mobile and _group_of(item) == "model_rock")
+	var tiles := {}
+	for xf: Transform3D in xforms:
+		field.plant(item.id, xf)
+		if _solid(item):
+			var tile := TILE * (2.0 if ring else 1.0)
+			(tiles.get_or_add(Vector2i(floori(xf.origin.x / tile), floori(xf.origin.z / tile)), []) as Array).append(xf)
+	for key: Vector2i in tiles:
+		if ring:
+			(ring_cols.get_or_add(key, []) as Array).append([tiles[key], item])
+		else:
+			_add_colliders(key, tiles[key], item)
+
+
 ## The woods: which of its three shapes a tree has, its tone and the snow on it go by where it
 ## stands. Near you they are modelled; further off each is one painted square, a tile of them
 ## drawn at once. The shaders decide tree by tree (Trees.look_from).
@@ -300,21 +311,22 @@ func _emit_woods(item: Dictionary, first: int, xforms: Array, ring: bool) -> voi
 	var tiles := {}
 	for xf: Transform3D in xforms:
 		(tiles.get_or_add(Vector2i(floori(xf.origin.x / tile), floori(xf.origin.z / tile)), []) as Array).append(xf)
+	for k in Trees.KINDS:
+		var id: String = Trees.NAMES[first + k]
+		if not field.has_kind(id):
+			# (The shaders put up to seven metres on or off for each tree.)
+			field.add_kind(id, Trees.wood_mesh(first + k, mobile), _swap() + 9.0, 26.0, true, true)
 	for key: Vector2i in tiles:
 		var list: Array = tiles[key]
 		var centre := Vector3((key.x + 0.5) * tile, 0, (key.y + 0.5) * tile)
-		var by_shape := [[], [], []]
 		var all := []
 		for xf: Transform3D in list:
 			var h := hash(Vector2(snappedf(xf.origin.x, 0.1), snappedf(xf.origin.z, 0.1)))
 			var k: int = [0, 0, 0, 0, 1, 1, 1, 2, 2, 2][posmod(h, 10)]
 			var look := Color(smoothstep(0.35, 0.8, float(data.zone(xf.origin.x, xf.origin.z)[1])), posmod(h / 10, 100) / 99.0, first + k, 1.0)
-			by_shape[k].append([xf, look])
+			field.plant(Trees.NAMES[first + k], xf, look)
 			all.append([xf, look])
-		for k in Trees.KINDS:
-			if not by_shape[k].is_empty():
-				_wood_tile(Trees.wood_mesh(first + k, mobile), by_shape[k], centre, _swap() + tile * 0.71 + 8.0, true)
-		_wood_tile(Trees.far_mesh(), all, centre, float(item.far) * (0.6 if mobile else 1.0), false)
+		_painted_tile(Trees.far_mesh(), all, centre, float(item.far) * (0.6 if mobile else 1.0))
 		if ring:
 			(ring_cols.get_or_add(key, []) as Array).append([list, item])
 		else:
@@ -326,11 +338,10 @@ func _swap() -> float:
 	return 85.0 if mobile else 115.0
 
 
-func _wood_tile(mesh: Mesh, list: Array, centre: Vector3, end: float, near: bool) -> void:
+func _painted_tile(mesh: Mesh, list: Array, centre: Vector3, end: float) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
-	mm.use_colors = near      # (without its own colours the OpenGL renderer turns the mesh's black)
 	mm.mesh = mesh
 	mm.instance_count = list.size()
 	var box := AABB()
@@ -339,8 +350,6 @@ func _wood_tile(mesh: Mesh, list: Array, centre: Vector3, end: float, near: bool
 		var at := xf.origin - centre
 		mm.set_instance_transform(i, Transform3D(xf.basis, at))
 		mm.set_instance_custom_data(i, list[i][1])
-		if near:
-			mm.set_instance_color(i, Color.WHITE)
 		var here := AABB(at - Vector3(9, 1, 9), Vector3(18, 26, 18))      # (the shader turns and sizes the painted ones)
 		box = here if i == 0 else box.merge(here)
 	var mmi := MultiMeshInstance3D.new()
@@ -348,7 +357,7 @@ func _wood_tile(mesh: Mesh, list: Array, centre: Vector3, end: float, near: bool
 	mmi.custom_aabb = box
 	mmi.position = centre
 	mmi.visibility_range_end = end
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 
 

@@ -136,10 +136,12 @@ func build_landmarks(w: Node) -> void:
 				fortress.enable_streaming("vermilion_keep")
 			"chateau":
 				chateau = Chateau.new()
+				chateau.small = w.get("lite") == true
 				add_child(chateau)
 				chateau.setup_chateau(data, h, village)
 			"palace":
 				palace = Palace.new()
+				palace.small = w.get("lite") == true
 				add_child(palace)
 				palace.setup_palace(data, h, village)
 			"edo_town":

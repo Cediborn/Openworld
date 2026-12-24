@@ -52,6 +52,15 @@ var lamps_by_storey := false
 ## Top of the courtyard stair, outside the upper storey's door (local, at upper floor height).
 const UP_DOOR_Z := 0.8
 const FURNISH_AT := 120.0
+## The windows are dark old glass and nobody sees in: from further outside the walls than this (m)
+## what stands in the rooms is not drawn.
+const ROOMS_FROM := 8.0
+## Except where the front door stands open, or the walls are glass: from how far those are.
+const SEEN_INTO := ["Room_foyer", "Upper_Upper_Hall", "Room_conservatory"]
+const SEEN_FROM := 60.0
+var small := false              ## a phone or a laptop: things are drawn less far (set by the world)
+var _joined := 0                ## rooms whose small parts have been joined up
+var _plan := Rect2()            ## the rooms, seen from above (here)
 
 
 func setup_chateau(world_data: WorldData, entry: Dictionary, v: Village) -> void:
@@ -81,6 +90,9 @@ func setup_chateau(world_data: WorldData, entry: Dictionary, v: Village) -> void
 func _process(delta: float) -> void:
 	if not furnished and player and player.global_position.distance_to(global_position) < FURNISH_AT:
 		furnish()
+	elif furnished and _joined < rooms.size() + upper_rooms.size():
+		_join((rooms + upper_rooms)[_joined].root)
+		_joined += 1
 	super._process(delta)
 	if _check == 0.5:   # (Fortress just looked: the same check for the stones and the upper floor)
 		model.stream(player.global_position)
@@ -93,6 +105,30 @@ func _process(delta: float) -> void:
 		if dark:
 			for e in rooms + upper_rooms:
 				e.light.visible = false
+		_show_rooms(player.global_position)
+
+
+## A room's hundreds of books, boards and legs become a handful of things to draw (one room a frame,
+## after they are furnished), and the small ones are not drawn from the far end of the house.
+func _join(root: Node3D) -> void:
+	Quality.merge_static(root)
+	Quality.limit_draw_distance(root, small)
+
+
+func _show_rooms(p: Vector3) -> void:
+	if not furnished:
+		return
+	if _plan.size == Vector2.ZERO:
+		for e in rooms + upper_rooms:
+			for g: GeometryInstance3D in (e.root as Node3D).find_children("*", "GeometryInstance3D", true, false):
+				var b := global_transform.affine_inverse() * g.global_transform * g.get_aabb()
+				var r := Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
+				_plan = r if _plan.size == Vector2.ZERO else _plan.merge(r)
+	var at := to_local(p)
+	var off := Vector2(at.x - clampf(at.x, _plan.position.x, _plan.end.x), at.z - clampf(at.z, _plan.position.y, _plan.end.y)).length()
+	for e in rooms + upper_rooms:
+		var root: Node3D = e.root
+		root.visible = off < (SEEN_FROM if str(root.name) in SEEN_INTO else ROOMS_FROM)
 
 
 func set_night(amount: float) -> void:

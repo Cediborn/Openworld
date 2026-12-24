@@ -11,7 +11,11 @@ func shot(name: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, name])
-	print("shot ", name)
+	print("shot %s, %d MB, video %d MB (pictures %d, shapes %d), %d draws, %d k triangles" % [name, OS.get_static_memory_usage() / 1048576, _info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, _info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576, _info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576, _info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), _info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+
+
+func _info(what: RenderingServer.RenderingInfo) -> int:
+	return RenderingServer.get_rendering_info(what)
 
 
 func wait(secs: float) -> void:
@@ -19,6 +23,11 @@ func wait(secs: float) -> void:
 
 
 func go(x: float, z: float, hour: float, yaw := INF) -> void:
+	# Nothing is drawn on the way: software Vulkan compiles every material it meets, and
+	# the place you start from alone costs it over 2 GB.
+	root.disable_3d = true
+	while w.story.in_dialogue():      # (whatever the last picture was in the middle of)
+		w.story._finish({})
 	w.sky.time_of_day = hour
 	p.respawn(Vector3(x, w.data.height(x, z) + 0.1, z))
 	if yaw != INF:
@@ -26,6 +35,7 @@ func go(x: float, z: float, hour: float, yaw := INF) -> void:
 		p.body.rotation.y = yaw + PI
 	await wait(0.3)
 	await w.streamer.load_around(p.global_position)
+	root.disable_3d = false
 	await wait(1.0)
 
 
@@ -64,7 +74,6 @@ func _init() -> void:
 	w.quests.overtaken("last_quiet_day")
 	for d in w.features.cfg.discoveries:
 		w.features.discovered[d.id] = true
-	root.disable_3d = false
 	for n: String in names:
 		print("scene ", n)
 		await call("_" + n)

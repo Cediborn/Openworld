@@ -47,6 +47,10 @@
 3 | 6 | unit/fortress_test.gd
 5 | 6 | unit/chateau_test.gd
 4 | 6 | unit/grass_test.gd
+# What a phone is given to draw: plants only round you, no houses behind hills, a limit at nine places
+2 | 6 | unit/near_field_test.gd
+2 | 6 | unit/hills_between_test.gd
+4 | 8 | integration/phone_load_test.gd -- --mobile
 2 | 6 | unit/creature_models_test.gd
 3 | 6 | unit/house_kit_test.gd
 4 | 8 | integration/chateau_walk_test.gd
