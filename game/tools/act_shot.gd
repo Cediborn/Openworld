@@ -784,27 +784,6 @@ func _council() -> void:
 	await _after("council")
 
 
-## Why a ring of light can't be seen on the paving.
-func _ringtest() -> void:
-	await _dusk(["valcourt_book"])
-	var a := ActOne.instance
-	for z: float in [20.5, 24.0, 17.0]:
-		p.respawn(hall(0.0, -0.5, z))
-		p.yaw = a.ways.hall_yaw(0, -1) + PI
-		p.pitch = -0.5
-		await wait(1.0)
-		var u := p.oath._under(p.global_position)
-		var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.5, p.global_position + Vector3.DOWN * 3.0)
-		q.exclude = [p.get_rid()]
-		var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
-		print("z ", z, " player ", p.global_position, " under ", u, " ground ", w.data.height(u.x, u.z), " hit ", hit.get("position"), " ", hit.get("collider"))
-		var c := OathPowers.circle(a, u, 2.2, "order_seal", Odran.IRON, w.data, 7)
-		(c.material_override as ShaderMaterial).set_shader_parameter("grow", 1.0)
-		(c.material_override as ShaderMaterial).set_shader_parameter("fade", 1.0)
-		await wait(0.5)
-		await shot("ring_%d" % int(z))
-
-
 ## Another save loaded while somebody is talking: before, the map meanwhile, and after.
 func _left_off() -> void:
 	var here: String = w.current_slot
