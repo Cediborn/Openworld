@@ -95,5 +95,9 @@
 3 | 6 | integration/pit_stability_test.gd -- --mobile
 5 | 6 | integration/climb_test.gd
 5 | 6 | integration/world_map_test.gd
+# The Western Crowns, Phase 3 (levels, armour sets, the forge and the skill trees; every technique, the bow and the snare; the sick ground, the empty watch, the Hart's Ring and its guardian)
+2 | 6 | unit/gear_skills_test.gd
+2 | 6 | integration/techniques_test.gd
+4 | 12 | integration/crowns_test.gd
 # Play every quest, shrine, treasure and event start to finish
 2 | 25 | integration/playthrough_test.gd

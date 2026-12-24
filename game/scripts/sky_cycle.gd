@@ -253,13 +253,14 @@ func _apply() -> void:
 	env.ambient_light_color = amb.lerp(Color(0.78, 0.76, 0.72).lerp(Color(0.62, 0.66, 0.72), overcast), day)
 	# The sky keeps its light a while after the land has lost the sun: afterglow, then the blue hour.
 	var sky_day := smoothstep(-13.0, 4.0, elev)
-	var sky_gold := maxf(golden, clampf(1.0 - absf(elev + 2.0) / 13.0, 0.0, 1.0) if elev < 0.0 else 0.0)
+	# Its fire is at its height as the sun touches the edge, and it comes and goes without a step.
+	var sky_gold := maxf(golden, smoothstep(26.0, 3.0, elev) * smoothstep(-14.0, -3.0, elev))
 	for k: Array in [["sun_dir", to_sun], ["moon_dir", to_moon], ["day", sky_day], ["golden", sky_gold], ["night", night], ["overcast", overcast], ["flash", flash], ["cast", SKY_CAST]]:
 		sky_mat.set_shader_parameter(k[0], k[1])
 
 	# Base fog for the time of day, then tinted by the zone the player is in.
 	var blue_hour := clampf(1.0 - absf(elev + 4.0) / 6.0, 0.0, 1.0)
-	var fog := Color(0.70, 0.78, 0.88).lerp(Color(0.95, 0.7, 0.5), golden).lerp(Color(0.32, 0.38, 0.6), blue_hour * 0.7).lerp(Color(0.08, 0.1, 0.17), night)
+	var fog := Color(0.70, 0.78, 0.88).lerp(Color(0.95, 0.7, 0.5), lerpf(golden, sky_gold, 0.5)).lerp(Color(0.32, 0.38, 0.6), blue_hour * 0.7).lerp(Color(0.08, 0.1, 0.17), night)
 	var density := 0.0006
 	var zone_fog := [Color(0, 0, 0, 0), Color(0.75, 0.85, 1.0), Color(0.55, 0.38, 0.3), Color(0.35, 0.2, 0.55), Color(0.8, 0.78, 0.72)]
 	var zone_density := [0.0, 0.0012, 0.0016, 0.0024, 0.0004]

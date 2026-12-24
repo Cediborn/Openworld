@@ -3,7 +3,7 @@
   blight.glb   three clusters of violet crystal, two dead trees with light in their wood,
                and Shard: the one that was driven into the Stone Hart
   muster.glb   two ragged tents, a torn banner, a rack, a chest: the Last Muster
-  blight_ground.png   the sick ground: red = grain, green = how far the soil has gone, blue = veins
+  blight_ground.png   the sick ground: red = its cracks, green = how far the soil has gone, blue = the glow round them
   canvas.png   the weave of it (red: threads, green: where it frays); crown_banner.png
 
 Cloth is real cloth: Blender drops it over the poles and lets the wind at it, once, and the
@@ -206,39 +206,55 @@ def tree(seed, tall, wood=0, light=1, gem=2):
     return m
 
 
-def ground(size=1024):
-    """Veins that run out from the middle and fork like lightning; soil that has gone black, uneven at its edge."""
+def ground(size=1024, across=40.0):
+    """Dried-out soil gone black, split wide open in the middle and in ever finer cracks outwards.
+    red = the cracks, green = how far the soil has gone, blue = the light they throw round them."""
+    from scipy.spatial import cKDTree
     rng = np.random.default_rng(8)
+    y, x = (np.mgrid[:size, :size] + 0.5) / size - 0.5
+    p = np.stack([x.ravel(), y.ravel(), np.zeros(size * size)], 1)
+    r = np.hypot(x, y) * 2
+    # The fissures: out from the middle, forking, never curling back on themselves.
     k = 2
     im = np.zeros((size * k, size * k), np.uint8)
     c = size * k / 2
 
-    def run(p, a, w, left, deep):
-        bend = 0.0
+    def run(q, a, home, w, left, deep):
         full = left
-        while left > 0:
-            s = 13 * k
-            bend = bend * 0.7 + rng.normal(0, 0.16)
-            a += bend
-            q = p + np.array([math.cos(a), math.sin(a)]) * s
-            f = left / full
-            cv2.line(im, tuple(np.round(p * 8).astype(int).tolist()), tuple(np.round(q * 8).astype(int).tolist()), int(255 * (0.35 + 0.65 * f)), max(1, int(round(w * f * k))), cv2.LINE_AA, 3)
-            p = q
+        while left > 0 and w > 0.5:
+            s = rng.uniform(7, 19) * k
+            a += rng.normal(0, 0.26) - 0.35 * math.sin(a - home)
+            e = q + np.array([math.cos(a), math.sin(a)]) * s
+            f = (left / full) ** 0.8
+            cv2.line(im, tuple(np.round(q * 8).astype(int).tolist()), tuple(np.round(e * 8).astype(int).tolist()), 255, max(1, int(round(w * f * k * rng.uniform(0.75, 1.25)))), cv2.LINE_AA, 3)
+            q = e
             left -= s
-            if deep < 4 and rng.random() < 0.15:
-                run(p, a + rng.choice([-1, 1]) * rng.uniform(0.4, 1.1), w * f * 0.72, left * rng.uniform(0.4, 0.9), deep + 1)
-    for i in range(13):
-        a = i / 13 * 6.283 + rng.uniform(-0.2, 0.2)
-        run(np.array([c, c]) + np.array([math.cos(a), math.sin(a)]) * rng.uniform(5, 60) * k, a, rng.uniform(4.5, 8.0), rng.uniform(0.26, 0.46) * size * k, 0)
-    veins = cv2.resize(im, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-    soft = cv2.GaussianBlur(veins, (0, 0), 5.0)
-    y, x = np.mgrid[:size, :size] / size - 0.5
-    r = np.hypot(x, y) * 2
-    p = np.stack([x.ravel(), y.ravel(), np.zeros(size * size)], 1)
+            if deep < 3 and rng.random() < 0.20:
+                fork = a + rng.choice([-1, 1]) * rng.uniform(0.45, 0.95)
+                run(q, fork, fork, w * f * 0.62, left * rng.uniform(0.45, 0.9), deep + 1)
+    for i in range(9):
+        a = i / 9 * math.tau + rng.uniform(-0.24, 0.24)
+        run(np.array([c, c]) + np.array([math.cos(a), math.sin(a)]) * rng.uniform(4, 22) * k, a, a, rng.uniform(5.0, 9.0), rng.uniform(0.27, 0.42) * size * k, 0)
+    cracks = cv2.resize(im, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    # Between them the crust has come apart in plates, finer and fainter outwards.
+    warp = np.stack([fbm(p, 14, 3, 21), fbm(p, 14, 3, 22)], 1) * 0.035
+    seeds = []
+    for _ in range(5200):
+        q = rng.uniform(-0.5, 0.5, 2)
+        gap = 0.036 + 0.034 * np.hypot(*q)
+        if all((q[0] - o[0]) ** 2 + (q[1] - o[1]) ** 2 > gap * gap for o in seeds):
+            seeds.append(q)
+    d, _ = cKDTree(np.array(seeds)).query(p[:, :2] + warp, k=2)
+    gap = ((d[:, 1] - d[:, 0]) * across).reshape(size, size)       # metres to the line between two plates
+    whole = noise(p, 9, 31).reshape(size, size)
+    wide = 0.17 * np.clip(1.05 - r, 0, 1) * np.clip((whole - 0.30) * 3.0, 0.0, 1.0)
+    plates = 1 - step(wide * 0.45, wide + 0.05, gap)
+    plates *= np.clip(wide / 0.05, 0, 1) * 0.8
+    cracks = np.maximum(cracks, plates)
+    soft = np.clip(cv2.GaussianBlur(cracks, (0, 0), 7.0) * 1.5 + cv2.GaussianBlur(cracks, (0, 0), 22.0) * 1.1, 0, 1)
     edge = r + 0.24 * fbm(p, 5, 3, 5).reshape(size, size)
-    soil = np.clip((1 - step(0.50, 0.95, edge)) + soft * 1.2 * (1 - step(0.75, 1.0, r)), 0, 1) * (1 - step(0.90, 0.99, r))
-    grain = noise(p, 90, 5).reshape(size, size)
-    cv2.imwrite(OUT + "blight_ground.png", (np.dstack([grain, soil, np.clip(veins + 0.35 * soft, 0, 1)]) * 255).astype(np.uint8))
+    soil = np.clip((1 - step(0.50, 0.95, edge)) + soft * 0.8 * (1 - step(0.75, 1.0, r)), 0, 1) * (1 - step(0.90, 0.99, r))
+    cv2.imwrite(OUT + "blight_ground.png", (np.dstack([soft, soil, cracks]) * 255).astype(np.uint8))      # (OpenCV writes blue first)
 
 
 # ---------- The Last Muster ----------
@@ -590,4 +606,5 @@ def main():
         write("muster.glb", [("TentA", tent(3), M), ("TentB", tent(5, fallen=True), M), ("BannerPole", banner(4), M), ("Rack", rack(), M), ("Chest", chest(), M)], pic)
 
 
-main()
+if __name__ == "__main__":
+    main()

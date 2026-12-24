@@ -39,10 +39,11 @@ in place, Openworld included, and keeps your saves.
 | | |
 |---|---|
 | World | 2 km across: the original island (five zones) inside a ring of outer lands |
-| Named places to discover | 40 |
+| Named places to discover | 42 |
 | Major buildings and sites | Brickton, the Church of the Mended Isle, the Vermilion Keep, Swanmere Castle, Valcourt Palace, Hanakawa, Kwaeso, Kesargarh, Whitecrest Castle, your own house |
-| Your hero | name, man or woman, five home realms, four classes (Knight, Duelist, Hunter, Brawler) |
-| Quests | the opening quest, a six-chapter main story, the start of the First Oath (Hollow Farm and the Old Barrow), a church storyline, the siege of the keep, side and special quests, repeatable contracts |
+| Your hero | name, man or woman, five home realms, four classes (Knight, Duelist, Hunter, Brawler), each with twelve skills and at least two techniques |
+| Gear | swords, sabres, maces, spears, staffs, fists, a bow and a shotgun; armour for head, chest, hands and legs in three sets; five levels for everything you wear or carry |
+| Quests | the opening quest, a six-chapter main story, the First Oath as far as its first guardian (Hollow Farm, the Old Barrow, the Empty Watch, the Stone Hart), a church storyline, the siege of the keep, side and special quests, repeatable contracts |
 | People | 96 townsfolk, garrison and travellers, plus 45 residents and staff in the newer towns and castles, and the Holloways and Elara at the farm |
 | World events | 92, plus random world events and road encounters |
 | Activities | horse racing, a fight club, sparring, fishing, boating, festival games, a drinking contest, treasure, shrines |
@@ -69,7 +70,9 @@ dusk pass through a blue hour, and the aurora shows at night.
 Passes cut through the old mountain wall from the east, south and west trail ends (and a fourth, south-west, to
 Hanakawa) lead into rolling meadow with oaks, pines, rocks and flowers, a ring road, and an outer wall of mountains.
 Valcourt Palace (west), Hanakawa (south-west), Kwaeso (south-east), Kesargarh (east) and Whitecrest Castle and its
-racing track (north-west) stand out there.
+racing track (north-west) stand out there. Between Valcourt and Whitecrest an avenue of small stones leads from the
+road to **the Hart's Ring**, nine carved stones round the sleeping guardian of the west, and north of Valcourt lies
+**the Last Muster**, the rotting camp of the old king's guard.
 
 Mountains, on the island and on the horizon, have gullies, rock layers and relief.
 
@@ -194,8 +197,10 @@ On phones only the essential people are spawned in some places, to save memory.
 | Get on or off a horse | E next to it | Tap the prompt |
 | Gallop | W or Shift | GALLOP |
 | Whistle for your horse | T | Horse button |
-| Draw or sling the shotgun | G | Shotgun button |
+| Technique (once learned) | Z | Its own round button, left of the shield; the ring round it shows how long until you can use it again |
+| Bow and shotgun | G draws, changes and puts away | Bow or shotgun button |
 | Shoot / aim | S / hold right mouse | Big button (auto-aims at the crosshair) |
+| Bow | hold attack to draw, let go to loose | hold DRAW, let go |
 | Load shells | R (or fire when empty) | LOAD |
 | Dialogue choices | 1, 2, 3 or click | Tap |
 | Journal | J | Book button |
@@ -293,6 +298,21 @@ a heavy blow staggers you too.
 
 Settings: `styles` in `game/data/game_config.json`. The new weapons are built in `scripts/weapon_models.gd`.
 
+### Skills and techniques
+
+Every level after the first gives a point. Journal > **Skills** shows your class's three branches of four skills; each
+opens the next, and *Start again* gives every point back. A fourth branch, *The First Oath*, sleeps until later in the
+story. A **technique** is a move of its own, on its own button, with a few seconds' wait between uses.
+
+| Class | Branches | Techniques |
+|---|---|---|
+| Knight | The Wall, The Blade, The Oathkeeper | **Shield Bash** breaks any guard in front of you; **Earthsplitter** leaps and throws down everything where you land |
+| Duelist | Quick Hands, The Drawn Moment, Wind | **Crescent** opens everything round you; **Flash Cut** takes you through them, unhurt, to the far side |
+| Hunter | The Bow, The Spear, The Wild | **Power Shot** goes through everything in its way; **Snare Trap** holds the first thing to tread in it |
+| Brawler | Fists, Iron Body, The Brawl | **Rising Fist** lifts whoever is in front; **Groundbreaker** hits the ground, and the ground hits everyone else |
+
+All of it is in `game/data/skills.json` (`scripts/skills.gd`, `skills_page.gd`; the moves run in `scripts/player.gd`).
+
 ### Weapons
 
 **The hero's sword** is modelled in Blender (`tools/blender/sword.py`, `assets/weapons/`): a polished steel blade with
@@ -308,6 +328,7 @@ legendary) and where it comes from, and the journal shows both, ready for unique
 | Bay Cutlass | ×1.3 | very quick, short | forge |
 | Hunter's Falchion | ×1.45 | quick | Brann's blade |
 | Heartforged Sword | ×1.6 | heals you on each cut | the three heart-stones |
+| Crownsguard Sword | ×1.7 | long; a quarter harder on anything the Breach has touched | the Oathless, or forged from crown steel |
 | Keep Longsword | ×1.75 | slow, long, staggers | forge (keep reputation 25) |
 | Frostbite | ×1.9 | chills and slows | rare boss Rimeclaw |
 | Gloomfang | ×1.9 | quick, heals | rare boss Gloomhorn |
@@ -319,9 +340,24 @@ Quick blades thrust and chain faster; long blades sweep and hit their finishers 
 
 ### Armour
 
-Expedition Furs (cold), Ashwalker Mantle (fire and lava), Hunter's Leathers, Chitin Vest (light, faster), Pilgrim's
-Cloak, Caldor Royal Plate and the Warden's Mantle. Gear wears with use and works worse when worn; Bram repairs and
-reinforces it.
+Four places to wear it: head, chest, hands and legs. You see every piece on your hero, and it looks better kept with
+each level. A full set gives something more:
+
+| Set | How you get it | All four pieces |
+|---|---|---|
+| Brickton Watch | Bram's forge | a raised guard lets a third less through |
+| Wolf Hunter | made from pelts and hides | beasts notice you from half as far, arrows hit a fifth harder |
+| Crownsguard | forged from the Oathless's crown steel (the gauntlets come with *The Empty Watch*) | no blow knocks you off balance |
+
+Single coats and cloaks go on the chest: Expedition Furs (cold), Ashwalker Mantle (fire and lava), Hunter's Leathers,
+Chitin Vest (light, faster), Pilgrim's Cloak, Caldor Royal Plate and the Warden's Mantle. Gear wears with use and works
+worse when worn. Sets: `game/data/armour.json`, modelled in `tools/blender/armour.py`.
+
+### Bow
+
+Hold to draw, let go to loose. A tap is a weak, slow shot; a full draw flies flat. Arrows are real: they drop with
+distance, stay where they hit and can be picked up again. A bow is quiet, so only what you hit minds. Hunters start
+with one; Bram makes them for everyone else. Shops sell arrows.
 
 ### Shotgun
 
@@ -343,6 +379,12 @@ fruit, tea and juice. Inns and camp fires let you rest until morning or night.
   find the den, meet Elara there, and decide whether the pack dies or is given back its wood. In *Under the Hill* you open the **Old
   Barrow**: shades, a floor that bursts in turns, five stones to wake in the right order, and the Barrow Warden. The
   choice lasts: who lives in the wood afterwards, what happens to the wheat, what people say to you, and a hidden score.
+  With the seal cracked, three more follow. *The Empty Watch*: armour with nobody in it stands guard by the western roads
+  at night, and Bram has a gauntlet that closes by itself. *Where It Comes Up* (side): two places in the western meadows
+  have gone black, each with a crystal heart that feeds on its beasts; break it and the grass comes back while you watch.
+  *The Stone Hart*: the first guardian lies in its ring with a shard hammered into its head. You don't kill it: you break
+  what is hurting it, and pull out the shard with your own hands. What was in the lock is gone, and the shard has a
+  maker's mark.
 
 - **The Island's Heart**: Elder Tobin's first request, the three heart-stones.
 - **The Shattered Island** (main story): *A Strange Silence*, *The Frozen Expedition*, *Beneath the Ashes*, *The Glowing
@@ -532,8 +574,9 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
 - Coins, experience and levels. Everything saves.
 - **Shops**: merchants, Tilly, travelling traders (starsteel, rare crystal), the hunter, the tavern, the keep's
   quartermaster and kitchen, the boatman and the festival stalls. Merchants also buy your materials.
-- **Bram the blacksmith** tempers your sword (coins and starsteel), repairs and reinforces gear, and forges the Bay
-  Cutlass, Chitin Vest and Keep Longsword.
+- **Bram the blacksmith**: *Improve* takes anything you wear or carry up to level 5 (12% more damage a level for a
+  weapon, 15% more of a blow stopped by armour) for coins and materials: iron and hides first, then crown steel, blight
+  crystal, oath-gold and starsteel. *Forge* makes weapons, the bow and the armour sets. He also repairs.
 - **Outfits**: field clothes, the long white open-front coat with silver trim, and the Pit Fighter's Garb. Change them in
   Journal > Inventory.
 - **Reputation**:
@@ -556,6 +599,17 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
   a glide) and land again further on. An eagle with fingered wingtips soars in wide circles high over the mountains
   and high ground, its scream carrying down a minute or two apart (never at night). Carrion birds circle over remains.
   Birdsong (four kinds) comes from the trees around you every few seconds in the green, sparrows chatter in town.
+- **The Western Crowns, once the barrow's seal has cracked** (`data/blight.json`, `data/oathless.json`):
+  - **Blighted wolves and stags** and the **Thornback boar**, sculpted from reference sheets, with violet crystal growing
+    out of them. They keep to the Weeping Field and Thornhollow; the ground's heart hardly feels a blow while they live,
+    and sends waves along the ground to jump over. A healed place falls sick again after six days, until the Hart is free.
+  - **The Oathless**: empty armour of the old king's guard. They raise their shields (a heavy blow or a bash beats them
+    down), bash through a guard, and the visor flares before the blow you must not take. A captain leads them at the Last
+    Muster; others stand by the roads alone from half past eight at night until five.
+- **The Stone Hart**, the first guardian (`scripts/stone_hart.gd`, `scripts/hart_ring.gd`), nine metres to the tips of
+  its antlers: it stamps, sweeps its antlers, kicks what stands behind it and charges. Get it to charge into one of the nine
+  stones and it is stunned; break the crystals on its leg, shoulder and neck, and it kneels. Freed, it stays in its ring,
+  the stones wake, and once a day a hand laid on it heals you.
 - **Monsters**: ice troll and frost spirit (Frost Peaks), lava golem and fire salamander (Ember Wastes), mushroom beetle
   (Glow Hollow). Each has its own attacks with a wind-up you can read and sidestep.
 - **Rare bosses**: Cinderhulk, Gloomhorn, Rimeclaw and the Hollow Sentinel, each with trophies or unique loot.
@@ -626,15 +680,21 @@ only run it on OpenGL, not the phone's Vulkan.
   the heightmap pipeline are in `docs/environment-pipeline.md`.
 - **Buildings**: one-off Blender models (`game/tools/blender/`: `swanmere.py`, `valcourt.py`, `church.py`, `red_fort.py`,
   `white_castle.py`, `kwaeso_assets.py`, `mira_cottage.py`) and kits of parts laid over plain shapes (`house_kit.py`,
-  `east_kit.py`). `bake_far.py` paints the cut stone of Valcourt, Swanmere and the church onto their distant versions.
+  `east_kit.py`, and `farm_kit.py`: barn, wagon, well, ricks and everything else that stands about a farm or a market).
+  `bake_far.py` paints the cut stone of Valcourt, Swanmere and the church onto their distant versions.
+- **Carved stone** (`stonework.py`, `hart_ring.py`, `wild_places.py`, `crowns_places.py`): stones, doors, seals and signs
+  are cut as solid shapes, then baked in Blender to light models with a normal map; the alpha of their colour marks the
+  carving, so it can wake and glow (`shaders/spatial_rune_stone.gdshader`, `scripts/carved_stone.gd`).
 - **Animals**: `tools/creatures/refmodel/` sculpts each one from reference pictures (`species.py` holds measurements,
-  `build.py` builds).
+  `build.py` builds); `tools/creatures/crowns/` makes the blighted beasts and the Stone Hart.
 - **People**: CC0 parts on one skeleton (`scripts/explorer_body.gd`); animations baked by `tools/bake_anims.gd`. See
   `game/assets/character/ASSETS.md`.
 - **Data**: content is generated from `tools/content/*.py` into `game/data/`. Roads for travellers come from
   `tools/world_generation/bake_roads.py` (`data/roads.json`).
-- **Sites, weapons, birds and pickups**: `game/tools/blender/ancient_sites.py`, `sword.py`, `birds.py`, `pickups.py`;
-  bird sounds `tools/audio/synth_birds.py`. Screenshots: `tools/sword_shot.gd`, `tools/site_shot.gd`, `tools/view_shot.gd`.
+- **Sites, gear, birds and pickups**: `game/tools/blender/ancient_sites.py`, `sword.py`, `weapons.py`, `armour.py`,
+  `birds.py`, `pickups.py`;
+  bird sounds `tools/audio/synth_birds.py`. Screenshots: `tools/sword_shot.gd`, `tools/site_shot.gd`, `tools/view_shot.gd`,
+  `tools/place_shot.gd` (any place in the finished world), `tools/ring_shot.gd`, `tools/kit_shot.gd`.
 - **Assets**: `tools/asset_manifest.json` and the **Fetch assets** workflow store downloads on the `assets` branch.
 - **AI tooling**: `.claude/`, `CLAUDE.md` and `project.yaml` are the
   [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) template; `.claude/skills/` also has
@@ -645,9 +705,10 @@ only run it on OpenGL, not the phone's Vulkan.
 - The admin panel is switched on in every build for now (`admin_panel` in `data/game_config.json`); switch it off before a public release.
 
 - The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
-- The barn, the wolves' den and the barrow are built from the game's own stone, timber and rock pieces, without reference
-  pictures yet. Heroes from Kesargarh, Kwaeso and (men) the Eastern Isles use painted faces, not photo ones.
-- Hunters have no bow yet, and Elara does not travel with you yet.
+- The barn, the wolves' den, the barrow and the Hart's Ring were designed without reference pictures. Heroes from Kesargarh, Kwaeso and (men) the Eastern Isles use painted faces, not photo ones.
+- Elara does not travel with you yet. The fourth skill branch, *The First Oath*, is still asleep.
+- The Stone Hart, the Oathless and the blighted beasts have been fought by tests, not yet by a person: how hard they hit
+  is a first guess.
 - Wild trees, rocks and bushes, market stalls and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
 - Phone memory at the Pit is about 700 MB of 800 in the headless phone test; the real app on a 4 GB Android 13 emulator
@@ -688,6 +749,7 @@ only run it on OpenGL, not the phone's Vulkan.
 | 23 Dec, later | creatures no longer slip through walls when they circle you, spring back, lunge or get knocked away: they slide along them |
 | 23 Dec, evening | phone fixes. A launch cut off while loading no longer makes the next one leave out the farm, the den, Maren, Elara and the finished stonework of Valcourt and the church (`scripts/boot_guard.gd`); models load one at a time, because two at once could lock up a phone for good; a place that fails to load no longer stops the others. A new opening leads you to Maren, then Elara; markers name people; Journal > People > *Show me the way*; messages take turns. Valcourt, Swanmere and the church look finished from afar, windows lit at night. Settings > Help > *Copy report*. The real Android app is tried in an emulator (tests boot_guard_test.gd, opening_test.gd) |
 | 24 Dec | builds take about 25 minutes instead of 75: the tests run in five groups side by side, next to the export. The riding test measures movement against the time really shown, so a stall on the build server no longer fails it |
+| 24 Dec | Phase 3, the Western Crowns. **Gear**: armour for head, chest, hands and legs you can see on yourself, three sets, five levels at Bram's forge, a bow with real arrows. **Skills**: three branches of four for each class, eight techniques on their own button. **Enemies**: blighted wolves and stags, the Thornback boar, the Oathless and their captain, two places of sick ground, the Last Muster. **The first guardian**, the Stone Hart, in its ring of nine stones. Three quests. The barn, the wolves' den and the barrow are modelled in Blender, with every cart, well, rick, crate and fire in the towns. A new sky, the same on phones as on PC. Tests: crowns_test.gd, techniques_test.gd, gear_skills_test.gd |
 
 ## Keeping this README current
 

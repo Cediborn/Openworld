@@ -417,12 +417,12 @@ func _lay_avenue() -> void:
 		mi.material_override = _mat
 		_here.add_child(mi)
 	var pts := []
-	var end := from + way * 3.6
+	var end := from + way * 1.4      # (it thins out at its end: under the floor)
 	var start := Vector2(cfg.road[0], cfg.road[1])
 	for k in 6:
 		var p := start.lerp(end, k / 5.0) + side * (1.1 * sin(k * 1.9) if k > 0 and k < 5 else 0.0)
 		pts.append([p.x, p.y])
-	BricktonFarm.lane(_here, data, pts, 1.25, Structures.tex_mat_any(["rocky_trail", "dirt_floor", "forest_floor"], Color(0.56, 0.50, 0.40), 0.4))
+	BricktonFarm.lane(_here, data, pts, 1.25, Structures.earth(Color(0.57, 0.555, 0.52)))
 
 
 # ---------- The Hart ----------

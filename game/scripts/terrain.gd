@@ -115,7 +115,7 @@ func _build_tiles() -> void:
 	var ends: Array = [70.0, 150.0, INF] if mobile else [120.0, 230.0, INF]
 	var meshes: Array = []
 	for r in res:
-		meshes.append(_plane(r))
+		meshes.append(_tile_mesh(r))
 	var n := int(WorldData.SIZE / TILE)
 	var half_diag := TILE * 0.5 * sqrt(2.0)
 	for j in n:
@@ -158,12 +158,46 @@ func _tile_heights(c: Vector3) -> Vector2:
 	return Vector2(lo, hi)
 
 
-func _plane(res: float) -> PlaneMesh:
-	var p := PlaneMesh.new()
-	p.size = Vector2(TILE, TILE)
-	p.subdivide_width = int(TILE / res) - 1
-	p.subdivide_depth = int(TILE / res) - 1
-	return p
+## One tile's flat grid, `res` metres between its points, with a skirt hanging from its edge:
+## points marked y = -1, which the shader lets down below the ground. Where a fine tile meets
+## a coarse one their edges don't quite agree, and on a mountain the sky showed through.
+func _tile_mesh(res: float) -> ArrayMesh:
+	var n := int(TILE / res)
+	var w := n + 1
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for j in w:
+		for i in w:
+			v.append(Vector3(-TILE * 0.5 + i * res, 0.0, -TILE * 0.5 + j * res))
+	for j in n:
+		for i in n:
+			var a := j * w + i
+			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+	# Round the edge: north, east, south, west, each seen from outside.
+	for side in 4:
+		for k in n:
+			var a: int = [k, k * w + n, n * w + n - k, (n - k) * w][side]
+			var b: int = [k + 1, (k + 1) * w + n, n * w + n - k - 1, (n - k - 1) * w][side]
+			var low := v.size()
+			v.append(v[a] + Vector3.DOWN)
+			v.append(v[b] + Vector3.DOWN)
+			idx.append_array([b, a, low, b, low, low + 1])
+	var normals := PackedVector3Array()
+	normals.resize(v.size())
+	normals.fill(Vector3.UP)
+	var tangents := PackedFloat32Array()
+	for k in v.size():
+		tangents.append_array([1.0, 0.0, 0.0, 1.0])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = tangents
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	m.set_meta("res", res)
+	return m
 
 
 func _build_collision() -> void:

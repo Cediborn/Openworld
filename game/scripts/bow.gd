@@ -136,6 +136,7 @@ class Arrow extends Node3D:
 	var stuck := false
 	var life := 0.0
 	var _hit := {}
+	const FOE_BODIES := 2      # the layer the Oathless walk on
 
 	func _ready() -> void:
 		add_child(WeaponModels.build("arrow"))
@@ -165,6 +166,7 @@ class Arrow extends Node3D:
 		var to := from + velocity * delta
 		var q := PhysicsRayQueryParameters3D.create(from, to)
 		q.exclude = [bow.player.get_rid()]
+		q.collision_mask = ~FOE_BODIES      # those are found by where their bodies really are, below
 		var wall := get_world_3d().direct_space_state.intersect_ray(q)
 		if not wall.is_empty():
 			to = wall.position

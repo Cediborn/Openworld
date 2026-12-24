@@ -37,6 +37,26 @@ static func tex_mat_any(names: Array, tint := Color.WHITE, scale := 0.5, rough :
 	return tex_mat(str(names[-1]), tint, scale, rough)
 
 
+## Trodden earth whose edge runs out raggedly into the turf (spatial_worn_ground.gdshader).
+## The mesh says how worn it is in its colour's alpha, and has the meta "soft" so that the
+## grass map (tools/bake_grass_clear.gd) lets the grass come up to where the earth shows.
+static func earth(tint := Color(0.60, 0.575, 0.55), size := 0.4, pictures := ["rocky_trail", "dirt_floor", "forest_floor"]) -> ShaderMaterial:
+	var key := "earth|%s|%s|%s" % [tint, size, pictures[0]]
+	if _mats.has(key):
+		return _mats[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/spatial_worn_ground.gdshader")
+	for n: String in pictures:
+		if ResourceLoader.exists(TEX + n + "/albedo.jpg"):
+			m.set_shader_parameter("earth", load(TEX + n + "/albedo.jpg"))
+			m.set_shader_parameter("earth_normal", load(TEX + n + "/normal.jpg"))
+			break
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("size", size)
+	_mats[key] = m
+	return m
+
+
 ## Normal map, and on PC the packed AO/roughness/metal map (Poly Haven "arm":
 ## R = ambient occlusion, G = roughness), so stone, wood and tile catch the
 ## light as the real surface would. Phones skip the extra map (one sampler

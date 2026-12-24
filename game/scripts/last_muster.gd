@@ -94,6 +94,11 @@ func stream_in() -> void:
 	var from: Node3D = (Preloader.fetch(MODEL) as PackedScene).instantiate()
 	_here = Node3D.new()
 	add_child(_here)
+	# Eleven years of boots went over this ground, and the grass has only half forgotten it.
+	var earth := Structures.earth(Color(0.52, 0.51, 0.47))
+	for e: Array in cfg.worn:
+		var o := spot(e[0], e[1])
+		BricktonFarm.patch(_here, data, Vector2(o.x, o.z), Vector2(e[2], e[3]), _turn.get_euler().y, earth, float(e[4]))
 	for e: Array in cfg.props:
 		_place(from, e)
 	from.free()

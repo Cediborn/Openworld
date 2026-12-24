@@ -309,43 +309,52 @@ func _lay_barn() -> void:
 ## ("bare" in the data: [x, z, half width, half depth, turn in degrees].) The grass
 ## map (tools/bake_grass_clear.gd) reads these, so no grass grows through them.
 func _lay_ground() -> void:
-	var mat := Structures.tex_mat_any(["rocky_trail", "dirt_floor", "forest_floor"], Color(0.6, 0.5, 0.4), 0.4)
+	var mat := Structures.earth()
 	for l: Dictionary in cfg.lanes:
 		_lay_lane(l.points, float(l.half), mat)
 	for e: Array in cfg.bare:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var turn := Basis(Vector3.UP, deg_to_rad(float(e[4])))
-		var rings := maxi(4, int(maxf(e[2], e[3]) / 1.6))
-		var segs := 36
-		for r in rings + 1:
-			for s in segs:
-				var a := TAU * s / segs
-				var f := float(r) / rings
-				# A worn, uneven edge, sinking under the turf.
-				var wob := 1.0 + (0.1 * sin(a * 3.0 + e[0]) + 0.07 * sin(a * 7.0 + e[1]) + 0.04 * sin(a * 13.0)) * f
-				var l := turn * Vector3(cos(a) * float(e[2]) * f * wob, 0, sin(a) * float(e[3]) * f * wob)
-				var x: float = e[0] + l.x
-				var z: float = e[1] + l.z
-				st.set_uv(Vector2(x, z) * 0.3)
-				st.add_vertex(Vector3(x, data.terrain_height(x, z) + lerpf(0.05, -0.1, smoothstep(0.86, 1.0, f)), z))
-		for r in rings:
-			for s in segs:
-				var i := r * segs + s
-				var j := r * segs + (s + 1) % segs
-				for k in [i, i + segs, j, j, i + segs, j + segs]:
-					st.add_index(k)
-		st.generate_normals()
-		st.generate_tangents()
-		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_dress.add_child(mi)
+		patch(_dress, data, Vector2(e[0], e[1]), Vector2(e[2], e[3]), deg_to_rad(float(e[4])), mat)
 
 
-## A lane worn by feet and carts, curving through these points: two ruts and a
-## low crown between them, its edges sinking under the turf.
+## Ground worn bare: an oval with an uneven edge that thins out into the turf over its last
+## two metres. worn: 1 = nothing grows here, less = the grass is coming back.
+static func patch(under: Node3D, data: WorldData, at: Vector2, half: Vector2, turn: float, mat: Material, worn := 1.0) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var way := Basis(Vector3.UP, turn)
+	var rings := maxi(4, int(maxf(half.x, half.y) / 1.6))
+	var segs := 36
+	half += Vector2(0.9, 0.9)
+	for r in rings + 1:
+		for s in segs:
+			var a := TAU * s / segs
+			var f := float(r) / rings
+			var wob := 1.0 + (0.1 * sin(a * 3.0 + at.x) + 0.07 * sin(a * 7.0 + at.y) + 0.04 * sin(a * 13.0)) * f
+			var l := way * Vector3(cos(a) * half.x * f * wob, 0, sin(a) * half.y * f * wob)
+			var x := at.x + l.x
+			var z := at.y + l.z
+			st.set_uv(Vector2(x, z) * 0.3)
+			st.set_color(Color(1, 1, 1, worn * clampf((1.0 - f) * minf(half.x, half.y) / 2.0, 0.0, 1.0)))
+			st.add_vertex(Vector3(x, data.terrain_height(x, z) + 0.045, z))
+	for r in rings:
+		for s in segs:
+			var i := r * segs + s
+			var j := r * segs + (s + 1) % segs
+			for k in [i, i + segs, j, j, i + segs, j + segs]:
+				st.add_index(k)
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.set_meta("soft", true)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	under.add_child(mi)
+	return mi
+
+
+## A lane worn by feet and carts, curving through these points: two ruts and a low,
+## greener crown between them, its edges running out into the turf.
 func _lay_lane(points: Array, half: float, mat: Material) -> void:
 	lane(_dress, data, points, half, mat)
 
@@ -359,7 +368,8 @@ static func lane(under: Node3D, data: WorldData, points: Array, half: float, mat
 		var way := Vector2(ahead[0] - behind[0], ahead[1] - behind[1]) / 6.0
 		curve.add_point(Vector3(here.x, 0, here.y), Vector3(-way.x, 0, -way.y), Vector3(way.x, 0, way.y))
 	var n := maxi(4, int(curve.get_baked_length() / 1.2))
-	var across := [[-1.0, -0.09], [-0.8, 0.035], [-0.48, 0.02], [0.0, 0.055], [0.48, 0.02], [0.8, 0.035], [1.0, -0.09]]
+	# [across, height, how worn]
+	var across := [[-1.35, 0.03, 0.0], [-0.8, 0.04, 0.72], [-0.48, 0.025, 1.0], [0.0, 0.055, 0.58], [0.48, 0.025, 1.0], [0.8, 0.04, 0.72], [1.35, 0.03, 0.0]]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n + 1:
@@ -374,6 +384,7 @@ static func lane(under: Node3D, data: WorldData, points: Array, half: float, mat
 			p.y = data.terrain_height(p.x, p.z) + float(e[1])
 			st.set_normal(data.normal(p.x, p.z))
 			st.set_uv(Vector2(p.x, p.z) * 0.4)
+			st.set_color(Color(1, 1, 1, float(e[2]) * smoothstep(0.0, 1.5, minf(i, n - i) + 0.4)))
 			st.add_vertex(p)
 	var w := across.size()
 	for i in n:
@@ -384,6 +395,7 @@ static func lane(under: Node3D, data: WorldData, points: Array, half: float, mat
 	st.generate_tangents()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
+	mi.set_meta("soft", true)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	under.add_child(mi)
@@ -396,6 +408,8 @@ func _lay_yard() -> void:
 	Structures.wagon(_dress, _at([-352, 98]), 0.4)
 	Structures.hay(_dress, _at([-357.6, 112.2]), 0.4, "Rick")
 	Structures.hay(_dress, _at([-355.2, 110.2]), 1.1)
+	for e in [[-355.6, 113.4, 0.8], [-353.4, 100.9, 2.2], [-349.8, 107.4, 4.0]]:
+		_put_piece("LooseHay", _at([e[0], e[1]]), e[2])
 	for e in [[-388.6, 126.0, 0.2], [-386.9, 128.4, 1.0], [-390.8, 128.9, 2.1]]:
 		Structures.hay(_dress, _at([e[0], e[1]]), e[2], "Stook")
 	# The goats' trough and hay rack.

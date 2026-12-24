@@ -263,6 +263,36 @@ def heap(part, c, r, h, seed, straws, squash=(1.0, 1.0), power=0.62, col=HAY):
         tuft(part, c + p * 0.985, d, rnd.uniform(0.12, 0.34), rnd.uniform(0.004, 0.008), mul(col, rnd.uniform(0.75, 1.35)))
 
 
+def strewn(part, r, col=HAY):
+    """Hay trodden into a floor: a thin, ragged mat, and loose straws lying every way over and round it."""
+    n = 13
+    step = 2.3 * r / (n - 1)
+    P, N, C, U, keep = [], [], [], [], {}
+    def lie(x, z):
+        a = math.atan2(z, x)
+        far = math.hypot(x, z) / (r * (1 + 0.20 * math.sin(a * 2 + 0.7) + 0.13 * math.sin(a * 5 + 2.0) + 0.07 * math.sin(a * 9)))
+        lump = 0.5 + 0.3 * math.sin(x * 9.1 + z * 4.3) + 0.2 * math.sin(z * 13.7 - x * 6.1)
+        return 0.105 * (1 - far ** 2) * (0.55 + 0.45 * lump) + 0.035 - 0.05 * far
+    for j in range(n):
+        for i in range(n):
+            x, z = -1.15 * r + step * i + rnd.uniform(-0.3, 0.3) * step, -1.15 * r + step * j + rnd.uniform(-0.3, 0.3) * step
+            y = lie(x, z)
+            e = 0.05
+            P.append(V3(x, max(y, -0.03), z))
+            N.append(unit(V3(-(lie(x + e, z) - lie(x - e, z)) / (2 * e), 1.0, -(lie(x, z + e) - lie(x, z - e)) / (2 * e))))
+            C.append(mul(col, rnd.uniform(0.72, 1.05) * (0.7 + 0.3 * min(1.0, max(0.0, y / 0.08)))))
+            U.append((x * 0.8 + 0.03 * math.sin(z * 11), z * 0.8 + 0.03 * math.sin(x * 9)))
+            keep[(i, j)] = y > -0.02
+    faces = [(j * n + i, (j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1) for j in range(n - 1) for i in range(n - 1)
+             if any(keep[(i + p, j + q)] for p in (0, 1) for q in (0, 1))]
+    emit(part, "hay", P, N, C, faces, U)
+    for _ in range(230):
+        a, f = rnd.random() * math.tau, 1.25 * r * rnd.random() ** 0.6
+        x, z = math.cos(a) * f, math.sin(a) * f
+        q = rnd.random() * math.tau
+        tuft(part, (x, max(lie(x, z), 0.0) + 0.052, z), V3(math.cos(q), rnd.uniform(-0.04, 0.16), math.sin(q)), rnd.uniform(0.14, 0.36), rnd.uniform(0.004, 0.008), mul(col, rnd.uniform(0.8, 1.45)))
+
+
 def sheaf(part, foot, top, r, col=HAY):
     """A bound sheaf: a waist with a band round it, ears and stalks fanning out at both ends."""
     foot, top = np.asarray(foot, float), np.asarray(top, float)
@@ -769,7 +799,7 @@ def hays():
         sheaf(a.part, (t, 0.0, z), (t * 0.75, 0.98, z * 0.12), 0.15)
     a = At("LooseHay")          # what has been dropped on a floor
     XF[1] = a.o
-    heap(a.part, (0, 0, 0), 0.8, 0.14, 3.3, 130, power=0.8, col=mul(HAY, 0.9))
+    strewn(a.part, 0.78, mul(HAY, 0.92))
     level()
 
 
