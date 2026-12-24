@@ -36,6 +36,13 @@ func setup(w: Node) -> void:
 	_run()
 
 
+## Nobody is playing: whatever pauses the game (a key of the system's, a finger on the glass), it goes on.
+func _process(_delta: float) -> void:
+	if get_tree().paused and not world.in_title:
+		say("(the game had been paused: it goes on)")
+		world._resume()
+
+
 static func say(text: String) -> void:
 	print("DEVICECHECK ", text)
 

@@ -28,10 +28,19 @@ start() {
 }
 said() { adb logcat -d -s godot:V Godot:V godot4:V 2>/dev/null | grep -a DEVICECHECK | sed 's/.*DEVICECHECK //' | tr -d '\r'; }
 alive() { adb shell pidof $PKG | tr -d '\r'; }
-# shot <file>: the screen, with any of the system's own boxes sent away first
+# shot <file>: the screen, with any of the system's own boxes sent away first. No key is pressed for
+# that: ESC and Back pause the game, and a paused game loads nothing. (On so slow a machine the focus
+# can stay with the launcher for the whole run although the game is on top of it and drawn.)
 shot() {
-  local f; f=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r')
-  case "$f" in *$PKG*) ;; *) log "in front of the game: $f"; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null; adb shell input keyevent KEYCODE_ESCAPE; sleep 2 ;; esac
+  local f top
+  f=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r')
+  case "$f" in *$PKG*) ;; *)
+    top=$(adb shell dumpsys activity activities 2>/dev/null | grep -m1 topResumedActivity | tr -d '\r')
+    log "the focus is on $f; on top is $top"
+    adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
+    case "$top" in *$PKG*) ;; *) adb shell am start -n "$ACT" > /dev/null 2>&1 ;; esac   # (back in front; it is not started anew)
+    sleep 2 ;;
+  esac
   adb exec-out screencap -p > "$1"
 }
 mem() { adb shell dumpsys meminfo $PKG | tr -d '\r' | grep -E "TOTAL PSS|TOTAL RSS|Native Heap|GL mtrack|EGL mtrack|\.so mmap|Unknown" | head -8; }
