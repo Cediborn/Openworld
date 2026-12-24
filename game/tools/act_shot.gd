@@ -803,3 +803,34 @@ func _ringtest() -> void:
 		(c.material_override as ShaderMaterial).set_shader_parameter("fade", 1.0)
 		await wait(0.5)
 		await shot("ring_%d" % int(z))
+
+
+## Another save loaded while somebody is talking: before, the map meanwhile, and after.
+func _left_off() -> void:
+	var here: String = w.current_slot
+	w._new_game("shots two", {"origin": "western_crowns", "class": "hunter", "sex": "female", "name": "Wren"})
+	await wait(0.5)
+	if w.opening and is_instance_valid(w.opening):
+		w.opening.queue_free()
+	for d in w.features.cfg.discoveries:
+		w.features.discovered[d.id] = true
+	var v: Villager = w.story.by_id["elder"]
+	await go(v.global_position.x + 1.6, v.global_position.z, 10.0)
+	face(v.global_position.x, v.global_position.z)
+	w.story._start_dialogue(v)
+	await wait(1.2)
+	await shot("left_off_1_talking")
+	w.journal.open_journal("map")
+	await wait(0.4)
+	for pt in w.features.map_points():
+		if pt[0] == "Lantern Bay Pier":
+			w.journal.map_sel = pt
+	w.journal._show_place()
+	await wait(0.3)
+	await shot("left_off_2_map")
+	w.journal.close_journal()
+	w._pause()
+	await wait(0.3)
+	w._load_slot(here)
+	await wait(1.5)
+	await shot("left_off_3_loaded")

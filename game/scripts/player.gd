@@ -204,6 +204,7 @@ var guarding := false
 var slip_t := -1.0
 var floored := false             # knocked down in the ring: no control
 ## Something that takes over movement (a boat, fishing): controller.control(player, stick, delta).
+## It also has a give_up() for when you are suddenly gone from it (see let_go).
 var controller: Node = null
 ## Touch button captions while a controller is active ({"attack": "REEL", "dodge": "STOP"}).
 var touch_labels: Dictionary = {}
@@ -1554,8 +1555,23 @@ func set_sword_upgrade(mult: float, glow: Color) -> void:
 	body.set_blade_glow(glow)
 
 
-## Brings the explorer back to life at a safe spot.
+## Whatever has your hands (a boat, a rod, a contest: see controller) lets go of you. Nothing is
+## won or lost by it.
+func let_go() -> void:
+	if controller == null:
+		return
+	if is_instance_valid(controller) and controller.has_method("give_up"):
+		controller.give_up()
+	controller = null
+	touch_labels = {}
+	body.hold("")
+	_reset_body(body.global_rotation.y)
+
+
+## Brings the explorer back to life at a safe spot, with nothing holding him any more.
 func respawn(at: Vector3) -> void:
+	let_go()
+	in_conversation = false
 	stand_up(true)
 	if horse:
 		dismount()

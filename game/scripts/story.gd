@@ -83,6 +83,7 @@ func setup(world_data: WorldData, p: Player, h: Hud, is_touch: bool, t: Town = n
 	hud.interact_pressed.connect(interact)
 	hud.dialogue_advanced.connect(_advance)
 	hud.choice_made.connect(_choose)
+	player.died.connect(_fallen)
 	_refresh()
 
 
@@ -492,6 +493,8 @@ func _choose(i: int) -> void:
 	var next: Dictionary = {}
 	if convo.has("on_choice") and convo.on_choice.is_valid():
 		var r = convo.on_choice.call(i)
+		if line_i < 0:
+			return      # (it was more than you could bear: see _fallen)
 		if r is Dictionary:
 			next = r
 	_finish(next)
@@ -525,6 +528,27 @@ func _finish(next: Dictionary) -> void:
 		next.on_end.call()
 	if with:
 		talked.emit(with)
+
+
+## The conversation is over here and now, wherever it had got to, and nothing comes of it: another
+## adventure is being loaded, or the scene it belongs to is cut.
+func drop() -> void:
+	if line_i >= 0:
+		if is_instance_valid(dialogue_with):
+			dialogue_with.set_talking(false)
+		dialogue_with = null
+		convo = {}
+		_finish({})
+	if talk_cam:
+		talk_cam.drop()
+
+
+## You fall while somebody is talking: what was only there to be heard counts as heard (a chest is
+## open, and what was in it is yours), and a question is left without an answer.
+func _fallen() -> void:
+	if line_i >= 0 and convo.get("choices", []).is_empty():
+		_finish({})
+	drop()
 
 
 ## Quest stage changes happen when a conversation ends.

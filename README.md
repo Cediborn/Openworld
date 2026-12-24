@@ -242,7 +242,7 @@ there is nothing to do and pulse when you need them. Settings > Controls has a p
   horses caught in lava, deep water or a wall are led out. The save remembers where you left them.
 - **Boats**: rent one from Old Pell at the pier, or take a skiff at the Vermilion Lake jetty. Row, pull hard, fish from
   it and step out at a shore.
-- **Fast travel**: tap a place on the map you have already visited. Not while hunted, fighting in the Pit, in a boat or
+- **Fast travel**: tap a place on the map you have already visited. Not while hunted, talking, fighting in the Pit, in a boat or
   during the siege. Time passes on the way and your horse comes along.
 
 ## Your hero
@@ -683,6 +683,8 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
   exploration theme that turns to a battle loop.
 - **Save slots**: each New Game has its own slot; rename or delete them. The game saves every 30 seconds, at quest steps,
   and when you pause, sleep or quit, and writes crash-safely (a damaged save falls back to the previous one).
+  Whatever you are in the middle of (a talk, a scene of the story, a boat, a contest) ends when you load another save or start
+  a new game, and nothing of it counts there.
 
 **Performance**: phones render at a resolution that rises and falls to hold the frame rate. Laptop mode (and `--lite` /
 `--full` launch flags) trades detail for speed. High adds bounce light and screen-space reflections. Heavy building
@@ -818,6 +820,7 @@ with `roll_call.gd` (the forty: one light figure drawn thirty-nine times, `tools
 | 24 Dec | Phase 3, the Western Crowns. **Gear**: armour for head, chest, hands and legs you can see on yourself, three sets, five levels at Bram's forge, a bow with real arrows. **Skills**: three branches of four for each class, eight techniques on their own button. **Enemies**: blighted wolves and stags, the Thornback boar, the Oathless and their captain, two places of sick ground, the Last Muster. **The first guardian**, the Stone Hart, in its ring of nine stones. Three quests. The barn, the wolves' den and the barrow are modelled in Blender, with every cart, well, rick, crate and fire in the towns. The wild trees are oaks and spruces modelled leaf by leaf. Trodden ground runs out into the grass, and no sky shows through the mountains any more. A new sky, the same on phones as on PC. Tests: crowns_test.gd, techniques_test.gd, gear_skills_test.gd |
 | 24 Dec, later | Phase 4, the rest of act 1. Six quests, from the maker's mark to who wears the crown of the west: Aldric's lesson, the falcon and the Old Mews, the night the forty are let go, three ways into Valcourt, the fight with Lord Odran, and a choice that changes banners, prices, roads and talk. Soldiers who give up. The cast's own heads and clothes, cut from their sheets. The powers of the First Oath, with a branch and a button of their own. Elara travels with you. A closer view when you talk to people, conversations with more than two in them, and a clean screen while they last. Blight gets into wounds. The green country beyond Brickton is called the Western Crowns. Tests: act_one_test.gd, act_one_ends_test.gd, oath_powers_test.gd, companion_test.gd. The Android app is tried on an emulator that really draws it |
 | 24 Dec, evening | **Much lighter on phones**: at the Hart's Ring a phone had 7 million triangles to draw in every picture and now has under 0.8, at Valcourt's gate 2.5 million and 3,400 separate pieces, now under 1 million and 1,000, with the same view. Rocks, ferns and flowers are light versions of the scanned ones, drawn only round you; houses behind hills and rooms nobody can see into are left out; a room's books and boards are joined up. **What people wear holds up close to**: modelled hats, caps, coifs and kettle helmets, spears held upright, a bound book, shoulder bags, no skin showing through a collar. Valcourt's gate guards wear their lord's red, and the people of the house have something new to say once it is settled who has the crown. People who walk with you can be talked to when you look at them, not only when you face them. The admin panel has a **Story** tab that goes straight to a chapter. **Fixed**: whoever the story sends on ahead (Maelis to the Last Muster, or to Valcourt's gate) no longer stays behind for good if you jump over the map straight after talking to them. Tests: near_field_test.gd, hills_between_test.gd, phone_load_test.gd |
+| 24 Dec, fixes | **What you are in the middle of no longer follows you.** Load another save or start a new game while somebody is talking, and their words stayed on the screen and your answer counted in the wrong save; the same went for a scene of the story, a boat, a fishing rod or a drinking contest. All of it now ends where you leave it. If you fell in the middle of a scene you could wake at home unable to walk: no more. A chest you opened as you fell still gives you what was in it, and what the Stone Hart is worth can no longer be lost by quitting during its last scene. You can't travel over the map while somebody is talking to you. Test: cut_short_test.gd |
 
 ## Keeping this README current
 

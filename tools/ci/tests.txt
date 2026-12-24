@@ -109,5 +109,7 @@
 # The second half of act 1: the whole of it, from the mark to the crown; then dying, loading and walking off in it, and the other endings
 3 | 14 | integration/act_one_test.gd
 5 | 16 | integration/act_one_ends_test.gd
+# What you are in the middle of (a talk, a scene, a boat, a contest) ends when you load another save, start a new game or fall
+2 | 8 | integration/cut_short_test.gd
 # Play every quest, shrine, treasure and event start to finish
 2 | 25 | integration/playthrough_test.gd

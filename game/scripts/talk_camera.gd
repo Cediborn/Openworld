@@ -79,6 +79,17 @@ func rest() -> void:
 	_from_fov = fov
 
 
+## Your own view at once: you are somewhere else now, and there is no gliding there.
+func drop() -> void:
+	if current and player and player.camera:
+		player.camera.current = true
+	_off = true
+	_k = 1.0
+	who = null
+	_light.light_energy = 0.0
+	set_process(false)
+
+
 static func _head(v: Villager) -> Vector3:
 	var sk := v.body.skeleton
 	if sk:

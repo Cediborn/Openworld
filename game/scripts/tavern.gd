@@ -341,6 +341,14 @@ void fragment() {
 		elif mood == "behind":
 			foe.play_once("Hit_Head", 0.1)
 
+	## You are gone from the table (Player.let_go): nobody has won.
+	func give_up() -> void:
+		_done = true
+		tavern.player.camera.rotation.z = 0.0
+		if is_instance_valid(foe):
+			foe.queue_free()
+		queue_free()
+
 	func _end(won: bool, msg: String) -> void:
 		_done = true
 		var p := tavern.player

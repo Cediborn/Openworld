@@ -100,6 +100,7 @@ func _init() -> void:
 	# --- Talking to somebody who is always there ---
 	check(await until(func() -> bool: return far() < 3.1 and c._speed < 0.1, 10.0), "you stop, and she comes up (%.1f m)" % far())
 	p.body.rotation.y = atan2(v.global_position.x - p.global_position.x, v.global_position.z - p.global_position.z) + PI
+	p.yaw = p.body.rotation.y + PI      # (and look the same way: she must not be in the middle of the view)
 	await wait(0.4)
 	world.story._find_focus()
 	check(world.story.focus != v, "she is not in the way of everything you want to use")

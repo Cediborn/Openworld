@@ -718,6 +718,9 @@ func _decide(t: int) -> void:
 	act.state.set_flag("crown_settled")
 	act.sound("oath_edict", hall(0, 1, 15), 0.0, 90.0)
 	await act.hud.fade(true, 0.7)
+	if not act.on(t):
+		act.hud.fade(false, 0.2)
+		return
 	_hang_banners(true)
 	_keep_crown(true)
 	act.borrow("vc_maid", post("door"))

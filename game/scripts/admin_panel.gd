@@ -110,9 +110,11 @@ func _process(_delta: float) -> void:
 
 # --- Actions (public so tests can call them) ---
 
-## Moves the player to x, z on the ground (off any horse, fully healed).
+## Moves the player to x, z on the ground (off any horse, fully healed, out of whatever he was in
+## the middle of).
 func teleport(x: float, z: float) -> void:
 	var p: Player = world.player
+	world.leave_off()
 	var y: float = world.data.height(x, z) + 0.3
 	p.respawn(Vector3(x, y, z))
 	_say("Teleported to %.0f, %.0f" % [x, z])

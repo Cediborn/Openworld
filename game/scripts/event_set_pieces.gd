@@ -264,6 +264,10 @@ class TapContest:
 		if balance >= 1.0 or balance <= 0.0 or t > 20.0:
 			_end(balance >= 1.0)
 
+	## You are gone from the table (Player.let_go): nobody has won.
+	func give_up() -> void:
+		queue_free()
+
 	func _end(won: bool) -> void:
 		var p := pieces.d().player
 		p.controller = null

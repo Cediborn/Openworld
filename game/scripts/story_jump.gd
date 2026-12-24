@@ -32,9 +32,7 @@ static func to(world: Node, quest: String) -> bool:
 	var q: Quests = world.quests
 	var s: GameState = world.state
 	var p: Player = world.player
-	while world.story.in_dialogue():
-		world.story._finish({})
-	act.cut()
+	world.leave_off()
 	# This chapter and what comes after it: not yet.
 	var n := ROAD.find(quest)
 	for id: String in ROAD.slice(n):

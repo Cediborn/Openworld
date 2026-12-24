@@ -232,6 +232,9 @@ func _put_out(t: int, w: Watchman) -> void:
 		return
 	player.in_conversation = true
 	await act.hud.fade(true, 0.6)
+	if not act.on(t):
+		act.hud.fade(false, 0.2)
+		return
 	var at := hall(0.0, -0.6, 63.0)
 	at.y = act.data.height(at.x, at.z) + 0.1
 	player.velocity = Vector3.ZERO
@@ -243,6 +246,8 @@ func _put_out(t: int, w: Watchman) -> void:
 		Companion.instance.let_go()
 	await get_tree().create_timer(0.5).timeout
 	await act.hud.fade(false, 0.7)
+	if not act.on(t):
+		return
 	player.in_conversation = false
 	for k in watch:
 		if is_instance_valid(k):

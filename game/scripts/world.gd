@@ -532,6 +532,7 @@ func _apply_settings(raw: Dictionary) -> void:
 func _new_game(slot_name := "", hero := {}) -> void:
 	if current_slot != "" and not in_title:
 		save_game()   # keep the adventure we are leaving
+	leave_off()
 	if slot_name.strip_edges() == "":
 		slot_name = SaveGame.next_name()
 	current_slot = SaveGame.new_slot(slot_name)
@@ -577,6 +578,19 @@ func _new_game(slot_name := "", hero := {}) -> void:
 	save_game()
 
 
+## What you are in the middle of ends here and goes no further, least of all in another adventure:
+## the scene is cut, whoever is talking stops, and a boat, a rod or a contest lets go of you.
+func leave_off() -> void:
+	if ActOne.instance:
+		ActOne.instance.cut()
+	if story:
+		story.drop()
+	player.let_go()
+	player.in_conversation = false
+	if hud:
+		hud.hush()
+
+
 ## Continues the most recently saved adventure.
 func _continue_game() -> void:
 	_load_slot(SaveGame.latest_slot())
@@ -590,6 +604,7 @@ func _load_slot(id: String) -> void:
 	var s := SaveGame.load_save(id)
 	if current_slot != "" and current_slot != id and not in_title:
 		save_game()
+	leave_off()
 	current_slot = id
 	RegionStore.load_slot(id)
 	slot_name = str(s.get("meta", {}).get("name", "Adventure"))

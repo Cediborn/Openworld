@@ -467,8 +467,8 @@ func _give_kit(quiet: bool) -> void:
 
 # ---------- Fast travel (from the journal's map) ----------
 
-## Why you can't fast travel right now ("" = you can): in a fight, in the
-## ring, in a boat, dead or in the middle of the siege.
+## Why you can't fast travel right now ("" = you can): in a fight, in the ring, in a boat, with
+## words on the screen or a scene being played, dead or in the middle of the siege.
 func travel_block() -> String:
 	if player.dead:
 		return "Not now."
@@ -476,6 +476,8 @@ func travel_block() -> String:
 		return "Not in the middle of a fight in the Pit."
 	if player.controller != null:
 		return "Get out of the boat first."
+	if player.in_conversation:
+		return "Finish the conversation first."
 	if siege and siege.step() in [Siege.S_GATE, Siege.S_COURT, Siege.S_BOSS]:
 		return "The keep is under attack. You can't leave now."
 	for c in get_tree().get_nodes_in_group("creatures"):

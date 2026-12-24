@@ -173,10 +173,11 @@ func _busy(on_: bool) -> void:
 		Companion.instance.v.deaf = on_
 
 
-## Cuts whatever is being played.
+## Cuts whatever is being played, and what is being said in it.
 func cut() -> void:
 	_take += 1
-	if scene != "" and not player.dead:
+	if scene != "":
+		story.drop()
 		player.in_conversation = false
 	_strike_set()
 	cam.drop()
@@ -611,7 +612,11 @@ func _small_talk(id: String) -> Dictionary:
 
 ## The clock is moved on together with somebody: the dark comes, and you are still sitting there.
 func sit_until(hour: float, words: String) -> void:
+	var here := RegionStore.epoch
 	await hud.fade(true, 0.9)
+	if here != RegionStore.epoch:      # another adventure has been loaded: its clock is its own
+		hud.fade(false, 0.3)
+		return
 	world.sky.skip_to(hour)
 	Villager.hour = world.sky.time_of_day
 	await get_tree().create_timer(0.4).timeout

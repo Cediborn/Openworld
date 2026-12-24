@@ -41,6 +41,10 @@ var _loose: Array = []        # pieces still falling: [RigidBody3D, seconds]
 var _glow := 0.0
 var _prompt: Interactable     # what the Hart asks of you: the shard, or a hand laid on it
 var _scene := false
+var _take := 0                # which time the scene with the shard is played (an old one knows it is over)
+var _walk: Tween              # the steps to its brow
+var _cam: Camera3D            # what watches the scene
+var _gold: Tween              # the ring's light when it is free
 var _epoch := -1
 var _motes: CPUParticles3D
 
@@ -78,6 +82,7 @@ func setup(w: Node) -> void:
 	middle = Vector3(cfg.at[0], data.terrain_height(cfg.at[0], cfg.at[1]), cfg.at[1])
 	# Hooves and feet stand on the floor's top, not in it.
 	data.add_floor(Vector2(middle.x, middle.z), _way_in(), Vector2(5.0, 5.0), middle.y + 0.34 - SUNK)
+	player.died.connect(_fallen)
 	_epoch = RegionStore.epoch
 
 
@@ -133,6 +138,8 @@ func stream_in() -> void:
 func stream_out() -> void:
 	if _here == null or _scene:
 		return
+	if _gold:
+		_gold.kill()
 	_here.queue_free()
 	_here = null
 	hart = null
@@ -329,8 +336,8 @@ func _process(delta: float) -> void:
 	if _epoch != RegionStore.epoch:
 		# Another save, or a new game: whatever stands here belongs to the last one.
 		_epoch = RegionStore.epoch
-		if _here and not _scene:
-			stream_out()
+		_end_scene()
+		stream_out()
 		return
 	if _here == null:
 		return
@@ -445,6 +452,8 @@ func _bring_hart() -> void:
 		_ask_shard()
 	elif hart.mode == "peace":
 		_ask_hand()
+		if get_v("due", false):
+			_reward()
 
 
 ## It has nothing left to fight you with, and lies there looking at you.
@@ -490,6 +499,7 @@ func pull_shard() -> void:
 	if _scene or hart == null or hart.mode != "fallen":
 		return
 	_scene = true
+	var t := _take
 	_clear_prompt()
 	var shard := hart.shard_node()
 	var at := shard.global_position
@@ -503,29 +513,27 @@ func pull_shard() -> void:
 	player.in_conversation = true
 	player.body.set_sword_drawn(false)
 	var walk := 0.45 + 0.9 * absf(turn) / PI
-	create_tween().tween_method(func(f: float) -> void:
+	_walk = create_tween()
+	_walk.tween_method(func(f: float) -> void:
 		var a := a0 + turn * f
 		var p := at + Vector3(sin(a), 0, cos(a)) * lerpf(maxf(r0, 1.6 * sin(PI * f) * absf(turn)), PULL_STAND, f * f)
 		player.global_position = Vector3(p.x, data.height(p.x, p.z), p.z)
 		player.body.rotation.y = a + PI - player.rotation.y, 0.0, 1.0, walk).set_trans(Tween.TRANS_SINE)
-	await get_tree().create_timer(walk - 0.45).timeout
-	if not is_instance_valid(hart):
-		_scene = false
-		player.in_conversation = false
+	await get_tree().create_timer(walk - 0.45, false).timeout
+	if t != _take:
 		return
 	var cam := _Watch.new()
 	cam.ring = self
+	_cam = cam
 	_here.add_child(cam)
 	cam.begin(player, at, front.normalized())
-	await get_tree().create_timer(0.35).timeout
-	if not is_instance_valid(hart):
-		_end_scene(cam)
+	await get_tree().create_timer(0.35, false).timeout
+	if t != _take:
 		return
 	player.body.play_once("Pull_Free", 0.2)
 	_say("shard_strain", at, -2.0)
-	await get_tree().create_timer(2.62).timeout
-	if not is_instance_valid(hart):
-		_end_scene(cam)
+	await get_tree().create_timer(2.62, false).timeout
+	if t != _take:
 		return
 	hart.lose_shard()
 	player.shake = maxf(player.shake, 0.5)
@@ -535,39 +543,60 @@ func pull_shard() -> void:
 	_say("shard_out", at, 2.0)
 	set_v("stage", 3)
 	set_v("free", true)
+	set_v("broken", [])     # (they get up again in a moment: see mend)
+	set_v("due", true)      # (what you get for it comes when the scene is over, or next time you are here)
 	state.set_flag("hart_free")
 	state.set_flag("boss:stone_hart")
 	hud.hide_boss()
 	hart.set_free()
 	cam.step_back(hart)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
+	if t != _take:
+		return
 	_say("hart_free", middle, 0.0)
-	var tw := create_tween()
-	tw.tween_method(func(g: float) -> void:
+	_gold = create_tween()
+	_gold.tween_method(func(g: float) -> void:
 		_glow = g
 		_mat.set_shader_parameter("glow", g), _glow, 1.25, 4.5)
-	tw.tween_method(func(g: float) -> void:
+	_gold.tween_method(func(g: float) -> void:
 		_glow = g
 		_mat.set_shader_parameter("glow", g), 1.25, 0.62, 5.0)
 	_rise_of_gold()
 	mend()
 	await cam.done
-	_end_scene(cam)
+	if t != _take:
+		return
+	_end_scene()
 	_ask_hand()
-	if world.features:
-		hud.show_banner("The Stone Hart is free", "")
 	_reward()
 
 
-func _end_scene(cam: Node) -> void:
+## The scene with the shard is over, or goes no further from here.
+func _end_scene() -> void:
+	if not _scene:
+		return
 	_scene = false
-	if is_instance_valid(cam):
-		cam.queue_free()
+	_take += 1
+	if _walk:
+		_walk.kill()
+	if is_instance_valid(_cam):
+		_cam.queue_free()
+	_cam = null
 	player.in_conversation = false
 	player.camera.current = true
 
 
+## You fell with your hand on it. It all stands here again as the save knows it when you come back.
+func _fallen() -> void:
+	if _scene:
+		_end_scene()
+		stream_out()
+
+
 func _reward() -> void:
+	set_v("due", false)
+	if world.features:
+		hud.show_banner("The Stone Hart is free", "")
 	state.add_xp(int(cfg.xp))
 	state.add_coins(int(cfg.coins))
 	for id in cfg.items:

@@ -364,6 +364,19 @@ func saying() -> bool:
 	return _sub_t > 0.0
 
 
+## Whatever was called out, announced or noted goes from the screen at once (another adventure begins).
+func hush() -> void:
+	subtitle.text = ""
+	_sub_t = 0.0
+	banners.clear()
+	banner_time = 0.0
+	notices.clear()
+	notice_time = 0.0
+	notice.modulate.a = 0.0
+	for t in toasts.get_children():
+		t.queue_free()
+
+
 ## The blight is in a wound: the health bar shows it.
 func set_sick(on: bool) -> void:
 	health_bar.modulate = Color(0.86, 0.62, 1.35) if on else Color.WHITE
