@@ -1,0 +1,34 @@
+# People from character sheets
+
+The main cast are made from the owner's own sheets in `production/qa/reference/characters/`: `<id>_head.jpg` (face from
+the front and the side) and `<id>.jpg` (the whole person from the front, the back and both sides).
+
+Run with a Python that has `bpy`, `numpy`, `scipy`, `opencv-python-headless`, `Pillow` and `ai-edge-litert`.
+
+## Heads: `heads/export.py [id ...]`
+
+Writes `game/assets/character/heads/<id>.glb`, `.jpg`, `_normal.png`, `_eye.png`.
+
+1. `lm.py` finds 468 points of the face (MediaPipe's face mesh model, Apache 2.0, `face_mesh.tflite`).
+2. `fithead.py` moves the game's own head on to those points and on to the outline of the side photograph.
+3. `hairshell.py` and `dress.py` find the hair in both photographs and raise it to its outline.
+4. `bake2.py` paints the head from the photographs, with combed strands where neither shows any.
+
+For a new person add to `fithead.py` (MODEL and the SIDE marks: ear top, ear bottom, ear rear, tragus, eye corner, mouth
+corner, hairline row), `prof.py` (EYES), `hairshell.py` (NAPE, POLE) and `export.py` (IRIS).
+
+## Clothes: `costumes/<person>.py [quick]`
+
+Writes `game/assets/character/costumes/<id>.glb`, `.jpg`, `_normal.png`, `_mask.png` (red shine, green metal, blue weave).
+Without `quick` it also draws the result beside the photographs (`/tmp/a.jpg`, `/tmp/b.jpg`, `/tmp/d.jpg`).
+
+The game's body, stood the way the person on the sheet stands, lies over the photographs almost exactly. So clothes are
+cut in that pose (`tailor.py`): `shell` and `jacket` let the body's own skin out to the outline in the photographs, `ring`
+makes skirts, belts and cuffs, `band` straps, `box`, `rod`, `ball`, `lathe`, `braid` the rest. `paint.py` paints every piece from
+the photographs that see it and stands it back up on the game's bones.
+
+A person's `MARKS` say where things are on the sheet, in its pixels: the middle column of each figure, the row of the
+soles and of the eyes, and for each part rows with its left and right edge. They can be a few pixels out: `_snap` moves them to
+the edge that is really there. `clone` paints over what hangs in front of something else.
+
+What makes a sheet work: front, back and both sides, arms a little out, plain grey behind, the same height in every view.

@@ -577,7 +577,10 @@ func _build_outfit() -> void:
 	var kit: String = outfit.get("kit", "ranger" if acc.any(func(a): return a in ["sword", "spear", "helmet"]) else "peasant")
 	var cloth_kit := "peasant" if kit == "coat" else kit
 	var armoured: bool = "helmet" in acc or "armor" in acc
-	for part in _kit_parts(KIT_DIR + OUTFIT_FILES[g][cloth_kit]):
+	var costume: String = outfit.get("costume", "")
+	if costume != "":
+		_add_costume(costume, tone, covered)
+	for part in _kit_parts(KIT_DIR + OUTFIT_FILES[g][cloth_kit]) if costume == "" else []:
 		var nm: String = part.name
 		if covered.any(func(e: String) -> bool: return nm.ends_with(e)):
 			continue
@@ -603,10 +606,15 @@ func _build_outfit() -> void:
 				_add_part(part, _cloth_colour(part.name, kit))
 	if kit == "coat":
 		_add_coat(g)
-	# Head: face, eyes and ears from the base body; the neck tucks under the collar.
-	var head: Dictionary = _head(g, face_i)
-	_add_part({"mesh": head.mesh, "skin": head.skin}, {"skin_tone": tone, "photo": photo.get("id", "")})
-	_add_part({"mesh": head.eyes, "skin": head.skin}, {})
+	# Head: a person with a modelled head of their own brings it, hair and all; everyone else has
+	# face, eyes and ears from the base body. The neck tucks under the collar.
+	var own := own_head(photo.get("id", ""))
+	if own:
+		_add_own_head(photo.id, "bun" not in acc and not acc.any(func(a): return a in HATS) and Armour.hair(armour) == "")
+	else:
+		var head: Dictionary = _head(g, face_i)
+		_add_part({"mesh": head.mesh, "skin": head.skin}, {"skin_tone": tone, "photo": photo.get("id", "")})
+		_add_part({"mesh": head.eyes, "skin": head.skin}, {})
 	# Hair: style by gender and headwear, brows always, a beard on some men.
 	var hair_col: Color = outfit.get("hair", Color(0.15, 0.1, 0.06))
 	var style: String = outfit.get("hair_style", "")
@@ -620,7 +628,7 @@ func _build_outfit() -> void:
 	var under := Armour.hair(armour)
 	if under != "":
 		style = under if under == "none" else ("buzzed" if g == "male" else "buzzed_f")
-	if style != "none":
+	if style != "none" and not own:
 		_add_hair(style, hair_col)
 	# A photo face already has its own brows (and beard, if any): the kit's
 	# flat black brow and beard cards over it read as ink drawn on a photo.
@@ -728,6 +736,96 @@ func _add_part(part: Dictionary, style: Dictionary) -> MeshInstance3D:
 
 
 const FACES_DIR := "res://assets/character/faces/"
+## Heads made from a person's own reference sheet (tools/creatures/refmodel/heads.py):
+## <id>.glb has <id>_head, <id>_hair and <id>_eyes; <id>.jpg, _normal.png and _eye.png go on them.
+const HEADS_DIR := "res://assets/character/heads/"
+
+
+static func own_head(id: String) -> bool:
+	return id != "" and ResourceLoader.exists(HEADS_DIR + id + ".glb")
+
+
+func _add_own_head(id: String, hair: bool) -> void:
+	for part: Dictionary in _kit_parts(HEADS_DIR + id + ".glb"):
+		var nm: String = part.name
+		var what := nm.trim_prefix(id + "_")
+		if what != "head" and what != "eyes" and not hair:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = part.mesh
+		mi.skin = part.skin
+		skeleton.add_child(mi)
+		mi.skeleton = NodePath("..")
+		mi.material_override = _own_material(id, what)
+		_outfit_nodes.append(mi)
+
+
+## Clothes made from a person's own reference sheet (tools/creatures/refmodel/costumes.py): one modelled
+## outfit, hands and all, instead of the kit's parts. <id>.glb has <id>_cloth, or a mesh per kit slot so that
+## armour can cover it (_Body, _Arms, _Legs, _Feet, ...), and pieces that come off (_crown, _hilt, _cloak):
+## outfit.without names those to leave out.
+const COSTUMES_DIR := "res://assets/character/costumes/"
+
+
+static func has_costume(id: String) -> bool:
+	return id != "" and ResourceLoader.exists(COSTUMES_DIR + id + ".glb")
+
+
+func _add_costume(id: String, tone: Color, covered: Array) -> void:
+	var off: Array = outfit.get("without", [])
+	for part: Dictionary in _kit_parts(COSTUMES_DIR + id + ".glb"):
+		var nm: String = part.name
+		if covered.any(func(e: String) -> bool: return nm.ends_with(e)) or off.any(func(e: String) -> bool: return nm.ends_with("_" + e)):
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = part.mesh
+		mi.skin = part.skin
+		skeleton.add_child(mi)
+		mi.skeleton = NodePath("..")
+		mi.name = nm
+		mi.material_override = _costume_material(id)
+		_outfit_nodes.append(mi)
+
+
+## One piece of what is worn, by the end of its name ("stone", "crown", "hilt"), or null.
+func costume_part(what: String) -> MeshInstance3D:
+	for n in _outfit_nodes:
+		if is_instance_valid(n) and n is MeshInstance3D and String(n.name).ends_with("_" + what):
+			return n
+	return null
+
+
+static func _costume_material(id: String) -> Material:
+	var key := "c:" + id
+	if not _mat_cache.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/spatial_costume.gdshader")
+		m.set_shader_parameter("look", load(COSTUMES_DIR + id + ".jpg"))
+		m.set_shader_parameter("bumps", load(COSTUMES_DIR + id + "_normal.png"))
+		m.set_shader_parameter("stuff", load(COSTUMES_DIR + id + "_mask.png"))
+		_mat_cache[key] = m
+	return _mat_cache[key]
+
+
+static func _own_material(id: String, what: String) -> Material:
+	var key := "o:%s:%s" % [id, what]
+	if not _mat_cache.has(key):
+		if what == "eyes":
+			var e := StandardMaterial3D.new()
+			e.albedo_texture = load(HEADS_DIR + id + "_eye.png")
+			e.roughness = 0.1
+			e.metallic_specular = 0.5
+			_mat_cache[key] = e
+		else:
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://shaders/spatial_char_face.gdshader")
+			m.set_shader_parameter("look", load(HEADS_DIR + id + ".jpg"))
+			m.set_shader_parameter("bumps", load(HEADS_DIR + id + "_normal.png"))
+			m.set_shader_parameter("hair", 0.0 if what == "head" else 1.0)
+			m.set_shader_parameter("rough", 0.62 if what == "head" else 0.5)
+			m.set_shader_parameter("tint", Color(0.90, 0.885, 0.875) if what == "head" else Color(0.88, 0.88, 0.88))
+			_mat_cache[key] = m
+	return _mat_cache[key]
 static var _faces: Dictionary = {}
 
 
