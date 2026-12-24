@@ -102,5 +102,8 @@
 # The First Oath, Phase 4 (the powers on their own button; Elara on the road, on a horse and in a fight)
 2 | 6 | integration/oath_powers_test.gd
 3 | 7 | integration/companion_test.gd
+# The second half of act 1: the whole of it, from the mark to the crown; then dying, loading and walking off in it, and the other endings
+3 | 14 | integration/act_one_test.gd
+5 | 16 | integration/act_one_ends_test.gd
 # Play every quest, shrine, treasure and event start to finish
 2 | 25 | integration/playthrough_test.gd

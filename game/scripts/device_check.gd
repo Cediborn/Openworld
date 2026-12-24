@@ -15,6 +15,7 @@ const STOPS := [
 	["barrow", Vector2(-330, 231), Vector3(-322, 2.6, 254), 9.5],
 	["church", Vector2(-268, 192), Vector3(-290, 7.0, 148), 11.0],
 	["valcourt", Vector2(-632, -20), Vector3(-632, 8.0, -90), 11.0],
+	["court", Vector2(-654, -112), Vector3(-644, 10.5, -112), 17.0],
 	["swanmere", Vector2(-90, -20), Vector3(-90, 9.0, -80), 11.0],
 	["keep", Vector2(-130, 70), Vector3(-130, 9.0, 130), 11.0],
 	["wood", Vector2(-352, 166), Vector3(-362, 2.0, 215), 10.0],
@@ -68,12 +69,16 @@ func _run() -> void:
 			var to: Vector3 = s[2]
 			world.player.yaw = atan2(at.x - to.x, at.y - to.z)
 		world.sky.time_of_day = s[3]
+		if s[0] == "court":
+			_before_the_crown()
 		var t := Time.get_ticks_msec()
 		var frames := 0
-		while Time.get_ticks_msec() - t < 14000 or frames < 6:
+		while Time.get_ticks_msec() - t < 14000 or frames < 6 or not _here(s[0]) and Time.get_ticks_msec() - t < 75000:
 			world.sky.time_of_day = s[3]
 			await get_tree().process_frame
 			frames += 1
+			if s[0] != "court" and world.story.in_dialogue() and not world.hud.has_choices():
+				world.story._advance()      # (what a new place has to say for itself)
 		match s[0]:
 			"farm":
 				check(e.farm and e.farm.is_streamed_in() and e.farm.fields.size() > 0, "the farm's fields, fences and barn are laid out")
@@ -81,6 +86,8 @@ func _run() -> void:
 				check(e.church and e.church.model._near != null, "the church's stonework has come in")
 			"valcourt":
 				check(e.palace and e.palace.model._near != null, "Valcourt's stonework has come in")
+			"court":
+				check(ActOne.instance.crown.men.size() >= 7 and ActOne.instance.cast.has("odran"), "Lord Odran and his guard stand on his steps (%d of them)" % ActOne.instance.crown.men.size())
 			"swanmere":
 				check(e.chateau and e.chateau.model._near != null, "Swanmere's stonework has come in")
 			"wood":
@@ -89,6 +96,35 @@ func _run() -> void:
 				check(e.ring and e.ring.is_streamed_in() and is_instance_valid(e.ring.hart), "the nine stones and the Stone Hart are there")
 		say("at %s: %s, %.1f frames a second" % [s[0], PhoneReport.memory_line(), frames * 1000.0 / maxf(1.0, Time.get_ticks_msec() - t)])
 		await get_tree().create_timer(9.0).timeout
+		if s[0] == "court":
+			ActOne.instance.cut()
 	for l in PhoneReport.text(world).split("\n"):
 		say("report " + l)
 	say("DONE fails=%d" % fails)
+
+
+## Has what this stop is about come in yet? (On an emulator everything takes its time.)
+func _here(stop: String) -> bool:
+	var e: Expansion = world.expansion
+	match stop:
+		"church":
+			return e.church != null and e.church.model._near != null
+		"valcourt":
+			return e.palace != null and e.palace.model._near != null
+		"swanmere":
+			return e.chateau != null and e.chateau.model._near != null
+		"court":
+			return ActOne.instance.scene == "court" and world.story.in_dialogue()
+	return true
+
+
+## The story as it is when you walk in at Valcourt's front gate, with everybody still behind him.
+func _before_the_crown() -> void:
+	var q: Quests = world.quests
+	for id: String in ["last_quiet_day", "empty_pen", "under_the_hill", "empty_watch", "stone_hart", "the_mark", "the_falconer", "word_from_the_crown", "house_of_valcourt"]:
+		q.q[id] = {"state": "completed", "step": 99, "prog": {}, "rewarded": true}
+	q.q["the_iron_crown"] = {"state": "active", "step": 0, "prog": {}, "rewarded": false, "rev": 1}
+	q.tracked = "the_iron_crown"
+	q._enter_step("the_iron_crown")
+	if Companion.instance:
+		Companion.instance.join(true)

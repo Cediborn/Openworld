@@ -911,6 +911,7 @@ func _run_waves(delta: float) -> void:
 				player.shake = maxf(player.shake, 0.4)
 				player.velocity += w.way * 4.0
 				player.health = maxf(1.0, player.health - float(L.hurt))
+				player.since_damage = 0.0
 				player.health_changed.emit(player.health, player.max_health)
 				player.body.play_once("Hit_Chest", 0.05, 1.1)
 				sound("oath_break", player.global_position, -4.0)

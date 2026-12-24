@@ -70,7 +70,7 @@ log "second launch: everything has to be there"
 start
 wait_for "booted" 1200 || { adb logcat -d > $OUT/logcat.txt; adb exec-out screencap -p > $OUT/stuck.png; said | tail; echo "FAIL the app did not finish loading" > $OUT/RESULT; exit 1; }
 seen=""
-e=$((SECONDS+1500))
+e=$((SECONDS+2700))
 while [ $SECONDS -lt $e ]; do
   for s in $(said | grep -oE "^at [a-z]+" | cut -d' ' -f2); do
     case " $seen " in *" $s "*) ;; *)
