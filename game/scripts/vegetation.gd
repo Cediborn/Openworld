@@ -19,6 +19,7 @@ var ring_rng := RandomNumberGenerator.new()
 var ring_cols := {}  # tile key -> [[list, item], ...] waiting to become solid
 var ring_bodies := {}  # tile key -> StaticBody3D while near
 var _ring_tick := 0.0
+var _seen_from := Vector3.INF
 
 
 var cfg: Dictionary = {}
@@ -56,32 +57,16 @@ static func _group_of(item: Dictionary) -> String:
 
 # ---------- What each item looks like ----------
 
-## Returns {"near": [[mesh, material], ...], "far": [...]} or {} if unavailable.
+## Returns {"near": [[mesh, material], ...], "far": [...]}, {"woods": first of its trees in
+## Trees.NAMES}, or {} if unavailable.
 func _parts_for(item: Dictionary) -> Dictionary:
 	var vrng := RandomNumberGenerator.new()
 	vrng.seed = hash(item.id)
 	match item.kind:
 		"oak":
-			var leaf := Trees.leaf_material(Trees.LEAF_TEX, Color(0.62, 0.78, 0.5)) if Trees.has_photo_leaves() else Props.leaf_material(Color(0.07, 0.15, 0.04), Color(0.3, 0.43, 0.12))
-			var bark := Trees.bark_material()
-			if not Trees.has_photo_leaves():
-				var t := Props.make_tree(vrng, 12.0)
-				return {"near": [[t[0], bark], [t[1], leaf]], "far": [[t[0], bark], [t[1], leaf]]}
-			var near := Trees.broadleaf(vrng, 12.0, 300 if not mobile else 160)
-			vrng.seed = hash(item.id)
-			var far := Trees.broadleaf(vrng, 12.0, 70)
-			return {"near": [[near[0], bark], [near[1], leaf]], "far": [[far[0], bark], [far[1], leaf]]}
+			return {"woods": Trees.OAK}
 		"pine":
-			var bark := Trees.bark_material()
-			if not ResourceLoader.exists(Trees.NEEDLE_TEX):
-				var p := Props.make_pine(vrng, 15.0)
-				var pl := Props.leaf_material(Color(0.04, 0.1, 0.06), Color(0.13, 0.24, 0.12))
-				return {"near": [[p[0], bark], [p[1], pl]], "far": [[p[0], bark], [p[1], pl]]}
-			var needle := Trees.leaf_material(Trees.NEEDLE_TEX, Color(0.32, 0.45, 0.38), true)
-			var near := Trees.conifer(vrng, 15.0, 126 if not mobile else 72)
-			vrng.seed = hash(item.id)
-			var far := Trees.conifer(vrng, 15.0, 36)
-			return {"near": [[near[0], bark], [near[1], needle]], "far": [[far[0], bark], [far[1], needle]]}
+			return {"woods": Trees.SPRUCE}
 		"model":
 			var path: String = PH_MODELS + item.model + "/" + item.model + ".gltf"
 			if not ResourceLoader.exists(path):
@@ -243,6 +228,9 @@ func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
 func _process(delta: float) -> void:
 	_ring_tick -= delta
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam and cam.global_position.distance_squared_to(_seen_from) > 1.0:
+		_seen_from = cam.global_position
+		Trees.look_from(_seen_from, _swap())
 	if _ring_tick > 0.0 or cam == null or ring_cols.is_empty():
 		return
 	_ring_tick = 0.5
@@ -274,6 +262,9 @@ func _near_house(x: float, z: float) -> bool:
 # ---------- Drawing ----------
 
 func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) -> void:
+	if parts.has("woods"):
+		_emit_woods(item, parts.woods, xforms, ring)
+		return
 	var tile := TILE * (2.0 if ring else 1.0)   # the outer lands in bigger tiles: a quarter of the nodes
 	var tiles := {}
 	for xf in xforms:
@@ -283,7 +274,7 @@ func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) ->
 		tiles[key].append(xf)
 	var near_d: float = item.near * (0.7 if mobile else 1.0)
 	var far_d: float = item.far * (0.6 if mobile else 1.0)
-	var collide: bool = item.kind in ["oak", "pine", "mushroom"] or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal"]
+	var collide: bool = item.kind == "mushroom" or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal"]
 	for key in tiles:
 		var list: Array = tiles[key]
 		var centre := Vector3((key.x + 0.5) * tile, 0, (key.y + 0.5) * tile)
@@ -299,6 +290,66 @@ func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) ->
 			ring_cols[key].append([list, item])
 		elif collide:
 			_add_colliders(key, list, item)
+
+
+## The woods: which of its three shapes a tree has, its tone and the snow on it go by where it
+## stands. Near you they are modelled; further off each is one painted square, a tile of them
+## drawn at once. The shaders decide tree by tree (Trees.look_from).
+func _emit_woods(item: Dictionary, first: int, xforms: Array, ring: bool) -> void:
+	var tile := TILE * (2.0 if ring else 1.0)
+	var tiles := {}
+	for xf: Transform3D in xforms:
+		(tiles.get_or_add(Vector2i(floori(xf.origin.x / tile), floori(xf.origin.z / tile)), []) as Array).append(xf)
+	for key: Vector2i in tiles:
+		var list: Array = tiles[key]
+		var centre := Vector3((key.x + 0.5) * tile, 0, (key.y + 0.5) * tile)
+		var by_shape := [[], [], []]
+		var all := []
+		for xf: Transform3D in list:
+			var h := hash(Vector2(snappedf(xf.origin.x, 0.1), snappedf(xf.origin.z, 0.1)))
+			var k: int = [0, 0, 0, 0, 1, 1, 1, 2, 2, 2][posmod(h, 10)]
+			var look := Color(smoothstep(0.35, 0.8, float(data.zone(xf.origin.x, xf.origin.z)[1])), posmod(h / 10, 100) / 99.0, first + k, 1.0)
+			by_shape[k].append([xf, look])
+			all.append([xf, look])
+		for k in Trees.KINDS:
+			if not by_shape[k].is_empty():
+				_wood_tile(Trees.wood_mesh(first + k, mobile), by_shape[k], centre, _swap() + tile * 0.71 + 8.0, true)
+		_wood_tile(Trees.far_mesh(), all, centre, float(item.far) * (0.6 if mobile else 1.0), false)
+		if ring:
+			(ring_cols.get_or_add(key, []) as Array).append([list, item])
+		else:
+			_add_colliders(key, list, item)
+
+
+## How far off (m) a modelled tree gives way to its painting.
+func _swap() -> float:
+	return 85.0 if mobile else 115.0
+
+
+func _wood_tile(mesh: Mesh, list: Array, centre: Vector3, end: float, near: bool) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = near      # (without its own colours the OpenGL renderer turns the mesh's black)
+	mm.mesh = mesh
+	mm.instance_count = list.size()
+	var box := AABB()
+	for i in list.size():
+		var xf: Transform3D = list[i][0]
+		var at := xf.origin - centre
+		mm.set_instance_transform(i, Transform3D(xf.basis, at))
+		mm.set_instance_custom_data(i, list[i][1])
+		if near:
+			mm.set_instance_color(i, Color.WHITE)
+		var here := AABB(at - Vector3(9, 1, 9), Vector3(18, 26, 18))      # (the shader turns and sizes the painted ones)
+		box = here if i == 0 else box.merge(here)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.custom_aabb = box
+	mmi.position = centre
+	mmi.visibility_range_end = end
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
 
 
 func _tile_multimesh(part: Array, list: Array, centre: Vector3, begin: float, end: float, shadows: bool) -> void:
@@ -330,7 +381,7 @@ func _add_colliders(key: Vector2i, list: Array, item: Dictionary, store := bodie
 		var col := CollisionShape3D.new()
 		if item.kind in ["oak", "pine", "mushroom"] or item.id in ["dead_tree", "quiver_tree"]:
 			var c := CylinderShape3D.new()
-			c.radius = (0.95 if item.kind == "mushroom" else 0.4) * s
+			c.radius = float({"mushroom": 0.95, "oak": 0.48, "pine": 0.26}.get(item.kind, 0.4)) * s
 			c.height = 4.0
 			col.shape = c
 			col.position = xf.origin + Vector3(0, 2.0, 0)

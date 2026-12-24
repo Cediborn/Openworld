@@ -93,6 +93,8 @@ func _process(delta: float) -> void:
 func set_night(amount: float) -> void:
 	super.set_night(amount)
 	window_mat.emission_energy_multiplier = lerpf(0.0, 2.2, amount)
+	if model:
+		model.set_night(amount)
 	if m.has("model_day"):
 		m.model_day.emission_energy_multiplier = lerpf(0.75, 0.02, amount)
 

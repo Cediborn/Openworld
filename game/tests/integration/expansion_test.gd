@@ -60,6 +60,7 @@ func _firearm(p: Player) -> void:
 	check(gun != null and gun.owned() and st.count("flintlock") == 0, "new game: you own the shotgun (no flintlock)")
 	check(st.count("shotgun_shell") == 12 and gun.shells == gun.capacity(), "new game: tube full (%d), 12 shells in the pouch" % gun.shells)
 	await _place(p, 30, 60)
+	p.yaw = 0.0        # over open meadow, whichever way a new game starts you facing
 	gun.toggle()
 	check(gun.drawn and p.body.gun_hand.visible and not p.body.gun_hip.visible, "G takes the shotgun off the back")
 	await physics(30)

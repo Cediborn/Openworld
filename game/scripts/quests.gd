@@ -87,6 +87,9 @@ func prerequisites_met(id: String) -> bool:
 	for f in d.get("requires_flags", []):
 		if not state.has_flag(f):
 			return false
+	for f in d.get("unless_flags", []):   # too late for this one
+		if state.has_flag(f):
+			return false
 	return true
 
 
@@ -136,13 +139,26 @@ func goal_done(id: String, gi: int) -> bool:
 func start(id: String, quiet := false) -> void:
 	if q.has(id) and q[id].state != "declined":   # a declined quest can still be taken up later
 		return
-	q[id] = {"state": "active", "step": 0, "prog": {}, "rewarded": false}
+	q[id] = {"state": "active", "step": 0, "prog": {}, "rewarded": false, "rev": int(defs[id].get("rev", 1))}
 	if tracked == "" or defs[id].get("type", "side") == "main":
 		tracked = id
 	if not quiet:
 		hud.show_banner(("New Quest: " if defs[id].get("type") != "main" else "Main Quest: ") + defs[id].title, defs[id].get("region", ""))
 		hud.toast("Quest accepted: " + defs[id].title, "quest")
 	_enter_step(id)
+	quest_changed.emit()
+
+
+## Events have passed this quest by: it ends where it is, with no reward and no fuss.
+func overtaken(id: String) -> void:
+	if not is_active(id):
+		return
+	_leave_step(id)
+	q[id].state = "completed"
+	q[id].step = defs[id].steps.size()
+	q[id].rewarded = true
+	if tracked == id:
+		tracked = ""
 	quest_changed.emit()
 
 
@@ -271,9 +287,8 @@ func _give_rewards(id: String) -> void:
 	for f in r.get("flags", []):
 		state.set_flag(f)
 	if r.has("smith"):
-		state.smith_level += int(r.smith)
-		state.apply_stats()
-		hud.toast("Sword upgraded (+%d%% damage)" % int(12 * int(r.smith)), "item")
+		state.raise_level(state.weapon, int(r.smith))
+		hud.toast("%s improved to level %d" % [state.item_name(state.weapon), state.level_of(state.weapon)], "item")
 
 
 func _reward_text(r: Dictionary) -> String:
@@ -831,6 +846,19 @@ func objective_position() -> Vector3:
 	return best
 
 
+## Who the marker leads to ("Maren"), or "" when it is a place.
+func objective_name() -> String:
+	if tracked == "" or tracked == "island_heart":
+		return "Elder Tobin" if story.stage in ["intro", "return"] else ("Bram" if story.stage == "forge" else "")
+	if not is_active(tracked):
+		return ""
+	var goals := goals_of(current_step(tracked))
+	for gi in goals.size():
+		if not goal_done(tracked, gi) and goals[gi].type in ["talk", "deliver", "choose"] and story.by_id.has(goals[gi].get("npc", "")):
+			return str(story.by_id[goals[gi].npc].display_name).split(" ")[0]
+	return ""
+
+
 # ---------- Quests that start by themselves ----------
 
 var triggers := {}       # quest id -> Interactable
@@ -1008,7 +1036,7 @@ func _process(delta: float) -> void:
 		if q.has(id) and q[id].state == "active":
 			_check_step(id)   # e.g. "have" goals satisfied by items found elsewhere
 	var pos := objective_position()
-	hud.set_objective(pos)
+	hud.set_objective(pos, objective_name())
 	refresh_tracker()
 
 
@@ -1120,6 +1148,14 @@ func load_state(s: Dictionary) -> void:
 			q.erase(id)
 			continue
 		q[id].step = int(q[id].step)
+		# A quest that has gained a first step since this was saved ("rev" in its
+		# definition): whoever was already on it is past that one.
+		var rev := int(defs[id].get("rev", 1))
+		if int(q[id].get("rev", 1)) < rev:
+			if q[id].state == "active":
+				q[id].step += rev - int(q[id].get("rev", 1))
+				q[id].prog = {}
+			q[id]["rev"] = rev
 		q[id]["rewarded"] = q[id].get("rewarded", q[id].state == "completed")
 		# Waves that were spawned but not finished start again after a load.
 		for k in q[id].prog.keys():

@@ -124,6 +124,8 @@ static func outfit_start(h: Dictionary, state: GameState) -> void:
 	state.items[c.weapon] = 1
 	for id in c.get("also", {}):
 		state.items[id] = int(state.items.get(id, 0)) + int(c.also[id])
+		if state.item(id).get("ranged", false):
+			state.ranged = id
 	for id in origin_of(h).get("item", {}):
 		state.items[id] = int(state.items.get(id, 0)) + int(origin_of(h).item[id])
 	state.weapon = c.weapon

@@ -1,0 +1,26 @@
+{
+ "_comment": "Armour sets (scripts/armour.gd; models from tools/blender/armour.py). hides: which parts of the clothes kit a slot covers, by the end of their names ('hands' = the bare hands, 'hair' = all hair). hair: the style that fits under the headpiece. bonus: what wearing all four pieces of a set gives (perks, added or multiplied as in classes.json). look: material settings at upgrade level 0; each level cleans, polishes and gilds.",
+ "sets": {
+  "watch": {
+   "name": "Brickton Watch", "line": "Quilted coats and honest iron.",
+   "hides": {"head": ["Hood"], "chest": ["Belt_1", "Belt_2", "Pauldron", "Pauldrons", "Hood"], "hands": ["Bracer", "hands"], "legs": []},
+   "hair": "none",
+   "bonus": {"text": "Steady: a raised guard lets a third less through.", "perks": {"guard": 0.67}},
+   "look": {"wear": 0.24}
+  },
+  "crown": {
+   "name": "Crownsguard", "line": "Plate, mail and the old king's red.",
+   "hides": {"head": ["Hood"], "chest": ["Belt_1", "Belt_2", "Pauldron", "Pauldrons", "Hood"], "hands": ["Bracer", "hands"], "legs": ["Boots", "Feet"]},
+   "hair": "none",
+   "bonus": {"text": "Unshaken: no blow knocks you off balance.", "perks": {"poise": 50.0}},
+   "look": {"wear": 0.30}
+  },
+  "hunt": {
+   "name": "Wolf Hunter", "line": "Fur, hide and quiet feet.",
+   "hides": {"head": ["Hood"], "chest": ["Belt_1", "Belt_2", "Pauldron", "Pauldrons", "Hood"], "hands": ["Bracer", "hands"], "legs": []},
+   "hair": "buzzed",
+   "bonus": {"text": "Quiet: beasts notice you from half as far, and arrows hit a fifth harder.", "perks": {"quiet": 0.5, "bow": 1.2}},
+   "look": {"wear": 0.16}
+  }
+ }
+}

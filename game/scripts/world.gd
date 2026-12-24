@@ -63,13 +63,12 @@ var playtime := 0.0
 var last_saved_msec := 0
 
 
-## Loading steps, in order. Each is recorded before it runs; if the game
-## crashes during one, that step is skipped on the next launch (safe mode)
-## and its name is shown on screen so it can be reported.
-const BOOT_FILE := "user://boot_step.txt"
-const SKIP_FILE := "user://skip_steps.json"
-const ESSENTIAL := ["world data", "quality settings", "sky and lighting", "ground", "player", "villagers", "quests", "world features", "first frame", "done"]
-var skip: Array = []
+## Loading steps, in order. Each part is recorded before it loads (BootGuard). Only
+## the ones listed here, and single places (Expansion.can_leave_out), may ever be left
+## out, and only when loading them has stopped the game twice running; the title
+## screen says so and offers to load them again.
+const SCENERY := ["ground photo textures", "water", "trees", "rocks", "plants", "mushrooms and crystals", "grass", "wildlife", "horses", "sound", "weather", "travellers", "weather effects"]
+var guard := BootGuard.new()
 ## The same steps with the share of the loading time each takes (tenths of a second on a PC, measured), for the loading screen's bar.
 const STEPS := {"world data": 1, "quality settings": 1, "sky and lighting": 1, "ground photo textures": 1, "ground": 2, "water": 1, "trees": 1, "rocks": 8,
 	"plants": 4, "mushrooms and crystals": 1, "village": 2, "town streets": 1, "your house and the church": 46, "player": 3, "grass": 2, "wildlife": 1, "horses": 1,
@@ -85,7 +84,6 @@ var nav: WorldNav
 var _progress := 0.0
 ## Camera headings the shader warm-up looks along (2 frames each).
 const WARMUP_TURNS := 8
-var crash_note := ""
 var booted := false
 
 
@@ -97,11 +95,13 @@ func _ready() -> void:
 		return
 	UiTheme.click_sounds(self)
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/game_config.json"))
-	_read_last_boot()
+	guard.begin(str(ProjectSettings.get_setting("application/config/version", "")), SCENERY + Expansion.can_leave_out())
+	guard.left_out.append_array(_leave_out)
 	lite = mobile or _wants_lite(SaveGame.load_settings())
 	opening = Opening.new()
 	add_child(opening)
-	opening.note.text = crash_note
+	if guard.stopped_in != "":
+		opening.note.text = "Last time the game stopped while loading %s. Trying again." % guard.stopped_in
 	_boot()
 
 
@@ -133,40 +133,8 @@ func _wants_lite(s: Dictionary) -> bool:
 	return false
 
 
-func _read_last_boot() -> void:
-	if FileAccess.file_exists(SKIP_FILE):
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string(SKIP_FILE))
-		if parsed is Array:
-			skip = parsed
-		# A new build gets a fresh start: steps skipped after an old crash are retried.
-		var ver := str(ProjectSettings.get_setting("application/config/version", ""))
-		var vf := "user://skip_version.txt"
-		var old := FileAccess.get_file_as_string(vf) if FileAccess.file_exists(vf) else ""
-		if old != ver:
-			skip.clear()
-			var w := FileAccess.open(vf, FileAccess.WRITE)
-			w.store_string(ver)
-			w.close()
-		for e in ESSENTIAL:
-			skip.erase(e)
-	if FileAccess.file_exists(BOOT_FILE):
-		var last := FileAccess.get_file_as_string(BOOT_FILE).strip_edges()
-		if last != "" and last != "done":
-			crash_note = "Last launch crashed while loading: %s. Skipping it this time." % last
-			# Essential steps are never skipped; only optional scenery can be.
-			if last in ESSENTIAL:
-				crash_note = "Last launch crashed while loading: %s." % last
-			elif not last in skip:
-				skip.append(last)
-			var f := FileAccess.open(SKIP_FILE, FileAccess.WRITE)
-			f.store_string(JSON.stringify(skip))
-			f.close()
-
-
 func _mark(step: String) -> void:
-	var f := FileAccess.open(BOOT_FILE, FileAccess.WRITE)
-	f.store_string(step)
-	f.close()
+	guard.enter(step)
 	if opening and STEPS.has(step):
 		var done := 0.0
 		for k in STEPS:
@@ -185,10 +153,13 @@ func _clear_stream_cache() -> void:
 
 
 ## Inside a long step: names the part being built and lets the screen draw a frame.
-func sub_step(what: String) -> void:
+## False if this part is left out of this launch (see BootGuard).
+func sub_step(what: String) -> bool:
+	guard.enter(what)
 	if opening:
 		opening.set_progress(_progress, "Loading " + what)
 	await get_tree().process_frame
+	return not what in guard.left_out
 
 
 ## Turns the camera once round behind the loading screen, so the graphics card
@@ -212,7 +183,7 @@ func _step(name: String) -> bool:
 	_mark(name)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	return name in ESSENTIAL or not name in skip
+	return not name in guard.left_out
 
 
 func _boot() -> void:
@@ -428,7 +399,7 @@ func _boot() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_mark("done")
+	guard.finish()
 	StoneModel.may_stream = true
 	# Places load their heavy parts only while the player is near (from here on).
 	streamer = RegionStreamer.new()
@@ -459,6 +430,7 @@ func _boot() -> void:
 	menu.save_and_quit.connect(_save_and_quit)
 	menu.quit_game.connect(func() -> void:
 		save_game()
+		guard.closed()
 		get_tree().quit())
 	menu.load_slot.connect(_load_slot)
 	menu.save_now.connect(func() -> void:
@@ -476,6 +448,11 @@ func _boot() -> void:
 	menu.settings_changed.connect(func(s: Dictionary) -> void:
 		_apply_settings(s)
 		SaveGame.save_settings(s))
+	menu.report = func() -> String: return PhoneReport.text(self)
+	menu.bring_back.connect(func() -> void:
+		guard.bring_back()
+		guard.closed()
+		get_tree().quit())
 	if shot_act == "title":
 		hud.visible = false
 		menu.show_title(true, settings)
@@ -485,7 +462,12 @@ func _boot() -> void:
 		get_tree().paused = true
 		var played := SaveGame.has_save()
 		menu.show_title(played, settings)
-		menu.show_note(crash_note)
+		if not guard.left_out.is_empty():
+			menu.show_missing(guard.left_out)
+		if DeviceCheck.wanted():
+			var dc := DeviceCheck.new()
+			add_child(dc)
+			dc.setup(self)
 		opening.play(menu.title_logo, not played)
 	else:
 		opening.end()
@@ -562,9 +544,10 @@ func _new_game(slot_name := "", hero := {}) -> void:
 	if features:
 		features.end_event()
 		features.refresh()
-	var sp: Array = config.get("spawn", [0, 0, 40])
-	player.respawn(Vector3(sp[0], data.height(sp[0], sp[2]) + 0.3, sp[2]))
-	player.yaw = 0.0
+	# You begin at your own front gate, looking down the lane to Hollow Farm.
+	var begin := home() + (Vector3(-6.5, 0, -1.6) if expansion and expansion.house_index >= 0 else Vector3.ZERO)
+	player.respawn(Vector3(begin.x, data.height(begin.x, begin.z) + 0.3, begin.z))
+	player.yaw = PI * 0.5 if expansion and expansion.house_index >= 0 else 0.0
 	if stable:
 		stable.reset()
 	if sky:
@@ -573,7 +556,12 @@ func _new_game(slot_name := "", hero := {}) -> void:
 	if expansion and expansion.player:
 		expansion.on_new_game()
 	_resume()
-	hud.show_notice("Find the village to the west.\nSomeone there needs your help.")
+	if quests and expansion and expansion.farm:
+		for id in ["maren", "garrick", "colm", "tansy", "elara"]:
+			state.flags["met:" + id] = true   # you grew up here: they are in your journal from the start
+		hud.show_notice("Morning, on the edge of Brickton.\nMaren is expecting you at Hollow Farm. Follow the gold arrow down the lane.")
+	else:
+		hud.show_notice("Find the village to the west.\nSomeone there needs your help.")
 	save_game()
 
 
@@ -703,10 +691,19 @@ func _update_stats() -> void:
 func _on_player_died() -> void:
 	hud.show_defeated(true)
 	await get_tree().create_timer(player.combat.get("respawn_delay", 3.5)).timeout
-	var sp: Array = config.get("spawn", [0, 0, 40])
-	player.respawn(Vector3(sp[0], data.height(sp[0], sp[2]) + 0.3, sp[2]))
+	player.respawn(home() + Vector3(0, 0.3, 0))
 	hud.show_defeated(false)
-	hud.show_notice("You wake up in the meadow.")
+	hud.show_notice("You wake at home. Somebody carried you back.")
+
+
+## Where you begin, and wake after a fall: your own front gate (or the meadow,
+## if your house didn't load).
+func home() -> Vector3:
+	var gate := expansion.home_gate() if expansion else Vector3.INF
+	if gate != Vector3.INF:
+		return gate
+	var sp: Array = config.get("spawn", [0, 0, 40])
+	return Vector3(sp[0], data.height(sp[0], sp[2]), sp[2])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -723,18 +720,27 @@ func _update_waypoint() -> void:
 	if not wp is Dictionary or wp.is_empty():
 		hud.waypoint_pos = Vector3.INF
 		return
+	var who: Villager = story.by_id.get(str(wp.get("npc", ""))) if story and wp.has("npc") else null
+	if who and is_instance_valid(who):   # a person, not a place: the way moves with them
+		wp.pos = [who.global_position.x, who.global_position.z]
 	var at := Vector2(wp.pos[0], wp.pos[1])
 	hud.waypoint_pos = Vector3(at.x, data.height(at.x, at.y), at.y)
 	hud.waypoint_name = str(wp.get("name", ""))
-	if Vector2(player.global_position.x, player.global_position.z).distance_to(at) < 12.0:
+	if Vector2(player.global_position.x, player.global_position.z).distance_to(at) < (5.0 if wp.has("npc") else 12.0):
 		state.flags.erase("waypoint")
-		hud.toast("Arrived: %s" % hud.waypoint_name, "quest")
+		hud.toast(("Here is %s" if wp.has("npc") else "Arrived: %s") % hud.waypoint_name, "quest")
 		hud.waypoint_pos = Vector3.INF
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		save_game()
+		if what == NOTIFICATION_APPLICATION_PAUSED:
+			guard.away(true)
+		elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+			guard.closed()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		guard.away(false)
 	elif what == NOTIFICATION_OS_MEMORY_WARNING:
 		# The phone is about to kill us for memory: keep the progress, say why in the log.
 		push_warning("Low memory warning (%.0f MB in use)" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))
@@ -761,6 +767,8 @@ func _parse_args() -> void:
 			shot_act = a.substr(6)
 		elif a == "--mobile":
 			mobile = true
+		elif a.begins_with("--leave-out="):
+			_leave_out = a.substr(12).split(",")   # for tools: a quicker start without these parts
 
 
 ## Debug camera for screenshots: x,y,z,yaw_deg,pitch_deg.
@@ -771,6 +779,7 @@ var tour: PackedStringArray = []
 ## saved as <shot>_ui_<name>.png (dev tool for checking the menus).
 var ui_tour: PackedStringArray = []
 var tour_cam: Camera3D
+var _leave_out: PackedStringArray = []
 var config_spawn_override := Vector3.INF
 var spawn_yaw := 0.0
 
@@ -849,6 +858,8 @@ func _process(delta: float) -> void:
 	if autosave <= 0.0:
 		autosave = AUTOSAVE_EVERY
 		save_game()
+		if not in_title:
+			guard.playing("%d, %d" % [int(player.global_position.x), int(player.global_position.z)], PhoneReport.megabytes())
 	var p := player.global_position
 	var w := data.zone(p.x, p.z)
 	sky.set_zone(w)
@@ -879,8 +890,11 @@ func _process(delta: float) -> void:
 			hud_zone.text = WorldData.ZONE_NAMES[z]
 			zone_timer = 3.5
 		last_zone = z
-	zone_timer -= delta
-	hud_zone.modulate.a = clampf(minf(zone_timer, 3.5 - zone_timer) * 2.0, 0.0, 1.0)
+	if hud.busy():   # the place's name waits for its turn
+		hud_zone.modulate.a = 0.0
+	else:
+		zone_timer -= delta
+		hud_zone.modulate.a = clampf(minf(zone_timer, 3.5 - zone_timer) * 2.0, 0.0, 1.0)
 
 	if tour.size() > 0:
 		if booted:

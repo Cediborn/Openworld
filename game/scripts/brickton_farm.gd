@@ -42,6 +42,7 @@ var animals: Array[Creature] = []
 var _centre := Vector3.ZERO
 const RADIUS := 170.0
 var _dress: Node3D          # what is laid out only while you are near
+var _barn_light: OmniLight3D      # what the open doors let in, by day
 var _breach: Node3D         # the stretch of pen fence the wolves came through
 var _signs: Node3D          # tracks and tufts after the raid
 var _solid: StaticBody3D    # fences and walls (always there: wolves and people go round them)
@@ -210,6 +211,7 @@ func stream_out() -> void:
 	if _dress:
 		_dress.queue_free()
 	_dress = null
+	CarvedStone.forget("den")
 	_breach = null
 	_signs = null
 	fields.clear()
@@ -219,6 +221,12 @@ func stream_out() -> void:
 func stream_in() -> void:
 	if _dress:
 		return
+	# (The den's pictures come off storage in the background; the rest is there already.)
+	for f: String in CarvedStone.files("den"):
+		Preloader.request(f)
+		await Preloader.wait_for(get_tree(), f)
+		if not is_inside_tree() or _dress:
+			return
 	_dress = Node3D.new()
 	add_child(_dress)
 	for f: Dictionary in cfg.fields:
@@ -268,158 +276,208 @@ func _lay_barn() -> void:
 	var n := Node3D.new()
 	_dress.add_child(n)
 	n.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(bn.yaw))), _at(bn.at))
+	HouseKit.piece("Barn", n)      # tools/blender/farm_kit.py; its doorway is in the middle of the +z side
 	var w := float(bn.size[0])
 	var d := float(bn.size[1])
-	var plank := Structures.tex_mat_any(["weathered_brown_planks", "wood_planks"], Color(0.72, 0.58, 0.45), 0.6)
-	var beam := Structures.wood(Color(0.4, 0.3, 0.21))
-	var stone := Cottage.material("Stone")
-	var roof := Cottage.material("Roof")
-	var eave := 3.1
-	var ridge := 5.7
-	for e in [[Vector3(w, 0.9, 0.34), Vector3(0, 0.15, -d * 0.5)], [Vector3(0.34, 0.9, d), Vector3(-w * 0.5, 0.15, 0)], [Vector3(0.34, 0.9, d), Vector3(w * 0.5, 0.15, 0)]]:
-		Structures.box(n, e[0], e[1], stone)
-	Structures.box(n, Vector3(w, eave - 0.5, 0.12), Vector3(0, (eave + 0.5) * 0.5, -d * 0.5), plank)
-	for s in [-1.0, 1.0]:
-		Structures.box(n, Vector3(0.12, eave - 0.5, d), Vector3(s * w * 0.5, (eave + 0.5) * 0.5, 0), plank)
-		# The gable above it, in narrowing boards.
-		for k in 5:
-			var t := (k + 0.5) / 5.0
-			Structures.box(n, Vector3(0.12, (ridge - eave) / 5.0 + 0.02, d * (1.0 - t)), Vector3(s * w * 0.5, eave + (ridge - eave) * t, 0), plank)
-		Structures.box(n, Vector3(0.2, 0.2, d + 0.3), Vector3(s * w * 0.5, eave, 0), beam)
-	for x in [-w * 0.5, -w * 0.17, w * 0.17, w * 0.5]:
-		Structures.box(n, Vector3(0.22, eave, 0.22), Vector3(x, eave * 0.5, d * 0.5), beam)
-		for s in [-1.0, 1.0]:
-			if absf(x + s * 0.5) < w * 0.5:
-				Structures.box(n, Vector3(0.12, 1.1, 0.12), Vector3(x + s * 0.38, eave - 0.42, d * 0.5), beam, Vector3(0, 0, s * 0.8))
-	for z in [-d * 0.5, d * 0.5]:
-		Structures.box(n, Vector3(w + 0.4, 0.22, 0.22), Vector3(0, eave, z), beam)
-	Structures.box(n, Vector3(w + 0.6, 0.2, 0.2), Vector3(0, ridge - 0.12, 0), beam)
-	var slope := atan2(ridge - eave, d * 0.5)
-	var run := d * 0.5 / cos(slope) + 0.7
-	for s in [-1.0, 1.0]:
-		var at := Vector3(0, ridge, 0) + Vector3(0, -sin(slope), s * cos(slope)) * run * 0.5
-		Structures.box(n, Vector3(w + 1.0, 0.14, run), at, roof, Vector3(s * slope, 0, 0))
-	Structures.box(n, Vector3(w + 1.0, 0.16, 0.34), Vector3(0, ridge + 0.05, 0), roof)
-	# Inside: a hay loft, bales, Colm's bedroll, tools.
-	Structures.box(n, Vector3(w * 0.45, 0.1, d - 0.3), Vector3(-w * 0.26, 2.3, 0), plank)
-	for k in 5:
-		Structures.hay(n, Vector3(-w * 0.4 + (k % 3) * 1.3, 0.0 if k < 3 else 2.35, -d * 0.28 + (k / 3) * 0.9), 0.4 * k)
-	Structures.bedroll(n, Vector3(w * 0.34, 0.05, -d * 0.3), 0.2, Color(0.4, 0.3, 0.24))
+	var bay := w / 6.0
+	for e in [[Vector3(w, 3.4, 0.34), Vector3(0, 1.4, -d * 0.5)], [Vector3(0.34, 3.4, d), Vector3(-w * 0.5, 1.4, 0)], [Vector3(0.34, 3.4, d), Vector3(w * 0.5, 1.4, 0)],
+			[Vector3(bay * 2.0, 3.4, 0.34), Vector3(-bay * 2.0, 1.4, d * 0.5)], [Vector3(bay * 2.0, 3.4, 0.34), Vector3(bay * 2.0, 1.4, d * 0.5)],
+			[Vector3(bay * 2.0, 0.14, d), Vector3(-bay * 2.0, 2.2, 0)], [Vector3(bay * 2.0 - 0.3, 1.2, 0.12), Vector3(bay * 2.0, 0.6, -0.36)]]:
+		Structures.collider(n, e[0], e[1])
+	for s in [-1.0, 1.0]:          # the open leaves of its doors
+		var yaw := deg_to_rad(-113.0 if s < 0.0 else 121.0)
+		var at := Vector3(s * (bay - 0.13), 1.43, d * 0.5 + 0.13) + Basis(Vector3.UP, yaw) * Vector3(-s * 0.84, 0, 0)
+		Structures.collider(n, Vector3(1.66, 2.8, 0.1), at, Vector3(0, yaw, 0))
+	# Inside: hay in the loft and under it, Colm's bed in the dry corner.
+	for e in [[-4.2, 2.28, -2.3, 0.3], [-3.0, 2.28, -1.5, 1.4], [-4.4, 2.28, -0.4, 2.6], [-4.4, 0.0, -2.7, 0.9], [-3.1, 0.0, -2.9, 2.0]]:
+		Structures.hay(n, Vector3(e[0], e[1], e[2]), e[3])
+	for e in [[-3.4, 0.01, -1.2, 0.5], [0.3, 0.01, 0.8, 1.9], [-3.2, 2.28, 1.3, 1.0]]:
+		HouseKit.piece("LooseHay", n, Transform3D(Basis(Vector3.UP, e[3]), Vector3(e[0], e[1], e[2])), 60.0)
+	# Daylight from the doorway, thrown back by the earth floor.
+	var glow := Structures.flame_light(n, Vector3(0.6, 1.5, 0.8), Color(1.0, 0.93, 0.82), 0.9, 9.0)
+	glow.light_specular = 0.0
+	glow.distance_fade_enabled = true
+	glow.distance_fade_begin = 32.0
+	glow.distance_fade_length = 10.0
+	_barn_light = glow
+	Structures.bedroll(n, Vector3(w * 0.36, 0.02, -d * 0.3), 0.12, Color(0.4, 0.3, 0.24))
 	Structures.barrel(n, Vector3(w * 0.42, 0, 0.6))
 	Structures.crate(n, Vector3(w * 0.4, 0, 1.7), 0.3)
-	for k in 3:
-		Structures.cyl(n, 0.018, 0.022, 1.7, Vector3(w * 0.1 + k * 0.3, 0.85, -d * 0.5 + 0.22), beam, Vector3(0.12, 0, 0.05 * (k - 1)), false, 6)
 
 
 ## Bare, trodden earth: the yard, the lane to Brickton, the goats' favourite corners.
 ## ("bare" in the data: [x, z, half width, half depth, turn in degrees].) The grass
 ## map (tools/bake_grass_clear.gd) reads these, so no grass grows through them.
 func _lay_ground() -> void:
-	var mat := Structures.tex_mat_any(["rocky_trail", "dirt_floor", "forest_floor"], Color(0.6, 0.5, 0.4), 0.4)
+	var mat := Structures.earth()
+	for l: Dictionary in cfg.lanes:
+		_lay_lane(l.points, float(l.half), mat)
 	for e: Array in cfg.bare:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var turn := Basis(Vector3.UP, deg_to_rad(float(e[4])))
-		var rings := maxi(4, int(maxf(e[2], e[3]) / 1.6))
-		var segs := 36
-		for r in rings + 1:
-			for s in segs:
-				var a := TAU * s / segs
-				var f := float(r) / rings
-				# A worn, uneven edge, sinking under the turf.
-				var wob := 1.0 + (0.1 * sin(a * 3.0 + e[0]) + 0.07 * sin(a * 7.0 + e[1]) + 0.04 * sin(a * 13.0)) * f
-				var l := turn * Vector3(cos(a) * float(e[2]) * f * wob, 0, sin(a) * float(e[3]) * f * wob)
-				var x: float = e[0] + l.x
-				var z: float = e[1] + l.z
-				st.set_uv(Vector2(x, z) * 0.3)
-				st.add_vertex(Vector3(x, data.terrain_height(x, z) + lerpf(0.05, -0.1, smoothstep(0.86, 1.0, f)), z))
-		for r in rings:
-			for s in segs:
-				var i := r * segs + s
-				var j := r * segs + (s + 1) % segs
-				for k in [i, i + segs, j, j, i + segs, j + segs]:
-					st.add_index(k)
-		st.generate_normals()
-		st.generate_tangents()
-		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_dress.add_child(mi)
+		patch(_dress, data, Vector2(e[0], e[1]), Vector2(e[2], e[3]), deg_to_rad(float(e[4])), mat)
+
+
+## Ground worn bare: an oval with an uneven edge that thins out into the turf over its last
+## two metres. worn: 1 = nothing grows here, less = the grass is coming back.
+static func patch(under: Node3D, data: WorldData, at: Vector2, half: Vector2, turn: float, mat: Material, worn := 1.0) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var way := Basis(Vector3.UP, turn)
+	var rings := maxi(4, int(maxf(half.x, half.y) / 1.6))
+	var segs := 36
+	half += Vector2(0.9, 0.9)
+	for r in rings + 1:
+		for s in segs:
+			var a := TAU * s / segs
+			var f := float(r) / rings
+			var wob := 1.0 + (0.1 * sin(a * 3.0 + at.x) + 0.07 * sin(a * 7.0 + at.y) + 0.04 * sin(a * 13.0)) * f
+			var l := way * Vector3(cos(a) * half.x * f * wob, 0, sin(a) * half.y * f * wob)
+			var x := at.x + l.x
+			var z := at.y + l.z
+			st.set_uv(Vector2(x, z) * 0.3)
+			st.set_color(Color(1, 1, 1, worn * clampf((1.0 - f) * minf(half.x, half.y) / 2.0, 0.0, 1.0)))
+			st.add_vertex(Vector3(x, data.terrain_height(x, z) + 0.045, z))
+	for r in rings:
+		for s in segs:
+			var i := r * segs + s
+			var j := r * segs + (s + 1) % segs
+			for k in [i, i + segs, j, j, i + segs, j + segs]:
+				st.add_index(k)
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.set_meta("soft", true)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	under.add_child(mi)
+	return mi
+
+
+## A lane worn by feet and carts, curving through these points: two ruts and a low,
+## greener crown between them, its edges running out into the turf.
+func _lay_lane(points: Array, half: float, mat: Material) -> void:
+	lane(_dress, data, points, half, mat)
+
+
+static func lane(under: Node3D, data: WorldData, points: Array, half: float, mat: Material) -> MeshInstance3D:
+	var curve := Curve3D.new()
+	for i in points.size():
+		var here := Vector2(points[i][0], points[i][1])
+		var ahead: Array = points[mini(i + 1, points.size() - 1)]
+		var behind: Array = points[maxi(i - 1, 0)]
+		var way := Vector2(ahead[0] - behind[0], ahead[1] - behind[1]) / 6.0
+		curve.add_point(Vector3(here.x, 0, here.y), Vector3(-way.x, 0, -way.y), Vector3(way.x, 0, way.y))
+	var n := maxi(4, int(curve.get_baked_length() / 1.2))
+	# [across, height, how worn]
+	var across := [[-1.35, 0.03, 0.0], [-0.8, 0.04, 0.72], [-0.48, 0.025, 1.0], [0.0, 0.055, 0.58], [0.48, 0.025, 1.0], [0.8, 0.04, 0.72], [1.35, 0.03, 0.0]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n + 1:
+		var at := curve.sample_baked(curve.get_baked_length() * i / n, true)
+		var on := curve.sample_baked(minf(curve.get_baked_length(), curve.get_baked_length() * i / n + 0.4), true)
+		var back := curve.sample_baked(maxf(0.0, curve.get_baked_length() * i / n - 0.4), true)
+		var dir := (on - back).normalized()
+		var side := Vector3(-dir.z, 0, dir.x)
+		for e: Array in across:
+			var wide := half * (1.0 + 0.16 * sin(at.x * 0.9 + e[0] * 2.0) + 0.1 * sin(at.z * 1.7 + at.x))
+			var p := at + side * float(e[0]) * wide
+			p.y = data.terrain_height(p.x, p.z) + float(e[1])
+			st.set_normal(data.normal(p.x, p.z))
+			st.set_uv(Vector2(p.x, p.z) * 0.4)
+			st.set_color(Color(1, 1, 1, float(e[2]) * smoothstep(0.0, 1.5, minf(i, n - i) + 0.4)))
+			st.add_vertex(p)
+	var w := across.size()
+	for i in n:
+		for k in w - 1:
+			var a := i * w + k
+			for q: int in [a, a + w, a + 1, a + 1, a + w, a + w + 1]:
+				st.add_index(q)
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.set_meta("soft", true)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	under.add_child(mi)
+	return mi
 
 
 func _lay_yard() -> void:
 	var p: Dictionary = cfg.places
 	Structures.well(_dress, _at([p.well[0] - 1.8, p.well[1] + 0.6]))
 	Structures.wagon(_dress, _at([-352, 98]), 0.4)
-	for e in [[-357.5, 110.5, 0.3], [-356.0, 111.4, 1.1], [-357.2, 112.2, 0.7]]:
-		Structures.hay(_dress, _at([e[0], e[1]]), e[2])
+	Structures.hay(_dress, _at([-357.6, 112.2]), 0.4, "Rick")
+	Structures.hay(_dress, _at([-355.2, 110.2]), 1.1)
+	for e in [[-355.6, 113.4, 0.8], [-353.4, 100.9, 2.2], [-349.8, 107.4, 4.0]]:
+		_put_piece("LooseHay", _at([e[0], e[1]]), e[2])
+	for e in [[-388.6, 126.0, 0.2], [-386.9, 128.4, 1.0], [-390.8, 128.9, 2.1]]:
+		Structures.hay(_dress, _at([e[0], e[1]]), e[2], "Stook")
 	# The goats' trough and hay rack.
 	var pen := _at([-390.5, 84])
-	Structures.box(_dress, Vector3(2.6, 0.42, 0.6), pen + Vector3(0, 0.22, 0), _wood_mat(), Vector3(0, 0.2, 0))
-	Structures.box(_dress, Vector3(2.4, 0.05, 0.42), pen + Vector3(0, 0.42, 0), Structures.plain(Color(0.09, 0.14, 0.16), 0.05), Vector3(0, 0.2, 0))
-	Structures.hay(_dress, _at([-408, 84]), 1.2)
+	_put_piece("Trough", pen, 0.2)
+	Structures.box(_dress, Vector3(2.3, 0.03, 0.47), pen + Vector3(0, 0.415, 0), Structures.plain(Color(0.05, 0.09, 0.1), 0.05), Vector3(0, 0.2, 0))
+	Structures.collider(_dress, Vector3(2.6, 0.5, 0.66), pen + Vector3(0, 0.25, 0), Vector3(0, 0.2, 0))
+	_put_piece("HayRack", _at([-408, 84]), 1.2)
+	Structures.collider(_dress, Vector3(1.9, 1.2, 0.8), _at([-408, 84]) + Vector3(0, 0.6, 0), Vector3(0, 1.2, 0))
 	# Chopping block and firewood by the farmhouse.
 	var chop := _at([-347.5, 93.5])
-	Structures.cyl(_dress, 0.3, 0.33, 0.5, chop + Vector3(0, 0.25, 0), _wood_mat(), Vector3.ZERO, true, 12)
-	var fw := MeshBatch.new()
-	for k in 24:
-		var row := k / 8
-		fw.post(0.075, 0.9, chop + Vector3(1.6 + (k % 8) * 0.16 + (0.08 if row % 2 == 1 else 0.0), 0.08 + row * 0.14, -0.45), _wood_mat(), Basis(Vector3(1, 0, 0), PI * 0.5))
-	fw.lay(_dress, 60.0)
-	# A scarecrow in the wheat.
-	var sc := _at([-392, 123])
-	Structures.cyl(_dress, 0.04, 0.05, 2.1, sc + Vector3(0, 1.0, 0), _wood_mat(), Vector3.ZERO, false, 7)
-	Structures.cyl(_dress, 0.03, 0.03, 1.5, sc + Vector3(0, 1.5, 0), _wood_mat(), Vector3(0, 0, PI * 0.5), false, 7)
-	Structures.box(_dress, Vector3(0.62, 0.72, 0.24), sc + Vector3(0, 1.28, 0), Structures.plain(Color(0.32, 0.24, 0.18), 1.0), Vector3(0, 0, 0.04))
-	Structures.sphere(_dress, 0.16, sc + Vector3(0, 1.88, 0), Structures.plain(Color(0.66, 0.54, 0.34), 1.0), Vector3(1, 1.15, 1))
-	Structures.cyl(_dress, 0.02, 0.3, 0.26, sc + Vector3(0, 2.06, 0), Structures.plain(Color(0.45, 0.36, 0.2), 1.0), Vector3(0.1, 0, 0.12), false, 12)
+	_put_piece("Block", chop, 0.7)
+	Structures.collider(_dress, Vector3(0.55, 0.55, 0.55), chop + Vector3(0, 0.27, 0))
+	_put_piece("Firewood", _at([-345.2, 93.2]), 0.0)
+	Structures.collider(_dress, Vector3(1.8, 0.85, 0.9), _at([-345.2, 93.2]) + Vector3(0, 0.42, 0))
+	_put_piece("Scarecrow", _at([-392, 123]), 0.4, 160.0)
 	# Baskets of cabbages at the patch, a sign at the gate.
-	for e in [[-366.6, 121.0], [-366.2, 126.4]]:
-		var at := _at(e)
-		Structures.cyl(_dress, 0.34, 0.26, 0.36, at + Vector3(0, 0.18, 0), Structures.plain(Color(0.45, 0.33, 0.19), 1.0), Vector3.ZERO, false, 14)
-		for k in 4:
-			Structures.sphere(_dress, 0.13, at + Vector3(cos(k * 1.6) * 0.14, 0.4, sin(k * 1.6) * 0.14), Structures.plain(Color(0.34, 0.46, 0.28), 0.9))
+	_put_piece("Basket", _at([-366.6, 121.0]), 0.6)
+	_put_piece("Basket", _at([-366.2, 126.4]), 2.1)
 	var gate := _at([cfg.yard_gate[0] - 2.4, cfg.yard_gate[1] + 0.1])
-	Structures.cyl(_dress, 0.06, 0.08, 2.0, gate + Vector3(0, 1.0, 0), _wood_mat(), Vector3.ZERO, false, 7)
-	Structures.box(_dress, Vector3(1.5, 0.42, 0.06), gate + Vector3(0.2, 1.75, 0), Structures.wood(Color(0.62, 0.5, 0.36)))
-	var sign_l := Structures.label(_dress, "HOLLOW FARM", gate + Vector3(0.2, 1.75, -0.05), 44, Color(0.16, 0.1, 0.06))
+	_put_piece("Sign", gate, PI, 160.0)
+	var sign_l := Structures.label(_dress, "HOLLOW FARM", gate + Vector3(0, 1.73, -0.055), 44, Color(0.16, 0.1, 0.06))
 	sign_l.rotation.y = PI
 	sign_l.outline_size = 0
 	# Bunches of herbs drying under Elara's eaves, and her bench.
 	var e0 := elara_home.global_transform
 	for k in 6:
-		var at2 := e0 * Vector3(0.6 + k * 0.36, 2.35, 2.75)
-		Structures.cyl(_dress, 0.09, 0.02, 0.34, at2, Structures.plain([Color(0.3, 0.4, 0.2), Color(0.5, 0.42, 0.6), Color(0.62, 0.55, 0.3)][k % 3], 1.0), Vector3.ZERO, false, 7)
+		HouseKit.piece("Herbs", _dress, Transform3D(Basis(Vector3.UP, k * 1.7), e0 * Vector3(0.6 + k * 0.36, 2.55, 2.75)), 60.0, [Color(0.3, 0.4, 0.2), Color(0.5, 0.42, 0.6), Color(0.62, 0.55, 0.3)][k % 3])
 	Structures.bench(_dress, _at([cfg.places.doorstep[0] + 2.6, cfg.places.doorstep[1] + 2.2]), PI)
 
 
-## The wolves' den: boulders leaning together against the foot of the mountain, bones outside.
+## One of the yard's modelled things (HouseKit.piece), standing on the ground at `at`.
+const DEN_SUNK := -0.12       # the ground falls away a little before its mouth
+
+func _put_piece(what: String, at: Vector3, yaw: float, reach := 110.0) -> Node3D:
+	var n := HouseKit.piece(what, _dress, Transform3D(), reach)
+	n.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	return n
+
+
+## The wolves' den: slabs of limestone fallen against the foot of the hill, with a dry
+## hollow under them (tools/blender/wild_places.py), and what the pack has carried home.
 func _lay_den() -> void:
 	var at := _at(cfg.den.at)
-	var yaw := deg_to_rad(float(cfg.den.yaw))
 	var n := Node3D.new()
 	_dress.add_child(n)
-	n.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	var tint := Color(0.66, 0.67, 0.64)
-	# Two shoulders of rock, a back, and great stones fallen across the top.
-	var rocks := [["rock_face_01", Vector3(-3.1, -0.9, -1.8), 1.35, 1.4, Vector3(1.8, 3.6, 4.2)], ["rock_face_02", Vector3(3.1, -0.9, -1.8), 1.35, -1.5, Vector3(1.8, 3.6, 4.2)],
-		["rock_face_01", Vector3(0, -0.7, -4.9), 1.6, 0.1, Vector3(5.4, 4.0, 1.4)], ["namaqualand_boulder_04", Vector3(-0.9, 2.15, -1.7), 1.15, 0.5, Vector3.ZERO],
-		["namaqualand_boulder_04", Vector3(1.6, 2.3, -2.9), 1.1, 2.3, Vector3.ZERO], ["rock_moss_set_01", Vector3(-2.2, 2.7, -3.4), 1.1, 1.2, Vector3.ZERO],
-		["rock_07", Vector3(-4.4, -0.05, 0.9), 1.5, 0.8, Vector3.ZERO], ["rock_09", Vector3(4.3, -0.05, 1.2), 1.1, 2.2, Vector3.ZERO]]
-	for r in rocks:
-		Structures.rock(n, r[0], r[1], r[2], r[3], tint, r[4])
-	Structures.collider(n, Vector3(6.0, 1.0, 4.6), Vector3(0, 3.0, -2.3))
-	# The dark of it, and earth trodden bare in front.
-	Structures.box(n, Vector3(5.0, 3.0, 0.1), Vector3(0, 1.2, -3.4), Structures.plain(Color(0.012, 0.011, 0.012), 1.0))
-	Structures.box(n, Vector3(4.6, 0.1, 3.4), Vector3(0, 2.75, -1.9), Structures.plain(Color(0.03, 0.028, 0.026), 1.0))
-	var bone := Structures.plain(Color(0.78, 0.73, 0.62), 0.9)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	for k in 9:
-		var p := Vector3(rng.randf_range(-2.6, 2.6), 0.05, rng.randf_range(0.6, 3.4))
-		var w := n.global_transform * p
-		Structures.cyl(n, 0.02, 0.028, rng.randf_range(0.2, 0.45), Vector3(p.x, data.terrain_height(w.x, w.z) - at.y + 0.04, p.z), bone, Vector3(PI * 0.5, rng.randf() * TAU, 0), false, 6)
+	n.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(cfg.den.yaw))), at)
+	var den := CarvedStone.put("den", "Den", n, Transform3D(Basis(), Vector3(0, DEN_SUNK, 0)))
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = den.mesh.create_trimesh_shape()
+	b.add_child(cs)
+	den.add_child(b)
+	var on_ground := func(x: float, z: float, up := 0.0) -> Vector3:
+		var w := n.global_transform * Vector3(x, 0, z)
+		return Vector3(x, data.terrain_height(w.x, w.z) - at.y + up, z)
+	# Ferns in the wet places, a bed of dead grass, bones.
+	for e in [[-5.2, 1.9, 1.1, 0.4], [-4.0, 2.2, 0.8, 2.2], [5.1, 0.5, 1.0, 1.2], [3.3, 2.5, 0.7, 3.4], [-6.2, 0.2, 1.2, 5.0], [5.2, -1.6, 1.1, 4.1]]:
+		Structures.rock(n, "fern_02", on_ground.call(e[0], e[1], -0.03), e[2], e[3], Color.WHITE)
+	var rock := den.mesh.generate_triangle_mesh()
+	for e in [[-2.6, -1.1, 0.8, 0.9], [1.5, -2.2, 0.7, 2.6], [-0.4, -2.6, 0.6, 4.4], [-4.7, -2.0, 0.7, 1.7]]:      # and on its back
+		var top := rock.intersect_ray(Vector3(e[0], 8.0, e[1]), Vector3.DOWN)
+		if not top.is_empty():
+			Structures.rock(n, "fern_02", (top.position as Vector3) + Vector3(0, DEN_SUNK - 0.05, 0), e[2], e[3], Color.WHITE)
+	for e in [[0.3, -2.3, 0.4, 1.15], [-0.7, -3.1, 1.9, 1.0]]:
+		HouseKit.piece("LooseHay", n, Transform3D(Basis(Vector3.UP, e[2]).scaled(Vector3.ONE * float(e[3])), on_ground.call(e[0], e[1], 0.0)), 45.0)
+	for e in [[1.9, 1.7, 0.5, 1.0], [-1.7, 2.6, 2.4, 0.9]]:
+		HouseKit.piece("Bones", n, Transform3D(Basis(Vector3.UP, e[2]).scaled(Vector3.ONE * float(e[3])), on_ground.call(e[0], e[1], 0.01)), 60.0)
 
 
 ## The stretch of fence the wolves came through: whole, broken, or mended in pale new wood.
@@ -655,6 +713,9 @@ func _process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = 0.5
+	if is_instance_valid(_barn_light):
+		var h: float = sky.time_of_day
+		_barn_light.light_energy = 0.9 * smoothstep(5.6, 8.0, h) * smoothstep(20.2, 17.6, h)
 	if _epoch != RegionStore.epoch:
 		refresh()
 	var day: int = sky.day
@@ -668,10 +729,19 @@ func _process(delta: float) -> void:
 		set_v("seen", true)
 		set_v("seen_day", day)
 	_raid_check(day, d)
-	if stage() == "raided" and not get_v("told", false) and Villager.hour > 6.0 and Villager.hour < 21.0 and not world.in_title and not story.in_dialogue():
+	if stage() == "raided" and not get_v("told", false) and Villager.hour > 6.0 and Villager.hour < 21.0 and not world.in_title and not story.in_dialogue() and not player.dead \
+			and not quests.is_active("last_quiet_day"):
 		set_v("told", true)
-		if d > 60.0 and quests.status("empty_pen") == "available":
-			hud.show_notice("Word from Hollow Farm, on Brickton's western edge:\nwolves broke in overnight. Maren Holloway is asking for help.")
+		if quests.status("empty_pen") == "available":
+			quests.start("empty_pen")
+			var home: Vector3 = world.expansion.home_gate()
+			if home != Vector3.INF and player.global_position.distance_to(home) < 30.0:
+				# You wake to someone hammering on the door.
+				if world.audio:
+					world.audio.sfx("knock", -2.0)
+				story.open({"speaker": "Tansy", "lines": ["Are you awake? Are you awake? Mama says come. The wolves got in, in the night.", "They took Button."]})
+			elif d > 60.0:
+				hud.show_notice("Word from Hollow Farm, on Brickton's western edge:\nwolves broke in overnight. Maren Holloway is asking for you.")
 	_howls(d)
 	_place_people()
 	if verdict() == "" and wolves.any(func(w): return is_instance_valid(w) and w.temper == "threaten"):
@@ -704,6 +774,8 @@ func raid() -> void:
 	set_v("trampled", 1.0)
 	set_v("trample_x", 0.0)
 	set_v("raid_day", sky.day)
+	if quests and quests.is_active("last_quiet_day") and not quests.at_step("last_quiet_day", ["sleep"]):
+		quests.overtaken("last_quiet_day")   # you never came: the quiet day has been and gone
 	state.set_flag("farm_raided")
 	if Economy.instance:
 		Economy.instance.report_danger("brickton", 0.6)
@@ -754,10 +826,21 @@ func _door_of(p: Dictionary) -> Vector3:
 	return _at(cfg.places.barn)
 
 
-## Elara goes where the story needs her; "" = her own day.
+## Maren and Elara go where the story needs them, whatever the hour, so the marker
+## never leads you to somebody asleep; "" = their own day.
 func _story_place(id: String) -> String:
-	if id != "elara" or quests == null:
+	if quests == null:
 		return ""
+	if id == "maren":
+		if quests.at_step("last_quiet_day", ["maren"]):
+			return "yard"
+		return "gap" if quests.at_step("empty_pen", ["hear", "report"]) else ""
+	if id != "elara":
+		return ""
+	if quests.at_step("last_quiet_day", ["elara"]):
+		return "doorstep"
+	if quests.is_active("stone_hart"):      # she waits at the end of the avenue, and comes in when it is over
+		return "avenue" if quests.at_step("stone_hart", ["ring", "hart"]) else "ring"
 	if quests.is_active("under_the_hill"):
 		return "barrow"
 	if quests.is_active("empty_pen") and quests.at_step("empty_pen", ["den", "ask", "choose", "wolves", "hill"]):
@@ -816,7 +899,8 @@ func _place_people(now := false) -> void:
 ## Which way someone faces at a place (degrees): towards what they are doing there.
 func _facing(place: String, at: Vector3) -> float:
 	var look: Dictionary = {"wheat": [-392, 120], "wheat2": [-390, 124], "cabbage": [-350, 126], "cabbage2": [-350, 126], "pen": [-396, 92], "gap": [-399, 104], "gap2": [-399, 104],
-		"well": [-367.8, 100.6], "hens": [-354, 100], "herbs": [-330, 167], "den": [-366, 200], "barrow": [-332, 232], "gate": [-363, 60], "doorstep": [-345, 146], "wood_edge": [-354, 180], "barn": [-343, 106]}
+		"well": [-367.8, 100.6], "hens": [-354, 100], "herbs": [-330, 167], "den": [-366, 200], "barrow": [-332, 232], "gate": [-363, 60], "doorstep": [-345, 146], "wood_edge": [-354, 180], "barn": [-343, 106],
+		"avenue": [-790, -320], "ring": [-790, -320]}
 	var t: Array = look.get(place, cfg.centre)
 	return rad_to_deg(atan2(t[0] - at.x, t[1] - at.z))
 

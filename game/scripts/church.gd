@@ -124,6 +124,7 @@ func ring(extra := 0) -> void:
 func set_night(amount: float) -> void:
 	_mats.stain.set_shader_parameter("glow", lerpf(0.10, 1.3, amount))
 	_mats.stainin.set_shader_parameter("glow", lerpf(1.0, 0.05, amount))
+	model.set_night(amount)
 	for l in outside_lights:
 		l.visible = amount > 0.3
 		l.light_energy = 1.5 * amount

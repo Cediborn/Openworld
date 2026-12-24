@@ -19,6 +19,7 @@ var on_journal: Callable
 ## (y < 0) or the top right (y > 0): centre x, y and width.
 const PLACES := {
 	"main": [-176, -150, 112], "left": [-291, -126, 82], "guard": [-254, -237, 82], "evade": [-148, -264, 82], "upper": [-64, -192, 82], "corner": [-66, -84, 82],
+	"tech": [-356, -216, 82],
 	"pause": [-44, 44, 60], "journal": [-114, 44, 60], "belt_1": [-44, 116, 60], "belt_2": [-44, 188, 60], "belt_3": [-44, 260, 60],
 }
 const _TOP := {"pause": ["pause", "pause", ""], "journal": ["journal", "journal", ""]}
@@ -27,6 +28,7 @@ const _BELT := {"belt_1": ["potion", "potion", ""], "belt_2": ["gun", "gun", ""]
 const MODES := {
 	"foot": {"main": ["attack", "sword", ""], "left": ["heavy", "heavy", ""], "guard": ["block", "block", ""], "evade": ["dodge", "dodge", ""],
 		"upper": ["jump", "jump", ""], "corner": ["sprint", "sprint", ""]},
+	"bow": {"main": ["attack", "bow", "DRAW"], "evade": ["dodge", "dodge", ""], "upper": ["jump", "jump", ""], "corner": ["sprint", "sprint", ""]},
 	"gun": {"main": ["attack", "fire", "FIRE"], "left": ["reload", "reload", "LOAD"], "evade": ["dodge", "dodge", ""], "upper": ["jump", "jump", ""],
 		"corner": ["sprint", "sprint", ""]},
 	"ring": {"main": ["attack", "fist", "LIGHT"], "left": ["heavy", "fist_heavy", "HEAVY"], "guard": ["block", "block", "BLOCK"], "evade": ["dodge", "slip", "DODGE"],
@@ -38,8 +40,11 @@ const MODES := {
 	"task": {}, "still": {},
 }
 ## Which modes also show the journal, and the belt (potion, shotgun, whistle).
-const WITH_JOURNAL := ["foot", "gun", "ride", "swim", "climb", "seat"]
-const WITH_BELT := {"foot": 3, "gun": 3, "ride": 1, "swim": 1, "climb": 1}
+const WITH_JOURNAL := ["foot", "gun", "bow", "ride", "swim", "climb", "seat"]
+const WITH_BELT := {"foot": 3, "gun": 3, "bow": 3, "ride": 1, "swim": 1, "climb": 1}
+## Where a learned technique (data/skills.json) has its own button.
+const WITH_TECH := ["foot", "bow"]
+const TECH_ICONS := ["bash", "quake", "crescent", "flash", "arrow", "snare", "rising"]
 ## Icons for what a boat, a fishing line or a contest asks for (Player.touch_labels).
 const TASK_ICONS := {"FISH": "rod", "STRIKE": "hook", "REEL": "reel", "DRINK": "mug", "DRAW": "bow", "PUSH": "push", "PUSH!": "push", "GET OUT": "out", "ROW HARD": "oar"}
 
@@ -76,7 +81,7 @@ func _ready() -> void:
 	for m in MODES.values() + [_TOP, _BELT]:
 		for b in m.values():
 			_load(b[1])
-	for i in TASK_ICONS.values() + ["cancel", "button_dark", "button_dark_lit", "button_pale", "button_pale_lit"]:
+	for i in TASK_ICONS.values() + TECH_ICONS + ["cancel", "button_dark", "button_dark_lit", "button_pale", "button_pale_lit"]:
 		_load(i)
 
 
@@ -108,7 +113,7 @@ func mode() -> String:
 	if not player.touch_labels.is_empty():
 		return "task"
 	if player.gun and player.gun.drawn:
-		return "gun"
+		return "bow" if player.gun is Bow else "gun"
 	return "foot"
 
 
@@ -125,9 +130,18 @@ func _wanted(m: String) -> Dictionary:
 		out["journal"] = _TOP.journal
 	for i in int(WITH_BELT.get(m, 0)):
 		var place := "belt_%d" % (i + 1)
-		if _BELT[place][0] != "gun" or (player.gun and player.gun.owned()):
+		if _BELT[place][0] != "gun":
 			out[place] = _BELT[place]
+		elif player.guns.any(func(g: Firearm) -> bool: return g.owned()):
+			out[place] = ["gun", "bow" if _next_is_bow() else "gun", ""]
+	if m in WITH_TECH and player.technique != "":
+		out["tech"] = ["technique", Skills.technique(player.technique).get("icon", "heavy"), ""]
 	return out
+
+
+## Would the gun button bring out the bow (its picture says so)?
+func _next_is_bow() -> bool:
+	return player.bow != null and (player.gun if player.gun.drawn else player.at_hand()) == player.bow
 
 
 func _sync() -> void:
@@ -272,6 +286,8 @@ func _press(action: String) -> void:
 			player.potion_pressed = true
 		"gun":
 			player.gun_toggle_pressed = true
+		"technique":
+			player.technique_pressed = true
 		"whistle":
 			player.whistle_pressed = true
 		"pause":
@@ -336,6 +352,10 @@ func state_of(action: String) -> String:
 		"attack":
 			if _mode == "gun" and player.gun.shells + player.gun.ammo() == 0:
 				return "off"
+			if _mode == "bow" and player.gun.ammo() == 0:
+				return "off"
+		"technique":
+			return "off" if player.tech_cd > 0.0 else ""
 	return ""
 
 
@@ -349,7 +369,7 @@ func badge_of(b: Dictionary) -> String:
 		"potion":
 			return str(_potions())
 		"attack":
-			return str(player.gun.shells) if _mode == "gun" else ""
+			return str(player.gun.shells) if _mode == "gun" else (str(player.gun.ammo()) if _mode == "bow" else "")
 		"reload":
 			return str(player.gun.ammo())
 	return ""
@@ -407,6 +427,18 @@ func _draw_button(b: Dictionary, u: float) -> void:
 	draw_texture_rect(_tex[b.icon], Rect2(c + up - icon_size * 0.5, icon_size), false, Color(UiTheme.CREAM, a))
 	if b.caption != "":
 		_text(c + Vector2(0, rect.size.y * 0.33), b.caption, 15.0 if big else 12.5, u, a)
+	if b.action == "technique" and player.tech_cd > 0.0:
+		# What is left of the wait: a shade that drains round the clock, and the seconds.
+		var full := maxf(1.0, float(Skills.technique(player.technique).get("cooldown", 10.0)) * player.perk("cooldown"))
+		var f := clampf(player.tech_cd / full, 0.0, 1.0)
+		var pie := PackedVector2Array([c])
+		for i in 25:
+			pie.append(c + Vector2.from_angle(-PI / 2 - TAU * f * i / 24.0) * rect.size.x * 0.46)
+		if f > 0.01:
+			draw_colored_polygon(pie, Color(0, 0, 0, 0.5 * b.shown))
+		_text(c + Vector2(0, 9.0 * u), str(ceili(player.tech_cd)), 26.0, u, b.shown)
+	elif b.action == "attack" and _mode == "bow" and (player.gun as Bow).draw_t > 0.0:
+		draw_arc(c, rect.size.x * 0.47, -PI / 2, -PI / 2 + TAU * (player.gun as Bow).draw_t, 40, UiTheme.GOLD_BRIGHT, 5.0 * u, true)
 	var n := badge_of(b)
 	if n != "":
 		var at := c + rect.size * Vector2(0.34, -0.34)

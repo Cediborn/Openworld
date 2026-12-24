@@ -31,6 +31,14 @@ func pick(convo: Dictionary, text: String) -> Dictionary:
 	return {"missing": text}
 
 
+## Bram makes one thing. "" when it is done, otherwise why not.
+func forge(gear: Gear, id: String) -> String:
+	for r: Dictionary in gear.state.forge:
+		if r.item == id:
+			return gear.forge(r)
+	return "no such recipe"
+
+
 func _init() -> void:
 	world = load("res://main.tscn").instantiate()
 	root.add_child(world)
@@ -80,20 +88,27 @@ func _init() -> void:
 	st.add_item("beetle_chitin", 4)
 	st.add_item("hunter_leathers")
 	st.equip("hunter_leathers")
+	pick(sv.for_villager(smith), "Forge and improve")
+	await wait(0.2)
+	var bench: Smithy = get_first_node_in_group("smithy")
+	check(bench != null and paused, "Bram's forge opens, and the world waits")
+	if bench:
+		bench.close()
+	await wait(0.2)
+	check(not paused, "and goes on again when you leave")
 	var am := p.armor_mult
-	pick(sv.for_villager(smith), "Reinforce")
-	check(p.armor_mult < am - 0.03, "reinforced armour takes less damage (%.2f -> %.2f)" % [am, p.armor_mult])
-	r = pick(pick(sv.for_villager(smith), "Forge"), "Bay Cutlass")
-	check(st.count("bay_cutlass") == 1, "Bram forges a cutlass from ore")
-	r = pick(pick(sv.for_villager(smith), "Forge"), "Keep Longsword")
-	check(st.count("keep_longsword") == 0 and str(r.lines).contains("reputation"), "the keep's longsword needs the keep's trust")
+	var cost := gear.next_level("hunter_leathers")
+	for m in cost.materials:
+		st.add_item(m, int(cost.materials[m]))
+	check(gear.improve("hunter_leathers") == "" and p.armor_mult < am - 0.01, "improved armour takes less damage (%.2f -> %.2f)" % [am, p.armor_mult])
+	check(forge(gear, "bay_cutlass") == "" and st.count("bay_cutlass") == 1, "Bram forges a cutlass from ore")
+	check(forge(gear, "keep_longsword").contains("reputation") and st.count("keep_longsword") == 0, "the keep's longsword needs the keep's trust")
 
 	# ---- Reputation ----
 	check(rep.tier("keep") == "Stranger", "a stranger to the keep at first")
 	rep.add("keep", 26, "test")
 	check(rep.tier("keep") == "Trusted" and rep.value("keep") == 26, "standing rises to Trusted")
-	r = pick(pick(sv.for_villager(smith), "Forge"), "Keep Longsword")
-	check(st.count("keep_longsword") == 1, "and the longsword can be forged")
+	check(forge(gear, "keep_longsword") == "" and st.count("keep_longsword") == 1, "and the longsword can be forged")
 	st.equip("keep_longsword")
 	check(p.weapon_reach > 1.2 and p.weapon_stagger, "the longsword reaches far and staggers")
 	st.equip("iron_sword")
@@ -263,13 +278,13 @@ func _init() -> void:
 	check(not h.is_coming(), "a whistle never takes forever")
 
 	# ---- Save and load keep it all ----
-	var before := [rep.value("keep"), rep.value("bay"), int(st.flags.get("armor_level", 0)), gear.condition("hunter_leathers")]
+	var before := [rep.value("keep"), rep.value("bay"), st.level_of("hunter_leathers"), gear.condition("hunter_leathers")]
 	world.save_game()
 	world._load_slot(world.current_slot)
 	await wait(0.5)
-	var after := [rep.value("keep"), rep.value("bay"), int(st.flags.get("armor_level", 0)), gear.condition("hunter_leathers")]
-	check(before == after, "standing, reinforcement and wear survive a save (%s)" % str(after))
-	check(is_equal_approx(p.armor_mult, am - 0.04) or p.armor_mult < am, "and the reinforcement still protects after loading")
+	var after := [rep.value("keep"), rep.value("bay"), st.level_of("hunter_leathers"), gear.condition("hunter_leathers")]
+	check(before == after and int(after[2]) == 1, "standing, the smith's work and wear survive a save (%s)" % str(after))
+	check(p.armor_mult < am, "and the better armour still protects after loading")
 
 	print("activities_test: %d failure(s)" % fails)
 	quit(1 if fails else 0)

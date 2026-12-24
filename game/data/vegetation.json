@@ -2,9 +2,11 @@
  "_comment": "What grows where. zones: weight per zone [meadow, snow, lava, glow, village]. per_ha = instances per hectare at full zone weight (phones use mobile_scale of it). kind: oak, pine, model (Poly Haven gltf), mushroom, crystal. near/far = view distances in metres (far 0 = no far version). mobile=false: left out on phones (heavy scanned meshes).",
  "mobile_scale": 0.45,
  "_comment_places": "clearings: kept free of trees, plants and rocks: [x0, z0, x1, z1] or [x, z, radius]. groves: woods, extra items per hectare in a round patch.",
- "clearings": [[-416, 76, -328, 143], [-337, 160, 9], [-330, 167, 6], [-379, 213, 10], [-342, 228, -302, 300], [-325, 240, 9], [-397, 146, 2.5], [-392, 172, 2.5], [-388, 194, 2.5]],
+ "clearings": [[-416, 76, -328, 143], [-337, 160, 9], [-330, 167, 6], [-379, 213, 10], [-343, 228, -301, 309], [-325, 240, 9], [-397, 146, 2.5], [-392, 172, 2.5], [-388, 194, 2.5],
+  [-790, -320, 36], [-748, -311, 8], [-736, -309, 8], [-724, -306, 8], [-712, -304, 8], [-701, -301, 7]],
  "groves": [{"id": "brickton_wood", "center": [-356, 212], "radius": 50, "items": {"oak": 62, "pine": 34, "fern": 260, "rock_small": 14, "shrub_a": 60, "shrub_b": 60, "mossy_rocks": 6}},
-  {"id": "barrow_ring", "center": [-322, 270], "radius": 46, "items": {"oak": 26, "pine": 20, "fern": 120}}],
+  {"id": "barrow_ring", "center": [-322, 270], "radius": 46, "items": {"oak": 26, "pine": 20, "fern": 120}},
+  {"id": "hart_wood", "center": [-790, -320], "radius": 74, "items": {"oak": 30, "pine": 22, "fern": 110, "shrub_a": 26, "mossy_rocks": 5}}],
  "items": [
   {
    "id": "oak",
@@ -23,8 +25,7 @@
    ],
    "max_slope": 0.35,
    "path_clear": 7,
-   "near": 90,
-   "far": 600
+   "far": 1000
   },
   {
    "id": "pine",
@@ -43,8 +44,7 @@
    ],
    "max_slope": 0.5,
    "path_clear": 5,
-   "near": 90,
-   "far": 650
+   "far": 1000
   },
   {
    "id": "dead_tree",
