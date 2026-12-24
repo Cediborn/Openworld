@@ -23,6 +23,7 @@ static func make(under: Node, hero: Player) -> SceneCamera:
 	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # moved every frame in _process
 	c.near = 0.05
 	c.far = 5000.0
+	c.set_cull_mask_value(Villager.MARKER_LAYER, false)      # no "!" over people's heads
 	under.add_child(c)
 	c.set_process(false)
 	return c

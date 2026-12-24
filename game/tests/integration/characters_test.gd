@@ -59,11 +59,14 @@ func _townsfolk() -> void:
 		var has_eyes := parts.any(func(mi): return mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name.contains("Eyes"))
 		var has_head := parts.any(func(mi): return mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name.contains("Superhero"))
 		var has_brows := parts.any(func(mi): return mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name.contains("Hair"))
+		# (A photo face brings its own brows, and under a helmet there may be no hair besides.)
+		has_brows = has_brows or str(b.look.get("photo_face", "")) != ""
 		# The cast bring a modelled head, hair and all, and clothes cut in a few large pieces.
 		var own: bool = ExplorerBody.own_head(str(b.outfit.get("photo_face", ""))) and str(b.outfit.get("costume", "")) != ""
-		if not (has_eyes and has_head and has_brows and parts.size() >= 6) and not (own and parts.size() >= 2):
+		var suit: bool = str(b.outfit.get("costume", "")) != ""      # (a uniform is cut in one piece)
+		if not (has_eyes and has_head and has_brows and parts.size() >= 6) and not (own and parts.size() >= 2) and not (suit and has_eyes and has_head and parts.size() >= 4):
 			all_built = false
-			print("  incomplete: ", v.name, " parts=", parts.size())
+			print("  incomplete: ", v.id, " parts=", parts.size(), " eyes ", has_eyes, " head ", has_head, " brows ", has_brows, " wears ", b.outfit.get("accessories", []), " ", b.outfit.get("costume", ""), " ", b.outfit.get("photo_face", ""))
 		var tris := 0
 		for mi: MeshInstance3D in parts:
 			for s in mi.mesh.get_surface_count():

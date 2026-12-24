@@ -8,7 +8,7 @@ extends SceneTree
 
 ## name, where you stand (x, z), what you look at (x, z), hour, most pieces, most triangles (thousands).
 const PLACES := [
-	["the market of Brickton", -318, -40, -300, 0, 10.0, 1150, 450],
+	["the market of Brickton", -318, -40, -300, 0, 10.0, 880, 450],
 	["Hollow Farm", -372, 150, -372, 100, 9.5, 850, 500],
 	["the wood by the wolves' den", -371, 208, -384, 230, 11.0, 330, 640],
 	["the Hart's Ring", -745, -311, -790, -320, 9.2, 220, 540],

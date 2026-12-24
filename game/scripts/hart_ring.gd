@@ -699,6 +699,7 @@ class _Watch extends Camera3D:
 		top_level = true
 		fov = 52.0
 		far = 1200.0
+		set_cull_mask_value(Villager.MARKER_LAYER, false)
 		_eye = hero.camera.global_position
 		_look = _eye - hero.camera.global_transform.basis.z * 5.0
 		var side := out.cross(Vector3.UP)
