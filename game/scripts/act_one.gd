@@ -337,6 +337,8 @@ func _place_people() -> void:
 		if want.is_empty():
 			if p and p.off == Vector3.INF:
 				send_off(id)
+			elif p and _asleep(p.v):
+				_let_go(id)
 			continue
 		if p == null:
 			if not _seen(want.at):
@@ -349,6 +351,27 @@ func _place_people() -> void:
 			continue
 		p.off = Vector3.INF
 		p.post = want
+	for id: String in cast:
+		_catch_up(cast[id])
+
+
+## Left behind by somebody who rode off, or jumped over the map, before they could set out
+## themselves: far from you people have no body and don't walk. They are there before you.
+func _catch_up(p: Person) -> void:
+	if p.off != Vector3.INF or p.post.is_empty() or not is_instance_valid(p.v) or not _asleep(p.v):
+		return
+	if p.v.global_position.distance_to(p.post.at) < 12.0:
+		return
+	var to: Vector3 = _out_of_sight(p.post.at) if _seen(p.post.at) else p.post.at
+	if to != Vector3.INF:
+		p.v.global_position = to
+		p.v.rotation.y = p.post.yaw
+		p.speed = 0.0
+
+
+## Too far from you to have a body (Story's simulation LOD): their driver isn't called.
+func _asleep(v: Villager) -> bool:
+	return v.body == null or v.body.is_asleep() or v.process_mode == Node.PROCESS_MODE_DISABLED
 
 
 ## Somebody has no more business here: they walk off, and are gone once nobody sees them.

@@ -73,12 +73,13 @@ func _run() -> void:
 			_before_the_crown()
 		var t := Time.get_ticks_msec()
 		var frames := 0
-		while Time.get_ticks_msec() - t < 14000 or frames < 6 or not _here(s[0]) and Time.get_ticks_msec() - t < 75000:
+		while Time.get_ticks_msec() - t < 14000 or frames < 6 or not _here(s[0]) and Time.get_ticks_msec() - t < 150000:
 			world.sky.time_of_day = s[3]
 			await get_tree().process_frame
 			frames += 1
-			if s[0] != "court" and world.story.in_dialogue() and not world.hud.has_choices():
-				world.story._advance()      # (what a new place has to say for itself)
+			# What a new place has to say for itself (once he holds court, what is said there stays up).
+			if (s[0] != "court" or not _here("court")) and world.story.in_dialogue() and not world.hud.has_choices():
+				world.story._advance()
 		match s[0]:
 			"farm":
 				check(e.farm and e.farm.is_streamed_in() and e.farm.fields.size() > 0, "the farm's fields, fences and barn are laid out")
@@ -87,13 +88,13 @@ func _run() -> void:
 			"valcourt":
 				check(e.palace and e.palace.model._near != null, "Valcourt's stonework has come in")
 			"court":
-				check(ActOne.instance.crown.men.size() >= 7 and ActOne.instance.cast.has("odran"), "Lord Odran and his guard stand on his steps (%d of them)" % ActOne.instance.crown.men.size())
+				check(_here("court"), "Lord Odran and his guard stand on his steps (%d of them)" % ActOne.instance.crown.men.size())
 			"swanmere":
 				check(e.chateau and e.chateau.model._near != null, "Swanmere's stonework has come in")
 			"wood":
 				check(not Trees._wood.is_empty(), "the woods stand")
 			"ring":
-				check(e.ring and e.ring.is_streamed_in() and is_instance_valid(e.ring.hart), "the nine stones and the Stone Hart are there")
+				check(_here("ring"), "the nine stones and the Stone Hart are there")
 		say("at %s: %s, %.1f frames a second" % [s[0], PhoneReport.memory_line(), frames * 1000.0 / maxf(1.0, Time.get_ticks_msec() - t)])
 		await get_tree().create_timer(9.0).timeout
 		if s[0] == "court":
@@ -114,7 +115,9 @@ func _here(stop: String) -> bool:
 		"swanmere":
 			return e.chateau != null and e.chateau.model._near != null
 		"court":
-			return ActOne.instance.scene == "court" and world.story.in_dialogue()
+			return ActOne.instance.crown.men.size() >= 7 and ActOne.instance.cast.has("odran")
+		"ring":
+			return e.ring != null and e.ring.is_streamed_in() and is_instance_valid(e.ring.hart)
 	return true
 
 

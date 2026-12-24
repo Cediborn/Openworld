@@ -2,13 +2,13 @@ extends "res://tests/integration/act_base.gd"
 ## What can go wrong in the second half of Act 1, and the endings that act_one_test.gd does not
 ## take: a word said too late, walking off in the middle of a scene, dying and loading in the
 ## fight, a soldier struck down on his knees, Elara sent home, the knights who still stand by
-## the roads, and the crown for Lord Odran, for nobody, and for Maelis without asking her.
+## the roads, somebody left behind on the way, and the crown for Lord Odran, for nobody, and for Maelis without asking her.
 ## Run: godot --headless --path game -s res://tests/integration/act_one_ends_test.gd [-- only=fight]
 
 
 func _init() -> void:
 	await begin("ends")
-	var parts := {"lesson": _too_late, "roll": _walked_off, "soldier": _on_his_knees, "road": _by_the_road, "fight": _died_and_loaded, "ends": _other_endings}
+	var parts := {"behind": _left_behind, "lesson": _too_late, "roll": _walked_off, "soldier": _on_his_knees, "road": _by_the_road, "fight": _died_and_loaded, "ends": _other_endings}
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("only="):
 			for k: String in parts.keys():
@@ -45,6 +45,24 @@ func again() -> void:
 	p = world.player
 	q = world.quests
 	st = world.state
+
+
+## You promise Maelis what she asks and are gone over the map before she can take a step: far from
+## you people have no body, and she used to stay behind on her hill for good.
+func _left_behind() -> void:
+	print("--- Left behind")
+	await at("the_falconer", "maelis")
+	await go(act.mews.spot(3.6, 7.4), 10.0)
+	check(await until(func() -> bool: return act.cast.has("maelis") and act.who("maelis").global_position.distance_to(act.mews.middle) < 12.0 and not act.who("maelis").body.is_asleep(), 12.0), "she is at the mews")
+	var her := act.who("maelis")
+	turn_to(her.global_position)
+	await wait(0.6)
+	at("word_from_the_crown", "night")
+	p.respawn(LastMuster.instance.spot(4.0, 9.0) + Vector3.UP * 0.2)
+	story._cull_villagers()      # (whichever comes first, this or her own next step, is chance)
+	check(her.body.is_asleep(), "you are gone before she has set out")
+	check(await until(func() -> bool: return act.cast.has("maelis") and act.who("maelis").global_position.distance_to(LastMuster.instance.middle) < 14.0, 15.0), "and still she is at the Last Muster when you get there (%.0f m from it)" % act.who("maelis").global_position.distance_to(LastMuster.instance.middle))
+	check(await until(func() -> bool: return not act.who("maelis").body.is_asleep() and act.who("maelis").visible, 5.0), "in the flesh")
 
 
 func _too_late() -> void:
