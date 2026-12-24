@@ -1,0 +1,6 @@
+  Native Heap   522791   522780        0       17   524340   724164   580767   114809
+     .so mmap     1882      292      144        0    36128                           
+      Unknown     2381     2380        0        0     2688                           
+         Native Heap:   522780                         524340
+             Unknown:                                    7284
+           TOTAL PSS:   584817            TOTAL RSS:   686620       TOTAL SWAP PSS:       71

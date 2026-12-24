@@ -1,0 +1,86 @@
+loading starting
+loading world data
+loading quality settings
+loading sky and lighting
+loading ground photo textures
+loading ground
+loading water
+loading trees
+loading rocks
+loading plants
+loading mushrooms and crystals
+loading village
+loading town streets
+loading your house and the church
+loading Your House
+loading Church of the Mended Isle
+loading The Vermilion Keep
+loading Swanmere Castle
+loading Valcourt Palace
+loading Hanakawa
+loading Kwaeso
+loading Kesargarh
+loading Whitecrest Castle
+loading player
+loading grass
+loading wildlife
+loading horses
+loading sound
+loading weather
+loading villagers
+loading quests
+loading world features
+loading interiors, firearm and lights
+loading the furniture
+loading fishing and the lake
+loading the roads and the tavern
+loading world events
+loading the townsfolk
+loading the farm and the wood
+loading the old barrow
+loading the standing stones
+loading your gear
+loading your horse
+loading the lamps
+loading travellers
+loading weather effects
+loading first frame
+loading done
+booted; stopped before in 'the old barrow'; left out []
+at title 0 MB, and 269 MB of graphics
+ok Hollow Farm and the Old Barrow are in the world
+ok every town and castle is in the world
+ok the Hart's Ring, the Last Muster and the sick ground are in the world
+ok Maren and Elara are in the world
+at start: 0 MB, and 264 MB of graphics, 0.2 frames a second
+ok the farm's fields, fences and barn are laid out
+at farm: 0 MB, and 277 MB of graphics, 0.4 frames a second
+at farmyard: 0 MB, and 288 MB of graphics, 0.3 frames a second
+at den: 0 MB, and 287 MB of graphics, 0.3 frames a second
+at elara: 0 MB, and 287 MB of graphics, 0.6 frames a second
+at barrow: 0 MB, and 284 MB of graphics, 0.3 frames a second
+ok the church's stonework has come in
+at church: 0 MB, and 288 MB of graphics, 0.5 frames a second
+ok Valcourt's stonework has come in
+at valcourt: 0 MB, and 278 MB of graphics, 0.4 frames a second
+ok Lord Odran and his guard stand on his steps (8 of them)
+at court: 0 MB, and 283 MB of graphics, 0.4 frames a second
+ok Swanmere's stonework has come in
+at swanmere: 0 MB, and 287 MB of graphics, 0.5 frames a second
+at keep: 0 MB, and 305 MB of graphics, 0.6 frames a second
+ok the woods stand
+at wood: 0 MB, and 294 MB of graphics, 0.5 frames a second
+ok the nine stones and the Stone Hart are there
+at ring: 0 MB, and 279 MB of graphics, 0.7 frames a second
+report NAMAROTH report, 2026-12-24 21:13:21
+report Version: 0.2.0+0b4a995
+report Device: sdk_gphone64_x86_64, Android 33.12342917, 4 cores
+report Graphics: Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)), gl_compatibility, OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))
+report Memory: device 0 MB, free 0 MB
+report Game: 0 MB, and 279 MB of graphics
+report Screen: 854x480, 1 fps
+report LAST LAUNCH STOPPED while loading: the old barrow (1 times running)
+report Left out: nothing
+report Loading: 234 s (first frame 59.9 s, villagers 27.7 s, interiors, firearm and lights 22.9 s, grass 18.3 s, weather effects 16.1 s, wildlife 11.3 s)
+report Where: -742, -304 ()
+DONE fails=0

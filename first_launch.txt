@@ -1,0 +1,39 @@
+loading starting
+loading world data
+loading quality settings
+loading sky and lighting
+loading ground photo textures
+loading ground
+loading water
+loading trees
+loading rocks
+loading plants
+loading mushrooms and crystals
+loading village
+loading town streets
+loading your house and the church
+loading Your House
+loading Church of the Mended Isle
+loading The Vermilion Keep
+loading Swanmere Castle
+loading Valcourt Palace
+loading Hanakawa
+loading Kwaeso
+loading Kesargarh
+loading Whitecrest Castle
+loading player
+loading grass
+loading wildlife
+loading horses
+loading sound
+loading weather
+loading villagers
+loading quests
+loading world features
+loading interiors, firearm and lights
+loading the furniture
+loading fishing and the lake
+loading the roads and the tavern
+loading world events
+loading the townsfolk
+loading the farm and the wood

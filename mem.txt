@@ -1,0 +1,98 @@
+== title
+  Native Heap   550311   550300        0       16   551864   760820   546479   178971
+     .so mmap     2084      292      320        0    36328                           
+      Unknown     2365     2364        0        0     2676                           
+         Native Heap:   550300                         551864
+             Unknown:                                    7272
+           TOTAL PSS:   617535            TOTAL RSS:   719620       TOTAL SWAP PSS:       71
+== start
+  Native Heap   569815   569804        0       17   571368   782408   572891   170093
+     .so mmap     2113      292      320        0    36328                           
+      Unknown     2365     2364        0        0     2676                           
+         Native Heap:   569804                         571368
+             Unknown:                                    7272
+           TOTAL PSS:   637310            TOTAL RSS:   739328       TOTAL SWAP PSS:       73
+== farm
+  Native Heap   587884   587844        0       48   589408   802500   586608   172711
+     .so mmap     2867      292      376       12    36328                           
+      Unknown     2370     2364        0        0     2676                           
+         Native Heap:   587844                         589408
+             Unknown:                                    7272
+           TOTAL PSS:   657744            TOTAL RSS:   757348       TOTAL SWAP PSS:      234
+== farmyard
+  Native Heap   601720   601680        0       48   603244   812388   599429   166955
+     .so mmap     2867      292      376       12    36328                           
+      Unknown     2370     2364        0        0     2676                           
+         Native Heap:   601680                         603244
+             Unknown:                                    7272
+           TOTAL PSS:   671580            TOTAL RSS:   771184       TOTAL SWAP PSS:      234
+== den
+  Native Heap   601708   601668        0       47   603232   812376   596374   168322
+     .so mmap     2846      292      376       12    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   601668                         603232
+             Unknown:                                    7272
+           TOTAL PSS:   671484            TOTAL RSS:   771188       TOTAL SWAP PSS:      227
+== elara
+  Native Heap   600496   600456        0       47   602020   814584   599419   166974
+     .so mmap     2846      292      376       12    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   600456                         602020
+             Unknown:                                    7272
+           TOTAL PSS:   670252            TOTAL RSS:   769956       TOTAL SWAP PSS:      227
+== barrow
+  Native Heap   597704   597664        0       47   599228   813108   595072   168764
+     .so mmap     2846      292      376       12    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   597664                         599228
+             Unknown:                                    7272
+           TOTAL PSS:   667468            TOTAL RSS:   767180       TOTAL SWAP PSS:      227
+== church
+  Native Heap   605043   605008        0       43   606572   817424   599217   167564
+     .so mmap     2796      292      364        8    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   605008                         606572
+             Unknown:                                    7272
+           TOTAL PSS:   674629            TOTAL RSS:   774548       TOTAL SWAP PSS:      207
+== valcourt
+  Native Heap   612399   612364        0       43   613928   820140   617452   151978
+     .so mmap     2796      292      364        8    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   612364                         613928
+             Unknown:                                    7272
+           TOTAL PSS:   681977            TOTAL RSS:   781896       TOTAL SWAP PSS:      207
+== court
+  Native Heap   614503   614468        0       43   616032   819568   618978   147093
+     .so mmap     2796      292      364        8    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   614468                         616032
+             Unknown:                                    7272
+           TOTAL PSS:   684113            TOTAL RSS:   784032       TOTAL SWAP PSS:      207
+== swanmere
+  Native Heap   621435   621400        0       43   622964   830296   631206   143738
+     .so mmap     2796      292      364        8    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   621400                         622964
+             Unknown:                                    7272
+           TOTAL PSS:   691065            TOTAL RSS:   790984       TOTAL SWAP PSS:      207
+== keep
+  Native Heap   632103   632068        0       43   633632   836508   640366   139004
+     .so mmap     2796      292      364        8    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   632068                         633632
+             Unknown:                                    7272
+           TOTAL PSS:   701729            TOTAL RSS:   801648       TOTAL SWAP PSS:      207
+== wood
+  Native Heap   630624   630584        0       46   632148   837760   636879   141792
+     .so mmap     2834      292      376       12    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   630584                         632148
+             Unknown:                                    7272
+           TOTAL PSS:   700459            TOTAL RSS:   800252       TOTAL SWAP PSS:      224
+== ring
+  Native Heap   611580   611540        0       46   613104   824908   609560   154742
+     .so mmap     2833      292      376       12    36328                           
+      Unknown     2369     2364        0        0     2676                           
+         Native Heap:   611540                         613104
+             Unknown:                                    7272
+           TOTAL PSS:   681574            TOTAL RSS:   781368       TOTAL SWAP PSS:      224

@@ -1,0 +1,390 @@
+12-24 20:43:17.702   510  1786 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.cediborn.openworld2/com.godot.game.GodotApp} from uid 2000
+12-24 20:43:17.733   510   565 I ActivityManager: Start proc 8160:com.cediborn.openworld2/u0a174 for next-top-activity {com.cediborn.openworld2/com.godot.game.GodotApp}
+12-24 20:43:17.740   510  1786 D CoreBackPreview: Window{60f0677 u0 Splash Screen com.cediborn.openworld2}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fb4184e, mPriority=0}
+12-24 20:43:17.807  8160  8160 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~Xkr8I6u5mjDSlM62hn8BlA==/com.cediborn.openworld2-i3-TlvvY2cZ2ka-p0reIJw==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~Xkr8I6u5mjDSlM62hn8BlA==/com.cediborn.openworld2-i3-TlvvY2cZ2ka-p0reIJw==/lib/x86_64:/data/app/~~Xkr8I6u5mjDSlM62hn8BlA==/com.cediborn.openworld2-i3-TlvvY2cZ2ka-p0reIJw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.cediborn.openworld2
+12-24 20:43:17.924  8160  8160 V GraphicsEnvironment: ANGLE Developer option for 'com.cediborn.openworld2' set to: 'default'
+12-24 20:43:17.924  8160  8160 V GraphicsEnvironment: ANGLE GameManagerService for com.cediborn.openworld2: false
+12-24 20:43:18.027  8160  8160 D GodotActivity: Starting intent Intent { flg=0x10000000 cmp=com.cediborn.openworld2/com.godot.game.GodotApp } with parameters null
+12-24 20:43:18.040  8160  8160 V GodotActivity: Creating new Godot fragment instance.
+12-24 20:43:18.090  8160  8160 V Godot   : InitEngine with params: [--rendering-method, gl_compatibility, --, --device-check, --xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-24 20:43:18.090  8160  8160 V Godot   : Initializing Godot plugin registry
+12-24 20:43:18.092  8160  8160 I GodotPluginRegistry: Registering runtime plugin AndroidRuntime
+12-24 20:43:18.093  8160  8160 D Godot   : background color = -16777216
+12-24 20:43:18.186  8160  8160 V Godot   : Godot native layer initialization completed: true
+12-24 20:43:18.252  8160  8160 V Godot   : Godot native layer setup completed
+12-24 20:43:18.253  8160  8160 V Godot   : OnInitRenderView: GodotFragment{617cdf5} (1e75843b-9370-432b-8773-41d1d12d006c id=0x7f070033)
+12-24 20:43:18.258  8160  8160 D Godot   : Render view should be transparent: false
+12-24 20:43:18.258  8160  8160 D Godot   : usesVulkan(): false
+12-24 20:43:18.258  8160  8160 D Godot   : 			renderingDevice: opengl3 (ProjectSettings)
+12-24 20:43:18.258  8160  8160 D Godot   : 			renderer: gl_compatibility (CommandLine)
+12-24 20:43:18.262  8160  8160 V Godot   : OnStart: GodotFragment{617cdf5} (1e75843b-9370-432b-8773-41d1d12d006c id=0x7f070033)
+12-24 20:43:18.265  8160  8160 V Godot   : OnResume: GodotFragment{617cdf5} (1e75843b-9370-432b-8773-41d1d12d006c id=0x7f070033)
+12-24 20:43:18.277   510  1785 D CoreBackPreview: Window{509ca9d u0 com.cediborn.openworld2/com.godot.game.GodotApp}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a1ca2e3, mPriority=0}
+12-24 20:43:18.346  8160  8182 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:43:18.400  8160  8196 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:43:18.550  8160  8196 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:43:18.594  8160  8196 I godot   : Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+12-24 20:43:18.816  8160  8196 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-24 20:43:18.816  8160  8196 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:612)
+12-24 20:43:19.163  8160  8196 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-24 20:43:19.170  8160  8196 I godot   : 
+12-24 20:43:19.239   510   553 I ActivityTaskManager: Displayed com.cediborn.openworld2/com.godot.game.GodotApp: +1s531ms
+12-24 20:43:19.257  8160  8196 E godot   : ERROR: Screen space AA is currently unavailable on the Compatibility renderer.
+12-24 20:43:19.257  8160  8196 E godot   :    at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1377)
+12-24 20:43:19.266   510   898 W InputManager-JNI: Input channel object '60f0677 Splash Screen com.cediborn.openworld2 (client)' was disposed without first being removed with the input manager!
+12-24 20:43:19.270  2495  2495 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.cediborn.openworld2 fieldId=-1 fieldName=null extras=null}, false)
+12-24 20:43:19.270   510  1785 D CoreBackPreview: Window{60f0677 u0 Splash Screen com.cediborn.openworld2 EXITING}: Setting back callback null
+12-24 20:43:20.841  8160  8196 V Godot   : OnGodotSetupCompleted
+12-24 20:43:20.843  8160  8196 I godot   : DEVICECHECK loading starting
+12-24 20:43:20.914  8160  8196 I godot   : DEVICECHECK loading world data
+12-24 20:43:20.914  8160  8196 V Godot   : OnGodotMainLoopStarted
+12-24 20:43:21.028  8160  8196 I godot   : DEVICECHECK loading quality settings
+12-24 20:43:21.206  8160  8196 I godot   : DEVICECHECK loading sky and lighting
+12-24 20:43:21.465  8160  8196 I godot   : DEVICECHECK loading ground photo textures
+12-24 20:43:21.626  8160  8196 I godot   : DEVICECHECK loading ground
+12-24 20:43:22.192   510  1786 D ActivityManager: freezer override set to true
+12-24 20:43:22.231   510  1786 D ActivityManager: freezer override set to false
+12-24 20:43:22.286  8160  8196 I godot   : DEVICECHECK loading water
+12-24 20:43:22.506  8160  8196 I godot   : DEVICECHECK loading trees
+12-24 20:43:22.809  8160  8196 I godot   : DEVICECHECK loading rocks
+12-24 20:43:23.328  8160  8196 I godot   : DEVICECHECK loading plants
+12-24 20:43:23.724  8160  8229 D ProfileInstaller: Skipping profile installation for com.cediborn.openworld2
+12-24 20:43:23.729  8160  8196 I godot   : DEVICECHECK loading mushrooms and crystals
+12-24 20:43:23.909  8160  8196 I godot   : DEVICECHECK loading village
+12-24 20:43:24.320   510  1786 D ActivityManager: freezer override set to true
+12-24 20:43:24.355   510  1786 D ActivityManager: freezer override set to false
+12-24 20:43:29.435  8160  8196 I godot   : DEVICECHECK loading town streets
+12-24 20:43:30.114  8160  8196 I godot   : DEVICECHECK loading your house and the church
+12-24 20:43:30.226  8160  8196 I godot   : DEVICECHECK loading Your House
+12-24 20:43:30.589   510  1773 D ActivityManager: freezer override set to true
+12-24 20:43:30.638   510  1773 D ActivityManager: freezer override set to false
+12-24 20:43:30.726  8160  8196 I godot   : DEVICECHECK loading Church of the Mended Isle
+12-24 20:43:31.348  8160  8196 I godot   : DEVICECHECK loading The Vermilion Keep
+12-24 20:43:32.746   510  1773 D ActivityManager: freezer override set to true
+12-24 20:43:32.798   510  1773 D ActivityManager: freezer override set to false
+12-24 20:43:36.353  8160  8196 I godot   : DEVICECHECK loading Swanmere Castle
+12-24 20:43:36.709  8160  8196 I godot   : DEVICECHECK loading Valcourt Palace
+12-24 20:43:36.963   510  1773 D ActivityManager: freezer override set to true
+12-24 20:43:37.018   510  1773 D ActivityManager: freezer override set to false
+12-24 20:43:38.135  8160  8196 I godot   : DEVICECHECK loading Hanakawa
+12-24 20:43:39.121   510  1786 D ActivityManager: freezer override set to true
+12-24 20:43:39.165   510  1786 D ActivityManager: freezer override set to false
+12-24 20:43:41.608  8160  8196 I godot   : DEVICECHECK loading Kwaeso
+12-24 20:43:41.867  8160  8196 I godot   : DEVICECHECK loading Kesargarh
+12-24 20:43:41.965  8160  8196 I godot   : DEVICECHECK loading Whitecrest Castle
+12-24 20:43:42.466  8160  8196 I godot   : DEVICECHECK loading player
+12-24 20:43:42.855  8160  8196 I godot   : DEVICECHECK loading grass
+12-24 20:43:43.331   510  1786 D ActivityManager: freezer override set to true
+12-24 20:43:43.369   510  1786 D ActivityManager: freezer override set to false
+12-24 20:44:01.109  8160  8196 I godot   : DEVICECHECK loading wildlife
+12-24 20:44:01.992   510  1785 D ActivityManager: freezer override set to true
+12-24 20:44:02.048   510  1785 D ActivityManager: freezer override set to false
+12-24 20:44:08.761   149   149 I lowmemorykiller: lmkd data connection established
+12-24 20:44:08.800   149   149 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-24 20:44:08.800   149   149 I lowmemorykiller: Properties reinitilized
+12-24 20:44:08.801  8464  8464 I lowmemorykiller: lmkd updated properties successfully
+12-24 20:44:08.802   149   149 I lowmemorykiller: lmkd data connection dropped
+12-24 20:44:08.802   149   149 I lowmemorykiller: closing lmkd data connection
+12-24 20:44:08.838   149   149 I lowmemorykiller: Kill 'com.android.carrierconfig' (2034), uid 10147, oom_score_adj 999 to free 78944kB rss, 10976kB swap; reason: device is not responding
+12-24 20:44:08.882   510   898 I ActivityManager: Process com.android.carrierconfig (pid 2034) has died: cch+99 CEM 
+12-24 20:44:09.328  1119  1119 I ContentCaptureHelper: Setting logging level to DEBUG
+12-24 20:44:12.431  8160  8196 I godot   : DEVICECHECK loading horses
+12-24 20:44:12.809   510  2098 D ActivityManager: freezer override set to true
+12-24 20:44:12.904   510  2098 D ActivityManager: freezer override set to false
+12-24 20:44:22.038  8160  8196 I godot   : DEVICECHECK loading sound
+12-24 20:44:23.665   510  2098 D ActivityManager: freezer override set to true
+12-24 20:44:23.758   510  2098 D ActivityManager: freezer override set to false
+12-24 20:44:24.946  8160  8196 I godot   : DEVICECHECK loading weather
+12-24 20:44:25.990   510  2098 D ActivityManager: freezer override set to true
+12-24 20:44:26.105   510  2098 D ActivityManager: freezer override set to false
+12-24 20:44:27.830  8160  8196 I godot   : DEVICECHECK loading villagers
+12-24 20:44:28.277   510  2098 D ActivityManager: freezer override set to true
+12-24 20:44:28.334   510  2098 D ActivityManager: freezer override set to false
+12-24 20:44:40.575  2736  2786 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-24 20:44:40.575  2736  2786 W libc    : Access denied finding property "service.adb.tls.port"
+12-24 20:44:55.539  8160  8196 I godot   : DEVICECHECK loading quests
+12-24 20:44:55.959   510  1786 D ActivityManager: freezer override set to true
+12-24 20:44:56.068   510  1786 D ActivityManager: freezer override set to false
+12-24 20:44:58.418  8160  8196 I godot   : DEVICECHECK loading world features
+12-24 20:45:00.437   510  1786 D ActivityManager: freezer override set to true
+12-24 20:45:00.536   510  1786 D ActivityManager: freezer override set to false
+12-24 20:45:06.903  8160  8196 I godot   : DEVICECHECK loading interiors, firearm and lights
+12-24 20:45:08.965   510  1786 D ActivityManager: freezer override set to true
+12-24 20:45:09.008   510  1786 D ActivityManager: freezer override set to false
+12-24 20:45:29.818  8160  8196 I godot   : DEVICECHECK loading the furniture
+12-24 20:45:29.960   510  1786 D ActivityManager: freezer override set to true
+12-24 20:45:30.103   510  1786 D ActivityManager: freezer override set to false
+12-24 20:45:32.800  8160  8196 I godot   : DEVICECHECK loading fishing and the lake
+12-24 20:45:32.946   510   565 I ActivityManager: Start proc 8874:com.google.android.apps.maps:server_recovery_process_scheduled/u0a138 for broadcast {com.google.android.apps.maps/com.google.android.apps.gmm.plugins.serverrecovery.ScheduledRecoverySignalHandlerImpl}
+12-24 20:45:33.103   510   898 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process_scheduled (pid 8874) has died: cch+5 CEM 
+12-24 20:45:34.528   510  1201 D ActivityManager: freezer override set to true
+12-24 20:45:34.578   510   565 I ActivityManager: Start proc 8918:com.google.android.apps.maps:server_recovery_process/u0a138 for broadcast {com.google.android.apps.maps/com.google.android.apps.gmm.plugins.serverrecovery.PhenotypeServerRecoveryHandlerImpl}
+12-24 20:45:34.658   510  1201 D ActivityManager: freezer override set to false
+12-24 20:45:34.818   510  1201 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 8918) has died: fg  RCVR
+12-24 20:45:34.865   510   565 I ActivityManager: Start proc 8957:com.google.android.apps.maps:server_recovery_process/u0a138 for broadcast {com.google.android.apps.maps/com.google.android.apps.gmm.plugins.serverrecovery.PhenotypeServerRecoveryHandlerImpl}
+12-24 20:45:34.967   510  1201 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 8957) has died: fg  RCVR
+12-24 20:45:34.978   510   565 I ActivityManager: Start proc 8982:com.google.android.apps.maps:server_recovery_process/u0a138 for broadcast {com.google.android.apps.maps/com.google.android.apps.gmm.plugins.serverrecovery.PhenotypeServerRecoveryHandlerImpl}
+12-24 20:45:35.136   510  1782 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 8982) has died: fg  RCVR
+12-24 20:45:35.163   510   565 I ActivityManager: Start proc 9005:com.google.android.apps.maps:server_recovery_process/u0a138 for broadcast {com.google.android.apps.maps/com.google.android.apps.gmm.plugins.serverrecovery.PhenotypeServerRecoveryHandlerImpl}
+12-24 20:45:35.277   510   898 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 9005) has died: fg  RCVR
+12-24 20:45:35.291   510   565 I ActivityManager: Start proc 9025:com.google.android.apps.maps:server_recovery_process/u0a138 for broadcast {com.google.android.apps.maps/com.google.android.apps.gmm.plugins.serverrecovery.PhenotypeServerRecoveryHandlerImpl}
+12-24 20:45:35.373   510   898 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 9025) has died: fg  RCVR
+12-24 20:45:37.268  8160  8196 I godot   : DEVICECHECK loading the roads and the tavern
+12-24 20:45:39.102   510  1776 D ActivityManager: freezer override set to true
+12-24 20:45:39.211   510  1776 D ActivityManager: freezer override set to false
+12-24 20:45:39.580  8160  8196 I godot   : DEVICECHECK loading world events
+12-24 20:45:39.675  8160  8196 I godot   : DEVICECHECK loading the townsfolk
+12-24 20:45:41.533   510  1776 D ActivityManager: freezer override set to true
+12-24 20:45:41.647   510  1776 D ActivityManager: freezer override set to false
+12-24 20:45:45.017  8160  8196 I godot   : DEVICECHECK loading the farm and the wood
+12-24 20:45:45.957   510  1785 D ActivityManager: freezer override set to true
+12-24 20:45:46.036   510  1785 D ActivityManager: freezer override set to false
+12-24 20:45:47.726  8160  8196 I godot   : DEVICECHECK loading the old barrow
+12-24 20:45:48.229   510   897 D ActivityManager: freezer override set to true
+12-24 20:45:48.304   510   897 D ActivityManager: freezer override set to false
+12-24 20:45:49.512  8160  8196 I godot   : DEVICECHECK loading the standing stones
+12-24 20:45:49.577  8160  8196 I godot   : DEVICECHECK loading your gear
+12-24 20:45:50.544   510  1776 D ActivityManager: freezer override set to true
+12-24 20:45:50.629   510  1776 D ActivityManager: freezer override set to false
+12-24 20:45:52.424  8160  8196 I godot   : DEVICECHECK loading your horse
+12-24 20:45:52.914   510  1776 D ActivityManager: freezer override set to true
+12-24 20:45:53.006   510  1776 D ActivityManager: freezer override set to false
+12-24 20:45:53.956  8160  8196 I godot   : DEVICECHECK loading the lamps
+12-24 20:45:55.211   510  2182 D ActivityManager: freezer override set to true
+12-24 20:45:55.290   510  2182 D ActivityManager: freezer override set to false
+12-24 20:45:55.620  8160  8196 I godot   : DEVICECHECK loading travellers
+12-24 20:45:57.510   510  2182 D ActivityManager: freezer override set to true
+12-24 20:45:57.635   510  2182 D ActivityManager: freezer override set to false
+12-24 20:45:58.581  8160  8196 I godot   : DEVICECHECK loading weather effects
+12-24 20:45:59.857   510  2182 D ActivityManager: freezer override set to true
+12-24 20:45:59.949   510  2182 D ActivityManager: freezer override set to false
+12-24 20:46:14.698  8160  8196 I godot   : DEVICECHECK loading first frame
+12-24 20:46:16.761   510  2622 D ActivityManager: freezer override set to true
+12-24 20:46:16.847   510  2622 D ActivityManager: freezer override set to false
+12-24 20:47:14.593  8160  8196 I godot   : DEVICECHECK loading done
+12-24 20:47:14.800   510   550 D ActivityManager: freezer override set to true
+12-24 20:47:14.935   510   550 D ActivityManager: freezer override set to false
+12-24 20:47:16.108  8160  8196 I godot   : DEVICECHECK booted; stopped before in 'the old barrow'; left out []
+12-24 20:47:46.945  8160  8196 I godot   : DEVICECHECK at title 0 MB, and 269 MB of graphics
+12-24 20:47:48.305  9673  9674 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:47:48.703   510   550 D ActivityManager: freezer override set to true
+12-24 20:47:48.822   510   550 D ActivityManager: freezer override set to false
+12-24 20:48:07.893   510   773 I ActivityManager: Process com.google.android.dialer (pid 1519) has died: cch+5 CEM 
+12-24 20:48:47.133   510  1772 I ActivityManager: Process com.google.android.apps.messaging (pid 2917) has died: cch+55 CEM 
+12-24 20:49:04.231  8160  8196 I godot   : DEVICECHECK ok Hollow Farm and the Old Barrow are in the world
+12-24 20:49:04.232  8160  8196 I godot   : DEVICECHECK ok every town and castle is in the world
+12-24 20:49:04.232  8160  8196 I godot   : DEVICECHECK ok the Hart's Ring, the Last Muster and the sick ground are in the world
+12-24 20:49:04.232  8160  8196 I godot   : DEVICECHECK ok Maren and Elara are in the world
+12-24 20:49:32.498  8160  8196 I godot   : DEVICECHECK at start: 0 MB, and 264 MB of graphics, 0.2 frames a second
+12-24 20:49:33.750 10085 10087 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:49:34.016   510  2182 D ActivityManager: freezer override set to true
+12-24 20:49:34.065   510  2182 D ActivityManager: freezer override set to false
+12-24 20:49:38.352   510  1772 I ActivityManager: Process com.google.android.apps.wellbeing (pid 1638) has died: cch+65 CEM 
+12-24 20:49:38.364   510  1772 I ActivityManager: Killing 3653:com.android.remoteprovisioner/u0a150 (adj 985): empty #17
+12-24 20:49:38.364   510  1772 I ActivityManager: Killing 5797:com.google.android.settings.intelligence/u0a107 (adj 985): empty #18
+12-24 20:49:38.365   510  1772 I ActivityManager: Killing 5013:com.google.android.permissioncontroller/u0a165 (adj 995): empty #19
+12-24 20:49:38.365   510  1772 I ActivityManager: Killing 2001:android.process.media/u0a77 (adj 995): empty #20
+12-24 20:49:38.366   510  1772 I ActivityManager: Killing 2349:com.google.android.apps.wallpaper/u0a152 (adj 999): empty #21
+12-24 20:49:38.368   510  1772 I ActivityManager: Killing 1267:com.android.settings/1000 (adj 999): empty #22
+12-24 20:49:38.369   510  1772 I ActivityManager: Killing 4799:com.google.android.configupdater/u0a105 (adj 999): empty #23
+12-24 20:49:38.369   510  1772 I ActivityManager: Killing 5185:com.google.android.marvin.talkback/u0a145 (adj 999): empty #24
+12-24 20:49:38.369   510  1772 I ActivityManager: Killing 3206:com.google.android.deskclock/u0a136 (adj 999): empty #25
+12-24 20:49:38.370   510  1772 I ActivityManager: Killing 3128:com.android.chrome/u0a125 (adj 999): empty #26
+12-24 20:49:38.370   510  1772 I ActivityManager: Killing 5608:com.google.android.webview/u0a124 (adj 999): empty #27
+12-24 20:49:38.370   510  1772 I ActivityManager: Killing 3395:com.google.android.partnersetup/u0a104 (adj 999): empty #28
+12-24 20:49:38.370   510  1772 I ActivityManager: Killing 5167:com.android.emergency/u0a156 (adj 999): empty #29
+12-24 20:49:38.371   510  1772 I ActivityManager: Killing 3412:com.google.android.projection.gearhead:car/u0a108 (adj 999): empty #30
+12-24 20:49:38.371   510  1772 I ActivityManager: Killing 4666:com.google.android.packageinstaller/u0a81 (adj 999): empty #31
+12-24 20:49:38.371   510  1772 I ActivityManager: Killing 4963:com.google.android.onetimeinitializer/u0a109 (adj 999): empty #32
+12-24 20:49:38.371   510  1772 I ActivityManager: Killing 1547:com.google.android.cellbroadcastreceiver/u0a172 (adj 999): empty #33
+12-24 20:49:38.371   510  1772 I ActivityManager: Killing 3852:com.android.providers.calendar/u0a83 (adj 999): empty #34
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 4347:com.android.shell/2000 (adj 999): empty #35
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 4282:com.android.dynsystem:dynsystem/1000 (adj 999): empty #36
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 2190:com.android.imsserviceentitlement/u0a106 (adj 999): empty #37
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 2496:com.android.managedprovisioning/u0a75 (adj 999): empty #38
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 4256:com.android.dynsystem/1000 (adj 999): empty #39
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 4230:com.android.camera2/u0a142 (adj 999): empty #40
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 4018:com.android.traceur/u0a102 (adj 999): empty #41
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 3946:com.google.android.documentsui/u0a85 (adj 999): empty #42
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 1585:com.android.cellbroadcastreceiver/u0a71 (adj 999): empty #43
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 3645:com.android.externalstorage/u0a73 (adj 999): empty #44
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 3373:com.google.android.webview:webview_service/u0a124 (adj 999): empty #45
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 3485:com.android.carrierdefaultapp/u0a87 (adj 999): empty #46
+12-24 20:49:38.373   510  1772 I ActivityManager: Killing 2333:com.android.localtransport/1000 (adj 999): empty #47
+12-24 20:49:38.378   510  1772 I ActivityManager: Killing 1839:com.android.keychain/1000 (adj 999): empty #48
+12-24 20:49:38.378   510  1772 I ActivityManager: Killing 1901:com.android.printspooler/u0a93 (adj 999): empty #49
+12-24 20:49:38.378   510  1772 I ActivityManager: Killing 1257:com.android.bluetooth/1002 (adj 999): empty #50
+12-24 20:49:38.512   510   556 W ActivityManager: setHasOverlayUi called on unknown pid: 1267
+12-24 20:49:38.514   510   625 I ActivityManager: Process com.google.android.setupwizard (pid 1090) has died: cch+55 CEM 
+12-24 20:49:38.515   510  2186 W ActivityManager: Scheduling restart of crashed service com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService in 1000ms for connection
+12-24 20:49:45.452   510  2622 I ActivityManager: Process com.google.android.contacts (pid 2419) has died: cch+15 CEM 
+12-24 20:49:47.894   510  1027 I ActivityManager: Process com.google.android.gms.unstable (pid 2736) has died: cch+65 CEM 
+12-24 20:50:13.743   510  1194 I ActivityManager: Process com.google.android.apps.docs (pid 3994) has died: cch+35 CEM 
+12-24 20:50:13.771   510  1201 I ActivityManager: Process com.google.android.calendar (pid 4112) has died: cch+25 CEM 
+12-24 20:50:13.783   510  1772 I ActivityManager: Process com.google.android.apps.photos (pid 3716) has died: cch+15 CEM 
+12-24 20:50:13.812   510  1783 I ActivityManager: Process com.google.android.apps.maps (pid 4376) has died: cch+75 CEM 
+12-24 20:50:30.807   510   565 I ActivityManager: Start proc 10318:com.google.android.gms.unstable/u0a120 for service {com.google.android.gms/com.google.android.gms.droidguard.DroidGuardService}
+12-24 20:50:31.108 10318 10333 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-24 20:50:31.108 10318 10333 W libc    : Access denied finding property "service.adb.tls.port"
+12-24 20:50:35.152   510   898 I ActivityManager: Process com.google.android.gms (pid 6050) has died: cch+25 CEM 
+12-24 20:51:19.972  8160  8196 I godot   : DEVICECHECK ok the farm's fields, fences and barn are laid out
+12-24 20:51:19.973  8160  8196 I godot   : DEVICECHECK at farm: 0 MB, and 277 MB of graphics, 0.4 frames a second
+12-24 20:51:23.450 10554 10555 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:51:23.746   510  1529 D ActivityManager: freezer override set to true
+12-24 20:51:23.811   510  1529 D ActivityManager: freezer override set to false
+12-24 20:51:32.959  8160  8192 E godot   : WARNING: Navigation region synchronization had 4 edge error(s).
+12-24 20:51:32.959  8160  8192 E godot   : More than 2 edges tried to occupy the same map rasterization space.
+12-24 20:51:32.959  8160  8192 E godot   : This causes a logical error in the navigation mesh geometry and is commonly caused by overlap or too densely placed edges.
+12-24 20:51:32.959  8160  8192 E godot   : Consider baking with a higher 'cell_size', greater geometry margin, and less detailed bake objects to cause fewer edges.
+12-24 20:51:32.959  8160  8192 E godot   : Consider lowering the 'navigation/3d/merge_rasterizer_cell_scale' in the project settings.
+12-24 20:51:32.959  8160  8192 E godot   : This warning can be toggled under 'navigation/3d/warnings/navmesh_edge_merge_errors' in the project settings.
+12-24 20:51:32.959  8160  8192 E godot   :    at: _build_step_find_edge_connection_pairs (modules/navigation_3d/3d/nav_region_builder_3d.cpp:221)
+12-24 20:53:34.591  8160  8196 I godot   : DEVICECHECK at farmyard: 0 MB, and 288 MB of graphics, 0.3 frames a second
+12-24 20:53:36.034 11059 11060 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:53:36.274   510   550 D ActivityManager: freezer override set to true
+12-24 20:53:36.367   510   550 D ActivityManager: freezer override set to false
+12-24 20:54:17.975   510   565 I ActivityManager: Start proc 11226:com.google.android.gms/u0a120 for service {com.google.android.gms/com.google.android.gms.chimera.GmsIntentOperationService}
+12-24 20:55:27.668  8160  8194 E godot   : WARNING: Navigation region synchronization had 4 edge error(s).
+12-24 20:55:27.668  8160  8194 E godot   : More than 2 edges tried to occupy the same map rasterization space.
+12-24 20:55:27.668  8160  8194 E godot   : This causes a logical error in the navigation mesh geometry and is commonly caused by overlap or too densely placed edges.
+12-24 20:55:27.668  8160  8194 E godot   : Consider baking with a higher 'cell_size', greater geometry margin, and less detailed bake objects to cause fewer edges.
+12-24 20:55:27.668  8160  8194 E godot   : Consider lowering the 'navigation/3d/merge_rasterizer_cell_scale' in the project settings.
+12-24 20:55:27.668  8160  8194 E godot   : This warning can be toggled under 'navigation/3d/warnings/navmesh_edge_merge_errors' in the project settings.
+12-24 20:55:27.668  8160  8194 E godot   :    at: _build_step_find_edge_connection_pairs (modules/navigation_3d/3d/nav_region_builder_3d.cpp:221)
+12-24 20:55:32.007  8160  8196 I godot   : DEVICECHECK at den: 0 MB, and 287 MB of graphics, 0.3 frames a second
+12-24 20:55:33.309 11570 11571 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:55:35.008   510  2596 D ActivityManager: freezer override set to true
+12-24 20:55:35.090   510  2596 D ActivityManager: freezer override set to false
+12-24 20:55:35.519   510   629 D ActivityManager: freezing 1801 com.google.android.apps.youtube.music
+12-24 20:55:36.084   510   629 D ActivityManager: freezing 5690 com.google.android.googlequicksearchbox
+12-24 20:55:36.418   510   629 D ActivityManager: freezing 4866 com.google.android.gm
+12-24 20:55:36.465   510   629 D ActivityManager: freezing 1881 com.google.android.youtube
+12-24 20:56:36.245   510   629 D ActivityManager: freezing 5038 com.google.android.projection.gearhead:shared
+12-24 20:57:13.036  8160  8196 I godot   : DEVICECHECK at elara: 0 MB, and 287 MB of graphics, 0.6 frames a second
+12-24 20:57:16.477 11954 11955 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:57:16.925   510  2596 D ActivityManager: freezer override set to true
+12-24 20:57:16.927   510  2596 D ActivityManager: sync unfroze 1801 com.google.android.apps.youtube.music
+12-24 20:57:16.933   510  2596 D ActivityManager: sync unfroze 5690 com.google.android.googlequicksearchbox
+12-24 20:57:16.933   510  2596 D ActivityManager: sync unfroze 4866 com.google.android.gm
+12-24 20:57:16.940   510  2596 D ActivityManager: sync unfroze 1881 com.google.android.youtube
+12-24 20:57:16.940   510  2596 D ActivityManager: sync unfroze 5038 com.google.android.projection.gearhead:shared
+12-24 20:57:17.112   510  2596 D ActivityManager: freezer override set to false
+12-24 20:58:07.996   510   629 D ActivityManager: freezing 1860 com.google.process.gapps
+12-24 20:59:23.867  8160  8196 I godot   : DEVICECHECK at barrow: 0 MB, and 284 MB of graphics, 0.3 frames a second
+12-24 20:59:25.406 12448 12449 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 20:59:25.899   510  1786 D ActivityManager: freezer override set to true
+12-24 20:59:25.899   510  1786 D ActivityManager: sync unfroze 1860 com.google.process.gapps
+12-24 20:59:26.026   510  1786 D ActivityManager: freezer override set to false
+12-24 21:00:36.259   510   629 D ActivityManager: freezing 10318 com.google.android.gms.unstable
+12-24 21:00:58.241   510   565 I ActivityManager: Start proc 12802:com.google.android.configupdater/u0a105 for broadcast {com.google.android.configupdater/com.google.android.configupdater.PhenotypeBroadcastReceiver}
+12-24 21:00:58.257   510   565 I ActivityManager: Start proc 12803:com.google.android.dialer/u0a111 for service {com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService}
+12-24 21:00:58.423   510  1785 D ActivityManager: sync unfroze 10318 com.google.android.gms.unstable
+12-24 21:00:58.506 10318 10333 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-24 21:00:58.508 10318 10333 W libc    : Access denied finding property "service.adb.tls.port"
+12-24 21:01:23.904  8160  8196 I godot   : DEVICECHECK ok the church's stonework has come in
+12-24 21:01:23.905  8160  8196 I godot   : DEVICECHECK at church: 0 MB, and 288 MB of graphics, 0.5 frames a second
+12-24 21:01:26.821 13016 13017 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 21:01:27.263   510  1783 D ActivityManager: freezer override set to true
+12-24 21:01:27.370   510  1783 D ActivityManager: freezer override set to false
+12-24 21:03:18.134  8160  8196 I godot   : DEVICECHECK ok Valcourt's stonework has come in
+12-24 21:03:18.135  8160  8196 I godot   : DEVICECHECK at valcourt: 0 MB, and 278 MB of graphics, 0.4 frames a second
+12-24 21:03:20.335 13448 13449 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 21:03:20.669   510  1776 D ActivityManager: freezer override set to true
+12-24 21:03:20.782   510  1776 D ActivityManager: freezer override set to false
+12-24 21:04:44.009  8160  8196 I godot   : DEVICECHECK ok Lord Odran and his guard stand on his steps (8 of them)
+12-24 21:04:44.011  8160  8196 I godot   : DEVICECHECK at court: 0 MB, and 283 MB of graphics, 0.4 frames a second
+12-24 21:04:45.469 13777 13778 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 21:04:46.019   510  1783 D ActivityManager: freezer override set to true
+12-24 21:04:46.172   510  1783 D ActivityManager: freezer override set to false
+12-24 21:06:10.458  8160  8195 E godot   : WARNING: Navigation region synchronization had 4 edge error(s).
+12-24 21:06:10.458  8160  8195 E godot   : More than 2 edges tried to occupy the same map rasterization space.
+12-24 21:06:10.458  8160  8195 E godot   : This causes a logical error in the navigation mesh geometry and is commonly caused by overlap or too densely placed edges.
+12-24 21:06:10.458  8160  8195 E godot   : Consider baking with a higher 'cell_size', greater geometry margin, and less detailed bake objects to cause fewer edges.
+12-24 21:06:10.458  8160  8195 E godot   : Consider lowering the 'navigation/3d/merge_rasterizer_cell_scale' in the project settings.
+12-24 21:06:10.458  8160  8195 E godot   : This warning can be toggled under 'navigation/3d/warnings/navmesh_edge_merge_errors' in the project settings.
+12-24 21:06:10.458  8160  8195 E godot   :    at: _build_step_find_edge_connection_pairs (modules/navigation_3d/3d/nav_region_builder_3d.cpp:221)
+12-24 21:06:16.673  8160  8194 E godot   : WARNING: Navigation region synchronization had 4 edge error(s).
+12-24 21:06:16.673  8160  8194 E godot   : More than 2 edges tried to occupy the same map rasterization space.
+12-24 21:06:16.673  8160  8194 E godot   : This causes a logical error in the navigation mesh geometry and is commonly caused by overlap or too densely placed edges.
+12-24 21:06:16.673  8160  8194 E godot   : Consider baking with a higher 'cell_size', greater geometry margin, and less detailed bake objects to cause fewer edges.
+12-24 21:06:16.673  8160  8194 E godot   : Consider lowering the 'navigation/3d/merge_rasterizer_cell_scale' in the project settings.
+12-24 21:06:16.673  8160  8194 E godot   : This warning can be toggled under 'navigation/3d/warnings/navmesh_edge_merge_errors' in the project settings.
+12-24 21:06:16.673  8160  8194 E godot   :    at: _build_step_find_edge_connection_pairs (modules/navigation_3d/3d/nav_region_builder_3d.cpp:221)
+12-24 21:06:16.675  8160  8196 I godot   : DEVICECHECK ok Swanmere's stonework has come in
+12-24 21:06:16.677  8160  8196 I godot   : DEVICECHECK at swanmere: 0 MB, and 287 MB of graphics, 0.5 frames a second
+12-24 21:06:17.804 14133 14134 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 21:06:18.083   510  1776 D ActivityManager: freezer override set to true
+12-24 21:06:18.135   510  1776 D ActivityManager: freezer override set to false
+12-24 21:07:17.215   510   629 D ActivityManager: freezing 1801 com.google.android.apps.youtube.music
+12-24 21:07:17.248   510   629 D ActivityManager: freezing 5690 com.google.android.googlequicksearchbox
+12-24 21:07:17.248   510   629 D ActivityManager: freezing 4866 com.google.android.gm
+12-24 21:07:17.248   510   629 D ActivityManager: freezing 1881 com.google.android.youtube
+12-24 21:07:17.249   510   629 D ActivityManager: freezing 5038 com.google.android.projection.gearhead:shared
+12-24 21:07:53.792  8160  8196 I godot   : DEVICECHECK at keep: 0 MB, and 305 MB of graphics, 0.6 frames a second
+12-24 21:07:55.155 14502 14503 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 21:07:55.512   510  1776 D ActivityManager: freezer override set to true
+12-24 21:07:55.513   510  1776 D ActivityManager: sync unfroze 1801 com.google.android.apps.youtube.music
+12-24 21:07:55.513   510  1776 D ActivityManager: sync unfroze 5690 com.google.android.googlequicksearchbox
+12-24 21:07:55.514   510  1776 D ActivityManager: sync unfroze 4866 com.google.android.gm
+12-24 21:07:55.517   510  1776 D ActivityManager: sync unfroze 1881 com.google.android.youtube
+12-24 21:07:55.517   510  1776 D ActivityManager: sync unfroze 5038 com.google.android.projection.gearhead:shared
+12-24 21:07:55.612   510  1776 D ActivityManager: freezer override set to false
+12-24 21:08:02.041  8160  8194 E godot   : WARNING: Navigation region synchronization had 2 edge error(s).
+12-24 21:08:02.041  8160  8194 E godot   : More than 2 edges tried to occupy the same map rasterization space.
+12-24 21:08:02.041  8160  8194 E godot   : This causes a logical error in the navigation mesh geometry and is commonly caused by overlap or too densely placed edges.
+12-24 21:08:02.041  8160  8194 E godot   : Consider baking with a higher 'cell_size', greater geometry margin, and less detailed bake objects to cause fewer edges.
+12-24 21:08:02.041  8160  8194 E godot   : Consider lowering the 'navigation/3d/merge_rasterizer_cell_scale' in the project settings.
+12-24 21:08:02.041  8160  8194 E godot   : This warning can be toggled under 'navigation/3d/warnings/navmesh_edge_merge_errors' in the project settings.
+12-24 21:08:02.041  8160  8194 E godot   :    at: _build_step_find_edge_connection_pairs (modules/navigation_3d/3d/nav_region_builder_3d.cpp:221)
+12-24 21:09:26.127   510   629 D ActivityManager: freezing 1860 com.google.process.gapps
+12-24 21:09:35.838   510   551 I ActivityManager: Process com.google.android.dialer (pid 12803) has died: cch+5 CEM 
+12-24 21:09:37.654  8160  8196 I godot   : DEVICECHECK ok the woods stand
+12-24 21:09:37.661  8160  8196 I godot   : DEVICECHECK at wood: 0 MB, and 294 MB of graphics, 0.5 frames a second
+12-24 21:09:39.332 14897 14898 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 21:09:39.623   510   551 D ActivityManager: freezer override set to true
+12-24 21:09:39.624   510   551 D ActivityManager: sync unfroze 1860 com.google.process.gapps
+12-24 21:09:39.715   510   551 D ActivityManager: freezer override set to false
+12-24 21:09:41.125  8160  8195 E godot   : WARNING: Navigation region synchronization had 4 edge error(s).
+12-24 21:09:41.125  8160  8195 E godot   : More than 2 edges tried to occupy the same map rasterization space.
+12-24 21:09:41.125  8160  8195 E godot   : This causes a logical error in the navigation mesh geometry and is commonly caused by overlap or too densely placed edges.
+12-24 21:09:41.125  8160  8195 E godot   : Consider baking with a higher 'cell_size', greater geometry margin, and less detailed bake objects to cause fewer edges.
+12-24 21:09:41.125  8160  8195 E godot   : Consider lowering the 'navigation/3d/merge_rasterizer_cell_scale' in the project settings.
+12-24 21:09:41.125  8160  8195 E godot   : This warning can be toggled under 'navigation/3d/warnings/navmesh_edge_merge_errors' in the project settings.
+12-24 21:09:41.126  8160  8195 E godot   :    at: _build_step_find_edge_connection_pairs (modules/navigation_3d/3d/nav_region_builder_3d.cpp:221)
+12-24 21:10:58.589   510   629 D ActivityManager: freezing 12802 com.google.android.configupdater
+12-24 21:11:03.546   510   629 D ActivityManager: freezing 10318 com.google.android.gms.unstable
+12-24 21:11:55.300  8160  8192 E godot   : WARNING: Navigation region synchronization had 8 edge error(s).
+12-24 21:11:55.300  8160  8192 E godot   : More than 2 edges tried to occupy the same map rasterization space.
+12-24 21:11:55.300  8160  8192 E godot   : This causes a logical error in the navigation mesh geometry and is commonly caused by overlap or too densely placed edges.
+12-24 21:11:55.300  8160  8192 E godot   : Consider baking with a higher 'cell_size', greater geometry margin, and less detailed bake objects to cause fewer edges.
+12-24 21:11:55.300  8160  8192 E godot   : Consider lowering the 'navigation/3d/merge_rasterizer_cell_scale' in the project settings.
+12-24 21:11:55.300  8160  8192 E godot   : This warning can be toggled under 'navigation/3d/warnings/navmesh_edge_merge_errors' in the project settings.
+12-24 21:11:55.300  8160  8192 E godot   :    at: _build_step_find_edge_connection_pairs (modules/navigation_3d/3d/nav_region_builder_3d.cpp:221)
+12-24 21:11:58.767   510   629 D ActivityManager: freezing 1904 com.google.process.gservices
+12-24 21:11:59.263  8160  8196 I godot   : DEVICECHECK ok the nine stones and the Stone Hart are there
+12-24 21:11:59.266  8160  8196 I godot   : DEVICECHECK at ring: 0 MB, and 279 MB of graphics, 0.7 frames a second
+12-24 21:12:01.111 15440 15441 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1 
+12-24 21:12:01.645   510  2185 D ActivityManager: freezer override set to true
+12-24 21:12:01.646   510  2185 D ActivityManager: sync unfroze 12802 com.google.android.configupdater
+12-24 21:12:01.646   510  2185 D ActivityManager: sync unfroze 10318 com.google.android.gms.unstable
+12-24 21:12:01.647   510  2185 D ActivityManager: sync unfroze 1904 com.google.process.gservices
+12-24 21:12:01.724   510  2185 D ActivityManager: freezer override set to false
+12-24 21:12:03.710  8160  8193 E godot   : WARNING: Navigation region synchronization had 4 edge error(s).
+12-24 21:12:03.710  8160  8193 E godot   : More than 2 edges tried to occupy the same map rasterization space.
+12-24 21:12:03.710  8160  8193 E godot   : This causes a logical error in the navigation mesh geometry and is commonly caused by overlap or too densely placed edges.
+12-24 21:12:03.710  8160  8193 E godot   : Consider baking with a higher 'cell_size', greater geometry margin, and less detailed bake objects to cause fewer edges.
+12-24 21:12:03.710  8160  8193 E godot   : Consider lowering the 'navigation/3d/merge_rasterizer_cell_scale' in the project settings.
+12-24 21:12:03.710  8160  8193 E godot   : This warning can be toggled under 'navigation/3d/warnings/navmesh_edge_merge_errors' in the project settings.
+12-24 21:12:03.710  8160  8193 E godot   :    at: _build_step_find_edge_connection_pairs (modules/navigation_3d/3d/nav_region_builder_3d.cpp:221)
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report NAMAROTH report, 2026-12-24 21:13:21
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report Version: 0.2.0+0b4a995
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report Device: sdk_gphone64_x86_64, Android 33.12342917, 4 cores
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report Graphics: Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)), gl_compatibility, OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report Memory: device 0 MB, free 0 MB
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report Game: 0 MB, and 279 MB of graphics
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report Screen: 854x480, 1 fps
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report LAST LAUNCH STOPPED while loading: the old barrow (1 times running)
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report Left out: nothing
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report Loading: 234 s (first frame 59.9 s, villagers 27.7 s, interiors, firearm and lights 22.9 s, grass 18.3 s, weather effects 16.1 s, wildlife 11.3 s)
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK report Where: -742, -304 ()
+12-24 21:13:21.060  8160  8196 I godot   : DEVICECHECK DONE fails=0
