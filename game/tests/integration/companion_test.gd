@@ -98,6 +98,7 @@ func _init() -> void:
 	check(absf(v.global_position.y - gy) < 1.2, "her feet are on the ground (%.2f m off)" % (v.global_position.y - gy))
 
 	# --- Talking to somebody who is always there ---
+	check(await until(func() -> bool: return far() < 3.1 and c._speed < 0.1, 10.0), "you stop, and she comes up (%.1f m)" % far())
 	p.body.rotation.y = atan2(v.global_position.x - p.global_position.x, v.global_position.z - p.global_position.z) + PI
 	await wait(0.4)
 	world.story._find_focus()
@@ -111,12 +112,13 @@ func _init() -> void:
 	check(world.story.in_dialogue() and world.story.talk_cam.current, "the view goes to her face")
 	var cam: Camera3D = world.story.talk_cam
 	check(cam.global_position.distance_to(TalkCamera._head(v)) < 2.2, "from near by (%.2f m)" % cam.global_position.distance_to(TalkCamera._head(v)))
+	check(not cam.get_cull_mask_value(Villager.MARKER_LAYER) and not p.camera.get_cull_mask_value(Villager.MARKER_LAYER), "and no marks over people's heads meanwhile")
 	while world.story.in_dialogue() and not world.hud.has_choices():
 		world.story._advance()
 		await process_frame
 	world.story._choose(1)
 	await wait(0.8)
-	check(p.camera.current and Companion.with_you(), "and comes back to you")
+	check(p.camera.current and p.camera.get_cull_mask_value(Villager.MARKER_LAYER) and Companion.with_you(), "and comes back to you")
 
 	# --- On a horse ---
 	await go(-340, 60)

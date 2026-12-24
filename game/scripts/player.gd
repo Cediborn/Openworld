@@ -116,7 +116,11 @@ var resist := {"frost": 1.0, "fire": 1.0}
 ## Camera look speed multiplier from the settings menu.
 var look_mult := 1.0
 ## Set by the Story node while a conversation is open: no attacking or moving.
-var in_conversation := false
+var in_conversation := false:
+	set(yes):
+		in_conversation = yes
+		if camera:      # (no marks over people's heads while somebody is talking)
+			camera.set_cull_mask_value(Villager.MARKER_LAYER, not yes)
 ## The chair, bench or bed you're on (null when standing). Moving, jumping,
 ## attacking or dodging gets you up again.
 var seat: Node3D

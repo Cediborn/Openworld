@@ -78,7 +78,7 @@ const HAIR_FILES := {
 const SKIN_TONES := [Color(1.0, 0.97, 0.95), Color(0.93, 0.85, 0.78), Color(0.82, 0.68, 0.56),
 	Color(0.66, 0.5, 0.39), Color(0.5, 0.36, 0.27), Color(0.38, 0.27, 0.2)]
 ## Head coverings that would clip through long or full hair.
-const HATS := ["helmet", "hat", "cap", "chef_hat", "headscarf", "hood"]
+const HATS := ["helmet", "hat", "cap", "chef_hat", "coif", "headscarf", "hood"]
 ## Mesh parts per kit, by the part's name suffix, and which outfit colour dyes them.
 const PART_COLOUR := {"Body": "jacket", "Arms": "jacket", "Legs": "pants", "Feet": "boots", "Boots": "boots", "Hood": "hood_color"}
 ## Shared head meshes (cut from the full base body once per model) and materials.
@@ -105,6 +105,8 @@ var foot_plant := false
 ## An animation whose arms are held while the legs do something else (a raised guard or a
 ## drawn bow on the move): its name ("" for none) and the moment of it.
 var upper_pose := ""
+## The same while there is nothing else to do with the hands: how somebody carries a spear.
+var carry_pose := ""
 var upper_time := 0.0
 var plant_exclude: Array[RID] = []
 var _plant: FootPlant
@@ -560,9 +562,16 @@ func set_armour(pieces: Array) -> void:
 		set_outfit(outfit)
 
 
+## A guard's "helmet" is the watch's kettle hat, unless something else is on that head.
+const KETTLE_HAT := {"set": "watch", "slot": "head", "level": 1, "wear": 0.15}
+
+
 func _build_outfit() -> void:
 	var g: String = outfit.get("model", "male")
 	var acc: Array = outfit.get("accessories", [])
+	var armour := self.armour
+	if "helmet" in acc and not armour.any(func(a: Dictionary) -> bool: return a.get("slot", "") == "head"):
+		armour = armour + [KETTLE_HAT]
 	var covered := Armour.hidden(armour)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(outfit.get("seed", 1))
@@ -1009,12 +1018,28 @@ static func _head(g: String, face: int) -> Dictionary:
 				if head_bones[b] == "Head":
 					headonly[v] += weights[v * per + k]
 	_shape_face(verts, headonly, FACE_SHAPES[face % FACE_SHAPES.size()])
+	# Under the collar the back of the neck draws in, so that no skin shows through the cloth; in
+	# front the skin goes on down behind the opening of a shirt.
+	var collar := sk.get_bone_global_rest(sk.find_bone("Head")).origin.y - 0.085
+	var throat := PackedByteArray()
+	throat.resize(verts.size())
+	for v in verts.size():
+		var c := verts[v]
+		var under := collar - c.y
+		if c.z > 0.0 and absf(c.x) < 0.085 and under > -0.03 and under < 0.105:
+			throat[v] = 1
+			c.z -= 0.016 * smoothstep(0.0, 0.05, under)
+		elif under > -0.025 and hw[v] >= NECK_KEEP:
+			var k := 0.46 * smoothstep(-0.025, 0.03, under)
+			c.x *= 1.0 - k
+			c.z = lerpf(c.z, -0.015, k)
+		verts[v] = c
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	# Keep triangles that are mostly head or neck.
 	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var keep := PackedInt32Array()
 	for t in range(0, idx.size(), 3):
-		if hw[idx[t]] >= NECK_KEEP and hw[idx[t + 1]] >= NECK_KEEP and hw[idx[t + 2]] >= NECK_KEEP:
+		if hw[idx[t]] >= NECK_KEEP and hw[idx[t + 1]] >= NECK_KEEP and hw[idx[t + 2]] >= NECK_KEEP or throat[idx[t]] + throat[idx[t + 1]] + throat[idx[t + 2]] == 3:
 			keep.append_array([idx[t], idx[t + 1], idx[t + 2]])
 	arrays[Mesh.ARRAY_INDEX] = keep
 	for c in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
@@ -2203,12 +2228,15 @@ class UpperPose:
 	func _process_modification() -> void:
 		if body == null:
 			return
-		weight = move_toward(weight, 1.0 if body.upper_pose != "" else 0.0, 0.14)
+		var want := body.upper_pose
+		if want == "" and body.carry_pose != "" and not body.busy() and not (body.current.begins_with("Sit") or body.current.begins_with("Sleep") or body.current.begins_with("Kneel")):
+			want = body.carry_pose
+		weight = move_toward(weight, 1.0 if want != "" else 0.0, 0.14)
 		if weight <= 0.0:
 			return
 		var sk := get_skeleton()
-		if body.upper_pose != "" and body.upper_pose != _name:
-			_name = body.upper_pose
+		if want != "" and want != _name:
+			_name = want
 			_anim = body.anim.get_animation(_name) if body.anim and body.anim.has_animation(_name) else null
 			_tracks.clear()
 			for t in _anim.get_track_count() if _anim else 0:
@@ -2242,73 +2270,72 @@ class AimLean:
 			sk.set_bone_pose_rotation(i, Quaternion(axis, body.aim_pitch * b[1]) * pose)
 
 
-## Props for villagers: apron, chef hat, beard, cane, basket, hammer, hair bun.
+## Hats (tools/blender/hats.py): which piece of hats.glb, which outfit colour dyes it, and its own.
+const HAT_PIECES := {"hat": ["Felt", "hat_color", Color(0.3, 0.22, 0.15)], "cap": ["Cap", "cap_color", Color(0.3, 0.2, 0.15)],
+	"chef_hat": ["Chef", "hat_color", Color(0.80, 0.78, 0.72)], "coif": ["Coif", "coif_color", Color(0.80, 0.77, 0.70)]}
+const HATS_FILE := "res://assets/character/hats"
+static var _hats := {}
+
+
+static func hat_mesh(piece: String) -> Mesh:
+	if not _hats.has(piece):
+		var scene := (load(HATS_FILE + ".glb") as PackedScene).instantiate()
+		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			_hats[String(mi.name)] = mi.mesh
+		scene.free()
+	return _hats.get(piece)
+
+
+func _add_hat(piece: String, col: Color) -> void:
+	var head := _attach("Head")
+	_outfit_nodes.append(head)
+	var key := "hat:" + _key(col)
+	if not _mat_cache.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(HATS_FILE + "_albedo.png")
+		m.albedo_color = Color(col.r * 1.1, col.g * 1.1, col.b * 1.1)      # (the picture is a light grey)
+		m.normal_enabled = true
+		m.normal_texture = load(HATS_FILE + "_normal.png")
+		m.roughness = 0.94
+		m.metallic_specular = 0.25
+		_mat_cache[key] = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = hat_mesh(piece)
+	mi.material_override = _mat_cache[key]
+	head.add_child(mi)
+
+
+## Props for villagers: hats, apron, beard, cane, basket, hammer, hair bun.
 func _add_villager_props(acc: Array) -> void:
-	var head := _attach("Head") if acc.any(func(a): return a in ["chef_hat", "cap", "helmet", "hat"]) else null
-	if head:
-		_outfit_nodes.append(head)
-	if "helmet" in acc:
-		var steel := StandardMaterial3D.new()
-		steel.albedo_color = Color(0.55, 0.56, 0.6)
-		steel.metallic = 0.85
-		steel.roughness = 0.35
-		var dome := SphereMesh.new()
-		dome.radius = 0.125
-		dome.height = 0.16
-		dome.is_hemisphere = true
-		_piece(head, dome, steel, Vector3(0, 0.1, -0.01), Vector3.ZERO, Vector3(1.05, 1.1, 1.12))
-		_piece(head, _box(Vector3(0.025, 0.09, 0.02)), steel, Vector3(0, 0.07, 0.125))
-	if "hat" in acc:
-		var brim := CylinderMesh.new()
-		brim.top_radius = 0.2
-		brim.bottom_radius = 0.2
-		brim.height = 0.015
-		var hc: Color = outfit.get("hat_color", Color(0.3, 0.22, 0.15))
-		_piece(head, brim, _fabric(hc), Vector3(0, 0.15, -0.01))
-		var crown := CylinderMesh.new()
-		crown.top_radius = 0.09
-		crown.bottom_radius = 0.11
-		crown.height = 0.12
-		_piece(head, crown, _fabric(hc), Vector3(0, 0.21, -0.01))
+	carry_pose = "Staff_Idle" if "spear" in acc else ""
+	for kind: String in HAT_PIECES:
+		if kind in acc:
+			_add_hat(HAT_PIECES[kind][0], outfit.get(HAT_PIECES[kind][1], HAT_PIECES[kind][2]))
 	if "spear" in acc:
 		var hand4 := _attach("RightHand")
 		var sp := Node3D.new()
 		sp.position = Vector3(-0.01, 0.08, 0.02)
 		sp.rotation = Vector3(0, 0, PI * 0.5)
 		hand4.add_child(sp)
-		var shaft := CylinderMesh.new()
-		shaft.top_radius = 0.016
-		shaft.bottom_radius = 0.018
-		shaft.height = 2.0
-		_piece(sp, shaft, _fabric(Color(0.35, 0.24, 0.14), 0.8), Vector3(0, 0.3, 0))
-		var tip := PrismMesh.new()
-		tip.size = Vector3(0.06, 0.2, 0.01)
-		var steel2 := StandardMaterial3D.new()
-		steel2.albedo_color = Color(0.7, 0.72, 0.75)
-		steel2.metallic = 0.9
-		steel2.roughness = 0.3
-		_piece(sp, tip, steel2, Vector3(0, 1.38, 0))
+		var pole := WeaponModels.build("spear")
+		pole.position.y = -0.5        # held high, its foot on the ground
+		sp.add_child(pole)
 	if "staff" in acc:
 		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.02
-		cyl.bottom_radius = 0.025
+		cyl.top_radius = 0.014
+		cyl.bottom_radius = 0.017
 		cyl.height = 1.7
 		_piece(self, cyl, _fabric(Color(0.25, 0.2, 0.18), 0.8), Vector3(-0.3, 0.85, 0.15), Vector3(0.05, 0, 0.05))
-		var orb := SphereMesh.new()
-		orb.radius = 0.06
-		orb.height = 0.12
-		var om := StandardMaterial3D.new()
-		om.albedo_color = Color(0.6, 0.8, 1.0)
-		om.emission_enabled = true
-		om.emission = Color(0.5, 0.75, 1.0)
-		om.emission_energy_multiplier = 2.5
-		_piece(self, orb, om, Vector3(-0.26, 1.74, 0.19))
+		_piece(self, WeaponModels._ball(0.045), WeaponModels.brass(), Vector3(-0.343, 1.72, 0.193))
 	if "satchel" in acc:
-		var hips2 := _attach("Hips")
-		_piece(hips2, _box(Vector3(0.22, 0.2, 0.08)), _fabric(Color(0.45, 0.32, 0.2)), Vector3(0.2, 0.0, 0.08), Vector3(0, -0.4, 0))
+		_add_shoulder_bag()
 	if "book" in acc:
 		var lh := _attach("LeftHand")
-		_piece(lh, _box(Vector3(0.16, 0.04, 0.22)), _fabric(Color(0.45, 0.15, 0.12)), Vector3(0, 0.08, 0.04))
+		var red := _fabric(Color(0.40, 0.13, 0.10), 0.7)
+		for y in [-0.018, 0.018]:
+			_piece(lh, _box(Vector3(0.155, 0.005, 0.215)), red, Vector3(0, 0.08 + y, 0.04))
+		_piece(lh, _box(Vector3(0.006, 0.040, 0.215)), red, Vector3(-0.077, 0.08, 0.04))
+		_piece(lh, _box(Vector3(0.142, 0.031, 0.200)), _fabric(Color(0.82, 0.77, 0.64), 0.95), Vector3(0.003, 0.08, 0.04))
 	if "vest" in acc or "bodice" in acc:
 		_add_vest(outfit.get("vest_color", Color(0.3, 0.19, 0.12)), "bodice" in acc)
 	if "skirt" in acc:
@@ -2321,17 +2348,6 @@ func _add_villager_props(acc: Array) -> void:
 		_add_apron(outfit.get("apron_color", Color(0.9, 0.88, 0.82)))
 	if "braid" in acc:
 		_add_braid(outfit.get("hair", Color(0.85, 0.7, 0.42)), outfit.get("braid_tie", Color(0.55, 0.12, 0.1)))
-	if "chef_hat" in acc:
-		var c := CylinderMesh.new()
-		c.top_radius = 0.13
-		c.bottom_radius = 0.1
-		c.height = 0.2
-		_piece(head, c, _fabric(Color(0.95, 0.94, 0.9)), Vector3(0, 0.22, -0.01))
-	if "cap" in acc:
-		var sph := SphereMesh.new()
-		sph.radius = 0.11
-		sph.height = 0.12
-		_piece(head, sph, _fabric(outfit.get("cap_color", Color(0.3, 0.2, 0.15))), Vector3(0, 0.16, -0.01), Vector3.ZERO, Vector3(1.05, 0.8, 1.1))
 	if "cane" in acc:
 		# Held upright at the right side (character's right is -X).
 		var cyl := CylinderMesh.new()

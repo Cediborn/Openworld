@@ -53,16 +53,21 @@ again, and he thinks it is order.
    - *The Pay*: stop the tax wagon on the ring road, and choose who gets the chest: the farms it came from, or the
      guard who have not been paid.
    - *The Captain*: find Marr at the west road post, and make her say out loud what she already knows.
-5. **The Iron Crown** (Valcourt's forecourt, at dusk). The fight. See below.
+5. **The Iron Crown** (Valcourt's forecourt, at dusk). Lord Odran holds court on his steps for an hour each evening. Come at
+   any other time and Maelis and Elara wait with you, and evening falls. The household goes indoors. The fight: see below.
 6. **Who Wears It**. The choice. See below.
 
 ## The fight with Lord Odran
 
 The forecourt: the arcade round it, the fountain in the middle, his guard drawn up on the steps.
 
+The sun is held at five past five while it is played, so that faces, rings of light and the red of his guard can be read on
+a phone. The numbers are in `game/data/act_one.json`, under `court`; all of them are first guesses.
+
 - **The guard.** He stands on the steps and gives orders: *Royal Decree* makes everyone in his light hit harder and
   stand longer. The soldiers yield when they are beaten; Maelis calls them by name, and those whose names she has go
-  home. How many there are depends on what you did first.
+  home. How many there are depends on what you did first: eight if you did nothing, two fewer for the book, three for the
+  pay if it went to them (one if it went back to the farms), two for Captain Marr, one for Perrin, and never fewer than two.
 - **The marshal.** He comes down himself. *Iron Will*: while the stone on his gauntlet is lit nothing makes him
   flinch. *Binding Order*: a ring of gold closes round your feet, and you stand where you are told. Oathguard breaks it,
   and the stone goes dark for a while: that is when he can be hurt.
@@ -81,6 +86,9 @@ Who has the crown of the west?
 | **Maelis** | Caldor's green and the crowned tree on Valcourt. She holds court in the Audience Chamber. The taxes come down; shops in the west are a tenth cheaper. | The guard went home, and she will not make them come back: more robbers on the roads. If you promised her and did not ask her first, she knows it. |
 | **Odran**, under the Law | He swears on the stone, in front of everyone, and the stone keeps him to it. The red stays up. Patrols on every road; no robbers near them. | The taxes stay. Maelis is gone in the morning. People lower their voices when they talk about it. |
 | **Nobody** | Four chairs in the Audience Chamber: Brickton, Swanmere, Whitecrest, Valcourt. The iron crown goes into Bram's fire. More to buy, and better prices for what you sell. | They argue about everything. Some roads are watched and some are not. |
+
+Whoever has it, people in Brickton, Swanmere and Valcourt talk about it, and the guards at Valcourt's gate, the butler, the
+herald and Nell have something new to say.
 
 You can hear all three of them speak before you decide. It counts towards the hidden score, with how many of Odran's
 soldiers went home on their own feet, and whether you kept your promise.
@@ -127,4 +135,11 @@ She walks with you when you ask her to, and goes home when you ask her to. She k
 - **Last Breath**: once in a fight, a blow that would kill you does not.
 - **Herb lore**: she finds herbs along the way, and brews a draught from them when you rest.
 
-She says what she thinks of what you do.
+She says what she thinks of what you do. For the scenes she has a part in she turns up even if you have sent her home
+(`with_elara` in `game/data/act_one.json`), and goes back afterwards.
+
+## How a scene is played
+
+The view goes to the face of whoever speaks, and everything else leaves the screen until it is over. Nothing else in the
+world starts while a scene is on: no hunts, no travellers in trouble, no level banners. Somebody who has a scene to come to
+and can't get there on foot is brought to the nearest place out of sight.

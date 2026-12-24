@@ -179,6 +179,8 @@ const MARKER_FAR := 12.0
 const MARKER_SEEN := 150.0
 const MARKER_YELLOW := Color(1.0, 0.82, 0.08)
 const MARKER_BLUE := Color(0.55, 0.85, 1.0)
+## The render layer of the marks (15): cameras leave it out while somebody is talking.
+const MARKER_LAYER := 15
 static var _marker_font: FontVariation
 
 
@@ -201,6 +203,7 @@ static func make_marker(kind := "") -> Label3D:
 	m.outline_render_priority = 9
 	m.double_sided = true
 	m.visibility_range_end = MARKER_SEEN
+	m.layers = 1 << (MARKER_LAYER - 1)
 	m.visible = false
 	paint_marker(m, kind)
 	return m
@@ -233,11 +236,13 @@ func set_marker(kind: String) -> void:
 
 
 ## Dialogue lines for a context key (original quest stage names, "default",
-## "night", or quest-specific keys set in npcs.json).
+## "night", or quest-specific keys set in npcs.json; "crowned": once it is settled who has the west).
 func lines_for(stage: String) -> Array:
 	var all: Dictionary = cfg.get("lines", {})
 	if Festival.active and all.has("festival") and stage in ["default", "done"]:
 		return all["festival"]
+	if all.has("crowned") and stage in ["default", "done"] and IronCrown.settled():
+		return all["crowned"]
 	if all.has(stage):
 		return all[stage]
 	if all.has("default"):

@@ -339,11 +339,17 @@ func _find_focus() -> void:
 	hud.set_prompt(label, touch)
 
 
-## Standing still, close by and looking at them (for people who walk with you).
+## Standing still, close by and looking at them (for people who walk with you): turned towards
+## them, or with them in the middle of your view.
 func _turned_to(v: Villager) -> bool:
 	var to := (v.global_position - player.global_position) * Vector3(1, 0, 1)
 	var flat := (player.velocity * Vector3(1, 0, 1)).length()
-	return flat < 0.4 and to.length() < 2.4 and player.move_intent.length() < 0.2 and Vector3(sin(player.body.rotation.y), 0, cos(player.body.rotation.y)).dot(to.normalized()) > 0.35
+	if flat > 0.4 or to.length() > float(npc_cfg.talk_distance) or player.move_intent.length() > 0.2:
+		return false
+	if Vector3(sin(player.body.rotation.y), 0, cos(player.body.rotation.y)).dot(to.normalized()) > 0.35:
+		return true
+	var eye := player.camera.global_transform
+	return (-eye.basis.z).dot((v.global_position + Vector3.UP * 1.3 - eye.origin).normalized()) > 0.985
 
 
 func _unhandled_input(event: InputEvent) -> void:

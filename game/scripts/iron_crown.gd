@@ -74,6 +74,11 @@ static func ruler(state: GameState) -> String:
 	return str(state.flags.get("crown", "")) if state and state.has_flag("crown_settled") else ""
 
 
+## Is it settled, in the game that is being played?
+static func settled() -> bool:
+	return instance != null and instance.act != null and ruler(instance.act.state) != ""
+
+
 const WEST := ["brickton", "swanmere", "valcourt"]
 
 ## Does this place answer to whoever has the crown of the west? (a town, or the country round one)

@@ -24,6 +24,7 @@ func _ready() -> void:
 	near = 0.05
 	far = 5000.0
 	fov = FOV
+	set_cull_mask_value(Villager.MARKER_LAYER, false)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.93, 0.84)
 	_light.omni_range = 3.4
