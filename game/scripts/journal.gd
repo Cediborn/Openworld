@@ -15,10 +15,11 @@ var features: WorldFeatures
 var data: WorldData
 var player: Player
 
-const SECTIONS := [["quests", "Quests", "quest"], ["people", "People", "person"], ["discoveries", "Discoveries", "discovery"],
-	["lore", "Lore", "lore"], ["notes", "Notes", "note"], ["inventory", "Inventory", "armor"], ["map", "Map", "map"]]
+const SECTIONS := [["quests", "Quests", "quest"], ["people", "People", "person"], ["discoveries", "Places", "discovery"],
+	["lore", "Writings", "lore"], ["skills", "Skills", "skill"], ["inventory", "Gear", "armor"], ["map", "Map", "map"]]
 const QUEST_FILTERS := [["main", "Main"], ["side", "Side"], ["special", "Special"], ["contract", "Contracts"], ["done", "Completed"]]
-const ITEM_FILTERS := [["all", "All"], ["weapon", "Weapons"], ["armor", "Armour"], ["potion", "Potions"], ["material", "Materials"], ["valuable", "Valuables"], ["quest", "Quest"]]
+const ITEM_FILTERS := [["gear", "Worn"], ["all", "All"], ["weapon", "Weapons"], ["armor", "Armour"], ["potion", "Potions"], ["material", "Materials"], ["valuable", "Valuables"], ["quest", "Quest"]]
+const NOTE_FILTERS := [["lore", "Lore"], ["rumour", "Rumours"]]
 const KIND_ICON := {"weapon": "sword", "armor": "armor", "outfit": "armor", "potion": "potion", "key": "key", "quest": "quest", "material": "material",
 	"collectible": "collectible", "trophy": "trophy"}
 const INK_HEX := "#38230f"
@@ -27,7 +28,8 @@ const DONE_HEX := "#4f6b25"
 
 var section := "quests"
 var filter := "main"
-var item_filter := "all"
+var item_filter := "gear"
+var note_filter := "lore"
 var sort_by_name := false
 
 var book: PanelContainer
@@ -35,6 +37,9 @@ var spread: HBoxContainer
 var left_page: PanelContainer
 var right_page: PanelContainer
 var map_page: PanelContainer
+var skills_page: PanelContainer
+var skills: SkillsPage
+var second_btn: Button
 var tab_buttons := {}
 var page_title: Label
 var page_count: Label
@@ -46,8 +51,9 @@ var detail_title: Label
 var empty_icon: TextureRect
 var seal: TextureRect
 var action_btn: Button
-var portrait: SubViewportContainer
-var portrait_cam: Camera3D
+## You, as you would look with the chosen thing on (Gear only; made when it is wanted, gone after).
+var portrait: HeroPreview
+var _beside: HBoxContainer
 
 var map_view: Control
 var map_tex: Texture2D
@@ -127,6 +133,13 @@ func _ready() -> void:
 	col.add_child(map_page)
 	_build_map()
 
+	skills_page = _page()
+	skills_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	skills_page.visible = false
+	col.add_child(skills_page)
+	skills = SkillsPage.new()
+	skills_page.add_child(skills)
+
 
 func _page() -> PanelContainer:
 	var p := PanelContainer.new()
@@ -200,32 +213,31 @@ func _build_right() -> void:
 	head.add_child(seal)
 	v.add_child(_rule())
 
-	# The explorer as they stand now (inventory only): a second camera on the live world.
-	portrait = SubViewportContainer.new()
-	portrait.stretch = true
-	portrait.custom_minimum_size = Vector2(0, 300)
-	portrait.visible = false
-	var sv := SubViewport.new()
-	sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	sv.msaa_3d = Viewport.MSAA_DISABLED
-	portrait.add_child(sv)
-	portrait_cam = Camera3D.new()
-	portrait_cam.fov = 32.0
-	sv.add_child(portrait_cam)
-	v.add_child(portrait)
-
 	empty_icon = TextureRect.new()
 	empty_icon.custom_minimum_size = Vector2(0, 150)
 	empty_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	empty_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	empty_icon.modulate = Color(UiTheme.INK_SOFT, 0.35)
 	v.add_child(empty_icon)
+	_beside = HBoxContainer.new()
+	_beside.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_beside.add_theme_constant_override("separation", 12)
+	v.add_child(_beside)
 	detail = RichTextLabel.new()
 	detail.bbcode_enabled = true
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(detail)
+	_beside.add_child(detail)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	v.add_child(row)
 	action_btn = UiTheme.button("", "", _action, Vector2(0, 60))
-	v.add_child(action_btn)
+	action_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(action_btn)
+	second_btn = UiTheme.button("", "", _second, Vector2(0, 60))
+	second_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	second_btn.visible = false
+	row.add_child(second_btn)
 
 
 func _rule() -> TextureRect:
@@ -252,6 +264,7 @@ func open_journal(at := "") -> void:
 
 func close_journal() -> void:
 	visible = false
+	_drop_portrait()
 	get_tree().paused = false
 	closed.emit()
 
@@ -276,14 +289,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_section(key: String, turn := true) -> void:
+	if key in ["lore", "notes"]:
+		note_filter = "rumour" if key == "notes" else note_filter
+		key = "lore"
 	if turn and key != section:
 		UiTheme.sound(get_tree(), "page_turn", -10.0)
 		_turn_page()
 	section = key
 	for k in tab_buttons:
 		tab_buttons[k].set_pressed_no_signal(k == key)
-	spread.visible = key != "map"
+	spread.visible = not key in ["map", "skills"]
 	map_page.visible = key == "map"
+	skills_page.visible = key == "skills"
 	# The map gets (nearly) the whole screen.
 	var m := 6 if key == "map" else 40
 	book.offset_left = m
@@ -297,7 +314,7 @@ func _show_section(key: String, turn := true) -> void:
 func _turn_page() -> void:
 	if UiTheme.reduced_motion or not visible:
 		return
-	var page: Control = map_page if section == "map" else right_page
+	var page: Control = {"map": map_page, "skills": skills_page}.get(section, right_page)
 	page.pivot_offset = Vector2(0, page.size.y * 0.5)
 	page.scale.x = 0.2
 	page.modulate.a = 0.3
@@ -310,7 +327,8 @@ func _turn_page() -> void:
 func refresh() -> void:
 	if not visible:
 		return
-	portrait.visible = false
+	if section != "inventory":
+		_drop_portrait()
 	match section:
 		"quests":
 			_fill_quests()
@@ -319,9 +337,11 @@ func refresh() -> void:
 		"discoveries":
 			_fill_discoveries()
 		"lore":
-			_fill_notes("lore")
-		"notes":
-			_fill_notes("rumour")
+			_fill_notes(note_filter)
+		"skills":
+			if skills.state == null:
+				skills.setup(state)
+			skills.refresh()
 		"inventory":
 			_fill_inventory()
 		"map":
@@ -373,6 +393,7 @@ func _detail(title: String, bbcode: String, sealed: bool) -> void:
 	seal.visible = sealed
 	empty_icon.visible = false
 	action_btn.visible = false
+	second_btn.visible = false
 	detail.scroll_to_line(0)
 
 
@@ -386,7 +407,7 @@ func _select(i: int) -> void:
 			_show_person(list_ids[i])
 		"discoveries":
 			_show_discovery(list_ids[i])
-		"lore", "notes":
+		"lore":
 			var n: Dictionary = list_ids[i]
 			_detail(n.title, "[i]%s[/i]" % n.text, false)
 		"inventory":
@@ -407,8 +428,23 @@ func _action() -> void:
 			_show_quest(id)
 			_relabel_quests()
 		"inventory":
-			state.equip(id)
-			_fill_inventory()
+			if id is Array:
+				return   # an empty place
+			if state.is_worn(id):
+				state.take_off(state.slot_of(id))
+			else:
+				state.equip(id)
+			_fill_inventory(id)
+		"people":
+			var wp = state.flags.get("waypoint", {})
+			if wp is Dictionary and wp.get("npc", "") == id:
+				state.flags.erase("waypoint")
+			else:
+				var v: Villager = quests.story.by_id.get(id)
+				if v:
+					# The way to them, wherever they have got to (World._update_waypoint).
+					state.flags["waypoint"] = {"name": v.display_name, "npc": id, "pos": [v.global_position.x, v.global_position.z]}
+			_show_person(id)
 
 
 # ---------- Quests ----------
@@ -557,7 +593,15 @@ func _show_person(id: String) -> void:
 		t += "[b]Quests[/b]\n• " + "\n• ".join(theirs) + "\n"
 	if id == "mira_vale" and Mira.instance:
 		t += "\n" + Mira.instance.journal_text()
+	var wp = state.flags.get("waypoint", {})
+	var led: bool = wp is Dictionary and wp.get("npc", "") == id
+	if player:
+		var away := int(Vector2(player.global_position.x - v.global_position.x, player.global_position.z - v.global_position.z).length())
+		t += "\n[color=%s]%s, %d m away%s[/color]\n" % [SOFT_HEX, "Indoors or asleep" if v.hiding else "Out and about", away, ". Follow the blue-green arrow." if led else ""]
 	_detail(v.display_name, t, false)
+	action_btn.visible = true
+	action_btn.text = "Stop leading me there" if led else "Show me the way"
+	action_btn.icon = UiTheme.icon("pin")
 
 
 # ---------- Discoveries ----------
@@ -663,7 +707,9 @@ func _contracts_done() -> int:
 # ---------- Lore and notes ----------
 
 func _fill_notes(kind: String) -> void:
-	_begin("Lore" if kind == "lore" else "Notes", [], "", Callable())
+	_begin("Writings", NOTE_FILTERS, kind, func(k: String) -> void:
+		note_filter = k
+		_fill_notes(k))
 	for n in state.flags.get("journal_notes", []):
 		if n.get("kind", "") == kind:
 			_add(n, n.get("title", ""), "lore" if kind == "lore" else "note")
@@ -675,68 +721,138 @@ func _fill_notes(kind: String) -> void:
 
 # ---------- Inventory ----------
 
-func _fill_inventory() -> void:
-	_begin("Inventory", ITEM_FILTERS + [["sort", "Sort: name" if sort_by_name else "Sort: kind"]], item_filter, func(k: String) -> void:
+## keep: the item to have chosen (the first one if not given).
+func _fill_inventory(keep := "") -> void:
+	_begin("Gear" if item_filter == "gear" else "Your bag", ITEM_FILTERS + ([["sort", "Sort: name" if sort_by_name else "Sort: kind"]] if item_filter != "gear" else []), item_filter, func(k: String) -> void:
 		if k == "sort":
 			sort_by_name = not sort_by_name
 		else:
 			item_filter = k
 		_fill_inventory())
-	var ids := ["iron_sword"] + GameState.OUTFITS + state.items.keys()
-	var kinds := ["weapon", "armor", "outfit", "potion", "key", "quest", "material", "collectible", "trophy"]
-	if sort_by_name:
-		ids.sort_custom(func(a, b): return state.item_name(a) < state.item_name(b))
+	if item_filter == "gear":
+		_fill_worn()
 	else:
-		ids.sort_custom(func(a, b): return kinds.find(state.item(a).kind) < kinds.find(state.item(b).kind) or (kinds.find(state.item(a).kind) == kinds.find(state.item(b).kind) and a < b))
-	for id in ids:
-		var it := state.item(id)
-		var k: String = it.kind
-		var group := "valuable" if k in ["collectible", "trophy"] else ("quest" if k in ["quest", "key"] else ("armor" if k == "outfit" else k))
-		if item_filter != "all" and group != item_filter:
-			continue
-		var n := 1 if id == "iron_sword" or id in GameState.OUTFITS else state.count(id)
-		var eq: bool = (id == state.weapon or id == state.armor or id == state.outfit)
-		_add(id, it.name + (" ×%d" % n if n > 1 else "") + ("   ✦ equipped" if eq else ""), KIND_ICON.get(k, "collectible"),
-			Color(0.55, 0.3, 0.05) if eq else UiTheme.INK_SOFT)
+		var ids := (["iron_sword"] if state.count("iron_sword") == 0 else []) + GameState.OUTFITS + state.items.keys()
+		var kinds := ["weapon", "armor", "outfit", "potion", "key", "quest", "material", "collectible", "trophy"]
+		if sort_by_name:
+			ids.sort_custom(func(a, b): return state.item_name(a) < state.item_name(b))
+		else:
+			ids.sort_custom(func(a, b): return kinds.find(state.item(a).kind) < kinds.find(state.item(b).kind) or (kinds.find(state.item(a).kind) == kinds.find(state.item(b).kind) and a < b))
+		for id in ids:
+			var it := state.item(id)
+			var k: String = it.kind
+			var group := "valuable" if k in ["collectible", "trophy"] else ("quest" if k in ["quest", "key"] else ("armor" if k == "outfit" else k))
+			if item_filter != "all" and group != item_filter:
+				continue
+			var n := 1 if id == "iron_sword" or id in GameState.OUTFITS else state.count(id)
+			var eq := _in_use(id)
+			_add(id, it.name + (" ×%d" % n if n > 1 else "") + ("   ✦ in use" if eq else ""), Smithy.icon_of(it) if k in ["weapon", "armor"] else KIND_ICON.get(k, "collectible"),
+				Color(0.55, 0.3, 0.05) if eq else UiTheme.INK_SOFT)
 	_finish("Nothing here", "armor", "No items of this kind in your bag.")
-	_update_portrait()
+	if keep != "" and keep in list_ids:
+		list.select(list_ids.find(keep))
+		list.ensure_current_is_visible()
+		_select(list_ids.find(keep))
 
 
-func _show_item(id: String) -> void:
+func _in_use(id: String) -> bool:
+	return id == state.weapon or id == state.ranged or id == state.outfit or state.is_worn(id)
+
+
+## What you wear and hold, place by place, with what else you have for each under it.
+func _fill_worn() -> void:
+	var gold := Color(0.55, 0.3, 0.05)
+	var others := func(test: Callable) -> void:
+		for id in (["iron_sword"] if state.count("iron_sword") == 0 else []) + state.items.keys():
+			if not _in_use(id) and state.item(id).get("kind", "") in ["weapon", "armor"] and test.call(id, state.item(id)):
+				_add(id, "        %s%s" % [state.item_name(id), "  " + "◆".repeat(state.level_of(id)) if state.level_of(id) > 0 else ""], Smithy.icon_of(state.item(id)), Color(UiTheme.INK_SOFT, 0.55))
+	var line := func(place: String, id: String, empty: String, icon: String) -> void:
+		if id == "":
+			_add([place], "%s:  %s" % [place, empty], icon, Color(UiTheme.INK_SOFT, 0.55))
+		else:
+			_add(id, "%s:  %s  %s" % [place, state.item_name(id), "◆".repeat(state.level_of(id))], Smithy.icon_of(state.item(id)), gold)
+	line.call("In hand", state.weapon, "", "sword")
+	others.call(func(_id: String, it: Dictionary) -> bool: return it.kind == "weapon" and not it.get("ranged", false))
+	if state.ranged != "":
+		line.call("Bow", state.ranged, "", "arrows")
+		others.call(func(_id: String, it: Dictionary) -> bool: return it.get("ranged", false))
+	for slot in Armour.SLOTS:
+		line.call({"head": "Head", "chest": "Chest", "hands": "Hands", "legs": "Legs"}[slot], state.worn.get(slot, ""), "nothing", Smithy.SLOT_ICON[slot])
+		others.call(func(_id: String, it: Dictionary) -> bool: return it.kind == "armor" and it.get("slot", "chest") == slot)
+
+
+func _show_item(id: Variant) -> void:
+	_portrait_of("" if id is Array else str(id))
+	if id is Array:
+		_detail(id[0], "[color=%s]Nothing on.[/color]\n\nBram's forge in Brickton makes armour for the head, chest, hands and legs. Four pieces of one kind give something more.%s" % [SOFT_HEX, _you_line()], false)
+		return
 	var it := state.item(id)
-	var eq: bool = (id == state.weapon or id == state.armor or id == state.outfit)
-	var t := "[color=%s]%s%s%s[/color]\n\n%s\n" % [SOFT_HEX, it.kind.capitalize(), ("  ·  " + str(it.rarity).capitalize()) if it.has("rarity") else "", "  ·  equipped" if eq else "", it.get("desc", "")]
+	var eq := _in_use(id)
+	var gear_item: bool = it.kind in ["weapon", "armor"]
+	var t := "[color=%s]%s%s[/color]\n\n%s\n" % [SOFT_HEX, Smithy.kind_line(it) if gear_item else it.kind.capitalize(), "  ·  in use" if eq else "", it.get("desc", "")]
 	if it.has("source"):
 		t += "[color=%s]%s[/color]\n" % [SOFT_HEX, it.source]
-	if it.kind == "weapon":
-		t += "\n[b]Damage[/b]  ×%.2f" % float(it.get("damage", 1.0))
-	if it.kind == "armor":
-		t += "\n[b]Damage taken[/b]  ×%.2f" % float(it.get("armor", 1.0))
-		if it.has("frost"):
-			t += "     [b]Frost[/b]  ×%.2f" % float(it.frost)
-		if it.has("fire"):
-			t += "     [b]Fire[/b]  ×%.2f" % float(it.fire)
-	t += "\n\n[color=%s]─────────────[/color]\n[b]%s[/b]   Level %d   ·   XP %d / %d\nCoins %d   ·   Reputation %d   ·   Health %d\nSword ×%.2f   ·   Weapon: %s   ·   Armour: %s" % [
-		SOFT_HEX, "The Explorer", state.level, state.xp, state.xp_for_next(), state.coins, state.reputation, int(player.max_health), state.sword_damage_mult(),
-		state.item_name(state.weapon), state.item_name(state.armor) if state.armor != "" else "none"]
+	if gear_item:
+		t += "\n" + Smithy.numbers(state, id)
+		if not eq:
+			t += _against(id)
+		t += "\n[color=%s]%s[/color]" % [SOFT_HEX, Smithy.marks(state.level_of(id))]
+		if state.level_of(id) < 5:
+			t += "  [color=%s]A blacksmith can improve it.[/color]" % SOFT_HEX
+		t += Smithy.set_line(state, it)
+	t += _you_line()
 	_detail(it.name, t, false)
-	portrait.visible = player != null and player.is_inside_tree()
-	action_btn.visible = it.kind in ["weapon", "armor", "outfit"] and not eq
-	action_btn.text = "Wear" if it.kind == "outfit" else "Equip"
-	action_btn.icon = UiTheme.icon(KIND_ICON.get(it.kind, "armor"))
+	var takes_off := state.is_worn(id)
+	action_btn.visible = it.kind in ["weapon", "armor", "outfit"] and (not eq or takes_off)
+	action_btn.text = "Take off" if takes_off else ("Wear" if it.kind in ["outfit", "armor"] else "Use this")
+	action_btn.icon = UiTheme.icon(Smithy.icon_of(it) if gear_item else KIND_ICON.get(it.kind, "armor"))
+	second_btn.visible = takes_off and it.get("slot", "") == "head"
+	second_btn.text = "Show it" if state.has_flag("hide_helm") else "Don't show it"
 
 
-## Points the portrait camera at the explorer's front.
-func _update_portrait() -> void:
-	if player == null or not player.is_inside_tree():
-		return
-	var sv: SubViewport = portrait.get_child(0)
-	sv.world_3d = player.get_world_3d()
-	var yaw: float = player.body.rotation.y
-	var fwd := Vector3(sin(yaw), 0, cos(yaw))
-	var at := player.global_position + Vector3(0, 1.0, 0)
-	portrait_cam.global_position = at + fwd * 2.6 + Vector3(0, 0.25, 0)
-	portrait_cam.look_at(at, Vector3.UP)
+## Better or worse than what is in its place now.
+func _against(id: String) -> String:
+	var it := state.item(id)
+	var now: String = state.worn.get(state.slot_of(id), "") if it.kind == "armor" else (state.ranged if it.get("ranged", false) else state.weapon)
+	if now == "":
+		return ""
+	var d := (state.damage_taken(now) - state.damage_taken(id)) * 100.0 if it.kind == "armor" else (state.damage_of(id) / state.damage_of(now) - 1.0) * 100.0
+	if absf(d) < 0.5:
+		return "\n[color=%s]About the same as your %s.[/color]" % [SOFT_HEX, state.item_name(now)]
+	var what := "blow stopped" if it.kind == "armor" else "damage"
+	return "\n[color=%s]%s %d%% %s %s than your %s.[/color]" % [DONE_HEX if d > 0 else "#8c2a18", "▲" if d > 0 else "▼", absi(int(round(d))), "more" if d > 0 else "less", what, state.item_name(now)]
+
+
+func _you_line() -> String:
+	var bits := "\n\n[color=%s]─────────────[/color]\n[b]%s[/b]   Level %d   ·   XP %d / %d\nCoins %d   ·   Health %d   ·   Blows cut by %d%%" % [
+		SOFT_HEX, state.hero.get("name", "The Explorer") if not state.hero.get("legacy", false) else "The Explorer", state.level, state.xp, state.xp_for_next(), state.coins,
+		int(player.max_health), int(round((1.0 - player.armor_mult) * 100.0))]
+	var n := Skills.left(state)
+	if n > 0:
+		bits += "\n[color=%s]✦ %d skill point%s to spend[/color]" % [DONE_HEX, n, "" if n == 1 else "s"]
+	return bits
+
+
+## The second button: a helm can be worn without being seen.
+func _second() -> void:
+	state.set_flag("hide_helm", not state.has_flag("hide_helm"))
+	state.apply_stats()
+	_fill_inventory(state.worn.get("head", ""))
+
+
+func _portrait_of(item := "") -> void:
+	if portrait == null:
+		portrait = HeroPreview.new()
+		portrait.custom_minimum_size = Vector2(210, 0)
+		_beside.add_child(portrait)
+		_beside.move_child(portrait, 0)
+	portrait.show_state(state, item)
+
+
+func _drop_portrait() -> void:
+	if portrait:
+		portrait.queue_free()
+		portrait = null
 
 
 # ---------- Map ----------

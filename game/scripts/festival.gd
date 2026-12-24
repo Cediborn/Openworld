@@ -455,6 +455,10 @@ class Minigame:
 			fest.hud.toast(msg, "")
 		queue_free()
 
+	## You are gone from the game (Player.let_go).
+	func give_up() -> void:
+		finish()
+
 
 ## Five arrows at the three targets: the aim sways with your breathing; hold
 ## to steady it (a little while), let go to loose.
@@ -484,7 +488,7 @@ class Archery:
 		reticle.mesh = tm
 		reticle.material_override = Structures.glow_mat(Color(1.0, 0.2, 0.1), 4.0)
 		reticle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		fest.add_child(reticle)
+		add_child(reticle)      # (gone with the game, however it ends)
 		fest.hud.toast("Hold to draw and steady your aim, release to loose.", "")
 
 	func target() -> Node3D:
@@ -516,7 +520,6 @@ class Archery:
 		reticle.global_basis = tg.global_basis * Basis(Vector3.RIGHT, PI * 0.5)
 		if p.dodge_pressed:
 			finish("You put the bow down.")
-			reticle.queue_free()
 			return
 		# Loose on release (or on a tap if there was no draw).
 		if (held_before and not held) or (p.attack_pressed and not held):
@@ -551,7 +554,6 @@ class Archery:
 			var tokens := 2 if score >= int(fest.cfg.archery.gold) else (1 if score >= int(fest.cfg.archery.token) else 0)
 			if tokens > 0:
 				fest.give_tokens(tokens, "Archery (%d points)" % score)
-			reticle.queue_free()
 			finish("Final score: %d." % score if tokens == 0 else "")
 
 
@@ -621,6 +623,11 @@ class Wrestle:
 			_done(true, "")
 		elif bar <= -1.0:
 			_done(false, "%s slams your hand down. The crowd groans." % who.name)
+
+	func give_up() -> void:
+		if is_instance_valid(foe):
+			foe.queue_free()
+		finish()
 
 	func _done(won: bool, msg: String) -> void:
 		if won:

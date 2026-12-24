@@ -68,6 +68,17 @@ var hide_spot := Vector3.INF
 var foe: Node3D
 var attack_cd := 0.0
 var patrol_i := 0
+## Somebody else has them for now (Companion, ActOne): called with delta instead of their own
+## day, chatter and fears. They still turn to you while you talk.
+var driver := Callable()
+## A driven person who stays in one place: they rest like everybody else when you are far away.
+var local := false
+## What they say when you speak to them, ahead of everything but a quest: -> conversation or {}.
+var talk_hook := Callable()
+## No "Talk to" over them unless you stop and turn to them (somebody who is always at your elbow).
+var quiet := false
+## Busy with something that must not be interrupted: no "Talk to" at all (a scene is being played).
+var deaf := false
 ## Fewer animation updates when far from the camera (set by Story).
 var lod := 0
 var _lod_skip := 0
@@ -163,8 +174,13 @@ const MARKER_Y := 2.55
 const MARKER_PIXEL := 0.0042
 ## Beyond this distance (metres) a marker stops shrinking on screen.
 const MARKER_FAR := 12.0
+## Beyond this one it isn't shown: across town, not across the world (a horizon full
+## of marks hides the one you are looking for).
+const MARKER_SEEN := 150.0
 const MARKER_YELLOW := Color(1.0, 0.82, 0.08)
 const MARKER_BLUE := Color(0.55, 0.85, 1.0)
+## The render layer of the marks (15): cameras leave it out while somebody is talking.
+const MARKER_LAYER := 15
 static var _marker_font: FontVariation
 
 
@@ -186,6 +202,8 @@ static func make_marker(kind := "") -> Label3D:
 	m.render_priority = 10
 	m.outline_render_priority = 9
 	m.double_sided = true
+	m.visibility_range_end = MARKER_SEEN
+	m.layers = 1 << (MARKER_LAYER - 1)
 	m.visible = false
 	paint_marker(m, kind)
 	return m
@@ -202,6 +220,9 @@ static func paint_marker(m: Label3D, kind: String) -> void:
 ## size up close, then a constant size on screen so far ones don't vanish.
 static func fit_marker(m: Label3D, d: float) -> void:
 	var far := d > MARKER_FAR
+	var seen := clampf((d - 3.2) / 1.6, 0.0, 1.0)      # (right in front of the view it would fill it)
+	m.modulate.a = seen
+	m.outline_modulate.a = 0.95 * seen
 	m.fixed_size = far
 	m.pixel_size = MARKER_PIXEL / MARKER_FAR if far else MARKER_PIXEL
 
@@ -215,11 +236,13 @@ func set_marker(kind: String) -> void:
 
 
 ## Dialogue lines for a context key (original quest stage names, "default",
-## "night", or quest-specific keys set in npcs.json).
+## "night", or quest-specific keys set in npcs.json; "crowned": once it is settled who has the west).
 func lines_for(stage: String) -> Array:
 	var all: Dictionary = cfg.get("lines", {})
 	if Festival.active and all.has("festival") and stage in ["default", "done"]:
 		return all["festival"]
+	if all.has("crowned") and stage in ["default", "done"] and IronCrown.settled():
+		return all["crowned"]
 	if all.has(stage):
 		return all[stage]
 	if all.has("default"):
@@ -253,7 +276,7 @@ func _process(delta: float) -> void:
 		return
 	if marker.visible:
 		marker.position.y = MARKER_Y * body.scale.x + 0.12 * sin(Time.get_ticks_msec() * 0.004 + home.x)
-	if lod > 0:
+	if lod > 0 and not driver.is_valid():
 		# Far away: update a third as often, with three frames' worth of time.
 		_lod_skip = (_lod_skip + 1) % 3
 		if _lod_skip != 0:
@@ -270,7 +293,13 @@ func _process(delta: float) -> void:
 	if talking and player:
 		var to := player.global_position - global_position
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 6.0, 0, 1))
-		body.play("Idle_Talking", 0.3)
+		body.play(cfg.get("talk_anim", "Idle_Talking"), 0.3)
+		return
+	if driver.is_valid():
+		_say_t -= delta
+		if _say and _say_t <= 0.0:
+			_say.visible = false
+		driver.call(delta)
 		return
 	_routine_check -= delta
 	if _routine_check <= 0.0:
@@ -839,6 +868,8 @@ static func _anim_speed(anim_name: String) -> float:
 ## away to simulate: puts them where their day has them by now (home in
 ## their room at night, out again by day) instead of replaying the walk.
 func catch_up() -> void:
+	if driver.is_valid():
+		return
 	if talking or hiding or cfg.get("keep", false) or wanted_routine() == routine:
 		return
 	var want := wanted_routine()
@@ -1153,6 +1184,7 @@ func _chat_lines(v: Villager) -> Array:
 		topics.append(["How's the %s trade?" % v.occupation, "Can't complain. Well, I can. I do."])
 	if "greedy" in v.traits:
 		topics.append(["You owe me two coppers from last week.", "Do I? I don't remember that."])
+	topics.append_array(IronCrown.gossip(global_position))
 	topics.append(["Morning. Or is it afternoon already?", "Feels like evening to my feet."])
 	return topics[absi(hash(id + v.id + str(int(hour)))) % topics.size()]
 

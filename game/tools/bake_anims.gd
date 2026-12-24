@@ -231,6 +231,227 @@ func _specs() -> Array:
 	specs.append_array(_living_world_specs(guard))
 	specs.append_array(_climb_specs())
 	specs.append_array(_mount_specs())
+	specs.append_array(_technique_specs(guard))
+	specs.append_array(_oath_specs(guard))
+	return specs
+
+
+# ---------- Techniques (data/skills.json), the bow drawn by degrees, the shard ----------
+
+func _technique_specs(guard: Dictionary) -> Array:
+	var specs := []
+	var st := _stand()
+	# Shield bash: coil behind the shield, then drive it forward with the whole body.
+	specs.append({"name": "Shield_Bash", "keys": [
+		_k(0.0, "smooth", guard),
+		_k(0.2, "out", guard, {"hips": [0, -0.16, -0.08], "hips_rot": [4, 30, 0], "spine": [12, 8, 0], "chest": [6, 6, 0], "head": [-6, -34, 0],
+			"l_upper": [0.35, -0.8, 0.1], "l_fore": [-0.55, 0.5, 0.65], "r_upper": [-0.5, -0.7, 0.1], "r_fore": [-0.2, 0.2, 0.95]}),
+		_k(0.34, "in", guard, {"hips": [0, -0.2, 0.26], "hips_rot": [12, -26, 0], "spine": [12, -8, 0], "chest": [8, -8, 0], "head": [-14, 32, 0],
+			"l_upper": [-0.05, 0.02, 1.0], "l_fore": [-0.92, 0.22, 0.32], "r_upper": [-0.6, -0.7, -0.45], "r_fore": [-0.35, -0.2, 0.9], "blade": [-0.3, 0.5, 0.8],
+			"foot_l": [0.04, 0, 0.56], "foot_r": [-0.02, 0, -0.1]}),
+		_k(0.48, "smooth", guard, {"hips": [0, -0.18, 0.24], "hips_rot": [10, -20, 0], "spine": [10, -6, 0], "head": [-10, 24, 0],
+			"l_upper": [0.0, -0.02, 1.0], "l_fore": [-0.9, 0.25, 0.35], "r_upper": [-0.6, -0.7, -0.35], "r_fore": [-0.3, -0.1, 0.95], "foot_l": [0.04, 0, 0.56]}),
+		_k(0.86, "smooth", guard)]})
+	# Earthsplitter: the whole weight comes down on one knee, blade in the ground.
+	var struck := {"hips": [0, -0.46, 0.2], "hips_rot": [22, 0, 0], "spine": [22, 0, 0], "chest": [14, 0, 0], "head": [-26, 0, 0],
+		"r_upper": [-0.08, -0.5, 0.86], "r_fore": [0.06, -0.85, 0.5], "blade": [0.04, -0.8, 0.6],
+		"l_upper": [0.12, -0.5, 0.86], "l_fore": [-0.08, -0.85, 0.5], "foot_l": [0.06, 0, 0.62], "foot_r": [-0.05, 0, -0.42]}
+	specs.append({"name": "Earthsplitter", "keys": [
+		_k(0.0, "smooth", guard, {"hips": [0, -0.24, 0]}),
+		_k(0.3, "out", guard, {"hips": [0, 0.04, -0.06], "hips_rot": [-14, 0, 0], "spine": [-18, 0, 0], "chest": [-16, 0, 0], "head": [-6, 0, 0],
+			"r_upper": [-0.18, 0.98, -0.12], "r_fore": [0.05, 0.6, -0.8], "blade": [0.0, -0.2, -0.98],
+			"l_upper": [0.18, 0.98, -0.12], "l_fore": [-0.05, 0.6, -0.8], "foot_l": [0.04, 0.2, -0.1], "foot_r": [-0.04, 0.28, -0.3]}),
+		_k(0.56, "smooth", guard, {"hips": [0, 0.02, -0.04], "hips_rot": [-10, 0, 0], "spine": [-14, 0, 0], "chest": [-14, 0, 0],
+			"r_upper": [-0.18, 0.98, -0.05], "r_fore": [0.05, 0.65, -0.75], "blade": [0.0, -0.1, -0.99],
+			"l_upper": [0.18, 0.98, -0.05], "l_fore": [-0.05, 0.65, -0.75], "foot_l": [0.04, 0.22, 0.1], "foot_r": [-0.04, 0.3, -0.25]}),
+		_k(0.7, "in", guard, struck),
+		_k(1.05, "smooth", guard, struck),
+		_k(1.5, "smooth", guard)]})
+	# Flash cut: hand to the hip, low; gone; standing with the arm swept through.
+	var low := {"hips": [0, -0.34, -0.02], "hips_rot": [14, 34, 0], "spine": [16, 12, 0], "chest": [8, 10, 0], "head": [-22, -46, 0],
+		"r_upper": [0.42, -0.6, 0.55], "r_fore": [0.95, -0.12, 0.05], "blade": [0.35, -0.1, -0.93], "l_upper": [0.4, -0.85, -0.1], "l_fore": [-0.1, -0.35, 0.95],
+		"foot_l": [0.05, 0, 0.1], "foot_r": [-0.08, 0, 0.55]}
+	var past := {"hips": [0, -0.32, 0.18], "hips_rot": [14, -40, 0], "spine": [10, -14, 0], "chest": [4, -14, 0], "head": [-12, 44, 0],
+		"r_upper": [-0.92, -0.05, 0.25], "r_fore": [-0.9, 0.12, -0.2], "blade": [-0.8, 0.1, -0.55], "l_upper": [0.6, -0.6, -0.5], "l_fore": [0.5, -0.5, -0.6],
+		"foot_l": [0.05, 0, -0.35], "foot_r": [-0.08, 0, 0.85]}
+	specs.append({"name": "Flash_Cut", "keys": [
+		_k(0.0, "smooth", guard),
+		_k(0.26, "out", guard, low),
+		_k(0.36, "smooth", guard, low),
+		_k(0.46, "out", guard, past),
+		_k(0.82, "smooth", guard, past),
+		_k(1.15, "smooth", guard)]})
+	# Rising fist: right down, then up through the jaw with both feet leaving the ground.
+	var g := _fight_guard()
+	specs.append({"name": "Rising_Fist", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.26, "out", g, {"hips": [0, -0.42, -0.02], "hips_rot": [18, -38, 0], "spine": [18, -12, 0], "chest": [10, -8, 0], "head": [-12, 40, 0],
+			"r_upper": [-0.3, -0.9, -0.15], "r_fore": [0.1, -0.75, 0.6], "l_upper": [0.2, -0.4, 0.88], "l_fore": [-0.3, 0.75, 0.55]}),
+		_k(0.4, "in", g, {"hips": [0, 0.16, 0.14], "hips_rot": [-14, 34, 0], "spine": [-14, 14, 0], "chest": [-12, 10, 0], "head": [-10, -30, 0],
+			"r_upper": [0.06, 0.75, 0.62], "r_fore": [0.0, 1.0, 0.05], "l_upper": [0.5, -0.75, -0.2], "l_fore": [0.1, 0.1, 0.95],
+			"foot_l": [0.04, 0.3, 0.12], "foot_r": [-0.05, 0.42, -0.02]}),
+		_k(0.58, "smooth", g, {"hips": [0, 0.12, 0.14], "hips_rot": [-12, 40, 0], "spine": [-12, 14, 0], "head": [-12, -34, 0],
+			"r_upper": [0.08, 0.85, 0.5], "r_fore": [0.0, 1.0, -0.08], "l_upper": [0.5, -0.75, -0.2], "l_fore": [0.1, 0.1, 0.95],
+			"foot_l": [0.04, 0.22, 0.12], "foot_r": [-0.05, 0.34, 0.0]}),
+		_k(0.74, "in", g, {"hips": [0, -0.2, 0.08], "hips_rot": [6, 10, 0]}),
+		_k(1.0, "smooth", g)]})
+	# Groundbreaker: one knee and one fist into the ground.
+	var hit := {"hips": [0, -0.5, 0.12], "hips_rot": [30, 18, 0], "spine": [26, 8, 0], "chest": [16, 6, 0], "head": [-34, -20, 0],
+		"r_upper": [0.02, -0.75, 0.66], "r_fore": [0.05, -1.0, 0.12], "l_upper": [0.75, -0.2, -0.6], "l_fore": [0.4, 0.1, -0.9],
+		"foot_l": [0.06, 0, 0.55], "foot_r": [-0.06, 0, -0.45]}
+	specs.append({"name": "Ground_Punch", "keys": [
+		_k(0.0, "smooth", g),
+		_k(0.34, "out", g, {"hips": [0, 0.02, -0.06], "hips_rot": [-12, -36, 0], "spine": [-10, -12, 0], "chest": [-8, -10, 0], "head": [6, 40, 0],
+			"r_upper": [-0.35, 0.92, -0.2], "r_fore": [0.1, 0.8, -0.6], "l_upper": [0.3, -0.1, 0.95], "l_fore": [-0.1, 0.3, 0.95]}),
+		_k(0.5, "in", g, hit),
+		_k(0.86, "smooth", g, hit),
+		_k(1.3, "smooth", g)]})
+	# The bow by degrees: arrow on the string at 0, full draw at 1 (the game holds it at any point).
+	var full := _merge(st, {"hips_rot": [0, -48, 0], "spine": [0, -6, 0], "chest": [-2, -4, 0], "head": [2, 52, 0],
+		"l_upper": [0.04, 0.12, 1.0], "l_fore": [0.02, 0.1, 1.0], "r_upper": [-0.75, 0.18, -0.62], "r_fore": [0.78, 0.12, 0.6], "blade": [0.0, -0.3, 0.95],
+		"foot_l": [0.1, 0, 0.18], "foot_r": [-0.12, 0, -0.1]})
+	var nock := _merge(full, {"l_upper": [0.1, -0.12, 0.98], "l_fore": [0.02, 0.02, 1.0], "r_upper": [-0.38, -0.3, 0.86], "r_fore": [0.5, 0.15, 0.85], "chest": [2, 2, 0]})
+	specs.append({"name": "Bow_Draw", "loop": true, "keys": [_k(0.0, "smooth", nock), _k(0.5, "smooth", _merge(nock, {"r_upper": [-0.8, 0.0, 0.2], "r_fore": [0.72, 0.18, 0.66], "l_upper": [0.06, 0.05, 1.0], "l_fore": [0.02, 0.08, 1.0]})), _k(1.0, "smooth", full)]})
+	# An empty suit of armour keeping watch: both hands on the pommel, point on the ground, helm bowed.
+	var vigil := _merge(st, {"head": [24, 0, 0], "neck": [8, 0, 0], "spine": [3, 0, 0], "r_upper": [-0.2, -0.86, 0.46], "r_fore": [0.62, 0.1, 0.78], "blade": [0.02, -1.0, 0.05],
+		"l_upper": [0.2, -0.86, 0.46], "l_fore": [-0.62, 0.12, 0.78], "foot_l": [0.06, 0, 0.0], "foot_r": [-0.06, 0, 0.2]})
+	specs.append({"name": "Vigil", "loop": true, "keys": [_k(0.0, "smooth", vigil), _k(3.0, "smooth", vigil, {"head": [25, 0, 0]}), _k(6.0, "smooth", vigil)]})
+	# Knocked open: guard gone, on one knee, holding itself up on the sword.
+	var open_ := _merge(st, {"hips": [0, -0.44, 0.0], "hips_rot": [14, 6, 0], "spine": [18, 0, 0], "chest": [12, 0, 0], "head": [22, 8, 0],
+		"r_upper": [-0.35, -0.6, 0.7], "r_fore": [0.1, -0.1, 1.0], "blade": [0.05, -0.98, 0.2], "l_upper": [0.55, -0.8, 0.1], "l_fore": [0.25, -0.9, 0.3], "foot_l": [0.08, 0, 0.42], "foot_r": [-0.06, 0, -0.5]})
+	specs.append({"name": "Reeling", "loop": true, "keys": [_k(0.0, "smooth", open_), _k(0.7, "smooth", open_, {"spine": [21, 0, 0], "hips": [0, -0.46, 0.0]}), _k(1.4, "smooth", open_)]})
+	# Two hands on something that does not want to come out: set, heave, and it gives.
+	var grip := _merge(st, {"hips": [0, -0.2, 0.1], "hips_rot": [16, 0, 0], "spine": [16, 0, 0], "chest": [8, 0, 0], "head": [-10, 0, 0],
+		"r_upper": [-0.14, 0.12, 0.97], "r_fore": [0.2, 0.3, 0.95], "l_upper": [0.14, 0.12, 0.97], "l_fore": [-0.2, 0.3, 0.95], "foot_l": [0.05, 0, 0.35], "foot_r": [-0.05, 0, -0.1]})
+	var heave := _merge(grip, {"hips": [0, -0.25, -0.22], "hips_rot": [-12, 0, 0], "spine": [-6, 0, 0], "chest": [-6, 0, 0], "head": [4, 0, 0],
+		"r_upper": [-0.2, 0.28, 0.95], "l_upper": [0.2, 0.28, 0.95]})
+	specs.append({"name": "Pull_Free", "keys": [
+		_k(0.0, "smooth", st),
+		_k(0.6, "smooth", grip),
+		_k(1.1, "smooth", heave), _k(1.6, "smooth", _merge(heave, {"hips": [0, -0.27, -0.26], "hips_rot": [-14, 3, 0]})),
+		_k(2.0, "smooth", grip, {"hips": [0, -0.2, 0.02]}),
+		_k(2.5, "smooth", _merge(heave, {"hips": [0, -0.27, -0.3], "hips_rot": [-16, -3, 0]})),
+		_k(2.75, "out", _merge(st, {"hips": [0, -0.12, -0.4], "hips_rot": [-14, 12, 0], "spine": [-14, 0, 0], "chest": [-10, 0, 0], "head": [-10, 0, 0],
+			"r_upper": [-0.35, 0.75, 0.5], "r_fore": [0.1, 0.9, 0.3], "l_upper": [0.35, 0.75, 0.5], "l_fore": [-0.1, 0.9, 0.3], "foot_l": [0.05, 0, -0.1], "foot_r": [-0.05, 0, -0.65]})),
+		_k(3.5, "smooth", _merge(st, {"head": [22, 0, 0], "r_upper": [-0.12, -0.75, 0.62], "r_fore": [0.25, 0.3, 0.9], "l_upper": [0.12, -0.75, 0.62], "l_fore": [-0.25, 0.3, 0.9]})),
+		_k(4.4, "smooth", st)]})
+	return specs
+
+
+# ---------- The First Oath: its powers, and the people of Act 1 ----------
+
+func _oath_specs(guard: Dictionary) -> Array:
+	var specs := []
+	var st := _stand()
+	# Oathguard: the marked arm comes up before the face, blade to the sky, as one swears; then it is held out.
+	var salute := {"hips": [0, -0.03, 0], "hips_rot": [0, 0, 0], "spine": [-3, 0, 0], "chest": [-4, 0, 0], "upper": [0, 0, 0], "head": [-4, 0, 0],
+		"r_upper": [-0.1, -0.55, 0.82], "r_fore": [0.16, 0.97, 0.12], "blade": [0.0, 1.0, 0.02], "l_upper": [0.34, -0.8, 0.32], "l_fore": [-0.72, 0.52, 0.46]}
+	var held := {"hips": [0, -0.12, 0.08], "hips_rot": [4, 0, 0], "spine": [2, 0, 0], "chest": [0, 0, 0], "upper": [0, 0, 0], "head": [-6, 0, 0],
+		"r_upper": [-0.12, 0.02, 1.0], "r_fore": [0.1, 0.9, 0.42], "blade": [0.0, 0.99, 0.1], "l_upper": [0.42, -0.62, -0.4], "l_fore": [0.5, -0.3, 0.6],
+		"foot_l": [0.05, 0, 0.34], "foot_r": [-0.05, 0, -0.2]}
+	specs.append({"name": "Oath_Guard", "keys": [
+		_k(0.0, "smooth", guard),
+		_k(0.17, "out", guard, salute),
+		_k(0.3, "in", guard, held),
+		_k(0.78, "smooth", guard, _merge(held, {"hips": [0, -0.14, 0.08]})),
+		_k(1.15, "smooth", guard)]})
+	# Binding Law: down on one knee, the point set in the ground with both hands.
+	var planted := {"hips": [0, -0.48, 0.08], "hips_rot": [10, 0, 0], "spine": [10, 0, 0], "chest": [8, 0, 0], "upper": [0, 0, 0], "head": [-8, 0, 0],
+		"r_upper": [-0.12, -0.45, 0.88], "r_fore": [0.32, 0.1, 0.94], "blade": [0.0, -1.0, 0.04], "l_upper": [0.12, -0.45, 0.88], "l_fore": [-0.32, 0.12, 0.94],
+		"foot_l": [0.06, 0, 0.5], "foot_r": [-0.05, 0, -0.42]}
+	specs.append({"name": "Oath_Bind", "keys": [
+		_k(0.0, "smooth", guard),
+		_k(0.28, "out", guard, {"hips": [0, 0.02, 0], "hips_rot": [-6, 0, 0], "spine": [-10, 0, 0], "chest": [-8, 0, 0], "head": [-4, 0, 0],
+			"r_upper": [-0.2, 0.62, 0.76], "r_fore": [0.34, 0.75, 0.56], "blade": [0.0, -0.98, 0.18], "l_upper": [0.2, 0.62, 0.76], "l_fore": [-0.34, 0.75, 0.56]}),
+		_k(0.46, "in", guard, planted),
+		_k(1.02, "smooth", guard, _merge(planted, {"head": [4, 0, 0]})),
+		_k(1.45, "smooth", guard)]})
+	# Edict of the First King: the blade as high as the arm will take it, the other hand open.
+	var high := {"hips": [0, 0.0, 0.02], "hips_rot": [-3, 0, 0], "spine": [-6, 0, 0], "chest": [-6, 0, 0], "upper": [-2, 0, 0], "head": [-14, 0, 0],
+		"r_upper": [-0.22, 0.95, 0.2], "r_fore": [0.06, 1.0, 0.02], "blade": [0.0, 1.0, 0.0], "l_upper": [0.75, -0.45, 0.3], "l_fore": [0.72, -0.2, 0.66],
+		"foot_l": [0.06, 0, 0.08], "foot_r": [-0.08, 0, 0.12]}
+	specs.append({"name": "Oath_Edict", "keys": [
+		_k(0.0, "smooth", guard),
+		_k(0.22, "out", guard, {"hips": [0, -0.2, 0], "spine": [12, 0, 0], "chest": [8, 0, 0], "head": [0, 0, 0], "r_upper": [-0.3, -0.7, 0.5], "r_fore": [0.1, -0.5, 0.86], "blade": [0.1, -0.6, 0.8]}),
+		_k(0.5, "out", guard, high),
+		_k(1.15, "smooth", guard, _merge(high, {"head": [-10, 0, 0]})),
+		_k(1.7, "smooth", guard)]})
+	# Nature's Mercy (Elara): on one knee, both palms to the ground and out, as if smoothing a sheet.
+	var down := {"hips": [0, -0.46, 0.02], "hips_rot": [20, 0, 0], "spine": [18, 0, 0], "chest": [10, 0, 0], "head": [-14, 0, 0], "foot_l": [0.06, 0, 0.44], "foot_r": [-0.05, 0, -0.44]}
+	specs.append({"name": "Mend", "keys": [
+		_k(0.0, "smooth", st),
+		_k(0.3, "smooth", _merge(st, {"hips": [0, -0.1, 0], "spine": [6, 0, 0], "r_upper": [-0.2, -0.7, 0.68], "r_fore": [0.62, 0.2, 0.76], "l_upper": [0.2, -0.7, 0.68], "l_fore": [-0.62, 0.2, 0.76]})),
+		_k(0.62, "in", _merge(st, _merge(down, {"r_upper": [-0.05, -0.62, 0.78], "r_fore": [0.1, -0.72, 0.68], "l_upper": [0.05, -0.62, 0.78], "l_fore": [-0.1, -0.72, 0.68], "blade": [0.3, -0.1, 0.95]}))),
+		_k(1.15, "out", _merge(st, _merge(down, {"r_upper": [-0.6, -0.6, 0.53], "r_fore": [-0.5, -0.66, 0.56], "l_upper": [0.6, -0.6, 0.53], "l_fore": [0.5, -0.66, 0.56], "blade": [-0.5, -0.1, 0.86]}))),
+		_k(1.7, "smooth", st)]})
+	# A hand flung out to someone who is going down.
+	specs.append({"name": "Reach_Out", "keys": [
+		_k(0.0, "smooth", st),
+		_k(0.24, "out", _merge(st, {"hips": [0, -0.1, 0.12], "hips_rot": [6, 14, 0], "spine": [8, 4, 0], "chest": [4, 4, 0], "head": [-8, -14, 0],
+			"r_upper": [-0.1, 0.05, 1.0], "r_fore": [0.02, 0.18, 0.98], "blade": [0.1, 0.95, 0.2], "l_upper": [0.3, -0.75, 0.55], "l_fore": [-0.7, 0.3, 0.64], "foot_l": [0.04, 0, 0.36], "foot_r": [-0.04, 0, -0.1]})),
+		_k(0.8, "smooth", _merge(st, {"hips": [0, -0.12, 0.13], "hips_rot": [6, 14, 0], "spine": [8, 4, 0], "chest": [4, 4, 0], "head": [-8, -14, 0],
+			"r_upper": [-0.1, 0.1, 1.0], "r_fore": [0.02, 0.24, 0.97], "blade": [0.1, 0.95, 0.2], "l_upper": [0.3, -0.75, 0.55], "l_fore": [-0.7, 0.3, 0.64], "foot_l": [0.04, 0, 0.36], "foot_r": [-0.04, 0, -0.1]})),
+		_k(1.2, "smooth", st)]})
+	# Beaten, and glad of it: both knees on the ground, hands open.
+	var given := _merge(st, {"hips": [0, -0.5, -0.06], "hips_rot": [0, 0, 0], "spine": [10, 0, 0], "chest": [8, 0, 0], "head": [22, 0, 0], "neck": [6, 0, 0],
+		"r_upper": [-0.42, -0.8, 0.4], "r_fore": [-0.2, 0.02, 0.98], "l_upper": [0.42, -0.8, 0.4], "l_fore": [0.2, 0.02, 0.98], "blade": [0.98, 0.0, 0.2], "foot_l": [0.0, 0, -0.42], "foot_r": [0.0, 0, -0.42]})
+	specs.append({"name": "Yield", "loop": true, "keys": [_k(0.0, "smooth", given), _k(1.1, "smooth", given, {"spine": [14, 0, 0], "chest": [11, 0, 0]}), _k(2.2, "smooth", given)]})
+	# The same, looking up at whoever is talking to him.
+	var asked := _merge(given, {"head": [-12, 0, 0], "neck": [-4, 0, 0], "spine": [5, 0, 0], "chest": [3, 0, 0]})
+	specs.append({"name": "Yield_Up", "loop": true, "keys": [_k(0.0, "smooth", asked), _k(1.1, "smooth", asked, {"spine": [8, 0, 0], "head": [-10, 5, 0]}), _k(2.2, "smooth", asked)]})
+	# Sitting on his own steps with his elbows on his knees and the crown in his hands (Odran, afterwards).
+	var sat := _merge(st, {"hips": [0, -0.70, -0.10], "hips_rot": [-8, 0, 0], "spine": [26, 0, 0], "chest": [14, 0, 0], "neck": [8, 0, 0], "head": [10, 0, 0],
+		"r_upper": [-0.22, -0.78, 0.58], "r_fore": [0.30, -0.36, 0.88], "l_upper": [0.22, -0.78, 0.58], "l_fore": [-0.30, -0.36, 0.88], "blade": [0.98, 0.0, 0.2], "foot_l": [0.13, 0, 0.44], "foot_r": [-0.13, 0, 0.38]})
+	specs.append({"name": "Sit_Steps", "loop": true, "keys": [_k(0.0, "smooth", sat), _k(2.0, "smooth", sat, {"spine": [28, 0, 0], "head": [14, 0, 0]}), _k(4.0, "smooth", sat)]})
+	specs.append({"name": "Sit_Steps_Up", "loop": true, "keys": [_k(0.0, "smooth", sat, {"head": [-16, 0, 0], "spine": [20, 0, 0]}), _k(2.0, "smooth", sat, {"head": [-13, 5, 0], "spine": [21, 0, 0]}), _k(4.0, "smooth", sat, {"head": [-16, 0, 0], "spine": [20, 0, 0]})]})
+	# Royal Decree (Odran): one arm thrown forward, over everybody's heads.
+	var order := _merge(st, {"hips": [0, -0.03, 0.03], "hips_rot": [0, 10, 0], "spine": [-2, 4, 0], "chest": [-3, 4, 0], "head": [-3, -12, 0],
+		"r_upper": [-0.1, 0.2, 0.97], "r_fore": [0.04, 0.16, 0.98], "blade": [0.2, 0.1, 0.97], "l_upper": [0.3, -0.92, -0.15], "l_fore": [0.1, -0.72, 0.68], "foot_l": [0.03, 0, 0.18], "foot_r": [-0.03, 0, -0.04]})
+	specs.append({"name": "Command", "keys": [
+		_k(0.0, "smooth", st),
+		_k(0.34, "out", _merge(st, {"hips_rot": [0, -14, 0], "spine": [-2, -6, 0], "head": [0, 14, 0], "r_upper": [-0.5, 0.2, 0.5], "r_fore": [0.2, 0.9, -0.3], "blade": [0.0, 0.8, -0.5]})),
+		_k(0.52, "in", order),
+		_k(1.25, "smooth", order, {"spine": [-1, 4, 0]}),
+		_k(1.75, "smooth", st)]})
+	# Binding Order (Odran): the fist with the stone goes up, closes, and is pulled down.
+	var up := _merge(st, {"hips": [0, 0.0, 0.0], "hips_rot": [0, 8, 0], "spine": [-3, 2, 0], "chest": [-3, 2, 0], "head": [-2, -8, 0],
+		"r_upper": [-0.32, 0.12, 0.94], "r_fore": [0.06, 1.0, 0.06], "blade": [0.1, 0.3, 0.94], "l_upper": [0.26, -0.94, 0.05], "l_fore": [0.1, -0.86, 0.5]})
+	specs.append({"name": "Fist_Raise", "keys": [
+		_k(0.0, "smooth", st),
+		_k(0.4, "out", up),
+		_k(1.0, "smooth", up, {"r_upper": [-0.3, 0.18, 0.94]}),
+		_k(1.18, "in", _merge(st, {"hips": [0, -0.16, 0.06], "hips_rot": [8, 0, 0], "spine": [10, 0, 0], "chest": [8, 0, 0], "head": [-10, 0, 0],
+			"r_upper": [-0.3, -0.6, 0.72], "r_fore": [0.1, -0.1, 0.99], "blade": [0.2, -0.3, 0.93], "l_upper": [0.4, -0.86, -0.2], "l_fore": [0.2, -0.8, 0.4], "foot_l": [0.03, 0, 0.22]})),
+		_k(1.6, "smooth", _merge(st, {"hips": [0, -0.12, 0.04], "spine": [8, 0, 0], "head": [-8, 0, 0], "r_upper": [-0.3, -0.62, 0.7], "r_fore": [0.1, -0.12, 0.99], "blade": [0.2, -0.3, 0.93], "foot_l": [0.03, 0, 0.22]})),
+		_k(2.1, "smooth", st)]})
+	# Reading a long list out loud, both hands on the roll.
+	var roll := _merge(st, {"head": [16, 0, 0], "neck": [6, 0, 0], "spine": [2, 0, 0], "r_upper": [-0.2, -0.78, 0.58], "r_fore": [0.34, 0.42, 0.84], "l_upper": [0.2, -0.78, 0.58], "l_fore": [-0.34, 0.42, 0.84], "blade": [0.95, 0.2, 0.2]})
+	specs.append({"name": "Read_Roll", "loop": true, "keys": [_k(0.0, "smooth", roll), _k(1.0, "smooth", roll, {"head": [6, 0, 0]}), _k(1.7, "smooth", roll, {"head": [4, 6, 0]}), _k(2.6, "smooth", roll, {"head": [17, 0, 0]}), _k(4.0, "smooth", roll)]})
+	# The Oathless hears his own name: the helm comes up for a moment, and then he goes down on one knee
+	# over his sword, and that is all. Vigil_Rest is how he stays.
+	var watch := _merge(st, {"head": [24, 0, 0], "neck": [8, 0, 0], "spine": [3, 0, 0], "r_upper": [-0.2, -0.86, 0.46], "r_fore": [0.62, 0.1, 0.78], "blade": [0.02, -1.0, 0.05],
+		"l_upper": [0.2, -0.86, 0.46], "l_fore": [-0.62, 0.12, 0.78], "foot_l": [0.06, 0, 0.0], "foot_r": [-0.06, 0, 0.2]})
+	var rest := _merge(st, {"hips": [0, -0.45, -0.04], "hips_rot": [6, 0, 0], "spine": [9, 0, 0], "chest": [6, 0, 0], "neck": [14, 0, 0], "head": [32, 0, 0],
+		"r_upper": [-0.24, -0.36, 0.90], "r_fore": [0.60, 0.26, 0.76], "blade": [0.02, -1.0, 0.05], "l_upper": [0.24, -0.36, 0.90], "l_fore": [-0.60, 0.28, 0.76], "foot_l": [0.08, 0, 0.40], "foot_r": [-0.06, 0, -0.48]})
+	specs.append({"name": "Vigil_End", "keys": [
+		_k(0.0, "smooth", watch),
+		_k(0.45, "smooth", watch, {"head": [-8, 0, 0], "neck": [-2, 0, 0], "spine": [-1, 0, 0]}),
+		_k(1.15, "smooth", watch, {"head": [-6, 0, 0], "neck": [-2, 0, 0], "spine": [-1, 0, 0]}),
+		_k(2.1, "smooth", rest)]})
+	specs.append({"name": "Vigil_Rest", "loop": true, "keys": [_k(0.0, "smooth", rest), _k(3.0, "smooth", rest), _k(6.0, "smooth", rest)]})
+	# Hands behind the back: a man who has stood through a great many reports.
+	var behind := _merge(st, {"chest": [-4, 0, 0], "head": [2, 0, 0], "r_upper": [-0.34, -0.88, -0.32], "r_fore": [0.72, -0.66, -0.2], "l_upper": [0.34, -0.88, -0.32], "l_fore": [-0.72, -0.62, -0.3], "blade": [0.6, -0.7, 0.0], "foot_l": [0.07, 0, -0.05], "foot_r": [-0.07, 0, 0.16]})
+	specs.append({"name": "Hands_Behind", "loop": true, "keys": [_k(0.0, "smooth", behind), _k(2.0, "smooth", behind, {"chest": [-2, 0, 0], "head": [3, 4, 0]}), _k(4.0, "smooth", behind)]})
+	# Arms folded, weight on one leg.
+	var folded := _merge(st, {"hips": [0.03, -0.01, 0], "hips_rot": [0, 6, 2], "spine": [2, 0, -2], "chest": [2, 0, 0], "head": [2, -6, 0], "r_upper": [-0.26, -0.84, 0.47], "r_fore": [0.92, 0.12, 0.36], "l_upper": [0.26, -0.84, 0.44], "l_fore": [-0.9, 0.28, 0.32],
+		"blade": [0.4, 0.5, 0.6], "foot_l": [0.05, 0, 0.06], "foot_r": [-0.05, 0, 0.1]})
+	specs.append({"name": "Arms_Folded", "loop": true, "keys": [_k(0.0, "smooth", folded), _k(1.8, "smooth", folded, {"chest": [4, 0, 0], "head": [4, 6, 0]}), _k(4.0, "smooth", folded)]})
+	# Leaning a little on a staff (the staff runs along the blade).
+	var lean := _merge(st, {"hips": [0.02, -0.01, 0.0], "spine": [4, 0, -1], "head": [2, -4, 0], "r_upper": [-0.62, -0.62, 0.48], "r_fore": [-0.42, 0.46, 0.78], "blade": [0.0, 1.0, 0.03], "foot_l": [0.03, 0, 0.0], "foot_r": [-0.04, 0, 0.14]})
+	specs.append({"name": "Staff_Idle", "loop": true, "keys": [_k(0.0, "smooth", lean), _k(2.0, "smooth", lean, {"spine": [5, 0, -1], "head": [4, 6, 0]}), _k(4.0, "smooth", lean)]})
+	# A falcon on the left fist.
+	var fist := _merge(st, {"head": [2, 12, 0], "l_upper": [0.34, -0.88, 0.3], "l_fore": [0.22, 0.28, 0.93], "r_upper": [-0.2, -0.9, 0.3], "r_fore": [0.45, 0.1, 0.88], "foot_l": [0.03, 0, 0.0], "foot_r": [-0.04, 0, 0.14]})
+	specs.append({"name": "Falcon_Fist", "loop": true, "keys": [_k(0.0, "smooth", fist), _k(1.6, "smooth", fist, {"head": [6, 18, 0], "l_fore": [0.22, 0.31, 0.92]}), _k(4.0, "smooth", fist)]})
 	return specs
 
 

@@ -297,5 +297,31 @@
    0.212,
    0.194
   ]
+ },
+ "odran_valcourt": {
+  "skin_tint": [
+   1,
+   1,
+   1
+  ],
+  "hair": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "model": "male"
+ },
+ "maelis_caldor": {
+  "skin_tint": [
+   1,
+   1,
+   1
+  ],
+  "hair": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "model": "female"
  }
 }

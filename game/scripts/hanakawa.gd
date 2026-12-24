@@ -803,11 +803,11 @@ func _trees() -> void:
 	for x in [-50.0, -38.0, -26.0, 26.0, 38.0, 50.0]:
 		for s in [-1.0, 1.0]:
 			var p := _q(x, 0, RIVER_Z + s * (RIVER_HALF + 2.0))
-			_tree(p, 5.6, Color(0.95, 1.12, 0.5))
+			_tree(p, 5.6, Color(1.31, 1.24, 1.2))
 			Structures.collider(self, Vector3(0.5, 3.0, 0.5), p + Vector3(0, 1.5, 0))
 	for c in [Vector2(-14, 8), Vector2(14, 8), Vector2(-14, -8), Vector2(14, -8)]:
 		var g := _k(c.x, 0, c.y)
-		_tree(g, 6.2, Color(3.1, 1.75, 3.6))
+		_tree(g, 6.2, Color(2.56, 1.63, 3.4))
 		Structures.collider(self, Vector3(0.6, 2.6, 0.6), g + Vector3(0, 1.3, 0))
 
 

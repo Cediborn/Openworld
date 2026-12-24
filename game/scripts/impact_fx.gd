@@ -220,6 +220,51 @@ func slam(at: Vector3, r: float) -> void:
 	_burst("chip", at + Vector3.UP * 0.1, Vector3.UP, Color(0.32, 0.26, 0.2))
 
 
+## A ring of light that runs out over the ground as fast as it looks (a blighted heart).
+func wave(at: Vector3, r: float, life: float, c: Color) -> void:
+	if is_inside_tree():
+		_ring(at, true, r, life, c)
+
+
+## A round flash in the air (a shield driven forward).
+func ring(at: Vector3, r: float, c: Color) -> void:
+	if is_inside_tree():
+		_ring(at, false, r, 0.3, c)
+
+
+## The line a very fast blade leaves behind it: bright, and gone in a third of a second.
+func streak(from: Vector3, to: Vector3, c := Color(1.0, 0.95, 0.85)) -> void:
+	if not is_inside_tree() or from.distance_to(to) < 0.3:
+		return
+	var mi := MeshInstance3D.new()
+	var im := ImmediateMesh.new()
+	var cam := get_viewport().get_camera_3d()
+	var way := (to - from).normalized()
+	var side := way.cross((cam.global_position - from.lerp(to, 0.5)).normalized() if cam else Vector3.UP).normalized() * 0.07
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 9:
+		var f := i / 8.0
+		var w := side * sin(f * PI)
+		var p := from.lerp(to, f)
+		im.surface_add_vertex(p - w)
+		im.surface_add_vertex(p + w)
+	im.surface_end()
+	mi.mesh = im
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = c
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.global_transform = Transform3D.IDENTITY
+	var tw := mi.create_tween()
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.34).set_ease(Tween.EASE_IN)
+	tw.tween_callback(mi.queue_free)
+
+
 func _ring(at: Vector3, flat: bool, r: float, life: float, c: Color, mode := 0) -> void:
 	var i := _ring_i % RINGS
 	_ring_i += 1

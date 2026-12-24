@@ -11,7 +11,12 @@ extends RefCounted
 ## kind and material for each house.
 
 ## The second is the Vermilion Keep's and Hanakawa's (tools/blender/east_kit.py).
-const MODELS := ["res://assets/sites/house_kit.glb", "res://assets/sites/east_kit.glb"]
+## The third is the farmyard: barn, wagon, well, hay, barrels, crates (tools/blender/farm_kit.py).
+## The fourth is the falconer's hide above Whitecrest (tools/blender/mews.py).
+const MODELS := ["res://assets/sites/house_kit.glb", "res://assets/sites/east_kit.glb", "res://assets/sites/farm_kit.glb", "res://assets/sites/mews_kit.glb"]
+## What the farm kit is made of, by hand-laid uvs: [photograph, how much it is brightened].
+const LAID := {"oak": ["dark_wooden_planks", Color(2.05, 1.95, 1.85)], "board": ["weathered_brown_planks", Color(1.55, 1.66, 1.78)], "grey": ["wood_planks_grey", Color(2.3, 2.15, 1.95)],
+	"hay": ["thatch_roof_angled", Color(3.1, 3.05, 3.0)], "thatch": ["thatch_roof_angled", Color(2.5, 2.5, 2.55)], "bark": ["bark_brown_02", Color(1.5, 1.45, 1.4)]}
 ## Metres up the slope per course (house_kit.py, COURSE).
 const COURSE := {"Tile": 0.34, "Slate": 0.30, "Thatch": 0.9}
 
@@ -34,7 +39,20 @@ static func _material(slot: String) -> Material:
 	if _mats.has(slot):
 		return _mats[slot]
 	var mat: StandardMaterial3D
+	if LAID.has(slot):
+		mat = Structures.tex_mat_any([LAID[slot][0]], LAID[slot][1], 1.0, 0.92).duplicate()
+		mat.uv1_triplanar = false
+		mat.uv1_world_triplanar = false
+		mat.uv1_scale = Vector3.ONE
+		mat.vertex_color_use_as_albedo = true
+		if slot == "hay":
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED     # single straws
+		_mats[slot] = mat
+		return mat
 	match slot:
+		"cloth", "leaves", "wool":
+			mat = Structures.plain(Color.WHITE, 0.95).duplicate()
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"ashlar":
 			mat = Structures.tex_mat_any(["medieval_wall_01", "plastered_stone_wall"], Color(0.74, 0.77, 0.82), 0.6, 0.92).duplicate()
 		"timber":
@@ -105,6 +123,33 @@ static func dress(b: Dictionary) -> Node3D:
 	(b.door as Node3D).add_child(leaf)
 	out.tree_exiting.connect(leaf.queue_free)
 	return out
+
+
+## The same material in another colour (a blanket's wool).
+static func _dyed(slot: String, tint: Color) -> Material:
+	var key := slot + tint.to_html()
+	if not _mats.has(key):
+		var m: StandardMaterial3D = _material(slot).duplicate()
+		m.albedo_color *= tint
+		_mats[key] = m
+	return _mats[key]
+
+
+## One piece of a kit by itself (a wagon, a barrel, the barn), as an ordinary node.
+## reach: metres it shows from (0: any distance); wool: the colour of its cloth or leaves, if it has any.
+static func piece(what: String, parent: Node3D, at := Transform3D(), reach := 0.0, wool := Color.WHITE) -> Node3D:
+	_load()
+	var n := Node3D.new()
+	n.name = what
+	for slot: String in _pieces[what]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _pieces[what][slot]
+		mi.material_override = _dyed(slot, wool) if slot in ["wool", "leaves"] and wool != Color.WHITE else _material(slot)
+		mi.visibility_range_end = reach
+		n.add_child(mi)
+	parent.add_child(n)
+	n.transform = at
+	return n
 
 
 ## Draws parts of the kit: {piece: [[transform, colour], ...]}, one MultiMesh for each

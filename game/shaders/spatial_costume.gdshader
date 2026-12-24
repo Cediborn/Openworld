@@ -1,0 +1,40 @@
+shader_type spatial;
+// Clothes cut from a character's own reference sheet (tools/creatures/refmodel/costumes.py).
+// The photographs give colour and folds; close by, thread and grain come from the shader.
+// Targets Forward+, Mobile and Compatibility. Budget: 3 texture reads.
+//   stuff red  shine     green  metal     blue  how much the weave shows
+render_mode cull_disabled;
+
+uniform sampler2D look : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D stuff : filter_linear_mipmap, repeat_disable;
+uniform float threads = 1500.0;    // threads across the whole sheet
+uniform vec3 tint : source_color = vec3(0.86);
+uniform vec3 glow = vec3(0.0);    // light of its own, in the picture's colours (the stone of the Law)
+
+void fragment() {
+	vec3 c = texture(look, UV).rgb * tint;
+	vec3 s = texture(stuff, UV).rgb;
+	vec3 n = texture(bumps, UV).rgb;
+	vec2 t = UV * threads;
+	vec2 w = fwidth(t);
+	float near = (1.0 - smoothstep(0.18, 0.5, max(w.x, w.y))) * s.b * (1.0 - s.g);
+	if (near > 0.01) {
+		vec2 f = fract(t) - 0.5;
+		float over = step(0.5, fract((floor(t.x) + floor(t.y)) * 0.5));   // warp over weft, and under
+		vec2 g = mix(vec2(f.x * 1.5, f.y * 0.5), vec2(f.x * 0.5, f.y * 1.5), over);
+		n.xy += g * 0.12 * near;
+		c *= 1.0 - near * 0.16 * smoothstep(0.30, 0.5, max(abs(f.x), abs(f.y)));
+		c *= 1.0 + near * 0.04;
+	}
+	if (!FRONT_FACING) {
+		c *= 0.45;
+	}
+	ALBEDO = c;
+	NORMAL_MAP = n;
+	NORMAL_MAP_DEPTH = 1.0;
+	METALLIC = s.g * 0.72;
+	ROUGHNESS = clamp(0.97 - 0.72 * s.r, 0.2, 1.0);
+	SPECULAR = 0.25 + 0.3 * s.r;
+	EMISSION = c * c * glow;
+}

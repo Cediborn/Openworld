@@ -85,6 +85,15 @@ func refresh() -> void:
 
 # ---------- Spawning creatures and bosses ----------
 
+## What a kill is worth, whoever put the creature there: Callable(creature) (Expansion._on_kill).
+var on_kill: Callable = Callable()
+
+
+func _killed(c: Creature) -> void:
+	if on_kill.is_valid():
+		on_kill.call(c)
+
+
 ## A creature for quests, events, trials and guardians. elite: {tint, scale, health, damage, name}.
 func spawn_creature(sp: String, pos: Vector3, tag := "", elite: Dictionary = {}) -> Creature:
 	if not species.has(sp):
@@ -126,10 +135,7 @@ func spawn_creature(sp: String, pos: Vector3, tag := "", elite: Dictionary = {})
 	if audio:
 		audio.attach_creature(c)
 	spawned.append(c)
-	if sc.get("temper", "") != "flee":
-		c.killed.connect(func(_k) -> void:
-			if WorldDirector.instance:
-				WorldDirector.instance.memory.add("monsters", 1))
+	c.killed.connect(_killed)
 	return c
 
 
@@ -154,6 +160,7 @@ func spawn_boss(id: String, pos: Vector3, tag := "") -> Boss:
 		return m
 	if audio:
 		audio.attach_creature(b)
+	b.killed.connect(_killed)
 	b.killed.connect(func(_c: Creature) -> void: _boss_down(b, def))
 	return b
 
@@ -206,17 +213,7 @@ func _build_structure(st: Dictionary) -> void:
 			for i in int(st.get("count", 2)):
 				Structures.standing_stone(root, Vector3(-2.2 + 4.4 * i, 0, 0), 3.6 + i * 0.4, 0.2 * i)
 		"oak":
-			var r2 := RandomNumberGenerator.new()
-			r2.seed = 99
-			var parts := Props.make_tree(r2, 13.0)
-			var bark := MeshInstance3D.new()
-			bark.mesh = parts[0]
-			bark.material_override = Props.bark_material()
-			root.add_child(bark)
-			var leaves := MeshInstance3D.new()
-			leaves.mesh = parts[1]
-			leaves.material_override = Props.leaf_material(Color(0.12, 0.25, 0.08), Color(0.35, 0.5, 0.18))
-			root.add_child(leaves)
+			Trees.stand(root, Trees.OAK + 2, Vector3(0, -0.1, 0), 0.6, 13.0)
 			Structures.cyl(root, 0.6, 0.7, 4.0, Vector3(0, 2.0, 0), Structures.plain(Color(0, 0, 0, 0)), Vector3.ZERO, true).visible = false
 		"wagon":
 			Structures.wagon(root, Vector3.ZERO, 0.0, false)
@@ -966,10 +963,14 @@ func _rare_bosses() -> void:
 
 ## Boss health bar for the nearest boss that's fighting the explorer.
 func _boss_bar() -> void:
+	var told: Array = ActOne.instance.bar() if ActOne.instance else []
+	if not told.is_empty():      # the story has something to show there
+		hud.show_boss(told[0], told[1])
+		return
 	var best: Boss = null
 	var bd := 45.0
 	for b in get_tree().get_nodes_in_group("bosses"):
-		if not is_instance_valid(b) or not b.alive() or not b.is_inside_tree():
+		if not is_instance_valid(b) or not b is Boss or not b.alive() or not b.is_inside_tree():
 			continue
 		var d: float = b.global_position.distance_to(player.global_position)
 		if d < bd and (b.engaged or d < 25.0):

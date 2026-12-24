@@ -442,7 +442,9 @@
   }
  ],
  "discoveries": [
-  {"id": "d_hollow_farm", "name": "Hollow Farm", "pos": [-364, 98], "radius": 30, "xp": 25, "lines": ["Goats, wheat, cabbages, a dog that has opinions. The Holloways have farmed this edge of the wood for three generations."]}, {"id": "d_wolf_den", "name": "The Wolves' Den", "pos": [-380, 214], "radius": 11, "xp": 30, "lines": ["Great stones leaning together at the mountain's foot. The grass in front of them has gone black in the shape of paws."]}, {"id": "d_old_barrow", "name": "The Old Barrow", "pos": [-322, 240], "radius": 14, "xp": 40, "lines": ["A long green hill with a door in it. Over the lintel, an eye in a broken circle. It hums, very low, like someone about to speak."]}, {
+  {"id": "d_hollow_farm", "name": "Hollow Farm", "pos": [-364, 98], "radius": 30, "xp": 25, "lines": ["Goats, wheat, cabbages, a dog that has opinions. The Holloways have farmed this edge of the wood for three generations."]}, {"id": "d_wolf_den", "name": "The Wolves' Den", "pos": [-380, 214], "radius": 11, "xp": 30, "lines": ["Great stones leaning together at the mountain's foot. The grass in front of them has gone black in the shape of paws."]}, {"id": "d_old_barrow", "name": "The Old Barrow", "pos": [-322, 240], "radius": 14, "xp": 40, "lines": ["A long green hill with a door in it. Over the lintel, an eye in a broken circle. It hums, very low, like someone about to speak."]},
+  {"id": "d_harts_ring", "name": "The Hart's Ring", "pos": [-712, -304], "radius": 22, "xp": 50, "lines": ["Small stones, standing in pairs, lead away from the road. At the far end, nine big ones in a ring."]},
+  {"id": "d_last_muster", "name": "The Last Muster", "pos": [-592, -333], "radius": 20, "xp": 40}, {
    "id": "d_sanctuary",
    "name": "The Sealed Sanctuary",
    "pos": [

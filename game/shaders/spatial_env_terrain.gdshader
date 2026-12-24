@@ -58,9 +58,11 @@ float h_at(vec2 xz) {
 	return texture(height_map, map_uv(xz)).r;
 }
 
+const float SKIRT = 14.0;      // metres the edge of a tile hangs down (Terrain._tile_mesh)
+
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float h = h_at(wp.xz);
+	float h = h_at(wp.xz) + VERTEX.y * SKIRT;     // (the grid is flat; only the skirt's points lie at -1)
 	VERTEX.y = h;
 	world_pos = vec3(wp.x, h, wp.z);
 	// Central differences for the normal.

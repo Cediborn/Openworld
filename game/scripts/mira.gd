@@ -669,6 +669,10 @@ class KissScene:
 		if t > 3.6:
 			_end(p)
 
+	## You are gone (Player.let_go).
+	func give_up() -> void:
+		_end(mira.player)
+
 	func _end(p: Player) -> void:
 		p.controller = null
 		p.touch_labels = {}

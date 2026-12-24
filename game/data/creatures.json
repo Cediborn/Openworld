@@ -41,7 +41,8 @@
      1,
      1
     ]
-   }
+   },
+   "xp": 6
   },
   "boar": {
    "model": "res://assets/creatures/WildBoar.glb",
@@ -118,7 +119,8 @@
      0,
      1
     ]
-   }
+   },
+   "xp": 12
   },
   "wolf": {
    "model": "res://assets/creatures/GreyWolf.glb",
@@ -194,7 +196,8 @@
    },
    "scavenger": true,
    "scent": 45.0,
-   "feed_time": 30.0
+   "feed_time": 30.0,
+   "xp": 12
   },
   "ice_troll": {
    "model": "res://assets/creatures/IceTroll.glb",
@@ -287,7 +290,8 @@
      1,
      2
     ]
-   }
+   },
+   "xp": 60
   },
   "frost_spirit": {
    "model": "res://assets/creatures/FrostSpirit.glb",
@@ -369,7 +373,8 @@
      1,
      2
     ]
-   }
+   },
+   "xp": 28
   },
   "lava_golem": {
    "model": "res://assets/creatures/LavaGolem.glb",
@@ -475,7 +480,8 @@
      0,
      1
     ]
-   }
+   },
+   "xp": 70
   },
   "fire_salamander": {
    "model": "res://assets/creatures/FireSalamander.glb",
@@ -559,7 +565,8 @@
      1,
      1
     ]
-   }
+   },
+   "xp": 14
   },
   "mushroom_beetle": {
    "model": "res://assets/creatures/MushroomBeetle.glb",
@@ -646,7 +653,8 @@
      0,
      1
     ]
-   }
+   },
+   "xp": 40
   },
   "tiger": {
    "model": "res://assets/creatures/BengalTiger.glb",
@@ -721,7 +729,8 @@
     ]
    },
    "stop_distance": 3.0,
-   "roar_time": 1.4
+   "roar_time": 1.4,
+   "xp": 45
   },
   "hyena": {
    "model": "res://assets/creatures/SpottedHyena.glb",
@@ -797,7 +806,8 @@
    },
    "scavenger": true,
    "scent": 45.0,
-   "feed_time": 30.0
+   "feed_time": 30.0,
+   "xp": 14
   },
   "dog": {
    "model": "res://assets/creatures/VillageDog.glb",
@@ -1076,7 +1086,8 @@
     ]
    },
    "stop_distance": 3.5,
-   "roar_time": 1.2
+   "roar_time": 1.2,
+   "xp": 35
   },
   "crocodile": {
    "model": "res://assets/creatures/NileCrocodile.glb",
@@ -1159,7 +1170,8 @@
      1,
      1
     ]
-   }
+   },
+   "xp": 45
   },
   "langur": {
    "model": "res://assets/creatures/GreyLangur.glb",
@@ -1440,12 +1452,349 @@
    "aggro_radius": 4.0,
    "stop_distance": 1.5,
    "chase_time": 2.0,
-   "roar_time": 1.0
+   "roar_time": 1.0,
+   "xp": 8
+  },
+  "blighted_wolf": {
+   "zone": -1,
+   "temper": "threaten",
+   "fights_back": true,
+   "wander_radius": 10.0,
+   "idle_time": [
+    2.0,
+    6.0
+   ],
+   "flee_radius": 0.0,
+   "calm_radius": 0.0,
+   "respawn_time": 1000000000.0,
+   "cooldown": 4.0,
+   "scavenger": false,
+   "blighted": true,
+   "model": "res://assets/creatures/BlightedWolf.glb",
+   "glow_map": "res://assets/creatures/BlightedWolf_glow.png",
+   "shine": {
+    "gold": 0.0,
+    "violet_energy": 2.6,
+    "pulse_speed": 1.7
+   },
+   "walk_speed": 1.6,
+   "run_speed": 8.6,
+   "walk_stride": 1.15,
+   "run_stride": 2.7,
+   "graze_chance": 0.1,
+   "scale": [
+    1.0,
+    1.12
+   ],
+   "swing": 0.5,
+   "lift": 0.8,
+   "bob": 0.025,
+   "sounds": {
+    "call": "blight_howl",
+    "roar": "blight_snarl",
+    "volume_db": 0.0
+   },
+   "health": 120,
+   "radius": 0.42,
+   "damage": 14,
+   "attack_range": 1.7,
+   "attack_rate": 0.95,
+   "chase_time": 16.0,
+   "leash": 45.0,
+   "aggro_radius": 15.0,
+   "roar_time": 0.6,
+   "mass": 0.9,
+   "attacks": [
+    {
+     "name": "pounce",
+     "windup": 0.36,
+     "strike": 0.34,
+     "recover": 0.5,
+     "reach": 1.4,
+     "arc": 70,
+     "damage": 1.15,
+     "lunge": 3.4,
+     "max_range": 5.0,
+     "min_range": 1.8,
+     "weight": 1.2
+    },
+    {
+     "name": "bite",
+     "windup": 0.22,
+     "strike": 0.15,
+     "recover": 0.32,
+     "reach": 1.8,
+     "arc": 75,
+     "damage": 0.85,
+     "max_range": 2.0,
+     "weight": 1.5
+    },
+    {
+     "name": "shriek",
+     "windup": 0.85,
+     "strike": 0.25,
+     "recover": 0.8,
+     "reach": 0.01,
+     "aoe": 2.7,
+     "damage": 1.1,
+     "max_range": 2.8,
+     "weight": 0.7,
+     "telegraph": true,
+     "roar": true,
+     "burst": [
+      0.62,
+      0.3,
+      1.0
+     ]
+    }
+   ],
+   "drops": {
+    "wolf_pelt": [
+     1,
+     1
+    ],
+    "blight_crystal": [
+     0,
+     1
+    ]
+   },
+   "xp": 28
+  },
+  "blighted_stag": {
+   "zone": -1,
+   "temper": "threaten",
+   "fights_back": true,
+   "wander_radius": 10.0,
+   "idle_time": [
+    2.0,
+    6.0
+   ],
+   "flee_radius": 0.0,
+   "calm_radius": 0.0,
+   "respawn_time": 1000000000.0,
+   "cooldown": 4.0,
+   "scavenger": false,
+   "blighted": true,
+   "model": "res://assets/creatures/BlightedStag.glb",
+   "glow_map": "res://assets/creatures/BlightedStag_glow.png",
+   "shine": {
+    "gold": 0.0,
+    "violet_energy": 2.6,
+    "pulse_speed": 1.7
+   },
+   "walk_speed": 1.4,
+   "run_speed": 9.0,
+   "walk_stride": 1.55,
+   "run_stride": 3.7,
+   "graze_chance": 0.0,
+   "scale": [
+    1.12,
+    1.2
+   ],
+   "swing": 0.42,
+   "lift": 0.9,
+   "bob": 0.03,
+   "sounds": {
+    "call": "stag_groan",
+    "roar": "stag_bellow",
+    "volume_db": 2.0
+   },
+   "health": 260,
+   "radius": 0.55,
+   "damage": 18,
+   "attack_range": 2.0,
+   "attack_rate": 1.3,
+   "chase_time": 18.0,
+   "leash": 48.0,
+   "aggro_radius": 17.0,
+   "roar_time": 1.0,
+   "mass": 2.0,
+   "attacks": [
+    {
+     "name": "tusk_charge",
+     "windup": 0.75,
+     "strike": 0.62,
+     "recover": 0.85,
+     "reach": 1.7,
+     "arc": 70,
+     "damage": 1.4,
+     "lunge": 6.2,
+     "max_range": 9.0,
+     "min_range": 3.2,
+     "weight": 1.5,
+     "track": 0.8,
+     "impact": 0.62
+    },
+    {
+     "name": "antler_sweep",
+     "windup": 0.5,
+     "strike": 0.3,
+     "recover": 0.55,
+     "reach": 2.6,
+     "arc": 160,
+     "damage": 1.0,
+     "max_range": 2.9,
+     "weight": 1.5
+    },
+    {
+     "name": "rear_stamp",
+     "windup": 0.8,
+     "strike": 0.24,
+     "recover": 0.75,
+     "reach": 1.9,
+     "aoe": 2.0,
+     "damage": 1.25,
+     "max_range": 2.9,
+     "weight": 1.0,
+     "telegraph": true
+    }
+   ],
+   "drops": {
+    "venison": [
+     1,
+     1
+    ],
+    "deer_hide": [
+     1,
+     2
+    ],
+    "blight_crystal": [
+     1,
+     2
+    ]
+   },
+   "xp": 70
+  },
+  "thornback": {
+   "zone": -1,
+   "temper": "threaten",
+   "fights_back": true,
+   "wander_radius": 10.0,
+   "idle_time": [
+    2.0,
+    6.0
+   ],
+   "flee_radius": 0.0,
+   "calm_radius": 0.0,
+   "respawn_time": 1000000000.0,
+   "cooldown": 4.0,
+   "scavenger": false,
+   "blighted": true,
+   "model": "res://assets/creatures/ThornbackBoar.glb",
+   "glow_map": "res://assets/creatures/ThornbackBoar_glow.png",
+   "shine": {
+    "gold": 0.0,
+    "violet_energy": 2.6,
+    "pulse_speed": 1.7
+   },
+   "walk_speed": 1.1,
+   "run_speed": 6.8,
+   "walk_stride": 1.0,
+   "run_stride": 2.2,
+   "graze_chance": 0.5,
+   "scale": [
+    1.15,
+    1.3
+   ],
+   "swing": 0.45,
+   "lift": 0.7,
+   "bob": 0.02,
+   "sounds": {
+    "call": "boar_grunt",
+    "roar": "thornback_roar",
+    "volume_db": 1.0
+   },
+   "health": 240,
+   "radius": 0.55,
+   "damage": 17,
+   "attack_range": 1.8,
+   "attack_rate": 1.4,
+   "chase_time": 16.0,
+   "leash": 42.0,
+   "aggro_radius": 13.0,
+   "roar_time": 0.8,
+   "mass": 2.2,
+   "attacks": [
+    {
+     "name": "tusk_charge",
+     "windup": 0.65,
+     "strike": 0.6,
+     "recover": 0.8,
+     "reach": 1.5,
+     "arc": 70,
+     "damage": 1.35,
+     "lunge": 5.2,
+     "max_range": 7.5,
+     "min_range": 2.4,
+     "weight": 1.6,
+     "track": 0.75,
+     "impact": 0.6
+    },
+    {
+     "name": "gore",
+     "windup": 0.32,
+     "strike": 0.2,
+     "recover": 0.42,
+     "reach": 1.9,
+     "arc": 80,
+     "damage": 0.95,
+     "max_range": 2.1,
+     "weight": 1.3
+    },
+    {
+     "name": "quill_burst",
+     "windup": 1.05,
+     "strike": 0.22,
+     "recover": 0.9,
+     "reach": 0.01,
+     "aoe": 3.3,
+     "damage": 1.2,
+     "max_range": 3.4,
+     "weight": 1.0,
+     "telegraph": true,
+     "burst": [
+      0.62,
+      0.3,
+      1.0
+     ]
+    }
+   ],
+   "drops": {
+    "boar_meat": [
+     1,
+     2
+    ],
+    "boar_tusk": [
+     1,
+     1
+    ],
+    "blight_crystal": [
+     1,
+     2
+    ]
+   },
+   "xp": 65
   }
  },
  "spawns": [
-  {"species": "deer", "count": 4, "center": [-352, 206], "radius": 26},
-  {"species": "boar", "count": 1, "center": [-340, 224], "radius": 14},
+  {
+   "species": "deer",
+   "count": 4,
+   "center": [
+    -352,
+    206
+   ],
+   "radius": 26
+  },
+  {
+   "species": "boar",
+   "count": 1,
+   "center": [
+    -340,
+    224
+   ],
+   "radius": 14
+  },
   {
    "species": "deer",
    "count": 5,
@@ -1749,6 +2098,51 @@
    "center": [
     -215,
     90
+   ],
+   "radius": 14
+  },
+  {
+   "species": "deer",
+   "count": 4,
+   "center": [
+    -748,
+    -205
+   ],
+   "radius": 24
+  },
+  {
+   "species": "deer",
+   "count": 3,
+   "center": [
+    -742,
+    150
+   ],
+   "radius": 22
+  },
+  {
+   "species": "boar",
+   "count": 2,
+   "center": [
+    -705,
+    196
+   ],
+   "radius": 14
+  },
+  {
+   "species": "wolf",
+   "count": 3,
+   "center": [
+    -785,
+    20
+   ],
+   "radius": 20
+  },
+  {
+   "species": "boar",
+   "count": 2,
+   "center": [
+    -545,
+    -372
    ],
    "radius": 14
   }
