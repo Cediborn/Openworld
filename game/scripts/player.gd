@@ -1686,8 +1686,8 @@ func surface_at(p: Vector3, n: Vector3) -> String:
 	var z := data.zone(p.x, p.z)
 	if z[1] > 0.45:
 		return "snow"
-	if z[2] > 0.35:
-		return "scree"   # lava country's cinders
+	if z[2] > 0.35 or Desert.loose(p.x, p.z) > 0.4:
+		return "scree"   # lava country's cinders, and the dunes
 	if n.y < cos(deg_to_rad(36.0)):
 		return "rock"    # steep hillsides: grippy, you only slide on them on purpose
 	return "grass"

@@ -15,6 +15,7 @@ uniform float night = 0.0;                       // stars and moon
 uniform float overcast = 0.0;
 uniform float flash = 0.0;                       // lightning
 uniform float winter = 0.0;                      // thin cold air: paler, and the sun with less fire in it
+uniform float dust = 0.0;                        // the desert's: a pale, warm haze a long way up the sky
 uniform float cast = 1.0;                        // how much of it lights the world
 uniform sampler2D stars : source_color, filter_linear, repeat_enable;
 
@@ -35,6 +36,7 @@ void sky() {
 	float near = max(dot(d, sun_dir), 0.0);
 
 	vec3 blue = mix(mix(DAY_LOW, vec3(0.640, 0.725, 0.810), winter), mix(DAY_TOP, vec3(0.185, 0.310, 0.500), winter), high);
+	blue = mix(blue, mix(vec3(0.800, 0.715, 0.590), vec3(0.255, 0.365, 0.500), high), dust * 0.85);
 	// Low sun: fire close to it, rose all round the edge, dusk-blue overhead.
 	vec3 low_c = mix(GOLD_FAR, mix(GOLD_SUN, vec3(1.050, 0.640, 0.360), winter), side * side * side);
 	vec3 gold = mix(low_c, GOLD_TOP, 1.0 - exp(-h * mix(4.6, 2.6, side)));

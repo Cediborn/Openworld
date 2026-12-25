@@ -8,6 +8,8 @@ const TILE := 128.0
 const VENDOR := "res://assets/vendor/polyhaven/textures/"
 ## The snow of "snow_02" (Poly Haven, CC0) with the twigs and scratches painted out, which showed again every few metres.
 const SNOW := "res://assets/ground/snow.jpg"
+## The desert's sand is our own (tools/materials/desert_ground.py).
+const SAND := "res://assets/ground/sand"
 ## How deep the player wades into lava before standing on the hidden floor (m).
 const LAVA_WADE_DEPTH := 0.45
 ## How far inside the map's edge you are stopped (m).
@@ -16,15 +18,18 @@ const MAP_EDGE := 5.0
 const LAYERS := [
 	["sparse_grass", 0.22], ["snow_02", 0.15], ["dark_rock_02", 0.12], ["forest_floor", 0.2],
 	["leafy_grass", 0.22], ["rocky_trail", 0.3], ["cobblestone_floor_05", 0.33], ["rock_face_03", 0.08],
+	["sand", 0.222],
 ]
 ## Colour grade applied to each photo layer.
 const TINTS := [
 	Vector3(0.8, 0.98, 0.58), Vector3(0.76, 0.785, 0.84), Vector3(0.45, 0.4, 0.42), Vector3(0.38, 0.3, 0.55),
 	Vector3(0.8, 0.95, 0.6), Vector3(0.85, 0.8, 0.75), Vector3(0.9, 0.9, 0.9), Vector3(0.66, 0.64, 0.63),
+	Vector3(0.80, 0.76, 0.70),
 ]
 const FALLBACK := [
 	Color(0.24, 0.36, 0.11), Color(0.9, 0.93, 0.97), Color(0.16, 0.13, 0.13), Color(0.16, 0.11, 0.2),
 	Color(0.36, 0.4, 0.17), Color(0.38, 0.29, 0.19), Color(0.42, 0.41, 0.39), Color(0.4, 0.39, 0.37),
+	Color(0.60, 0.42, 0.25),
 ]
 
 var data: WorldData
@@ -57,6 +62,7 @@ func _make_material() -> ShaderMaterial:
 	m.set_shader_parameter("world_size", WorldData.SIZE)
 	m.set_shader_parameter("texel", WorldData.STEP)
 	m.set_shader_parameter("macro_noise", Props.noise())
+	Desert.tell(m)
 	var cols := PackedVector3Array()
 	var scales := PackedFloat32Array()
 	for i in LAYERS.size():
@@ -82,6 +88,8 @@ func _layer_array(map: String) -> Texture2DArray:
 	var images: Array[Image] = []
 	for l in LAYERS:
 		var p: String = SNOW if l[0] == "snow_02" and map == "albedo" else VENDOR + l[0] + "/" + map + ".jpg"
+		if l[0] == "sand":
+			p = SAND + (".jpg" if map == "albedo" else "_normal.jpg")
 		if not ResourceLoader.exists(p):
 			return null
 		var img: Image = (load(p) as Texture2D).get_image()

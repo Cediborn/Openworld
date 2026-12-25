@@ -227,7 +227,7 @@ func _boot() -> void:
 	veg.data = data
 	veg.begin()
 	if await _step("trees"):
-		veg.add_kinds(["oak", "pine", "red_pine", "bamboo", "bare_tree"])
+		veg.add_kinds(["oak", "pine", "red_pine", "bamboo", "bare_tree", "acacia", "thorn", "palm"])
 	if await _step("rocks"):
 		veg.add_kinds(["model_rock"])
 	if await _step("plants"):

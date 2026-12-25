@@ -88,6 +88,12 @@ func _parts_for(item: Dictionary) -> Dictionary:
 			return {"woods": Trees.BAMBOO}
 		"bare_tree":
 			return {"woods": Trees.BARE}
+		"acacia":
+			return {"woods": Trees.ACACIA}
+		"thorn":
+			return {"woods": Trees.THORN}
+		"palm":
+			return {"woods": Trees.PALM}
 		"model":
 			var like: String = LIGHT + str(item.get("like", item.id))
 			var light: String = like + "_lite.tres"
@@ -95,6 +101,9 @@ func _parts_for(item: Dictionary) -> Dictionary:
 				return {}
 			var full: Mesh = load(light if mobile else like + "_near.tres")
 			LightPictures.lighten(full)
+			if item.has("dye"):
+				var dye := Color(item.dye[0], item.dye[1], item.dye[2])
+				return {"near": [[_dyed(full, dye), null]], "far": [] if mobile else [[_dyed(load(light), dye), null]]}
 			if item.has("snow"):
 				return {"near": [[_snowed(full, float(item.snow)), null]], "far": [] if mobile else [[_snowed(load(light), float(item.snow)), null]]}
 			return {"near": [[full, null]], "far": [] if mobile else [[load(light), null]]}
@@ -120,6 +129,18 @@ static func _snowed(mesh: Mesh, deep: float) -> Mesh:
 			m.set_shader_parameter("tint", bare.albedo_color)
 		m.set_shader_parameter("deep", deep)
 		out.surface_set_material(s, m)
+	return out
+
+
+## The same rock in another colour.
+static func _dyed(mesh: Mesh, dye: Color) -> Mesh:
+	var out: Mesh = mesh.duplicate()
+	for s in out.get_surface_count():
+		var m := mesh.surface_get_material(s) as BaseMaterial3D
+		if m:
+			m = m.duplicate()
+			m.albedo_color *= dye
+			out.surface_set_material(s, m)
 	return out
 
 
@@ -227,7 +248,7 @@ func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
 			continue
 		var s := ring_rng.randf_range(item.scale[0], item.scale[1])
 		var turn := ring_rng.randf() * TAU
-		if not Tsukimi.on_its_road(x, z) and not Terraces.on(x, z):
+		if not Tsukimi.on_its_road(x, z) and not Terraces.on(x, z) and Desert.sand(x, z) < 0.35:
 			out.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(x, data.height(x, z) - 0.1 * s, z)))
 	return out
 
@@ -240,15 +261,17 @@ func _as_it_was() -> WorldData:
 	return _before
 
 
-## Trees and bamboo that somebody has set one by one (data/planted.json, written by
-## tools/world_generation/plant_tsukimi.py): x, z, turn, size. Phones leave some of them out.
+## Trees, bushes and stones that somebody has set one by one: x, z, turn, size. Phones leave some of
+## them out. (planted.json: tools/world_generation/plant_tsukimi.py; planted_desert.json: desert.py)
 func _planted(item: Dictionary) -> Array:
 	if _by_hand.is_empty():
-		_by_hand = JSON.parse_string(FileAccess.get_file_as_string("res://data/planted.json"))
-	var rows: Array = _by_hand.kinds.get(item.id, [])
+		for file: String in ["planted", "planted_desert"]:
+			var page: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file))
+			for kind: String in page.kinds:
+				var all: Array = page.kinds[kind]
+				_by_hand[kind] = all.slice(0, int(all.size() * (float(page.phones) if mobile else 1.0)))
 	var out := []
-	for i in int(rows.size() * (float(_by_hand.phones) if mobile else 1.0)):
-		var r: Array = rows[i]
+	for r: Array in _by_hand.get(item.id, []):
 		# (A small bare tree is a bush: its bole is under the snow.)
 		var sunk := 0.12 if item.kind != "model" else 0.12 * float(r[3])
 		if item.kind == "bare_tree" and float(r[3]) < 0.4:
@@ -339,7 +362,7 @@ func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) ->
 
 
 static func _solid(item: Dictionary) -> bool:
-	return item.kind == "mushroom" or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal", "snow_rock", "snow_boulder"]
+	return item.kind == "mushroom" or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal", "snow_rock", "snow_boulder", "desert_rock", "desert_boulder", "way_stone"]
 
 
 ## Plants and pebbles: only those round you are drawn. They thin out towards the edge of what you
@@ -453,10 +476,10 @@ func _add_colliders(key: Vector2i, list: Array, item: Dictionary, store := bodie
 	var body: StaticBody3D = store[key]
 	for xf: Transform3D in list:
 		var s := xf.basis.get_scale().x
-		if item.kind == "bamboo" or (item.kind == "bare_tree" and s < 0.4):
+		if item.kind in ["bamboo", "thorn"] or (item.kind == "bare_tree" and s < 0.4):
 			continue      # (you push through between the culms, and through a bush)
-		if item.kind in ["oak", "pine", "red_pine", "bare_tree", "mushroom"] or item.id in ["dead_tree", "quiver_tree"]:
-			var r := float({"mushroom": 0.95, "oak": 0.48, "pine": 0.26, "red_pine": 0.26, "bare_tree": 0.18}.get(item.kind, 0.4)) * s
+		if item.kind in ["oak", "pine", "red_pine", "bare_tree", "acacia", "palm", "mushroom"] or item.id in ["dead_tree", "quiver_tree"]:
+			var r := float({"mushroom": 0.95, "oak": 0.48, "pine": 0.26, "red_pine": 0.26, "bare_tree": 0.18, "acacia": 0.36, "palm": 0.24}.get(item.kind, 0.4)) * s
 			SolidParts.add(body, _round(r, 4.0), Transform3D(Basis(), xf.origin + Vector3(0, 2.0, 0)))
 		else:
 			SolidParts.add(body, _round(0.55 * s), Transform3D(Basis(), xf.origin + Vector3(0, 0.2 * s, 0)))

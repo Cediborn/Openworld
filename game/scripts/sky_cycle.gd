@@ -45,6 +45,8 @@ var weather_fog := 0.0
 var flash := 0.0
 ## 0..1, by Weather: how far into Tsukimi's valley you are. A paler sky, and shade that the snow all round lights up.
 var winter := 0.0
+## 0..1, by Weather: how far into the desert of Kesargarh. The dust in the air takes the blue out of the sky.
+var dust := 0.0
 var clouds: MeshInstance3D
 var cloud_mat: ShaderMaterial
 const CLOUDS_AT := 650.0          ## metres above the sea
@@ -274,7 +276,7 @@ func _apply() -> void:
 	var sky_day := smoothstep(-13.0, 4.0, elev)
 	# Its fire is at its height as the sun touches the edge, and it comes and goes without a step.
 	var sky_gold := maxf(golden, smoothstep(26.0, 3.0, elev) * smoothstep(-14.0, -3.0, elev))
-	for k: Array in [["sun_dir", to_sun], ["moon_dir", to_moon], ["day", sky_day], ["golden", sky_gold], ["night", night], ["overcast", overcast], ["flash", flash], ["cast", SKY_CAST], ["winter", winter], ["moon_left", moon_left]]:
+	for k: Array in [["sun_dir", to_sun], ["moon_dir", to_moon], ["day", sky_day], ["golden", sky_gold], ["night", night], ["overcast", overcast], ["flash", flash], ["cast", SKY_CAST], ["winter", winter], ["dust", dust], ["moon_left", moon_left]]:
 		sky_mat.set_shader_parameter(k[0], k[1])
 
 	# Base fog for the time of day, then tinted by the zone the player is in.
@@ -291,6 +293,8 @@ func _apply() -> void:
 			zc = zc.lerp(Color(0.06, 0.08, 0.14), night)
 		fog = fog.lerp(zc, zone_w[i] * 0.85)
 		density += zone_density[i] * zone_w[i]
+	fog = fog.lerp(Color(0.90, 0.79, 0.64).lerp(Color(0.95, 0.66, 0.44), golden * 0.7).lerp(Color(0.10, 0.10, 0.14), night), dust * 0.8)
+	density += 0.0005 * dust
 	fog = fog.lerp(Color(0.55, 0.58, 0.62).lerp(Color(0.07, 0.08, 0.1), night), overcast * 0.7)
 	env.fog_light_color = fog
 	env.fog_density = density + weather_fog

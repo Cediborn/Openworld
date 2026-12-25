@@ -56,6 +56,7 @@ func setup(world_data: WorldData, follow: Node3D, lite: bool) -> void:
 		m.set_shader_parameter("path_map", data.mask_texture())
 		m.set_shader_parameter("variation", Props.noise())
 		m.set_shader_parameter("floor_mask", floors)
+		Desert.tell(m)
 		m.set_shader_parameter("reach", def.reach)
 		m.set_shader_parameter("blade_height", HEIGHT * float(def.tall))
 		m.set_shader_parameter("facing", def.facing)

@@ -76,7 +76,10 @@ void vertex() {
 	cover *= 1.0 - smoothstep(0.15, 0.6, texture(floor_mask, (xz + world_size * 0.5) / world_size).r) * (1.0 - step(0.3, on));
 	float broad = texture(variation, xz * 0.017).r;
 	float clump = texture(variation, xz * 0.085 + 0.31).r;
-	bool flower = CUSTOM0.w > 0.5;
+	vec3 desert = desert_at(xz);
+	float dry = desert_ground(desert, broad);
+	cover *= mix(1.0, straw_cover(desert, broad, clump), dry);
+	bool flower = CUSTOM0.w > 0.5 && dry < 0.5;
 	// Short at the edges of paths and floors, lower lawns round houses, taller drifts in the open.
 	float tall = blade_height * mix(0.72, 1.22, r1) * mix(0.75, 1.3, smoothstep(0.3, 0.7, broad * 0.6 + clump * 0.4)) * mix(1.0, 0.62, b.a);
 	tall *= grown * smoothstep(0.02, 0.75, cover - r2 * 0.12) * (1.0 - snow_cover * 0.55);
@@ -121,6 +124,7 @@ void vertex() {
 
 	up = t;
 	tint = grass_colour(b, broad, clump * 0.6 + r1 * 0.4) * mix(0.80, 1.18, r2);
+	tint = mix(tint, straw_colour(broad, r1) * mix(0.75, 1.2, r2), dry);
 	tint = mix(tint, vec3(0.050, 0.040, 0.052), sick * 0.93);
 	sheen = vec3(gust * smoothstep(0.3, 1.0, t) * (1.0 - sick * 0.8), b.b, flower && length(CUSTOM0.xyz) > 0.001 ? 1.0 : 0.0);
 	if (flower && t > 0.99) {

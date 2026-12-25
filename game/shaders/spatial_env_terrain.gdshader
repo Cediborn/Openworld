@@ -2,7 +2,7 @@
 // Targets Forward+ (PC) and Mobile (phone). Heights come from the baked height
 // texture, so the CPU never builds terrain meshes.
 // Layers (texture array order): 0 meadow, 1 snow, 2 lava rock, 3 glow floor,
-// 4 village grass, 5 dirt trail, 6 cobblestone, 7 cliff rock.
+// 4 village grass, 5 dirt trail, 6 cobblestone, 7 cliff rock, 8 sand.
 // Budget: 2 zone layers + trail + road + snow cap = 5 albedo reads, plus 3
 // for triplanar cliff rock only on steep ground (+ the same normal
 // reads on PC). Zone selection uses the two strongest weights.
@@ -29,9 +29,9 @@ uniform bool use_normal_maps = true;       // off on phones
 uniform sampler2DArray albedo_layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normal_layers : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D macro_noise : filter_linear_mipmap, repeat_enable;
-uniform vec3 fallback_colors[8];           // used when photo textures are missing
-uniform float layer_scale[8];              // texture repeats per metre, per layer
-uniform vec3 layer_tint[8];                // colour grade per layer to set each zone's mood
+uniform vec3 fallback_colors[9];           // used when photo textures are missing
+uniform float layer_scale[9];              // texture repeats per metre, per layer
+uniform vec3 layer_tint[9];                // colour grade per layer to set each zone's mood
 uniform float snow_line = 120.0;           // peaks above this get snow everywhere
 uniform bool anti_tile = true;             // off on phones
 uniform float grass_reach = 0.0;           // metres from the camera to the last blades (0: no grass drawn)
@@ -137,7 +137,10 @@ void fragment() {
 	col *= mix(0.82, 1.12, macro);   // large-scale colour variation
 
 	float slope = 1.0 - world_nrm.y;
-	float cliff = smoothstep(0.30, 0.45, slope + (micro - 0.5) * 0.1);
+	vec3 desert = desert_at(xz);
+	// (sand does not lie on anything steeper than thirty-odd degrees)
+	float bare = smoothstep(0.2, 0.7, desert.g) * 0.12;
+	float cliff = smoothstep(0.30 - bare, 0.45 - bare, slope + (micro - 0.5) * 0.1);
 	float trail = smoothstep(0.3, 0.7, pm.r + (micro - 0.5) * 0.4);
 	float road = smoothstep(0.4, 0.6, pm.g);
 	float line = mix(snow_line, 52.0, smoothstep(0.75, 1.0, w[1]));      // (it comes further down in the snow country)
@@ -161,11 +164,35 @@ void fragment() {
 		}
 	}
 
+	// The desert: gravel and hard sand on the plain, rippled sand in the dunes and the dry river.
+	float dry_land = desert_ground(desert, texture(macro_noise, xz * 0.017).r);
+	if (dry_land > 0.01) {
+		vec3 loose = zone_albedo(8, xz, tile_mix);
+		vec3 hard = layer_albedo(5, xz * 0.8);
+		hard = mix(vec3(dot(hard, vec3(0.3, 0.59, 0.11))), hard, 0.6) * vec3(1.36, 1.02, 0.74);
+		float stony = smoothstep(0.42, 0.66, texture(macro_noise, xz * 0.023 + 0.61).r * 0.65 + micro * 0.35) * (1.0 - smoothstep(0.15, 0.6, desert.b));
+		vec3 sand = mix(loose, hard, stony * 0.75) * mix(0.74, 0.98, macro);
+		// Red rubble under the red walls.
+		float foot = smoothstep(0.02, 0.13, slope) * smoothstep(0.2, 0.7, desert.g) * (1.0 - desert.b);
+		sand = mix(sand, hard * vec3(1.12, 0.78, 0.62), foot * mix(0.55, 1.0, stony));
+		sand = mix(sand, sand * vec3(0.98, 0.84, 0.72), smoothstep(0.45, 0.8, texture(macro_noise, xz * 0.0043 + 0.2).r) * 0.6);
+		if (grass_reach > 0.0) {      // straw, as far as its blades are not drawn
+			float broad = texture(macro_noise, xz * 0.017).r;
+			float clump = texture(macro_noise, xz * 0.085 + 0.31).r;
+			float tufts = straw_cover(desert, broad, clump) * grass_cover(b, pm, slope, world_pos.y);
+			float away = smoothstep(grass_reach * 0.42, grass_reach * 0.95, distance(world_pos, CAMERA_POSITION_WORLD));
+			sand = mix(sand, mix(sand * 0.62, straw_colour(broad, micro) * 0.95, away), clamp(tufts * 1.5, 0.0, 0.85));
+		}
+		col = mix(col, sand, dry_land);
+		nrm = use_normal_maps ? mix(nrm, mix(layer_normal(8, xz), layer_normal(5, xz * 0.8), stony), dry_land) : nrm;
+	}
+
 	// Trails through snow are trampled snow, with the mud coming up through it.
 	vec3 dirt = layer_albedo(5, xz);
 	vec3 mud = mix(vec3(dot(dirt, vec3(0.3, 0.59, 0.11))), dirt, 0.45) * vec3(0.60, 0.55, 0.51);
 	vec3 slush = mix(mud, layer_albedo(1, xz) * 0.80, smoothstep(0.38, 0.60, micro * 0.7 + macro * 0.3));
 	vec3 trail_c = mix(dirt, slush, smoothstep(0.3, 0.7, w[1]));
+	trail_c = mix(trail_c, layer_albedo(8, xz * 0.7) * mix(vec3(0.92, 0.84, 0.77), vec3(1.10, 1.05, 0.98), micro), dry_land);
 	col = mix(col, trail_c, trail);
 	col = mix(col, layer_albedo(6, xz), road);
 	vec3 bw = tri_weights(world_nrm);
@@ -175,7 +202,17 @@ void fragment() {
 		stone = max(stone, vec3(0.46) * w[1]);      // (against snow the creases would be holes)
 		vec3 rock = cliff_albedo(world_pos, bw, far) * stone * mix(vec3(1.12), vec3(1.45, 1.54, 1.70), w[1]);      // (and lit by all that white)
 		// Moss and turf hold on to the gentler ledges, snow to the high ones.
-		rock = mix(rock, grass_colour(b, macro, micro) * 0.55, smoothstep(0.62, 0.40, slope) * smoothstep(0.45, 0.65, micro * 0.5 + macro * 0.5) * (1.0 - smoothstep(60.0, 110.0, world_pos.y)) * (1.0 - clamp(b.r + b.g, 0.0, 1.0)) * 0.7);
+		rock = mix(rock, grass_colour(b, macro, micro) * 0.55, smoothstep(0.62, 0.40, slope) * smoothstep(0.45, 0.65, micro * 0.5 + macro * 0.5) * (1.0 - smoothstep(60.0, 110.0, world_pos.y)) * (1.0 - clamp(b.r + b.g + desert.g * 2.0, 0.0, 1.0)) * 0.7);
+		if (desert.g > 0.01) {
+			// Red sandstone, bed upon bed: some hard and dark, some soft and pale, all a little out of level.
+			float bed = world_pos.y + (macro - 0.5) * 5.0 + dot(xz, vec2(0.012, -0.018));
+			float thick = texture(macro_noise, vec2(bed * 0.021, 0.37)).r;
+			float thin = texture(macro_noise, vec2(bed * 0.092, 0.71)).r;
+			vec3 red = mix(vec3(0.355, 0.155, 0.090), vec3(0.545, 0.300, 0.180), smoothstep(0.30, 0.72, thick * 0.62 + thin * 0.38));
+			red = mix(red, vec3(0.62, 0.42, 0.27), smoothstep(0.66, 0.82, thin) * 0.55);
+			float grey = dot(rock, vec3(0.3, 0.59, 0.11));
+			rock = mix(rock, red * (0.36 + 3.1 * grey), smoothstep(0.15, 0.6, desert.g));
+		}
 		col = mix(col, rock * mix(vec3(1.0), vec3(0.55, 0.5, 0.52), w[2]), cliff);
 		vec3 cut = crag_normal(macro_noise, world_pos, world_nrm, bw, 1.0, micro);
 		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(cut, 0.0)).xyz, cliff * (1.0 - snow_cap * 0.7)));

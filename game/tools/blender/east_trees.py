@@ -734,7 +734,7 @@ def painted(kind, what):
 PINE_RED = (2.1, 1.05, 0.62)     # what the grey-brown bark is multiplied by where it has turned (Trees.PINE_RED)
 
 
-def far():
+def far(file="trees_east_far"):
     px = 256
     look, face = np.zeros((px * len(NAMES), px * 8, 4), np.uint8), np.zeros((px * len(NAMES), px * 8, 4), np.uint8)
     for j, name in enumerate(NAMES):
@@ -754,8 +754,8 @@ def far():
                 cam.location = (math.sin(a) * 60, -math.cos(a) * 60, low + side / 2)
                 cam.rotation_euler = (math.pi / 2, 0, a)
                 page[j * px:(j + 1) * px, k * px:(k + 1) * px] = render(sc, "/tmp/efar.png", px, px, 24)
-    cv2.imwrite(OUT + "trees_east_far.png", bleed(look, 24))
-    cv2.imwrite(OUT + "trees_east_far_normal.png", bleed(face, 24)[..., :3])
+    cv2.imwrite(OUT + file + ".png", bleed(look, 24))
+    cv2.imwrite(OUT + file + "_normal.png", bleed(face, 24)[..., :3])
 
 
 def export(names, glb, surfaces, squares):

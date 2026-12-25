@@ -74,12 +74,15 @@ func load_data() -> bool:
 	carve_water()
 	level_ground()
 	raised = Terraces.raise(self)
+	Desert.lay(self)
 	_clear_racecourse()
 	return true
 
 
 ## The cells under Hanakawa's terraced hill as they were before it (for as_before).
 var raised := PackedInt32Array()
+## And what lay where the desert is now (Desert.lay).
+var under_sand := []
 
 
 ## This land with some of its cells as they once were: whole numbers, four to a cell (which cell,
@@ -95,6 +98,7 @@ func as_before(cells: PackedInt32Array) -> WorldData:
 		was.heights[k] = cells[i + 1] / 1000.0
 		was.biome[k * 4] = cells[i + 2]
 		was.mask[k * 2] = cells[i + 3]
+	Desert.lift(was, under_sand)
 	return was
 
 
@@ -319,6 +323,8 @@ func place_name(x: float, z: float) -> String:
 	var hidden := Tsukimi.called(x, z)
 	if hidden != "":
 		return hidden
+	if Desert.sand(x, z) > 0.5:
+		return "The Desert of Kesargarh"
 	var i := dominant_zone(x, z)
 	if i == 0 and x < CROWNS_FROM and z < 300.0:
 		return "The Western Crowns"
