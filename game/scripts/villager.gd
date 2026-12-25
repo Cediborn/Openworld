@@ -57,6 +57,7 @@ var path: Array = []
 var timer := 0.0
 var walking := false
 var talking := false
+var speak_to := Vector3.INF      ## what they turn to while they talk (INF: you)
 var mode := "wander"
 var rng := RandomNumberGenerator.new()
 var marker: Label3D
@@ -259,7 +260,7 @@ func lines_for(stage: String) -> Array:
 func set_talking(on: bool) -> void:
 	talking = on
 	if body:
-		body.heeding = on
+		body.heeding = on and speak_to == Vector3.INF
 		if not on:
 			body.hush()
 
@@ -295,7 +296,7 @@ func _process(delta: float) -> void:
 		body.position = Vector3(0, -0.05, 0)
 		body.rotation = Vector3.ZERO
 	if talking and player:
-		var to := player.global_position - global_position
+		var to := (player.global_position if speak_to == Vector3.INF else speak_to) - global_position
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 6.0, 0, 1))
 		body.play(cfg.get("talk_anim", "Idle_Talking"), 0.3)
 		return

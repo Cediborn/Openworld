@@ -446,6 +446,20 @@ const LATE := ["@kaizen Too late. He tells you when. Watch his shoulders.", "@el
 const WALKED := ["@kaizen That was walking. He means the other thing.", "@kaizen No. Don't get out of the way. Stop being in it."]
 const GOOD := ["@elara He went right through you! He went right through where you WERE!", "@kaizen Again. That could have been luck."]
 
+## Down from his stone and up to you, his head low (before the lesson).
+func come_to_you() -> void:
+	if _here == null or first == null:
+		return
+	_to("lesson")
+	_solid.first.disabled = true
+	first.friendly = true
+	first.fair = false
+	first.gold_to = 1.0
+	first.prey = player
+	var at := _off_from_you(2.7)
+	first.spring(at, _towards_you(at), "bow", 1.0)
+
+
 ## Three times he jumps at the place where you are, and three times you are not there. on: is the scene still going on?
 ## Answers false if it was broken off.
 func lesson(on: Callable) -> bool:

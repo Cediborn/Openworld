@@ -333,6 +333,7 @@ func stage(id: String, at: Vector3, yaw: float, anim := "Idle", pace := 0.0) -> 
 		return
 	if cast.has(id):
 		cast[id].stage = {"at": at, "yaw": yaw, "anim": anim, "pace": pace}
+		cast[id].off = Vector3.INF
 
 
 func who(id: String) -> Villager:
@@ -390,7 +391,7 @@ func _place_people() -> void:
 			cast.erase(id)
 			p = null
 		if want.is_empty():
-			if p and p.off == Vector3.INF:
+			if p and p.off == Vector3.INF and p.stage.is_empty():      # (whoever is wanted in a scene stays for it)
 				send_off(id)
 			elif p and _asleep(p.v):
 				_let_go(id)

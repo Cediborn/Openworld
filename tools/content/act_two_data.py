@@ -174,7 +174,7 @@ d["roosts"]={"back":4,"list":[
 d["_comment_pass"]="Blighted snow monkeys on the way up (creatures.json, 'snow_monkey'): where they sit in the pass (valley x, z) and how many must be beaten off."
 d["pass"]={"species":"blighted_monkey","at":[[-26,228],[-33,214],[27,206],[33,196],[-31,186],[24,170]],"needs":4,"elite":{}}
 d["_comment_fight"]="Nightfall (scripts/nightfall.gd): the four stone lanterns on the square (town x, z), how long it takes to set a piece in one, how long one that he has blown out can be lit again in; body: the share of a blow that counts on a shadow with 0 to 4 lanterns burning. moon: the share of his health at which he puts out the moon. morning: when the book is opened."
-d["fight"]={"lanterns":[[-12.5,-62.0],[12.5,-62.0],[-12.5,-49.6],[12.5,-49.6]],"set":1.1,"midnight":23.75,"morning":5.15,"hours":[20.0,5.0],"body":[0.10,0.28,0.50,0.75,1.0],"moon":0.42,"copies":[2,3],"copy_health":70,"snuff":[15.0,24.0],"step":[4.5,8.0],"leash":30.0}
+d["fight"]={"lanterns":[[-12.5,-62.0],[12.5,-62.0],[-12.5,-49.6],[12.5,-49.6]],"set":1.1,"midnight":23.75,"morning":5.8,"hours":[20.0,5.0],"body":[0.10,0.28,0.50,0.75,1.0],"moon":0.42,"copies":[2,3],"copy_health":70,"snuff":[15.0,24.0],"step":[4.5,8.0],"leash":30.0}
 d["_comment_gone"]="Whose names he has taken (they come back when it is over)."
 d["gone"]=["hk_ume"]
 json.dump(d,open('/home/claude/openworld/game/data/act_two.json','w'),indent=1,ensure_ascii=False)

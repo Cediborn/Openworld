@@ -47,7 +47,7 @@ const WITH_TECH := ["foot", "bow"]
 const TECH_ICONS := ["bash", "quake", "crescent", "flash", "arrow", "snare", "rising"]
 ## Where the powers of the First Oath have theirs (OathPowers), with a small one beside it to change power.
 const WITH_OATH := ["foot", "bow", "gun"]
-const OATH_ICONS := ["oath_guard", "oath_bind", "oath_edict", "oath_next"]
+const OATH_ICONS := ["oath_guard", "oath_bind", "oath_edict", "oath_step", "oath_counter", "oath_judgement", "oath_next"]
 ## Icons for what a boat, a fishing line or a contest asks for (Player.touch_labels).
 const TASK_ICONS := {"FISH": "rod", "STRIKE": "hook", "REEL": "reel", "DRINK": "mug", "DRAW": "bow", "PUSH": "push", "PUSH!": "push", "GET OUT": "out", "ROW HARD": "oar"}
 
@@ -419,6 +419,8 @@ func _draw_stick(u: float) -> void:
 
 
 func _draw_button(b: Dictionary, u: float) -> void:
+	if not _tex.has(b.icon):      # (one that nobody named above: late is better than no buttons at all)
+		_load(b.icon)
 	var st := state_of(b.action)
 	var big: bool = b.place == "main"
 	var k: float = (0.86 + 0.14 * b.shown) * (1.0 - 0.07 * b.press)

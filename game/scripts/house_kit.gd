@@ -33,6 +33,10 @@ static func _load() -> void:
 			var part := str(mi.name).split("_")
 			_pieces.get_or_add(part[0], {})[part[2]] = mi.mesh
 		scene.free()
+	# A beam no thicker than your wrist, seen from the street: nobody misses its worn edges (12 triangles for 72).
+	var stick := BoxMesh.new()
+	stick.size = Vector3.ONE * 1.01
+	_pieces["Stick"] = {"timber": stick}
 
 
 static func _material(slot: String) -> Material:
@@ -164,11 +168,15 @@ static func lay(parts: Dictionary, reach := 0.0) -> Node3D:
 			mm.use_colors = true
 			mm.mesh = _pieces[piece][slot]
 			mm.instance_count = parts[piece].size()
+			var room := AABB()
 			for i in parts[piece].size():
+				var one: AABB = (parts[piece][i][0] as Transform3D) * mm.mesh.get_aabb()
+				room = one if i == 0 else room.merge(one)
 				mm.set_instance_transform(i, parts[piece][i][0])
 				mm.set_instance_color(i, parts[piece][i][1])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
+			mmi.custom_aabb = room      # (how far off it is, is measured from the middle of this)
 			mmi.material_override = _material(slot)
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mmi.visibility_range_end = reach

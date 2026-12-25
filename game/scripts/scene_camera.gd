@@ -29,9 +29,27 @@ static func make(under: Node, hero: Player) -> SceneCamera:
 	return c
 
 
+var _lamp: OmniLight3D
+
+## A soft light on a face in the dark, for as long as this shot lasts (0: none).
+func light_on(at: Vector3, energy := 0.9, color := Color(1.0, 0.80, 0.56)) -> void:
+	if _lamp == null:
+		_lamp = OmniLight3D.new()
+		_lamp.top_level = true
+		_lamp.omni_range = 4.5
+		_lamp.shadow_enabled = false
+		add_child(_lamp)
+	_lamp.visible = energy > 0.0
+	_lamp.light_energy = energy
+	_lamp.light_color = color
+	_lamp.global_position = at
+
+
 ## To this shot: from eye, looking at a point. secs: how long the way there takes (0: a cut).
 ## drift: metres a second it goes on moving once it is there.
 func shot(eye: Vector3, at: Vector3, secs := 1.4, angle := 48.0, drift := Vector3.ZERO) -> void:
+	if _lamp:
+		_lamp.visible = false
 	var now := get_viewport().get_camera_3d()
 	if now == null:
 		now = player.camera
@@ -52,6 +70,8 @@ func shot(eye: Vector3, at: Vector3, secs := 1.4, angle := 48.0, drift := Vector
 
 ## Back to your own view.
 func done(secs := 0.8) -> void:
+	if _lamp:
+		_lamp.visible = false
 	if not _on:
 		return
 	if not current:          # somebody else has the view already, and will bring it home
@@ -67,6 +87,8 @@ func done(secs := 0.8) -> void:
 
 ## At once, whatever is going on (a death, a load).
 func drop() -> void:
+	if _lamp:
+		_lamp.visible = false
 	if _on and current:
 		player.camera.current = true
 	_on = false

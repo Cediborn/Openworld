@@ -264,7 +264,7 @@ func _apply() -> void:
 	moon.light_energy = MOON_ENERGY * night * (1.0 + zone_w[1] * 0.35) * moon_left
 	moon.visible = night > 0.05
 	# Lava country glows at night; the hollow's plants and crystals too.
-	env.ambient_light_energy = lerpf((NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2) * lerpf(0.42, 1.0, moon_left), DAY_AMBIENT_ENERGY * (1.0 + overcast * 0.2) * (1.0 + winter * 0.50), day) + flash * 2.0
+	env.ambient_light_energy = lerpf((NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2) * lerpf(0.72, 1.0, moon_left), DAY_AMBIENT_ENERGY * (1.0 + overcast * 0.2) * (1.0 + winter * 0.50), day) + flash * 2.0
 	# By day part of the ambient is a fixed warm-grey fill, so shade never goes black.
 	env.ambient_light_sky_contribution = lerpf(0.25, lerpf(0.7, 0.42, winter), day)
 	var amb := NIGHT_AMBIENT.lerp(Color(0.75, 0.85, 1.0), zone_w[1] * 0.6)

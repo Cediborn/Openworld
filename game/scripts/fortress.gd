@@ -416,7 +416,7 @@ func _roof(c: Vector3, w: float, d: float, rise: float, yaw := 0.0) -> void:
 			var out: Vector3 = surf.call(u, sgn * (hd - 0.06)) if side < 2 else surf.call(sgn * (hw - 0.06), u)
 			var inn: Vector3 = surf.call(u, sgn * (hd - 1.3)) if side < 2 else surf.call(sgn * (hw - 1.3), u)
 			var b := Basis.looking_at((out - inn).normalized(), Vector3.UP) * Basis.from_scale(Vector3(0.11, 0.11, out.distance_to(inn)))
-			_piece("Beam", xf * Transform3D(b, (out + inn) * 0.5 - Vector3(0, 0.38, 0)), rafter_tint)
+			_piece("Stick", xf * Transform3D(b, (out + inn) * 0.5 - Vector3(0, 0.38, 0)), rafter_tint)
 	# Hip ridges follow the curve from the ridge ends out to the swept corners.
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:

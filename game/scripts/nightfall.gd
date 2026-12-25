@@ -548,11 +548,18 @@ func _the_name(t: int) -> void:
 	var mid := act.out(0.0, -56.0)
 	var spot := act.out(0.6, -50.4)
 	act.stage("kaizen", spot, act.facing("hk", 180.0), "Sword_Idle")
-	if k and k.global_position.distance_to(spot) > 5.0:
-		k.global_position = spot
+	if k:
+		if k.global_position.distance_to(spot) > 0.8:
+			k.global_position = spot
+		k.rotation.y = act.facing("hk", 180.0)
+		k.speak_to = mid
+	for i in [2, 3]:      # (two of them on their own, before anybody has touched them)
+		light(i)
 	var eye := act.out(-0.5, -53.6) + Vector3.UP * 1.45
 	act.cam.shot(eye, spot + Vector3.UP * 1.5, 0.9, 34.0)
+	act.cam.light_on(act.out(-0.4, -52.1) + Vector3.UP * 1.9, 1.1)
 	if not await act.talk(t, [said[0]], {"no_camera": true}):
+		_done_naming(k)
 		return
 	player.in_conversation = true
 	# He says it.
@@ -569,13 +576,16 @@ func _the_name(t: int) -> void:
 	kage.remove_meta("made_of")
 	kage.rise_from(act.ground(mid.x, mid.z))
 	if not await act.talk(t, [said[1]], {"no_camera": true}):
+		_done_naming(k)
 		return
 	player.in_conversation = true
 	kage.step_aside(act.ground(mid.x, mid.z), act.facing("hk", 0.0), "Reeling")
 	_shade = ShadowPool.make(act, kage.global_position, 1.0, act.data)
 	_shade.to(1.0, 1.2)
 	act.cam.shot(act.out(2.2, -51.2) + Vector3.UP * 1.2, mid + Vector3.UP * 0.9, 1.0, 40.0)
-	if not await act.talk(t, said.slice(2), {"no_camera": true}):
+	var heard := await act.talk(t, said.slice(2), {"no_camera": true})
+	_done_naming(k)
+	if not heard:
 		return
 	stage = "whole"
 	player.in_conversation = false
@@ -595,6 +605,11 @@ func _the_name(t: int) -> void:
 	await _down(t)
 
 
+func _done_naming(k: Villager) -> void:
+	if k and is_instance_valid(k):
+		k.speak_to = Vector3.INF
+
+
 ## He sits down on the sand, and looks at what is lying next to him.
 func _down(t: int) -> void:
 	var player := act.player
@@ -612,6 +627,7 @@ func _down(t: int) -> void:
 	kage = null
 	act.hide_person("kage", false)
 	act.move_person("kage", {"at": at, "yaw": act.facing("hk", -10.0), "anim": "Kneel_Pray"})
+	act.stage("kage", at, act.facing("hk", -10.0), "Kneel_Pray")
 	if _shade and is_instance_valid(_shade):
 		var g := act.out(3.5, -58.2)
 		_shade.global_transform = Transform3D(Basis(Vector3.UP, act.facing("hk", 125.0)).scaled(Vector3(0.6, 1.0, 1.1)), g + Vector3.UP * ShadowPool.LIFT)

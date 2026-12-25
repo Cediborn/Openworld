@@ -29,6 +29,7 @@ func _init() -> void:
 	_old_saves()
 	_forge()
 	_skills()
+	_buttons()
 	print("RESULT: %s" % ("ALL PASSED (%d)" % checks if fails == 0 else "%d FAILED" % fails))
 	quit(fails)
 
@@ -167,3 +168,14 @@ func _skills() -> void:
 		Skills.forget_all(st)
 		check(st.skills.is_empty() and st.technique == "" and Skills.left(st) == 12, "every point can be taken back")
 		st.queue_free()
+
+
+## Every technique and every power has a picture for its button, and the buttons know it.
+func _buttons() -> void:
+	var blank := []
+	for kind: String in ["techniques", "powers"]:
+		for id: String in Skills.cfg()[kind]:
+			var pic: String = Skills.cfg()[kind][id].icon
+			if not ResourceLoader.exists("res://assets/ui/touch/%s.svg" % pic) or not pic in (TouchControls.TECH_ICONS if kind == "techniques" else TouchControls.OATH_ICONS):
+				blank.append(id)
+	check(blank.is_empty(), "every technique and power has a picture on its button %s" % [blank])

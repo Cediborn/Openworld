@@ -298,6 +298,7 @@ func _nightfall() -> void:
 	var him: Villager = two.who("hisato")
 	check(absf(him.global_position.y - top.at.y) < 0.3, "at the top of his keep (%.1f, %.1f)" % [him.global_position.y, top.at.y])
 	check(two._hundred != null, "with a hundred lamps")
+	check(Ronin.with_us() and absf(Ronin.ronin.v.global_position.y - top.at.y) < 0.5 and Ronin.ronin.v.global_position.distance_to(top.at) < 4.0, "Kaizen has come up too")
 	await talk_to("hisato")
 	check(st.has_flag("hisato_heard") and said("You had a storehouse"), "he sold the rice in the spring, at sixty")
 	await go(hk(0.0, -57.0), 17.0)
@@ -306,6 +307,7 @@ func _nightfall() -> void:
 	check(await play_until(func() -> bool: return two.scene == "nightfall", 25.0), "midnight (%.1f h)" % world.sky.time_of_day)
 	check(await play_until(func() -> bool: return two.night.stage == "dark", 80.0), "he comes down the street, and the lamps go out")
 	var n := two.night
+	check(two.in_town(n.kage.global_position).z < -44.0, "as far as the square (%.0f)" % two.in_town(n.kage.global_position).z)
 	var k: Kage = n.kage
 	check(n.title() == "_ _ _ _ KAGE", "the name over the fight: %s" % n.title())
 	var was := k.health
@@ -355,8 +357,13 @@ func _nightfall() -> void:
 		if k.is_hostile_to_player():
 			k.take_hit(90.0, p.global_position)
 		await physics_frame
-	check(await play_until(func() -> bool: return st.has_flag("kage_beaten"), 60.0), "it is over, and he isn't dead")
+	var off := [INF]
+	check(await play_until(func() -> bool:
+		if said("I've got a shadow") and off[0] == INF and two.cast.has("kage"):
+			off[0] = two.who("kage").global_position.distance_to(hk(2.6, -57.6))
+		return st.has_flag("kage_beaten"), 60.0), "it is over, and he isn't dead")
 	check(said("I've got a shadow"), "just the one")
+	check(off[0] < 1.0, "he sits by it (%.1f)" % off[0])
 	check(await until(func() -> bool: return two.scene == "" and not p.in_conversation, 8.0), "first light (%.1f h)" % world.sky.time_of_day)
 
 

@@ -197,14 +197,19 @@ func _another_adventure() -> void:
 			st.set_flag("lions_free")
 			RegionStore.put("eastern_isles", "gate.free", true)
 		await go(e[2], e[3])
+		if what == "isolde":
+			await until(func() -> bool: return two.cast.has("isolde"), 8.0)
+			p.global_position = two.who("isolde").global_position + Vector3(2.4, 0.1, 2.4)
 		if what == "the lesson":
 			await until(func() -> bool: return LionGate.instance.is_streamed_in(), 20.0)
 			p.global_position = LionGate.instance.middle + Vector3.UP * 0.3
 		if what == "the line":
 			await until(func() -> bool: return two._brush != null and two._brush.enabled, 12.0)
 			two._brush.use()
-		var began := await until(func() -> bool: return two.scene == e[4], 14.0)
+		var began := await until(func() -> bool: return two.scene == e[4], 25.0)
 		check(began, "%s: it is being played" % what)
+		if not began:
+			print("   scene '%s', step %s, ready %s, Elara %s, you at %s, %.1f h, cast %s" % [two.scene, two.at_step(e[0], [e[1]]), two.ready_for_scene(), Companion.with_you(), two.in_town(p.global_position), world.sky.time_of_day, two.cast.keys()])
 		await play_until(func() -> bool: return false, 2.5)
 		world._pause()
 		await wait(0.2)

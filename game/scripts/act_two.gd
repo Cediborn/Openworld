@@ -197,6 +197,7 @@ func _beat() -> void:
 	if state.has_flag("ronin"):
 		_turns_up(Ronin.ronin, cfg.kaizen_near, 70.0)
 	_lamps_of_hisato()
+	_up_there_with_you()
 	_pass()
 	_keep_book()
 	_keep_clock()
@@ -281,6 +282,8 @@ func _clear_set() -> void:
 		_pool.queue_free()
 	_pool = null
 	_ume_lamp(false)
+	if LionGate.instance:
+		LionGate.instance._lesson_over()
 	if cast.has("kage") and _post_for("kage").is_empty():
 		_let_go("kage")
 	if night:
@@ -356,6 +359,7 @@ func _no_shadow() -> void:
 
 
 var _hundred: Node3D
+var _in_his_room := false
 
 ## A hundred lamps in the room at the top of the keep, for a man who is afraid of the corners.
 func _lamps_of_hisato() -> void:
@@ -376,6 +380,19 @@ func _lamps_of_hisato() -> void:
 	var g := RandomNumberGenerator.new()
 	g.seed = 100
 	var y := Hanakawa.BASE_H + float(Hanakawa.STOREYS[0][1]) + float(Hanakawa.STOREYS[1][1]) + 0.06
+	# Half of them on two shelves at the height of his chest, along the walls behind him.
+	var room := Node3D.new()
+	_hundred.add_child(room)
+	room.global_transform = town.global_transform * town._kx * Transform3D(Basis.IDENTITY, Vector3(0, y, 0))
+	var wall := float(Hanakawa.STOREYS[2][0]) * 0.5 - Hanakawa.KT
+	for side in 2:
+		var long := 2.0 * wall - 0.5
+		var mid := Vector3(-0.1, 1.06, -wall + 0.11) if side == 0 else Vector3(-wall + 0.11, 1.06, -0.1)
+		Structures.box(room, Vector3(long, 0.035, 0.2) if side == 0 else Vector3(0.2, 0.035, long), mid, Structures.wood(Color(0.30, 0.19, 0.12)))
+		for i in 25:
+			var along := (float(i) + 0.5 + g.randf_range(-0.3, 0.3)) / 25.0 * long - long * 0.5 - 0.1
+			var s := Vector3(along, y + 1.08, mid.z + g.randf_range(-0.04, 0.04)) if side == 0 else Vector3(mid.x + g.randf_range(-0.04, 0.04), y + 1.08, along)
+			spots.append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.9, 1.35)), town.to_global(town._k(s.x, s.y, s.z))))
 	while spots.size() < 100:
 		var a := g.randf() * TAU
 		var edge := 3.35 - absf(g.randfn(0.0, 0.28))
@@ -415,6 +432,26 @@ func _lamps_of_hisato() -> void:
 	l.shadow_enabled = false
 	_hundred.add_child(l)
 	l.global_position = town.to_global(town._k(0, y + 0.9, 0))
+
+
+## The two who are with you come up to his room too, and each finds a place to stand in it.
+func _up_there_with_you() -> void:
+	var there: bool = at_step("nightfall", ["hisato"]) and cast.has("hisato") and near(who("hisato").global_position, 7.0) \
+		and absf(player.global_position.y - who("hisato").global_position.y) < 1.5
+	if there == _in_his_room:
+		return
+	_in_his_room = there
+	for e: Array in [[Ronin.ronin, _keep_spot(-0.5, -1.3, -40.0, "Arms_Folded")], [Companion.instance, _keep_spot(1.1, 0.0, -75.0, "Idle")]]:
+		var c: Companion = e[0]
+		if c == null or not c.on:
+			continue
+		if not there:
+			c.let_go()
+			continue
+		if c.v.global_position.distance_to(e[1].at) > 2.5:
+			c.v.global_position = e[1].at
+			c.v.rotation.y = e[1].yaw
+		c.stand(e[1].at, e[1].yaw, e[1].anim)
 
 
 ## (near() asks for the same height)
@@ -630,6 +667,7 @@ func _kage_comes(t: int) -> void:
 	if not await wait(t, 1.0):
 		return
 	_bring("kage", {"at": there, "yaw": yaw, "anim": "Hands_Behind"})
+	stage("kage", there, yaw, "Hands_Behind")
 	cast["kage"].sunk = 2.0
 	cast["kage"].v.body.position.y = -2.0
 	var up := create_tween()
@@ -865,7 +903,21 @@ func _lions_over() -> void:
 ## First shows you the step he has: he jumps at you, and you are not where he thinks.
 func _phantom(t: int) -> void:
 	var g := LionGate.instance
-	if not await talk(t, lines("phantom")):
+	player.in_conversation = true
+	player.body.set_sword_drawn(false)
+	g.come_to_you()
+	var to := g.first._to if g.first else g.middle
+	var way := ((to - player.global_position) * Vector3(1, 0, 1)).normalized()
+	player.body.rotation.y = atan2(way.x, way.z)
+	player.yaw = player.body.rotation.y + PI
+	var side := way.cross(Vector3.UP)
+	cam.shot(player.global_position + way * 1.2 + side * 4.4 + Vector3.UP * 1.5, player.global_position + way * 1.5 + Vector3.UP * 1.15, 1.2, 44.0)
+	if not await wait(t, 2.1):
+		return
+	if not await talk(t, [lines("phantom")[0]], {"no_camera": true}):
+		return
+	cam.done(0.8)
+	if not await talk(t, lines("phantom").slice(1)):
 		return
 	Skills.grant(state, "h_step", true)
 	hud.show_banner("Phantom Step", "Tap the mark as he jumps" if story.touch else "Press O as he jumps")

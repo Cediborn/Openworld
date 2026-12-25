@@ -42,8 +42,8 @@ func look(v: Villager) -> void:
 		return
 	if v == who and not _off:
 		return
-	if (v.global_position - player.global_position).length() > 14.0:
-		return
+	if (v.global_position - player.global_position).length() > 14.0 or absf(v.global_position.y - player.global_position.y) > 2.6:
+		return      # (too far off, or a floor above or below)
 	var now := get_viewport().get_camera_3d()      # (yours, or a scene's)
 	if now == null:
 		now = player.camera
