@@ -5,6 +5,7 @@ extends SceneTree
 ## (or name:x;height;z;look x;height;z;hour for a spot of your own)
 ## --flags=oath_mark,... sets story flags first; --wait=seconds before each picture (9);
 ## --stand="kaizen;x;z;degrees;clip|kage;..." puts people of the cast there;
+## --bearer=metres puts the Bearer that far along its round for each picture;
 ## --sharp draws at full size with smooth edges, whatever the settings say (pictures to show people).
 const SHOTS := {
 	# name: [eye x, height above ground, z, look x, look height, z, hour]
@@ -40,6 +41,7 @@ func _init() -> void:
 	var wait := 9000
 	var sharp := false
 	var stand := ""
+	var bearer := NAN
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--flags="):
 			flags = a.substr(8).split(",")
@@ -47,6 +49,8 @@ func _init() -> void:
 			wait = int(float(a.substr(7)) * 1000.0)
 		elif a.begins_with("--stand="):
 			stand = a.substr(8)
+		elif a.begins_with("--bearer="):
+			bearer = float(a.substr(9))
 		elif a == "--sharp":
 			sharp = true
 		elif a.begins_with("--"):
@@ -117,6 +121,8 @@ func _init() -> void:
 				return not n.is_streamed_in() and Vector2(n.stream_center().x - at.x, n.stream_center().z - at.z).length() < n.stream_radius()):
 			await process_frame
 		root.disable_3d = false
+		if not is_nan(bearer) and w.expansion.bearer:
+			w.expansion.bearer.put(bearer)
 		t = Time.get_ticks_msec()
 		while Time.get_ticks_msec() - t < wait:
 			w.sky.time_of_day = s[6]

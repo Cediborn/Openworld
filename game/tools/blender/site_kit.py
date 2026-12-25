@@ -754,9 +754,23 @@ def build_objects(site):
     return obs
 
 
-def export(site, glb_path, json_path, extra=None):
+def weld_smooth(ob):
+    """Joins the points of the faces that are meant to look round (each face is written with points of its own)."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    round_ = {v for f in bm.faces if f.smooth for v in f.verts}
+    bmesh.ops.remove_doubles(bm, verts=list(round_), dist=1e-4)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def export(site, glb_path, json_path, extra=None, weld=False):
     clear()
     obs = build_objects(site)
+    if weld:
+        for ob in obs:
+            weld_smooth(ob)
     for ob in obs:
         ob.select_set(True)
     bpy.context.view_layer.objects.active = obs[0]

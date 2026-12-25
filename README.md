@@ -82,6 +82,11 @@ river bed that has been dry for nine years, thorn trees, date palms, and marker 
 sand covers it. The air is dusty, and it does not rain there (`scripts/desert.gd`; made by
 `tools/world_generation/desert.py` from `game/data/desert.json`; the trees by `game/tools/blender/desert_trees.py`).
 
+**The Bearer** walks its round through that desert, 825 m, without ever lying down: an elephant of red sandstone, 22 m to
+the point of the little palace on its back. Every foot is set down on the ground and stays there until it is lifted; the
+steps, the porch and the palace can be stood on while it walks (`scripts/bearer.gd`; the elephant is made by
+`tools/creatures/bearer/bearer.py`, the palace by `game/tools/blender/howdah.py`).
+
 **Behind Hanakawa** (the country there is called the Eastern Isles) a path leaves the ring road into a bamboo forest and
 climbs, in long bends, through the outer mountains. No map shows it. Over the saddle lies **Tsukimi's valley**: a still,
 dark lake with two islands of golden willows, bamboo and red pines under the snow, wooded slopes and crags, and white
@@ -922,6 +927,7 @@ memory step by step while the world loads.
 | 25 Dec, night | **Act 2, looked at picture by picture.** Every power has its own picture on its button (the three of Honour were blank). First springs down to you before he teaches you his step. Kaizen and Elara come up to Lord Hisato's room with you and stand where you can see them, and half of his hundred lamps are on shelves at eye level. When the moon goes out you can still see the edges of the shadows, two lanterns light by themselves as Kaizen calls Terukage's name, he looks at the man he is calling, and Terukage stays by his shadow for his last words instead of being pushed away. It is really dawn when it is over. The view in a talk no longer goes through a floor to somebody on another storey. Thin beams and rafters cost a phone a sixth of what they did; Hanakawa's square and main street are now measured too (`phone_load_test.gd`). |
 | 25 Dec, late | **The tea hill over Hanakawa.** The plain behind the town rises in seven terraces to the foot of the mountain: flooded paddies with young rice in rows and banks of earth between them, long clipped tea hedges above, a stair of flat stones, and two benches and a stone lantern under a cherry tree at the top, with the whole town below (a new place to discover). The land itself is stepped (`scripts/terraces.gd`, `data/terraces.json`), so everybody walks on it; what stands on it is worked out in the background when you come near. The water gives back the sky of the hour. Every wild tree elsewhere stands where it stood. Test: terraces_test.gd |
 | 25 Dec, night | **The desert of Kesargarh** (Act 3 begins). The empty green plain in the east is now sand and gravel with dunes, eight table mountains, a dry river, 150 thorn acacias, date palms, thorn bushes, rubble and marker stones, under a pale dusty sky; the outer mountains there are red and banded. The palace-fort, the ring road and its ways are where they were. |
+| 25 Dec, night | **The Bearer**, the guardian of act 3: a stone elephant as tall as a house, modelled from the owner's picture, with a two-storey palace, a gold dome, a throne, a flight of steps down each side, swinging chains and a bit of old carpet on its neck. It walks its round through the desert, day and night; you hear and feel its steps. (Climbing it is not in yet.) |
 
 ## Keeping this README current
 

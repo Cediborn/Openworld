@@ -20,6 +20,7 @@ var hanakawa: Hanakawa
 var kwaeso: Kwaeso
 var tsukimi: Tsukimi
 var terraces: Terraces
+var bearer: Bearer
 ## Places modelled whole in Blender (Kesargarh, Whitecrest Castle).
 var sites: Array[BlenderSite] = []
 ## The people of the other towns (Hanakawa, Kwaeso, Lantern Bay).
@@ -169,6 +170,11 @@ func build_landmarks(w: Node) -> void:
 				add_child(s)
 				s.setup(data, h)
 				sites.append(s)
+				if str(e.get("id", "")) == "red_fort" and not Desert.config().is_empty():
+					# (what walks through its desert)
+					bearer = Bearer.new()
+					add_child(bearer)
+					bearer.setup(data, w.get("lite") == true)
 	# Nothing may still be loading in the background past this point.
 	await Preloader.finish(get_tree())
 	if FileAccess.file_exists("res://data/horse_race.json"):
@@ -230,6 +236,13 @@ func wire(w: Node) -> void:
 		tsukimi.player = player
 	if terraces:
 		terraces.player = player
+	if bearer:
+		bearer.player = player
+		bearer.foot_down.connect(func(at: Vector3, near: float) -> void:
+			if near > 0.0:
+				player.shake = maxf(player.shake, 0.16 * near * near)
+				if audio:
+					audio.play_at("hart_step", at, 2.0, randf_range(0.42, 0.50), 95.0))
 	for s in sites:
 		s.player = player
 	if race:
