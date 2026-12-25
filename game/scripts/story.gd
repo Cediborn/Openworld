@@ -83,6 +83,7 @@ func setup(world_data: WorldData, p: Player, h: Hud, is_touch: bool, t: Town = n
 	hud.interact_pressed.connect(interact)
 	hud.dialogue_advanced.connect(_advance)
 	hud.choice_made.connect(_choose)
+	player.died.connect(_fallen)
 	_refresh()
 
 
@@ -272,7 +273,7 @@ func _cull_villagers() -> void:
 	for i in list.size():
 		var v: Villager = list[i][1]
 		var d := sqrt(list[i][0])
-		var on: bool = d < far and i < cap
+		var on: bool = d < far and i < cap or v.driver.is_valid() and not v.local   # (whoever travels with you)
 		if v.hiding and not v.visible:
 			on = false
 		# Someone with a mission for you keeps their "!" in view from afar,
@@ -312,9 +313,11 @@ func _find_focus() -> void:
 		return
 	var best: float = npc_cfg.talk_distance
 	for v in villagers:
-		if not v.visible:
+		if not v.visible or v.deaf:
 			continue
 		var d := v.global_position.distance_to(player.global_position)
+		if v.quiet and d < best and not _turned_to(v):
+			continue
 		if d < best:
 			best = d
 			focus = v
@@ -335,6 +338,19 @@ func _find_focus() -> void:
 				focus = it
 				label = it.label
 	hud.set_prompt(label, touch)
+
+
+## Standing still, close by and looking at them (for people who walk with you): turned towards
+## them, or with them in the middle of your view.
+func _turned_to(v: Villager) -> bool:
+	var to := (v.global_position - player.global_position) * Vector3(1, 0, 1)
+	var flat := (player.velocity * Vector3(1, 0, 1)).length()
+	if flat > 0.4 or to.length() > float(npc_cfg.talk_distance) or player.move_intent.length() > 0.2:
+		return false
+	if Vector3(sin(player.body.rotation.y), 0, cos(player.body.rotation.y)).dot(to.normalized()) > 0.35:
+		return true
+	var eye := player.camera.global_transform
+	return (-eye.basis.z).dot((v.global_position + Vector3.UP * 1.3 - eye.origin).normalized()) > 0.985
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -388,8 +404,6 @@ func open(c: Dictionary, with: Villager = null) -> void:
 			state.add_note("lore", c.lore, "\n".join(c.lines))
 		elif c.has("note"):
 			state.add_note("rumour", c.note, "\n".join(c.lines))
-	if with:
-		with.set_talking(true)
 	player.in_conversation = true
 	hud.set_prompt("", touch)
 	if not touch:
@@ -397,17 +411,69 @@ func open(c: Dictionary, with: Villager = null) -> void:
 	_show_line()
 
 
+## A line may begin with "@id ": then it is that person's (somebody else who stands there).
 func _show_line() -> void:
 	var lines: Array = convo.lines
 	var last := line_i == lines.size() - 1
+	var text: String = lines[line_i]
+	var who := dialogue_with
 	var speaker: String = convo.get("speaker", dialogue_with.display_name if dialogue_with else "")
-	hud.show_dialogue(speaker, lines[line_i], convo.get("choices", []) if last else [])
+	if text.begins_with("@"):
+		var id := text.get_slice(" ", 0).trim_prefix("@")
+		text = text.substr(id.length() + 2)
+		who = by_id.get(id)
+		speaker = who.display_name if who else ("" if id == "-" else id.capitalize())
+	_speak(who)
+	if who and who.body:
+		who.body.speak(text)
+	hud.show_dialogue(speaker, text, convo.get("choices", []) if last else [])
+
+
+## Whoever has the word now: they talk, whoever had it stops, and the camera looks at them.
+var _speaking: Villager
+var talk_cam: TalkCamera
+
+func _speak(who: Villager) -> void:
+	if _speaking and is_instance_valid(_speaking) and _speaking != who:
+		_speaking.set_talking(false)
+	_speaking = who
+	if who:
+		who.set_talking(true)
+	_listen(who)
+	if talk_cam == null:
+		talk_cam = TalkCamera.new()
+		talk_cam.player = player
+		add_child(talk_cam)
+	if who and who.visible and not convo.get("no_camera", false):
+		talk_cam.look(who)
+	elif who == null and not convo.get("no_camera", false):
+		talk_cam.rest()
+
+
+## Everybody who stands by looks at whoever speaks, and so do you (null: nobody does, each goes back to his own).
+var _listeners: Array[Villager] = []
+
+func _listen(who: Villager) -> void:
+	for v in _listeners:
+		if is_instance_valid(v) and v.body:
+			v.body.watching = v.look_at_target
+	_listeners.clear()
+	if player and player.body:
+		player.body.watching = who
+	if who == null:
+		return
+	for v: Villager in get_tree().get_nodes_in_group("villagers"):
+		if v != who and v.visible and v.body and v.look_at_target == null and v.global_position.distance_squared_to(who.global_position) < 49.0:
+			v.body.watching = who
+			_listeners.append(v)
 
 
 func _start_dialogue(v: Villager) -> void:
 	var c: Dictionary = {}
 	if quests:
 		c = quests.handle_talk(v)
+	if c.is_empty() and v.talk_hook.is_valid():
+		c = v.talk_hook.call()
 	if c.is_empty():
 		c = _original_talk(v)
 	if c.is_empty() and services.is_valid():
@@ -448,6 +514,8 @@ func _choose(i: int) -> void:
 	var next: Dictionary = {}
 	if convo.has("on_choice") and convo.on_choice.is_valid():
 		var r = convo.on_choice.call(i)
+		if line_i < 0:
+			return      # (it was more than you could bear: see _fallen)
 		if r is Dictionary:
 			next = r
 	_finish(next)
@@ -466,6 +534,12 @@ func _finish(next: Dictionary) -> void:
 		return
 	if with:
 		with.set_talking(false)
+	if _speaking and is_instance_valid(_speaking):
+		_speaking.set_talking(false)
+	_speaking = null
+	_listen(null)
+	if talk_cam:
+		talk_cam.rest()
 	player.in_conversation = false
 	dialogue_with = null
 	if not touch and not get_tree().paused and DisplayServer.get_name() != "headless":
@@ -476,6 +550,27 @@ func _finish(next: Dictionary) -> void:
 		next.on_end.call()
 	if with:
 		talked.emit(with)
+
+
+## The conversation is over here and now, wherever it had got to, and nothing comes of it: another
+## adventure is being loaded, or the scene it belongs to is cut.
+func drop() -> void:
+	if line_i >= 0:
+		if is_instance_valid(dialogue_with):
+			dialogue_with.set_talking(false)
+		dialogue_with = null
+		convo = {}
+		_finish({})
+	if talk_cam:
+		talk_cam.drop()
+
+
+## You fall while somebody is talking: what was only there to be heard counts as heard (a chest is
+## open, and what was in it is yours), and a question is left without an answer.
+func _fallen() -> void:
+	if line_i >= 0 and convo.get("choices", []).is_empty():
+		_finish({})
+	drop()
 
 
 ## Quest stage changes happen when a conversation ends.

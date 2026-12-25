@@ -93,7 +93,7 @@ func _init() -> void:
 
 	# ---- Kesargarh ----
 	s = by_id.red_fort
-	check(s.get_node("Colliders").get_child_count() == s.site.colliders.size(), "the fort's colliders are all in")
+	check(SolidParts.count(s.get_node("Colliders")) == (JSON.parse_string(FileAccess.get_file_as_string("res://data/sites/%s.json" % s.info.site)).colliders as Array).size(), "the fort's colliders are all in")
 	await drop_at(s.spot("gate_out"))
 	check(await route([[0, -82], [0, -75], [0, -66], [0, -60], [0, -50], [8, -42], [8, -24], [3, -12], [0, -8], [0, -3]]),
 		"through the main gate, the drum house and the charbagh to the palace gate")

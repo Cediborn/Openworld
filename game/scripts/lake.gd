@@ -64,6 +64,7 @@ func setup(w: Node, bay: Dictionary) -> void:
 		probe.enable_shadows = false
 		add_child(probe)
 		probe.global_position = Vector3(-60, level + 12.0, 150)
+	SolidParts.join(self, true)
 
 
 # ---------- Helpers ----------

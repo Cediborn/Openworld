@@ -38,6 +38,11 @@ func _init() -> void:
 	var notes: Array[String] = []
 	stable.notify = func(tx: String) -> void: notes.append(tx)
 
+	# --- What the land itself stops is read from a file. ---
+	var fresh := HorseNav.new(data)
+	fresh.build(null)
+	check(fresh.blocked == fresh.ground(), "the file of where the land stops a horse is up to date (tools/bake_horse_ground.gd)")
+
 	# --- An old save (no "owned" key) with the white horse in the lava crater. ---
 	var lava := _find_lava(data)
 	check(lava != Vector2.INF, "found a lava spot to test with (%s)" % lava)
@@ -108,8 +113,8 @@ func _init() -> void:
 		for di in range(-2, 3):
 			if maxi(absi(di), absi(dj)) == 2:
 				var c := pc + Vector2i(di, dj)
-				walled[c] = stable.nav.grid.is_point_solid(c)
-				stable.nav.grid.set_point_solid(c, true)
+				walled[c] = stable.nav.is_solid(c)
+				stable.nav.set_solid(c)
 	notes.clear()
 	var res2 := stable.whistle()
 	check(res2 == "near", "whistling where it can't reach you: it comes as near as it can (%s)" % res2)
@@ -124,7 +129,7 @@ func _init() -> void:
 	check(not white.is_coming() and wait_d > 6.0 and wait_d < 20.0 and through_wall == 0, "it waits on open ground just outside (%.1f m away, %d blocked samples)" % [wait_d, through_wall])
 	check(notes.any(func(n: String) -> bool: return n.contains("can't reach you")), "and the player is told it can't reach them")
 	for c in walled:
-		stable.nav.grid.set_point_solid(c, walled[c])
+		stable.nav.set_solid(c, walled[c])
 	p.global_position = Vector3(street.x, data.height(street.x, street.y) + 0.3, street.y)
 	white.global_position = Vector3(street.x + 2.0, data.height(street.x + 2.0, street.y), street.y)
 

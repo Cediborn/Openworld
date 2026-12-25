@@ -96,6 +96,15 @@ static func look(h: Dictionary) -> Dictionary:
 	out["boots"] = _c(o.boots)
 	out["trim"] = _c(o.trim)
 	out["accessories"] = acc
+	out["armoured"] = true      # (clothes in pieces, so that armour can take the place of some)
+	out["stance"] = ""
+	out["from"] = {"eastern_isles": "east", "kesargarh": "desert", "kwaeso": "south"}.get(h.get("origin", ""), "west")
+	# Somebody from Brickton comes in the clothes they farm in.
+	if h.get("origin", "") == "western_crowns":
+		var own := "rowan" if sex == "male" else "rowan_f"
+		if ExplorerBody.has_costume(own):
+			out["costume"] = own
+			out["accessories"] = ["explorer", "sword"]
 	return out
 
 
@@ -124,6 +133,8 @@ static func outfit_start(h: Dictionary, state: GameState) -> void:
 	state.items[c.weapon] = 1
 	for id in c.get("also", {}):
 		state.items[id] = int(state.items.get(id, 0)) + int(c.also[id])
+		if state.item(id).get("ranged", false):
+			state.ranged = id
 	for id in origin_of(h).get("item", {}):
 		state.items[id] = int(state.items.get(id, 0)) + int(origin_of(h).item[id])
 	state.weapon = c.weapon

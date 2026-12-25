@@ -1,0 +1,142 @@
+# The game's tests, as the build server runs them (tools/ci/run_tests.sh): one line each,
+#   group | minutes it may take | test, with its arguments
+# The groups run side by side on six machines; keep them about as long as one another.
+
+# World data tests
+2 | 6 | unit/world/world_data_test.gd
+3 | 6 | unit/world/terrain_lod_test.gd
+3 | 6 | unit/world/outer_lands_test.gd
+# Tsukimi's land (act 2): the road up can be walked, the lake is deep, no tree in the way, not on any map
+3 | 6 | unit/tsukimi_land_test.gd
+# The tea hill over Hanakawa: level terraces, water that lies on them, a stair you can walk, the town where it was
+3 | 6 | unit/terraces_test.gd
+# Its village and temple: the street, the house with the hearth, a jetty and the hall on foot
+3 | 6 | unit/tsukimi_village_test.gd
+# Identity test (the name everywhere, saves and app id untouched by it, loading, intro, credits)
+3 | 6 | integration/brand_test.gd
+# Admin panel test (travel, spawn, events, time, weather, player cheats)
+2 | 6 | integration/admin_panel_test.gd
+# Loading never freezes (longest frame gap while the world loads)
+4 | 6 | integration/boot_freeze_test.gd
+4 | 6 | unit/boot_guard_test.gd
+# The opening leads you to Maren, then Elara, on foot
+3 | 8 | integration/opening_test.gd
+# Region streaming (castles load near you, free their memory when you leave)
+4 | 6 | integration/region_streaming_test.gd
+# Townsfolk bodies only near you; paths round walls; saves split by realm
+2 | 6 | integration/simulation_lod_test.gd
+# Light on a phone's memory: animals and horses with a body only near you, walls without nodes, half pictures, the horses' map
+4 | 6 | integration/wildlife_bodies_test.gd -- --mobile
+4 | 6 | unit/solid_parts_test.gd
+4 | 6 | unit/light_pictures_test.gd
+4 | 6 | unit/horse_nav_test.gd
+2 | 6 | integration/world_nav_test.gd
+# The Brickton slice, both ways (farm, raid, den, choice, barrow, mending, save and load)
+2 | 6 | integration/brickton_slice_test.gd
+# Combat feel (weapon families, hit-stop, parry and riposte, packs that take turns)
+5 | 6 | integration/combat_feel_test.gd
+# On-screen controls test (real touches in every situation, the Pit, nothing overlapping or stuck; PC keys)
+4 | 6 | integration/touch_controls_test.gd -- --mobile
+# Combat tests (every species attacks for real, sword hits only where the blade connects)
+2 | 6 | integration/combat_test.gd
+2 | 6 | integration/sword_test.gd
+# Character and dialogue tests (faces, outfits, the white coat, Accept / Later / Deny)
+3 | 6 | integration/characters_test.gd
+# Heads turn to whoever has their attention, and the eyes meet his
+3 | 6 | unit/faces_look_test.gd
+4 | 6 | integration/dialogue_choices_test.gd
+# Expansion tests (ground contact, horse whistle and lava rescue, shotgun, buildings, church, phone mode)
+4 | 7 | integration/ground_test.gd
+3 | 6 | integration/horse_test.gd
+5 | 6 | integration/routine_test.gd
+5 | 6 | integration/save_slots_test.gd
+2 | 6 | integration/green_valley_test.gd
+3 | 6 | integration/expansion_test.gd
+2 | 6 | integration/expansion_test.gd -- --mobile
+5 | 6 | integration/world_water_test.gd
+# Weather, interiors and Vermilion Keep tests (rain, snow, storms, indoors; sitting, beds, books, searching; the Pit's fights; Hanakawa, upper floors, the old mill)
+5 | 6 | integration/weather_test.gd
+3 | 6 | integration/interiors_test.gd
+3 | 6 | unit/fortress_test.gd
+5 | 6 | unit/chateau_test.gd
+4 | 6 | unit/grass_test.gd
+# What a phone is given to draw: plants only round you, no houses behind hills, a limit at nine places
+2 | 6 | unit/near_field_test.gd
+2 | 6 | unit/hills_between_test.gd
+4 | 8 | integration/phone_load_test.gd -- --mobile
+2 | 6 | unit/creature_models_test.gd
+3 | 6 | unit/house_kit_test.gd
+4 | 8 | integration/chateau_walk_test.gd
+5 | 6 | unit/palace_test.gd
+4 | 10 | integration/palace_walk_test.gd
+4 | 6 | unit/hanakawa_test.gd
+1 | 30 | integration/hanakawa_walk_test.gd
+3 | 9 | integration/house_upstairs_test.gd
+3 | 6 | integration/mill_test.gd
+5 | 8 | integration/fight_club_test.gd
+# Kwaeso tests (the palm-forest village from Blender models; on foot into the round hall, every stall and every round house)
+2 | 6 | unit/kwaeso_test.gd
+4 | 14 | integration/kwaeso_walk_test.gd
+# Kesargarh and Whitecrest Castle tests (Blender-built sites; every room holds you, on foot through gates, gardens, ramps and up stairs)
+5 | 6 | unit/blender_sites_test.gd
+5 | 12 | integration/sites_walk_test.gd
+# Riding tests (animated mounting and dismounting from every side; Whitecrest Downs horse racing, three races with events)
+4 | 6 | integration/mount_test.gd
+3 | 16 | integration/horse_race_test.gd
+# World expansion tests (sitting and sleeping, Pit combat, the siege of the keep, fishing and boats, fast travel, the Lantern Festival, gear, reputation, road encounters, sparring, the tavern, horse recovery)
+5 | 6 | integration/rest_test.gd
+4 | 6 | integration/fight_club_combat_test.gd
+3 | 6 | integration/siege_test.gd
+3 | 6 | integration/fishing_test.gd
+5 | 6 | integration/travel_test.gd
+4 | 6 | integration/festival_test.gd
+5 | 6 | integration/activities_test.gd
+# Living World tests (sword combo trees, sliding, swimming and diving, Vermilion Lake and the drowned grotto, world events and memory, Mira Vale, saves)
+3 | 6 | integration/combo_test.gd
+2 | 6 | integration/movement_water_test.gd
+3 | 7 | integration/living_world_test.gd
+# Living world 2 tests (walls, natures and trades, the economy, road folk and bandits, events in context, sites, birds and pickups)
+4 | 6 | unit/economy_test.gd
+5 | 13 | integration/npc_physics_test.gd
+2 | 6 | integration/npc_life_test.gd
+5 | 7 | integration/wilderness_test.gd
+4 | 6 | integration/event_context_test.gd
+2 | 6 | integration/ancient_sites_test.gd
+4 | 6 | integration/birds_pickups_test.gd
+# Townsfolk tests (Hanakawa, Kwaeso and Lantern Bay's people, at home at night)
+2 | 8 | integration/townsfolk_test.gd
+# Physical world event tests (the broken fence, the hunt, the stolen buckle, the hen, a call for help, zones, saves)
+5 | 6 | integration/world_events_physical_test.gd
+# Stability, climbing and map tests (the Pit crash path and memory, rock climbing and no slide-back, map search, labels, waypoint, Mira at Lantern Bay)
+4 | 6 | integration/pit_stability_test.gd
+3 | 6 | integration/pit_stability_test.gd -- --mobile
+5 | 6 | integration/climb_test.gd
+5 | 6 | integration/world_map_test.gd
+# The Western Crowns, Phase 3 (levels, armour sets, the forge and the skill trees; every technique, the bow and the snare; the sick ground, the empty watch, the Hart's Ring and its guardian)
+2 | 6 | unit/gear_skills_test.gd
+2 | 6 | integration/techniques_test.gd
+4 | 12 | integration/crowns_test.gd
+# The First Oath, Phase 4 (the powers on their own button; Elara on the road, on a horse and in a fight)
+2 | 6 | integration/oath_powers_test.gd
+3 | 7 | integration/companion_test.gd
+# The second half of act 1: the whole of it, from the mark to the crown; then dying, loading and walking off in it, and the other endings
+3 | 14 | integration/act_one_test.gd
+5 | 16 | integration/act_one_ends_test.gd
+# What you are in the middle of (a talk, a scene, a boat, a contest) ends when you load another save, start a new game or fall
+2 | 8 | integration/cut_short_test.gd
+# Play every quest, shrine, treasure and event start to finish
+2 | 25 | integration/playthrough_test.gd
+# Act 2, "Honour": its six quests played from start to finish; Kaizen on the road and in a fight; then falling, walking off and
+# loading in every fight and scene of it, and the other two names in the book
+6 | 10 | integration/act_two_test.gd -- from=letters to=ronin
+6 | 8 | integration/act_two_test.gd -- from=road to=road
+6 | 8 | integration/act_two_test.gd -- from=lions to=lions
+6 | 9 | integration/act_two_test.gd -- from=night to=line
+6 | 7 | integration/ronin_test.gd
+1 | 6 | integration/act_two_ends_test.gd -- only=pass
+2 | 7 | integration/act_two_ends_test.gd -- only=lions
+6 | 9 | integration/act_two_ends_test.gd -- only=night
+5 | 7 | integration/act_two_ends_test.gd -- only=nest
+4 | 6 | integration/act_two_ends_test.gd -- only=waits
+6 | 9 | integration/act_two_ends_test.gd -- only=cut
+5 | 9 | integration/act_two_ends_test.gd -- only=ends

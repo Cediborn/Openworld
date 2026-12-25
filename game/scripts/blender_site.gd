@@ -19,7 +19,7 @@ const STREAM_RADIUS := 340.0 ## metres: the full model loads within this
 
 var data: WorldData
 var info := {}
-## The site's JSON: colliders, floors, lights, spots, rooms.
+## The site's JSON: floors, lights, spots, rooms (its colliders are in the body of that name).
 var site := {}
 var model: Node3D
 ## The cheap stand-in shown while the full model is not loaded (null if none was made).
@@ -48,18 +48,15 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 		add_to_group(RegionStreamer.GROUP)
 	else:
 		_add_model(Preloader.fetch(_model_path))   # no far form made yet: always loaded, as before
-	# One static body for the whole site, a box shape per collider.
+	# One static body for the whole site, a box shape per collider (no nodes: SolidParts).
 	# The body joins the world only once all its shapes are in: adding thousands of
 	# shapes to a body already in the world rebuilt it every time (2 s per castle).
-	var body := StaticBody3D.new()
-	body.name = "Colliders"
+	var parts := []
 	for c: Dictionary in site.colliders:
-		var col := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(c.s[0], c.s[1], c.s[2])
-		col.shape = box
-		col.transform = Transform3D(Basis.from_euler(Vector3(c.r[0], c.r[1], 0.0)), Vector3(c.c[0], c.c[1], c.c[2]))
-		body.add_child(col)
+		parts.append([Vector3(c.s[0], c.s[1], c.s[2]), Transform3D(Basis.from_euler(Vector3(c.r[0], c.r[1], 0.0)), Vector3(c.c[0], c.c[1], c.c[2]))])
+	site.erase("colliders")      # (megabytes of numbers nobody asks for again)
+	var body := SolidParts.boxes(parts)
+	body.name = "Colliders"
 	add_child(body)
 	var turn := Basis(Vector3.UP, rotation.y)
 	for f: Dictionary in site.floors:

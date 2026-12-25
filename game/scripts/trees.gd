@@ -1,142 +1,206 @@
 class_name Trees
 extends RefCounted
-## Builds game-ready trees from photo textures: tapered bark branches plus
-## leaf cards (photographed leaves with cut-outs), the usual technique for
-## real-time foliage. Each tree comes in a near and a far version.
+## The trees of NAMAROTH, modelled in Blender: oaks and spruces (tools/blender/trees.py), and the
+## red pines, bamboo and bare winter trees of the Eastern Isles (tools/blender/east_trees.py). Three
+## shapes of each, each in full, light for phones ("lite"), and painted from eight sides for when
+## it stands far away. Vegetation plants the woods with them; stand() puts up one by itself, in any
+## colour, and willow() one of the willows of Tsukimi.
 
+## The kits they come in: the first of its trees in NAMES, how many, and their paintings.
+const KITS := [
+	{"glb": "res://assets/vegetation/trees.glb", "first": 0, "many": 6, "far": "res://assets/vegetation/trees_far"},
+	{"glb": "res://assets/vegetation/trees_east.glb", "first": 6, "many": 9, "far": "res://assets/vegetation/trees_east_far"}]
+const NAMES := ["OakA", "OakB", "OakC", "SpruceA", "SpruceB", "SpruceC",
+	"PineA", "PineB", "PineC", "BambooA", "BambooB", "BambooC", "BareA", "BareB", "BareC"]
+## The first of each kind in NAMES, and how many of each there are.
+const OAK := 0
+const SPRUCE := 3
+const RED_PINE := 6
+const BAMBOO := 9
+const BARE := 12
+const KINDS := 3
+## Height of each in metres, and how thick its bole is at the height of your chest (radius).
+const HEIGHT := [12.4, 13.6, 10.4, 15.0, 17.5, 9.5, 15.1, 17.1, 10.4, 11.5, 13.6, 8.8, 11.8, 10.6, 13.0]
+const BOLE := [0.46, 0.40, 0.60, 0.23, 0.26, 0.16, 0.24, 0.22, 0.26, 0.0, 0.0, 0.0, 0.17, 0.15, 0.19]
 const PH := "res://assets/vendor/polyhaven/"
-const LEAF_TEX := PH + "models/jacaranda_tree/textures/jacaranda_tree_leaves_diff_1k.png"
-## Fir needles are modelled as geometry in Poly Haven, so pines reuse the feathery
-## jacaranda leaflets, tinted dark blue-green, which read as fir sprigs.
-const NEEDLE_TEX := LEAF_TEX
-const BARK_TEX := PH + "textures/bark_brown_02/albedo.jpg"
-const BARK_NRM := PH + "textures/bark_brown_02/normal.jpg"
+const HERE := "res://assets/vegetation/"
+const BROWN := [PH + "textures/bark_brown_02/albedo.jpg", PH + "textures/bark_brown_02/normal.jpg"]
+const SMOOTH := [PH + "models/jacaranda_tree/textures/jacaranda_tree_branches_diff_1k.jpg", PH + "models/jacaranda_tree/textures/jacaranda_tree_branches_nor_gl_1k.jpg"]
+## By kind: oak, spruce, red pine, bamboo, bare, willow.
+const BARK := [BROWN, SMOOTH, BROWN, [HERE + "bamboo_culm.png", HERE + "bamboo_culm_normal.png"], SMOOTH, BROWN]
+const LEAVES := [HERE + "oak_leaves.png", HERE + "spruce_sprays.png", HERE + "pine_tufts.png", HERE + "bamboo_sprays.png", HERE + "winter_twigs.png", HERE + "willow_strands.png"]
+const BARK_TINT := [Color(0.80, 0.78, 0.75), Color(0.92, 0.84, 0.78), Color(0.88, 0.84, 0.80), Color.WHITE, Color(0.86, 0.80, 0.76), Color(0.74, 0.70, 0.66)]
+const LEAF_TINT := [Color(0.93, 0.89, 0.86), Color(1.10, 1.10, 1.06), Color(1.05, 1.02, 0.98), Color(0.72, 0.78, 0.75), Color(0.80, 0.78, 0.76), Color(0.78, 0.68, 0.56)]
+## What the brown bark of a red pine is multiplied by higher up, where it has turned.
+const PINE_RED := Vector3(2.1, 1.05, 0.62)
+const WILLOW := 5
+## How well each kind holds snow.
+const HOLDS := [1.0, 1.0, 0.9, 0.72, 0.35, 0.4]
+
+static var _shapes := {}      # "OakA_near" -> Mesh
+static var _wood := {}        # the same with the materials of the woods on them
+static var _mats := {}
+static var _far := {}         # kit -> the square its painted ones are on
 
 
-static func has_photo_leaves() -> bool:
-	return ResourceLoader.exists(LEAF_TEX)
+## Which kit a tree of NAMES is in.
+static func kit_of(which: int) -> int:
+	return 0 if which < int(KITS[1].first) else 1
 
 
-static func bark_material() -> Material:
-	if not ResourceLoader.exists(BARK_TEX):
-		return Props.bark_material()
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(BARK_TEX)
-	m.normal_enabled = true
-	m.normal_texture = load(BARK_NRM)
-	m.uv1_scale = Vector3(1.5, 3.0, 1)
-	m.roughness = 0.95
-	return m
+static func _shape(name: String) -> Mesh:
+	if not _shapes.has(name):
+		_unpack(HERE + "willows.glb" if name.begins_with("Willow") else str(KITS[kit_of(NAMES.find(name.get_slice("_", 0)))].glb))
+	return _shapes[name]
 
 
-static func leaf_material(tex_path: String, tint: Color, snow := false) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/spatial_veg_leaves.gdshader")
-	m.set_shader_parameter("leaf_tex", load(tex_path))
-	m.set_shader_parameter("tint", tint)
-	m.set_shader_parameter("snow", 1.0 if snow else 0.0)
-	return m
+static func _unpack(glb: String) -> void:
+	var all: Node = (Preloader.fetch(glb) as PackedScene).instantiate()
+	for mi: MeshInstance3D in all.find_children("*", "MeshInstance3D", true, false):
+		_shapes[str(mi.name)] = mi.mesh
+	all.free()
 
 
-## Tapered branch from a to b, as a 6-sided tube with UVs for bark.
-static func _branch(st: SurfaceTool, a: Vector3, b: Vector3, r0: float, r1: float, sides := 6) -> void:
-	var axis := (b - a).normalized()
-	var side := axis.cross(Vector3.UP if absf(axis.y) < 0.95 else Vector3.RIGHT).normalized()
-	var up := side.cross(axis).normalized()
-	var length := a.distance_to(b)
-	for s in sides:
-		var t0 := TAU * s / sides
-		var t1 := TAU * (s + 1) / sides
-		var d0 := side * cos(t0) + up * sin(t0)
-		var d1 := side * cos(t1) + up * sin(t1)
-		var quad := [[a + d0 * r0, d0, Vector2(float(s) / sides, 0)], [b + d0 * r1, d0, Vector2(float(s) / sides, length)],
-			[a + d1 * r0, d1, Vector2(float(s + 1) / sides, 0)], [b + d1 * r1, d1, Vector2(float(s + 1) / sides, length)]]
-		for k in [0, 1, 2, 2, 1, 3]:
-			st.set_normal(quad[k][1])
-			st.set_uv(quad[k][2])
-			st.add_vertex(quad[k][0])
-
-
-## One leaf card: a quad facing a random direction around point p.
-static func _card(st: SurfaceTool, p: Vector3, size: float, rng: RandomNumberGenerator, centre: Vector3, droop := 0.0) -> void:
-	var out := (p - centre).normalized()
-	var right := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.3, 0.3), rng.randf_range(-1, 1)).normalized()
-	var fwd := right.cross(Vector3.UP).normalized().rotated(right, rng.randf_range(-0.6, 0.6) - droop)
-	var half_r := right * size * 0.5
-	var half_f := fwd * size * 0.5
-	# Normals point away from the crown centre so the canopy shades like one volume.
-	var n := (out + Vector3.UP * 0.4).normalized()
-	var u0 := 0.5 * float(rng.randi_range(0, 1))
-	var v0 := 0.5 * float(rng.randi_range(0, 1))
-	var corners := [[p - half_r - half_f, Vector2(u0, v0 + 0.5)], [p + half_r - half_f, Vector2(u0 + 0.5, v0 + 0.5)],
-		[p - half_r + half_f, Vector2(u0, v0)], [p + half_r + half_f, Vector2(u0 + 0.5, v0)]]
-	var depth := clampf(p.distance_to(centre) / 4.0, 0.0, 1.0)
-	for k in [0, 1, 2, 2, 1, 3]:
-		st.set_normal(n)
-		st.set_uv(corners[k][1])
-		st.set_color(Color(depth, 0, 0))
-		st.add_vertex(corners[k][0])
-
-
-## Broad-leaved tree. Returns [bark_mesh, leaf_mesh]. `cards` sets the detail level.
-static func broadleaf(rng: RandomNumberGenerator, height: float, cards: int) -> Array:
-	var bark := SurfaceTool.new()
-	bark.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var leaves := SurfaceTool.new()
-	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var trunk_top := Vector3(rng.randf_range(-0.4, 0.4), height * 0.42, rng.randf_range(-0.4, 0.4))
-	_branch(bark, Vector3(0, -0.3, 0), trunk_top, height * 0.045, height * 0.03, 8)
-	var crown := trunk_top + Vector3(0, height * 0.28, 0)
-	var tips := []
-	var limbs := rng.randi_range(5, 7)
-	for b in limbs:
-		var ang := TAU * b / limbs + rng.randf_range(-0.3, 0.3)
-		var start := trunk_top.lerp(Vector3(0, height * 0.3, 0), rng.randf_range(0.0, 0.4))
-		var dir := Vector3(cos(ang), rng.randf_range(0.6, 1.3), sin(ang)).normalized()
-		var mid := start + dir * height * rng.randf_range(0.22, 0.3)
-		_branch(bark, start, mid, height * 0.022, height * 0.012)
-		for s in 3:
-			var d2 := (dir + Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.2, 0.5), rng.randf_range(-0.7, 0.7))).normalized()
-			var tip := mid + d2 * height * rng.randf_range(0.12, 0.2)
-			_branch(bark, mid, tip, height * 0.011, height * 0.004, 4)
-			tips.append(tip)
-	var radius := height * 0.3
-	# Smaller cards in clusters round each branch tip, plus a share filling the
-	# crown's volume, give a full rounded canopy instead of a few flat pads.
-	for c in cards:
-		var p: Vector3
-		if c % 4 == 3:
-			var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).limit_length(1.0)
-			p = crown + Vector3(d.x * radius * 0.9, d.y * radius * 0.65, d.z * radius * 0.9)
+## woods: one of the many, painted when it is far away (look_from). kind: 0 oak, 1 spruce, 2 red
+## pine, 3 bamboo, 4 bare, 5 willow.
+static func bark_material(kind := 0, woods := false) -> ShaderMaterial:
+	var key := "bark%d%s" % [kind, woods]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/spatial_veg_bark.gdshader")
+		if ResourceLoader.exists(BARK[kind][0]):
+			m.set_shader_parameter("bark", load(BARK[kind][0]))
+			m.set_shader_parameter("bark_normal", LightPictures.half(BARK[kind][1]))
 		else:
-			var tip: Vector3 = tips[c % tips.size()]
-			p = tip + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.5, 0.9), rng.randf_range(-1, 1)) * radius * 0.5
-		_card(leaves, p, height * rng.randf_range(0.11, 0.17), rng, crown, 0.3)
-	bark.generate_tangents()
-	return [bark.commit(), leaves.commit()]
+			m.set_shader_parameter("tint", Color(0.24, 0.19, 0.15))
+		if ResourceLoader.exists(BARK[kind][0]):
+			m.set_shader_parameter("tint", BARK_TINT[kind])
+		if kind * KINDS == RED_PINE:
+			m.set_shader_parameter("higher", PINE_RED)
+		elif kind * KINDS == BAMBOO:
+			m.set_shader_parameter("shine", 0.45)
+		_mats[key] = m
+	return _mats[key]
 
 
-## Conifer for the snowy slopes. Returns [bark_mesh, needle_mesh].
-static func conifer(rng: RandomNumberGenerator, height: float, cards: int) -> Array:
-	var bark := SurfaceTool.new()
-	bark.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var needles := SurfaceTool.new()
-	needles.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_branch(bark, Vector3(0, -0.3, 0), Vector3(0, height, 0), height * 0.03, 0.03, 8)
-	var whorls := int(cards / 6)
-	for w in whorls:
-		var f := float(w) / whorls
-		var y := lerpf(height * 0.15, height * 0.97, f)
-		var reach := lerpf(height * 0.28, height * 0.04, f)
-		for k in 6:
-			var ang := TAU * k / 6.0 + w * 0.9 + rng.randf_range(-0.2, 0.2)
-			var out := Vector3(cos(ang), -0.25, sin(ang))
-			var a := Vector3(0, y, 0)
-			var b := a + out * reach
-			if reach > 0.6:
-				_branch(bark, a, b, 0.04, 0.01, 4)
-			# A drooping needle card along the branch.
-			var p := a.lerp(b, 0.55)
-			_card(needles, p, reach * 1.25 + 0.4, rng, Vector3(0, y + 0.5, 0), 0.9)
-	bark.generate_tangents()
-	return [bark.commit(), needles.commit()]
+static func leaf_material(kind := 0, tint := Color.WHITE, woods := false) -> ShaderMaterial:
+	var key := "leaf%d%s%s" % [kind, tint, woods]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/spatial_veg_tree.gdshader")
+		m.set_shader_parameter("leaf_tex", load(LEAVES[kind]))
+		m.set_shader_parameter("tint", LEAF_TINT[kind] * tint)
+		m.set_shader_parameter("holds", HOLDS[kind])
+		if kind == WILLOW:
+			m.set_shader_parameter("wind", 0.24)
+		_mats[key] = m
+	return _mats[key]
+
+
+## One of NAMES for a MultiMesh of the woods: beyond the swap distance it draws nothing.
+static func wood_mesh(which: int, lite: bool) -> Mesh:
+	var name: String = NAMES[which] + ("_lite" if lite else "_near")
+	if not _wood.has(name):
+		var m: Mesh = _shape(name).duplicate()
+		var kind := which / KINDS
+		m.surface_set_material(0, bark_material(kind, true))
+		m.surface_set_material(1, leaf_material(kind, Color.WHITE, true))
+		_wood[name] = m
+	return _wood[name]
+
+
+## The painted ones of a kit: a unit square; INSTANCE_CUSTOM.b says which of the kit's trees is on it.
+static func far_mesh(kit := 0) -> Mesh:
+	if not _far.has(kit):
+		var frames := PackedVector2Array()
+		var tints := PackedColorArray()
+		var first: int = KITS[kit].first
+		var many: int = KITS[kit].many
+		for i in 9:
+			var box := _shape(NAMES[first + mini(i, many - 1)] + "_far").get_aabb()
+			frames.append(Vector2(box.size.y, box.position.y))
+			if i % KINDS == 0:
+				tints.append(LEAF_TINT[(first + mini(i, many - 1)) / KINDS])
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/spatial_veg_tree_far.gdshader")
+		m.set_shader_parameter("look", LightPictures.half(str(KITS[kit].far) + ".png"))
+		m.set_shader_parameter("face", LightPictures.half(str(KITS[kit].far) + "_normal.png"))
+		m.set_shader_parameter("lumps", Props.noise())
+		m.set_shader_parameter("rows", float(many))
+		m.set_shader_parameter("holds", Vector3(HOLDS[first / KINDS], HOLDS[first / KINDS + 1], HOLDS[mini(first + 6, first + many - 1) / KINDS]))
+		m.set_shader_parameter("tint", tints)
+		m.set_shader_parameter("frames", frames)
+		_mats["far%d" % kit] = m
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for c in [Vector2(-0.5, 0), Vector2(-0.5, 1), Vector2(0.5, 1), Vector2(-0.5, 0), Vector2(0.5, 1), Vector2(0.5, 0)]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(c.x + 0.5, 1.0 - c.y))
+			st.add_vertex(Vector3(c.x, c.y, 0))
+		st.set_material(m)
+		_far[kit] = st.commit()
+	return _far[kit]
+
+
+## Where you look from, and how far off a real tree gives way to its painting.
+static func look_from(eye: Vector3, swap: float) -> void:
+	for key: String in _mats:
+		if key.ends_with("true") or key.begins_with("far"):
+			_mats[key].set_shader_parameter("eye", eye)
+			_mats[key].set_shader_parameter("swap", swap)
+
+
+## One tree by itself: which of NAMES, how tall, and a colour over the green of its leaves.
+## From 100 m off its light version stands in, and beyond `reach` it is not drawn.
+static func stand(parent: Node3D, which: int, at: Vector3, yaw: float, height: float, tint := Color.WHITE, lite := false, reach := 420.0) -> MeshInstance3D:
+	var kind := which / KINDS
+	var first: MeshInstance3D = null
+	for light: bool in [true] if lite else [false, true]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _shape(NAMES[which] + ("_lite" if light else "_near"))
+		mi.set_surface_override_material(0, bark_material(kind))
+		mi.set_surface_override_material(1, leaf_material(kind, tint))
+		mi.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * height / HEIGHT[which]), at)
+		mi.visibility_range_begin = 0.0 if lite or not light else 100.0
+		mi.visibility_range_end = reach if light else 100.0
+		parent.add_child(mi)
+		if first == null:
+			first = mi
+	return first
+
+
+## A willow of Tsukimi: "WillowA" the great one, "WillowB" the smaller. A light hangs at the end of many
+## of its strands: Tsukimi (light_willows) says how many of them are lit, and how brightly.
+static func willow(parent: Node3D, which: String, at: Vector3, yaw: float, height: float, lite := false, reach := 420.0) -> Node3D:
+	var root := Node3D.new()
+	root.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * height / (7.5 if which == "WillowA" else 5.5)), at)
+	parent.add_child(root)
+	for light: bool in [true] if lite else [false, true]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _shape(which + ("_lite" if light else "_near"))
+		mi.set_surface_override_material(0, snowy(bark_material(WILLOW)))
+		mi.set_surface_override_material(1, snowy(leaf_material(WILLOW)))
+		mi.set_surface_override_material(2, willow_lights())
+		mi.visibility_range_begin = 0.0 if lite or not light else 60.0
+		mi.visibility_range_end = reach if light else 60.0
+		root.add_child(mi)
+	return root
+
+
+## The same material with snow on whatever wears it (a tree that stands by itself has no colour of
+## its own to say so).
+static func snowy(m: ShaderMaterial) -> ShaderMaterial:
+	var key := "snow%d" % m.get_instance_id()
+	if not _mats.has(key):
+		var s: ShaderMaterial = m.duplicate()
+		s.set_shader_parameter("snowed", 0.8)
+		_mats[key] = s
+	return _mats[key]
+
+
+static func willow_lights() -> ShaderMaterial:
+	if not _mats.has("lights"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/spatial_willow_light.gdshader")
+		_mats["lights"] = m
+	return _mats["lights"]

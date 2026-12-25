@@ -201,9 +201,9 @@ def _weights(D, sigma):
 
 # ---------------------------------------------------------------- writing
 
-def write_glb(path, name, verts, norms, uv, faces, joints, wts, bones, tex_img, gloss=None, glow=None, jpeg_quality=88, normal_img=None):
+def write_glb(path, name, verts, norms, uv, faces, joints, wts, bones, tex_img, gloss=None, glow=None, jpeg_quality=88, normal_img=None, color=None):
     """Skinned glb with an embedded base-colour texture.
-    COLOR_0: white, alpha = 1 - glow. TEXCOORD_0: texture UV. TEXCOORD_1.x: gloss."""
+    COLOR_0: white (or `color`), alpha = 1 - glow. TEXCOORD_0: texture UV. TEXCOORD_1.x: gloss."""
     n = len(verts)
     gloss = np.zeros(n) if gloss is None else gloss
     glow = np.zeros(n) if glow is None else glow
@@ -232,7 +232,7 @@ def write_glb(path, name, verts, norms, uv, faces, joints, wts, bones, tex_img, 
     F, U8, U16, U32 = 5126, 5121, 5123, 5125
     a_pos = add(verts.astype(np.float32), F, "VEC3", 34962, True)
     a_nor = add(norms.astype(np.float32), F, "VEC3", 34962)
-    col = np.concatenate([np.full((n, 3), 255), np.round((1 - glow[:, None]) * 255)], 1).astype(np.uint8)
+    col = np.concatenate([np.full((n, 3), 255) if color is None else np.round(np.clip(color, 0, 1) * 255), np.round((1 - glow[:, None]) * 255)], 1).astype(np.uint8)
     a_col = add(col, U8, "VEC4", 34962, normalized=True)
     a_jnt = add(joints, U16, "VEC4", 34962)
     a_wgt = add(wts, F, "VEC4", 34962)

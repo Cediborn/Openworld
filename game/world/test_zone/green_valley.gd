@@ -197,16 +197,13 @@ func _slope(p: Vector3) -> float:
 	return Vector2(dx, dz).length() * 0.5
 
 
+## One of the woods' own trees (the light version), as [mesh, null]: it brings its own bark and leaves.
 func _tree(conifer: bool) -> Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11 if conifer else 7
-	var bark := Trees.bark_material()
-	if not Trees.has_photo_leaves():
-		var t := Props.make_pine(rng, 14.0) if conifer else Props.make_tree(rng, 12.0)
-		return [[t[0], bark], [t[1], Props.leaf_material(Color(0.06, 0.14, 0.05), Color(0.25, 0.4, 0.12))]]
-	var leaf := Trees.leaf_material(Trees.LEAF_TEX, Color(0.32, 0.45, 0.38) if conifer else Color(0.62, 0.78, 0.5), conifer)
-	var t := Trees.conifer(rng, 15.0, 70) if conifer else Trees.broadleaf(rng, 12.0, 130)
-	return [[t[0], bark], [t[1], leaf]]
+	var kind := 1 if conifer else 0
+	var m: Mesh = Trees.wood_mesh(Trees.SPRUCE if conifer else Trees.OAK, true).duplicate()
+	m.surface_set_material(0, Trees.bark_material(kind))
+	m.surface_set_material(1, Trees.leaf_material(kind))
+	return [[m, null]]
 
 
 func _grass_material() -> StandardMaterial3D:
@@ -217,7 +214,7 @@ func _grass_material() -> StandardMaterial3D:
 	return m
 
 
-## A Terrain3D mesh asset from [mesh, material] parts (packed into a scene).
+## A Terrain3D mesh asset from [mesh, material] parts (packed into a scene). No material: the mesh's own.
 func _mesh_asset(asset_name: String, parts: Array, lod0_range: float) -> Terrain3DMeshAsset:
 	var root := Node3D.new()
 	root.name = asset_name
@@ -228,7 +225,7 @@ func _mesh_asset(asset_name: String, parts: Array, lod0_range: float) -> Terrain
 		var src: Mesh = p[0]
 		for s in src.get_surface_count():
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s))
-			mesh.surface_set_material(mesh.get_surface_count() - 1, p[1])
+			mesh.surface_set_material(mesh.get_surface_count() - 1, p[1] if p[1] else src.surface_get_material(s))
 	mi.mesh = mesh
 	root.add_child(mi)
 	mi.owner = root

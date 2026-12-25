@@ -6,8 +6,12 @@ extends Node3D
 
 const TILE := 128.0
 const VENDOR := "res://assets/vendor/polyhaven/textures/"
+## The snow of "snow_02" (Poly Haven, CC0) with the twigs and scratches painted out, which showed again every few metres.
+const SNOW := "res://assets/ground/snow.jpg"
 ## How deep the player wades into lava before standing on the hidden floor (m).
 const LAVA_WADE_DEPTH := 0.45
+## How far inside the map's edge you are stopped (m).
+const MAP_EDGE := 5.0
 ## Poly Haven texture per layer, and how many times it repeats per metre.
 const LAYERS := [
 	["sparse_grass", 0.22], ["snow_02", 0.15], ["dark_rock_02", 0.12], ["forest_floor", 0.2],
@@ -15,7 +19,7 @@ const LAYERS := [
 ]
 ## Colour grade applied to each photo layer.
 const TINTS := [
-	Vector3(0.8, 0.98, 0.58), Vector3(1.0, 1.0, 1.05), Vector3(0.45, 0.4, 0.42), Vector3(0.38, 0.3, 0.55),
+	Vector3(0.8, 0.98, 0.58), Vector3(0.76, 0.785, 0.84), Vector3(0.45, 0.4, 0.42), Vector3(0.38, 0.3, 0.55),
 	Vector3(0.8, 0.95, 0.6), Vector3(0.85, 0.8, 0.75), Vector3(0.9, 0.9, 0.9), Vector3(0.66, 0.64, 0.63),
 ]
 const FALLBACK := [
@@ -77,7 +81,7 @@ func _make_material() -> ShaderMaterial:
 func _layer_array(map: String) -> Texture2DArray:
 	var images: Array[Image] = []
 	for l in LAYERS:
-		var p: String = VENDOR + l[0] + "/" + map + ".jpg"
+		var p: String = SNOW if l[0] == "snow_02" and map == "albedo" else VENDOR + l[0] + "/" + map + ".jpg"
 		if not ResourceLoader.exists(p):
 			return null
 		var img: Image = (load(p) as Texture2D).get_image()
@@ -115,7 +119,7 @@ func _build_tiles() -> void:
 	var ends: Array = [70.0, 150.0, INF] if mobile else [120.0, 230.0, INF]
 	var meshes: Array = []
 	for r in res:
-		meshes.append(_plane(r))
+		meshes.append(_tile_mesh(r))
 	var n := int(WorldData.SIZE / TILE)
 	var half_diag := TILE * 0.5 * sqrt(2.0)
 	for j in n:
@@ -158,22 +162,65 @@ func _tile_heights(c: Vector3) -> Vector2:
 	return Vector2(lo, hi)
 
 
-func _plane(res: float) -> PlaneMesh:
-	var p := PlaneMesh.new()
-	p.size = Vector2(TILE, TILE)
-	p.subdivide_width = int(TILE / res) - 1
-	p.subdivide_depth = int(TILE / res) - 1
-	return p
+## One tile's flat grid, `res` metres between its points, with a skirt hanging from its edge:
+## points marked y = -1, which the shader lets down below the ground. Where a fine tile meets
+## a coarse one their edges don't quite agree, and on a mountain the sky showed through.
+func _tile_mesh(res: float) -> ArrayMesh:
+	var n := int(TILE / res)
+	var w := n + 1
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for j in w:
+		for i in w:
+			v.append(Vector3(-TILE * 0.5 + i * res, 0.0, -TILE * 0.5 + j * res))
+	for j in n:
+		for i in n:
+			var a := j * w + i
+			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+	# Round the edge: north, east, south, west, each seen from outside.
+	for side in 4:
+		for k in n:
+			var a: int = [k, k * w + n, n * w + n - k, (n - k) * w][side]
+			var b: int = [k + 1, (k + 1) * w + n, n * w + n - k - 1, (n - k - 1) * w][side]
+			var low := v.size()
+			v.append(v[a] + Vector3.DOWN)
+			v.append(v[b] + Vector3.DOWN)
+			idx.append_array([b, a, low, b, low, low + 1])
+	var normals := PackedVector3Array()
+	normals.resize(v.size())
+	normals.fill(Vector3.UP)
+	var tangents := PackedFloat32Array()
+	for k in v.size():
+		tangents.append_array([1.0, 0.0, 0.0, 1.0])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = tangents
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	m.set_meta("res", res)
+	return m
 
 
 func _build_collision() -> void:
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	col.shape = data.build_collision()
+	body.add_to_group("terrain")
 	col.scale = Vector3(WorldData.STEP, 1, WorldData.STEP)
 	body.add_child(col)
 	body.set_meta("climbable", true)   # the island's rock faces (Player climbing)
 	add_child(body)
+	# The outermost mountains can be climbed, but nobody walks off the edge of the map.
+	var edges := []
+	for side in 4:
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		edges.append([Vector3(4.0, 1200.0, WorldData.SIZE), Transform3D(turn, turn * Vector3(WorldData.SIZE * 0.5 - MAP_EDGE + 2.0, 300.0, 0.0))])
+	var edge := SolidParts.boxes(edges)
+	edge.name = "EdgeOfTheMap"
+	add_child(edge)
 
 
 func _build_lava() -> void:
@@ -226,6 +273,9 @@ func _build_far_ring() -> void:
 			# horizon from the island instead of standing over it like a wall.
 			var env: float = smoothstep(1060.0, 2300.0, rad) * (1.0 - smoothstep(3600.0, 4200.0, rad))
 			var h: float = 40.0 + env * (90.0 + (ridge.get_noise_2d(x, z) * 0.5 + 0.5) * 480.0)
+			# Under the corners of the map it stays well below the ground (Tsukimi's valley lies in one).
+			if maxf(absf(x), absf(z)) < WorldData.SIZE * 0.5:
+				h = -60.0
 			row.append(Vector3(x, h, z))
 		pts.append(row)
 	for r in rings:

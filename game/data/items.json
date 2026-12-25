@@ -313,7 +313,7 @@
    "reach": 0.95,
    "trait": "Quick: swings 22% faster.",
    "style": "quick",
-   "model": "hero_sword",
+   "model": "falchion",
    "rarity": "uncommon",
    "source": "Brann the hunter's gift."
   },
@@ -332,7 +332,7 @@
    "element": "fire",
    "trait": "Sets what it cuts burning.",
    "style": "normal",
-   "model": "hero_sword",
+   "model": "cinder_edge",
    "rarity": "epic",
    "source": "Forged from the Cinderhulk's core."
   },
@@ -351,7 +351,7 @@
    "element": "frost",
    "trait": "Chills: struck enemies move at half speed for a few seconds.",
    "style": "normal",
-   "model": "hero_sword",
+   "model": "frostbite",
    "rarity": "epic",
    "source": "Carved from Rimeclaw's claw."
   },
@@ -370,7 +370,7 @@
    "element": "drain",
    "trait": "Quick, and each cut heals you a little.",
    "style": "quick",
-   "model": "hero_sword",
+   "model": "gloomfang",
    "rarity": "epic",
    "source": "Honed from Gloomhorn's horn."
   },
@@ -389,7 +389,7 @@
    "stagger": true,
    "trait": "Long and heavy: reaches further and staggers what it hits.",
    "style": "long",
-   "model": "hero_sword",
+   "model": "kingsblade",
    "rarity": "epic",
    "source": "The royal chamber of Caldor."
   },
@@ -409,11 +409,14 @@
    "element": "fire",
    "trait": "Long reach, staggers, and burns.",
    "style": "long",
-   "model": "hero_sword",
+   "model": "dawnbreaker",
    "rarity": "legendary",
    "source": "The Ancient Guardian's crown."
   },
   "frost_coat": {
+   "slot": "chest",
+   "make": "hide",
+   "look": {"set": "hunt", "dye": [0.8, 0.86, 0.95]},
    "name": "Expedition Furs",
    "kind": "armor",
    "armor": 0.95,
@@ -421,6 +424,9 @@
    "desc": "Cold-resistant furs. Frost creatures hit 40% softer."
   },
   "ember_mantle": {
+   "slot": "chest",
+   "make": "hide",
+   "look": {"set": "watch", "dye": [0.6, 0.2, 0.1]},
    "name": "Ashwalker Mantle",
    "kind": "armor",
    "armor": 0.95,
@@ -428,12 +434,18 @@
    "desc": "Fire-resistant cloak. Fire creatures and lava burn 45% less."
   },
   "hunter_leathers": {
+   "slot": "chest",
+   "make": "hide",
+   "look": {"set": "hunt"},
    "name": "Hunter's Leathers",
    "kind": "armor",
    "armor": 0.85,
    "desc": "Supple, reinforced leather. 15% less damage."
   },
   "royal_plate": {
+   "slot": "chest",
+   "make": "metal",
+   "look": {"set": "crown", "dye": [0.14, 0.2, 0.52], "gild": 0.7, "wear": 0.12},
    "name": "Caldor Royal Plate",
    "kind": "armor",
    "armor": 0.75,
@@ -442,6 +454,9 @@
    "desc": "Ancient plate from the royal chamber. 25% less damage."
   },
   "warden_mantle": {
+   "slot": "chest",
+   "make": "metal",
+   "look": {"set": "watch", "dye": [0.28, 0.42, 0.5], "gild": 0.6},
    "name": "Warden's Mantle",
    "kind": "armor",
    "armor": 0.8,
@@ -539,9 +554,12 @@
    "name": "Medallion of the Mender",
    "kind": "collectible",
    "value": 0,
-   "desc": "Given by Father Aldric for returning the relic. A hand pressed to the earth."
+   "desc": "Given by Father Ambrose for returning the relic. A hand pressed to the earth."
   },
   "pilgrim_cloak": {
+   "slot": "chest",
+   "make": "hide",
+   "look": {"set": "watch", "dye": [0.62, 0.62, 0.6]},
    "name": "Pilgrim's Cloak",
    "kind": "armor",
    "armor": 0.88,
@@ -879,7 +897,7 @@
    "trait": "Very quick, short reach.",
    "desc": "A sailor's curved blade, short and fast. Forged by the blacksmith.",
    "style": "quick",
-   "model": "hero_sword",
+   "model": "cutlass",
    "rarity": "uncommon",
    "source": "Forged at the smithy."
   },
@@ -894,11 +912,14 @@
    "trait": "Slow, long reach, staggers.",
    "desc": "A red-hilted longsword in the keep's pattern. The blacksmith makes them for those the garrison trusts.",
    "style": "long",
-   "model": "hero_sword",
+   "model": "longsword",
    "rarity": "uncommon",
    "source": "Forged at the smithy."
   },
   "chitin_vest": {
+   "slot": "chest",
+   "make": "metal",
+   "look": {"set": "watch", "dye": [0.2, 0.27, 0.17]},
    "name": "Chitin Vest",
    "kind": "armor",
    "armor": 0.9,
@@ -1024,11 +1045,34 @@
    "kind": "material",
    "value": 1,
    "desc": "A small bunch of meadow flowers."
-  }
+  },
+  "watch_helm": {"name": "Watch Kettle Hat", "kind": "armor", "slot": "head", "set": "watch", "make": "metal", "armor": 0.97, "value": 14, "rarity": "common", "desc": "A wide brim keeps off the rain, the sun and most of an arrow.", "source": "Bram's forge in Brickton."},
+  "watch_coat": {"name": "Watch Quilted Coat", "kind": "armor", "slot": "chest", "set": "watch", "make": "metal", "armor": 0.91, "value": 30, "rarity": "common", "desc": "Thirty layers of old linen and a plate on each shoulder.", "source": "Bram's forge in Brickton."},
+  "watch_gloves": {"name": "Watch Gloves", "kind": "armor", "slot": "hands", "set": "watch", "make": "metal", "armor": 0.98, "value": 10, "rarity": "common", "desc": "Boiled leather with a splint down the forearm.", "source": "Bram's forge in Brickton."},
+  "watch_greaves": {"name": "Watch Greaves", "kind": "armor", "slot": "legs", "set": "watch", "make": "metal", "armor": 0.96, "value": 18, "rarity": "common", "desc": "Iron strips on leather, buckled over your own boots.", "source": "Bram's forge in Brickton."},
+  "hunt_hood": {"name": "Wolfskin Hood", "kind": "armor", "slot": "head", "set": "hunt", "make": "hide", "armor": 0.98, "value": 16, "rarity": "common", "desc": "The fur goes on the outside. So does the smell.", "source": "Stitched from your own hunting."},
+  "hunt_jerkin": {"name": "Wolf Hunter's Jerkin", "kind": "armor", "slot": "chest", "set": "hunt", "make": "hide", "armor": 0.93, "value": 34, "rarity": "common", "desc": "Stitched hide under a wolf's mantle. Light enough to run in.", "source": "Stitched from your own hunting.", "move": 1.02},
+  "hunt_gloves": {"name": "Hunter's Bracers", "kind": "armor", "slot": "hands", "set": "hunt", "make": "hide", "armor": 0.985, "value": 12, "rarity": "common", "desc": "Laced to the elbow, so nothing catches on a string.", "source": "Stitched from your own hunting."},
+  "hunt_leggings": {"name": "Fur Leggings", "kind": "armor", "slot": "legs", "set": "hunt", "make": "hide", "armor": 0.97, "value": 20, "rarity": "common", "desc": "Quiet on dry leaves.", "source": "Stitched from your own hunting.", "move": 1.02},
+  "crown_helm": {"name": "Crownsguard Helm", "kind": "armor", "slot": "head", "set": "crown", "make": "metal", "armor": 0.94, "value": 60, "rarity": "rare", "desc": "The visor is gone. Whoever wore it last does not need to look out of it now.", "source": "Taken from the Oathless and beaten straight again."},
+  "crown_cuirass": {"name": "Crownsguard Cuirass", "kind": "armor", "slot": "chest", "set": "crown", "make": "metal", "armor": 0.83, "value": 120, "rarity": "rare", "desc": "Plate and mail under the old king's red. The crown on the chest is real gold thread.", "source": "Taken from the Oathless and beaten straight again.", "move": 0.98},
+  "crown_gauntlets": {"name": "Crownsguard Gauntlets", "kind": "armor", "slot": "hands", "set": "crown", "make": "metal", "armor": 0.96, "value": 50, "rarity": "rare", "desc": "Every finger is its own small suit of armour.", "source": "Taken from the Oathless and beaten straight again."},
+  "crown_greaves": {"name": "Crownsguard Greaves", "kind": "armor", "slot": "legs", "set": "crown", "make": "metal", "armor": 0.92, "value": 80, "rarity": "rare", "desc": "Full plate from thigh to toe. You will hear yourself coming.", "source": "Taken from the Oathless and beaten straight again.", "move": 0.98},
+  "crown_sword": {"name": "Crownsguard Sword", "kind": "weapon", "damage": 1.7, "speed": 0.96, "reach": 1.12, "style": "normal", "model": "crown_sword", "rarity": "rare", "trait": "Strikes harder at anything the Breach has touched (+25%).", "bane": "blight", "value": 110, "desc": "The name scratched into the blade has been scratched out again.", "source": "Carried by the Oathless, forged new by Bram."},
+  "hunting_bow": {"name": "Hunting Bow", "kind": "weapon", "ranged": true, "damage": 1.0, "make": "metal", "rarity": "common", "value": 30, "trait": "Hold to draw, let go to loose. Quiet.", "desc": "Yew and horn, bent by someone who meant it to last. The gun button brings it out.", "source": "A hunter's own, or made at the smithy."},
+  "arrow": {"name": "Arrows", "kind": "ammo", "price": 1, "value": 0, "pack": 10, "desc": "Ash shafts and goose feathers. Those that miss can be picked up again."},
+  "crown_steel": {"name": "Crown Steel", "kind": "material", "value": 14, "rarity": "uncommon", "desc": "A curl of old royal plate. The smiths of the Crowns folded gold into it, and it never quite goes cold.", "source": "Empty armour, broken open."},
+  "blight_crystal": {"name": "Blight Crystal", "kind": "material", "value": 20, "rarity": "uncommon", "desc": "A violet splinter, as warm as skin. Bram keeps his in a lead box.", "source": "Beasts and trees the Breach has touched."},
+  "oath_gold": {"name": "Oath-gold", "kind": "material", "value": 90, "rarity": "epic", "desc": "A bead of the light that ran in the Stone Hart's joints, gone hard. It weighs almost nothing.", "source": "The Stone Hart, and the last of the king's guard."},
+  "hart_tine": {"name": "Hart's Tine", "kind": "quest", "rarity": "legendary", "desc": "A finger of white stone from the Stone Hart's crown, given and not taken. Hold it to your ear and you can hear a wood in leaf.", "source": "The Stone Hart."},
+  "crow_feather": {"name": "Black Feather", "kind": "material", "value": 9, "desc": "As long as your forearm, and it throws the light back blue. Whatever it grew on wore sandals.", "source": "The crow-men of the high valley."},
+  "returned_letters": {"name": "Returned Letters", "kind": "quest", "desc": "Nineteen of them, tied with string. 'No such person' has been stamped on every one, and a little crooked on the last.", "source": "Captain Rhen."},
+  "kasumi_seal": {"name": "Seal of the Kasumi", "kind": "quest", "desc": "A square of green stone. Shiori has worn it smooth carrying it about while she made up her mind.", "source": "Shiori Kasumi."},
+  "name_scrap": {"name": "Piece of a Name Board", "kind": "quest", "rarity": "rare", "desc": "Old wood, chewed at the corners, with one burnt letter on it and a little gold left in the grooves.", "source": "The crow-men's nests, round the lake at Tsukimi."}
  },
  "shop": {
   "merchant": [
-   "potion",
+   "arrow", "potion",
    "elixir",
    "iron_ore",
    "shotgun_shell",
@@ -1036,7 +1080,7 @@
    "bait_worms"
   ],
   "travelling": [
-   "elixir",
+   "arrow", "elixir",
    "starsteel",
    "rare_crystal",
    "obsidian",
@@ -1044,7 +1088,7 @@
    "shotgun_shell"
   ],
   "hunter": [
-   "shotgun_shell",
+   "arrow", "shotgun_shell",
    "potion",
    "fishing_rod",
    "bait_worms"
@@ -1056,7 +1100,7 @@
    "apple_juice"
   ],
   "quartermaster": [
-   "potion",
+   "arrow", "potion",
    "elixir",
    "hearty_stew",
    "herbal_tea",
@@ -1107,7 +1151,30 @@
     "keep": 25
    },
    "desc": "The keep's longsword (the garrison must respect you)."
-  }
+  },
+  {"item": "hunting_bow", "group": "weapon", "coins": 40, "materials": {"deer_hide": 2, "iron_ore": 1}},
+  {"item": "iron_mace", "group": "weapon", "coins": 45, "materials": {"iron_ore": 3}},
+  {"item": "watch_helm", "group": "watch", "coins": 30, "materials": {"iron_ore": 2}},
+  {"item": "watch_coat", "group": "watch", "coins": 60, "materials": {"iron_ore": 2, "deer_hide": 2}},
+  {"item": "watch_gloves", "group": "watch", "coins": 25, "materials": {"iron_ore": 1, "deer_hide": 1}},
+  {"item": "watch_greaves", "group": "watch", "coins": 40, "materials": {"iron_ore": 2, "deer_hide": 1}},
+  {"item": "hunt_hood", "group": "hunt", "coins": 15, "materials": {"wolf_pelt": 1, "deer_hide": 1}},
+  {"item": "hunt_jerkin", "group": "hunt", "coins": 35, "materials": {"wolf_pelt": 2, "deer_hide": 3}},
+  {"item": "hunt_gloves", "group": "hunt", "coins": 15, "materials": {"deer_hide": 1, "boar_tusk": 1}},
+  {"item": "hunt_leggings", "group": "hunt", "coins": 20, "materials": {"wolf_pelt": 1, "deer_hide": 2}},
+  {"item": "crown_helm", "group": "crown", "coins": 120, "materials": {"crown_steel": 3, "iron_ore": 1}},
+  {"item": "crown_cuirass", "group": "crown", "coins": 220, "materials": {"crown_steel": 6, "deer_hide": 2}},
+  {"item": "crown_gauntlets", "group": "crown", "coins": 100, "materials": {"crown_steel": 2, "deer_hide": 1}},
+  {"item": "crown_greaves", "group": "crown", "coins": 150, "materials": {"crown_steel": 4, "deer_hide": 1}},
+  {"item": "crown_sword", "group": "weapon", "coins": 180, "materials": {"crown_steel": 4, "blight_crystal": 1}}
  ],
- "_forge_comment": "Recipes the blacksmith can forge (Gear.forge_menu): coins, materials, and optionally a reputation needed (Reputation)."
+ "_forge_comment": "Recipes the blacksmith can forge (Gear.forge_menu): coins, materials, and optionally a reputation needed (Reputation).",
+ "upgrade": {
+  "_comment": "What each level costs (Gear.improve). damage: added per level to a weapon; armor: how much more of a blow each level of armour stops (0.15 = 15% more than the piece did new). metal/hide: by the item's 'make' (weapons are metal).",
+  "max": 5,
+  "damage": 0.12,
+  "armor": 0.15,
+  "metal": [{"coins": 30, "materials": {"iron_ore": 1}}, {"coins": 60, "materials": {"iron_ore": 3}}, {"coins": 120, "materials": {"crown_steel": 2}}, {"coins": 200, "materials": {"crown_steel": 3, "blight_crystal": 2}}, {"coins": 320, "materials": {"oath_gold": 1, "starsteel": 1}}],
+  "hide": [{"coins": 20, "materials": {"deer_hide": 1}}, {"coins": 45, "materials": {"wolf_pelt": 2}}, {"coins": 90, "materials": {"wolf_pelt": 2, "blight_crystal": 1}}, {"coins": 160, "materials": {"deer_hide": 3, "blight_crystal": 2}}, {"coins": 280, "materials": {"oath_gold": 1, "blight_crystal": 2}}]
+ }
 }

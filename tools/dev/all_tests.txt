@@ -1,0 +1,99 @@
+unit/world/world_data_test.gd
+unit/world/terrain_lod_test.gd
+unit/world/outer_lands_test.gd
+unit/tsukimi_land_test.gd
+unit/terraces_test.gd
+unit/tsukimi_village_test.gd
+integration/brand_test.gd
+integration/admin_panel_test.gd
+integration/boot_freeze_test.gd
+unit/boot_guard_test.gd
+integration/opening_test.gd
+integration/region_streaming_test.gd
+integration/simulation_lod_test.gd
+integration/wildlife_bodies_test.gd -- --mobile
+unit/solid_parts_test.gd
+unit/light_pictures_test.gd
+unit/horse_nav_test.gd
+integration/world_nav_test.gd
+integration/brickton_slice_test.gd
+integration/combat_feel_test.gd
+integration/touch_controls_test.gd -- --mobile
+integration/combat_test.gd
+integration/sword_test.gd
+integration/characters_test.gd
+unit/faces_look_test.gd
+integration/dialogue_choices_test.gd
+integration/ground_test.gd
+integration/horse_test.gd
+integration/routine_test.gd
+integration/save_slots_test.gd
+integration/green_valley_test.gd
+integration/expansion_test.gd
+integration/expansion_test.gd -- --mobile
+integration/world_water_test.gd
+integration/weather_test.gd
+integration/interiors_test.gd
+unit/fortress_test.gd
+unit/chateau_test.gd
+unit/grass_test.gd
+unit/near_field_test.gd
+unit/hills_between_test.gd
+integration/phone_load_test.gd -- --mobile
+unit/creature_models_test.gd
+unit/house_kit_test.gd
+integration/chateau_walk_test.gd
+unit/palace_test.gd
+integration/palace_walk_test.gd
+unit/hanakawa_test.gd
+integration/hanakawa_walk_test.gd
+integration/house_upstairs_test.gd
+integration/mill_test.gd
+integration/fight_club_test.gd
+unit/kwaeso_test.gd
+integration/kwaeso_walk_test.gd
+unit/blender_sites_test.gd
+integration/sites_walk_test.gd
+integration/mount_test.gd
+integration/horse_race_test.gd
+integration/rest_test.gd
+integration/fight_club_combat_test.gd
+integration/siege_test.gd
+integration/fishing_test.gd
+integration/travel_test.gd
+integration/festival_test.gd
+integration/activities_test.gd
+integration/combo_test.gd
+integration/movement_water_test.gd
+integration/living_world_test.gd
+unit/economy_test.gd
+integration/npc_physics_test.gd
+integration/npc_life_test.gd
+integration/wilderness_test.gd
+integration/event_context_test.gd
+integration/ancient_sites_test.gd
+integration/birds_pickups_test.gd
+integration/townsfolk_test.gd
+integration/world_events_physical_test.gd
+integration/pit_stability_test.gd
+integration/pit_stability_test.gd -- --mobile
+integration/climb_test.gd
+integration/world_map_test.gd
+unit/gear_skills_test.gd
+integration/techniques_test.gd
+integration/crowns_test.gd
+integration/oath_powers_test.gd
+integration/companion_test.gd
+integration/act_one_test.gd
+integration/act_one_ends_test.gd
+integration/cut_short_test.gd
+integration/playthrough_test.gd
+integration/ronin_test.gd
+integration/act_two_test.gd
+integration/act_two_ends_test.gd -- only=pass
+integration/act_two_ends_test.gd -- only=nest
+integration/act_two_ends_test.gd -- only=lions
+integration/act_two_ends_test.gd -- only=night
+integration/act_two_ends_test.gd -- only=waits
+integration/act_two_ends_test.gd -- only=cut
+integration/act_two_ends_test.gd -- only=ends

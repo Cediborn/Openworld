@@ -1,6 +1,6 @@
 class_name Reputation
 extends Node
-## How the keep, Brickton, Lantern Bay and the Pit see you
+## How the keep, Brickton, Lantern Bay, the Pit and Hanakawa see you
 ## (data/reputation.json). Brickton's standing is the village reputation the
 ## game already keeps (GameState.reputation) and the Pit's is the fight club
 ## record's; the keep and the bay are kept in GameState.flags["rep"].
@@ -13,12 +13,23 @@ extends Node
 
 signal changed(faction: String, value: int)
 
-const NAMES := {"keep": "Vermilion Keep", "brickton": "Brickton", "bay": "Lantern Bay", "pit": "The Pit"}
+const NAMES := {"keep": "Vermilion Keep", "brickton": "Brickton", "bay": "Lantern Bay", "pit": "The Pit", "hanakawa": "Hanakawa"}
+
+static var instance: Reputation
 
 var cfg: Dictionary = {}
 var state: GameState
 var hud: Hud
 var _bits := {}       # fractional gains not yet a whole point
+
+
+func _enter_tree() -> void:
+	instance = self
+
+
+func _exit_tree() -> void:
+	if instance == self:
+		instance = null
 
 
 func setup(w: Node) -> void:
@@ -94,7 +105,7 @@ func gain(key: String) -> float:
 ## The journal's page: each group, your standing and what it has opened up.
 func report() -> String:
 	var out := ""
-	for f in ["keep", "brickton", "bay", "pit"]:
+	for f in ["keep", "brickton", "bay", "pit", "hanakawa"]:
 		var v := value(f)
 		out += "[b]%s[/b]: %s (%d)\n" % [NAMES[f], tier(f), v]
 		var keys: Array = (cfg.factions[f].unlocks as Dictionary).keys()

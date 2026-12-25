@@ -23,6 +23,7 @@ uniform float night = 0.0;               // dims the sky glint at night
 uniform float glow = 0.0;
 uniform float rain = 0.0;                // 0..1: rain on the surface (busier ripples, duller sheen)
 uniform float wind = 0.8;                // weather wind: choppier water                // Glow Hollow: the water gives off a soft blue light
+uniform float calm = 0.0;                // 0 open water .. 1 a mirror under the mountains
 
 varying float v_depth;
 varying float v_turb;
@@ -51,7 +52,7 @@ void fragment() {
 		vec3 n3 = texture(ripple_noise, uv * 0.9 + vec2(TIME * 0.37, -TIME * 0.41)).rgb;
 		ripple += (n3 - 0.5) * rain * 1.6;
 	}
-	ripple *= 0.8 + wind * 0.25;
+	ripple *= (0.8 + wind * 0.25) * (1.0 - calm);
 
 	float depth_t = clamp(v_depth / max(clarity, 0.01), 0.0, 1.0);
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, depth_t);
@@ -82,6 +83,11 @@ void fragment() {
 	}
 	ALBEDO = col * (1.0 - rain * 0.15);
 	EMISSION = vec3(0.15, 0.45, 0.85) * glow * (0.35 + 0.65 * (1.0 - depth_t)) * (0.6 + ripple.x * 0.4);
+	if (!falling) {
+		// A still lake keeps the last of the sky's blue when the land has gone dark.
+		float away = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		EMISSION += vec3(0.030, 0.058, 0.118) * night * calm * (0.35 + 0.65 * away * away * away) * (1.0 + ripple.y * 1.5);
+	}
 	METALLIC = 0.0;
 	SPECULAR = mix(0.5, 0.25, night);
 }
