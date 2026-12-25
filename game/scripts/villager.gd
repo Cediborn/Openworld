@@ -258,8 +258,10 @@ func lines_for(stage: String) -> Array:
 ## Freezes the villager facing the player while talking.
 func set_talking(on: bool) -> void:
 	talking = on
-	if not on and body:
-		body.hush()
+	if body:
+		body.heeding = on
+		if not on:
+			body.hush()
 
 
 ## Sends the villager to shelter (an attack on the town) or back to normal life.
@@ -477,7 +479,11 @@ const STEP_UP := 0.45
 ## In deep water (fell in, was pushed, or the lake rose round them)?
 var in_water := false
 ## Someone to face while idle (a brawl or an argument), or null.
-var look_at_target: Node3D
+var look_at_target: Node3D:
+	set(v):
+		look_at_target = v
+		if body:
+			body.watching = v
 var _to_shore := false
 
 ## Deep water is no place to stand: swim to the nearest shore and carry on from there.

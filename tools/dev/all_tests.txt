@@ -21,6 +21,7 @@ integration/touch_controls_test.gd -- --mobile
 integration/combat_test.gd
 integration/sword_test.gd
 integration/characters_test.gd
+unit/faces_look_test.gd
 integration/dialogue_choices_test.gd
 integration/ground_test.gd
 integration/horse_test.gd

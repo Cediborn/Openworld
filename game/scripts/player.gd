@@ -269,6 +269,7 @@ func _ready() -> void:
 	floor_snap_length = 0.6
 	floor_max_angle = deg_to_rad(58)
 
+	FaceLife.you = self
 	body = ExplorerBody.new()
 	add_child(body)
 	body.rotation.y = PI   # face away from the camera at spawn

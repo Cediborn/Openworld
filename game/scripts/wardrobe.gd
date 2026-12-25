@@ -165,8 +165,8 @@ static func _clothes(out: Dictionary, o: Dictionary, g: String, acc: Array, n: i
 			if vest:
 				out["dyes"] = [_col(o.get("vest_color", jacket)), pants, _col(o.sleeves) if o.has("sleeves") else (linen if not o.has("vest_color") else jacket)]
 			else:
-				without.append("vest")
-				out["dyes"] = [jacket, pants, jacket]
+				# (one plain colour: the shirt was cut away under the vest, so without it the collar would be in rags)
+				out["dyes"] = [jacket, pants, jacket.lightened(0.10)]
 			if n % 3 == 0 or scaled_child(o):
 				without.append("pouch")
 		"folk_f":

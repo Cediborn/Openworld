@@ -5,6 +5,7 @@ extends SceneTree
 ##   shots=talk,row,full,back,side     what is taken          sun=120  which way they look (degrees from the sun)
 ##   --sharp      full size, smooth edges                     town:brickton  its townsfolk, instead of who:
 ##   t=1.2        seconds into the movement                   face=blink:1,open:0.4  what the faces do
+##   gap=3        metres between them
 const SHOTS := {      # eye off to the side, height, metres in front; look at height; fov
 	"talk": [0.35, 1.58, 1.35, 1.50, 42.0], "face": [0.22, 1.60, 0.85, 1.58, 34.0], "row": [0.0, 1.50, 4.4, 1.05, 50.0], "full": [0.5, 1.45, 3.3, 0.98, 50.0], "far": [1.0, 1.9, 9.0, 1.0, 55.0],
 	"back": [-0.6, 1.62, -1.9, 1.45, 45.0], "side": [1.5, 1.58, 0.25, 1.52, 40.0], "eyes": [0.10, 1.64, 0.46, 1.63, 24.0]}
@@ -13,7 +14,7 @@ const SHOTS := {      # eye off to the side, height, metres in front; look at he
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var out := a[0]
-	var opt := {"hour": "11", "anim": "Stand_Easy", "shots": "row,talk", "sun": "50", "t": "1.2", "wait": "24", "face": ""}
+	var opt := {"hour": "11", "anim": "Stand_Easy", "shots": "row,talk", "sun": "50", "t": "1.2", "wait": "24", "face": "", "gap": "1.0"}
 	var who: Array = []
 	for e: String in a.slice(1):
 		if e.begins_with("who:"):
@@ -98,7 +99,7 @@ func _init() -> void:
 	line.rotation.y = yaw
 	wall.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3.ZERO) * Transform3D(Basis(), Vector3(0, 2.5, -7.0))
 	var anims: PackedStringArray = str(opt.anim).split(",")
-	var gap := 1.0
+	var gap := float(opt.gap)
 	var people: Array[ExplorerBody] = []
 	for i in who.size():
 		var b := ExplorerBody.new()

@@ -40,6 +40,8 @@
 2 | 6 | integration/sword_test.gd
 # Character and dialogue tests (faces, outfits, the white coat, Accept / Later / Deny)
 3 | 6 | integration/characters_test.gd
+# Heads turn to whoever has their attention, and the eyes meet his
+3 | 6 | unit/faces_look_test.gd
 4 | 6 | integration/dialogue_choices_test.gd
 # Expansion tests (ground contact, horse whistle and lava rescue, shotgun, buildings, church, phone mode)
 4 | 7 | integration/ground_test.gd

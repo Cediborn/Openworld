@@ -39,10 +39,10 @@ def eye_picture(n,iris_uv):
     shade=np.clip(0.55+(y+0.055)/0.085,0.42,1.0)[...,None]; im=im*shade      # under the upper lid
     return (np.clip(im,0,1)*255).astype(np.uint8), c
 def write(n):
-    import armour_paint as ap, mix
+    import armour_paint as ap, mix, firm
     model=fh.MODEL[n]; r=bake2.bake(n); mix.tone(n,r); w=r["w"]; H=w["H"]; Q,F0=r["head"]; uvn=r["newuv"]
     top=max(uvn[np.unique(F0),1].max(),0.5); Hpx=int(np.ceil((top*1024+4)/32)*32); k=1024/Hpx
-    body=skinweights(model); W=[body[i] for i in H["idx"]]; bones=sorted({b for d in W for b in d}); at={b:i for i,b in enumerate(bones)}; Wm=np.zeros((len(W),len(bones)))
+    body=skinweights(model); W=[firm.hold(body[i]) for i in H["idx"]]; bones=sorted({b for d in W for b in d}); at={b:i for i,b in enumerate(bones)}; Wm=np.zeros((len(W),len(bones)))
     for i,d in enumerate(W):
         for b,x in d.items(): Wm[i,at[b]]=x
     back=lambda M: [{bones[j]:float(x) for j,x in enumerate(q) if x>0.01} for q in M/np.maximum(M.sum(1,keepdims=True),1e-9)]

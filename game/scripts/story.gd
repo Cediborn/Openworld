@@ -439,6 +439,7 @@ func _speak(who: Villager) -> void:
 	_speaking = who
 	if who:
 		who.set_talking(true)
+	_listen(who)
 	if talk_cam == null:
 		talk_cam = TalkCamera.new()
 		talk_cam.player = player
@@ -447,6 +448,24 @@ func _speak(who: Villager) -> void:
 		talk_cam.look(who)
 	elif who == null and not convo.get("no_camera", false):
 		talk_cam.rest()
+
+
+## Everybody who stands by looks at whoever speaks, and so do you (null: nobody does, each goes back to his own).
+var _listeners: Array[Villager] = []
+
+func _listen(who: Villager) -> void:
+	for v in _listeners:
+		if is_instance_valid(v) and v.body:
+			v.body.watching = v.look_at_target
+	_listeners.clear()
+	if player and player.body:
+		player.body.watching = who
+	if who == null:
+		return
+	for v: Villager in get_tree().get_nodes_in_group("villagers"):
+		if v != who and v.visible and v.body and v.look_at_target == null and v.global_position.distance_squared_to(who.global_position) < 49.0:
+			v.body.watching = who
+			_listeners.append(v)
 
 
 func _start_dialogue(v: Villager) -> void:
@@ -518,6 +537,7 @@ func _finish(next: Dictionary) -> void:
 	if _speaking and is_instance_valid(_speaking):
 		_speaking.set_talking(false)
 	_speaking = null
+	_listen(null)
 	if talk_cam:
 		talk_cam.rest()
 	player.in_conversation = false

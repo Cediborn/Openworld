@@ -27,7 +27,7 @@ python3 -c "import numpy, scipy, cv2, PIL" 2>/dev/null || { say "Python packages
 
 if [ ! -x ~/bpyenv/bin/python ]; then
   say "Blender 5.3 as a Python module (models, heads, clothes)"
-  python3 -m venv ~/bpyenv && ~/bpyenv/bin/pip install -q bpy==5.3.1 numpy scipy opencv-python-headless pillow ai-edge-litert==2.5.0
+  python3 -m venv ~/bpyenv && ~/bpyenv/bin/pip install -q bpy==5.3.1 numpy scipy opencv-python-headless pillow ai-edge-litert==2.5.0 xatlas pyfqmr scikit-image
 fi
 
 if [ ! -d game/assets/vendor/polyhaven/models ]; then
