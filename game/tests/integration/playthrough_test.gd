@@ -352,7 +352,7 @@ func _obtain(item: String) -> void:
 				await _use(stones[int(o)])
 		"switches":
 			for it in world.get_tree().get_nodes_in_group("interactables"):
-				if it.label == "Pull the hidden lever" and it.enabled and it.global_position.distance_to(world.features.named_nodes["caldor"].global_position) < 40.0:
+				if is_instance_valid(it) and it.label == "Pull the hidden lever" and it.enabled and it.global_position.distance_to(world.features.named_nodes["caldor"].global_position) < 40.0:
 					await _use(it)
 		"guardian", "guardian_creature":
 			for n in trial:
