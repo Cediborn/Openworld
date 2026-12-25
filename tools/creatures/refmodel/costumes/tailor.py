@@ -3,7 +3,7 @@ game's body, stood the way they stand, lies over those photographs almost exactl
 shells (the body's own skin, smoothed and let out to the outline in the photographs), rings (skirts, belts, cuffs,
 coat tails) and things (bags, buckles), each painted from the photographs it is seen in, then stood back up in the
 game's rest pose, on the game's own bones."""
-import sys, paths
+import sys, os, paths
 import numpy as np, cv2, math
 from PIL import Image
 from scipy import ndimage, sparse
@@ -72,6 +72,9 @@ class Person:
     def _clone(self,x0,y0,x1,y1,dx,dy,soft=7):
         """paints a place over with cloth from (dx, dy) further on, edges feathered"""
         h,w=y1-y0,x1-x0; src=self.clean[y0+dy:y1+dy,x0+dx:x1+dx].astype(np.float32); m=np.zeros((h,w),np.float32); m[soft//2:h-soft//2,soft//2:w-soft//2]=1; m=cv2.GaussianBlur(m,(0,0),soft/2.5)[...,None]; self.clean[y0:y1,x0:x1]=np.clip(src*m+self.clean[y0:y1,x0:x1]*(1-m),0,255).astype(np.uint8)
+    def eyes_at(self):
+        """the middle between the eyes, in the photographs' pose"""
+        i=self.b.i["Head"]; R,T=self.fr; return R[i]@self.b.eyes.mean(0)+T[i]
     # metres <-> pixels
     def y(self,row): return (self.sole-np.asarray(row,float))*self.s
     def row(self,Y): return self.sole-np.asarray(Y,float)/self.s
@@ -249,6 +252,128 @@ def ring(p,name,region,rows,cols,out=0.004,arc=(-180,180),over=None,shape=None,p
         P[i]+=np.stack([sx,0*sx,cs],1)*(out+(shape(q,t[i]) if shape else 0.0))[...,None] if np.ndim(out) or shape else np.stack([sx,0*sx,cs],1)*out
     if k.pop("raw",False): return P
     return grid(p,name,P,region,slot,closed=closed,**k)
+def bust(p,who=None):
+    """their own head as the game has it (heads/<id>.glb), standing as the photographs stand. Returns a tree of its skin and
+    hair; p.skull keeps it. Clothes and loose hair are laid on this, not on the game's plain body"""
+    if getattr(p,"skull",None) is not None: return p.skull
+    import json,struct
+    if not os.path.exists(paths.GAME+'assets/character/heads/'+(who or p.name)+'.glb'):          # nobody in particular: the body's plain head
+        f=p.b.F[(np.asarray(p.b.hw)[p.b.F]>0.22).all(1)]; u,i=np.unique(f,return_inverse=True); p.skullP,p.skullF=p.Q[u],i.reshape(-1,3); p.skull=BVHTree.FromPolygons([Vector(x) for x in p.skullP],p.skullF.tolist()); return p.skull
+    raw=open(paths.GAME+'assets/character/heads/'+(who or p.name)+'.glb','rb').read(); n=struct.unpack('<I',raw[12:16])[0]; g=json.loads(raw[20:20+n]); buf=raw[28+n:]
+    def acc(i):
+        a=g["accessors"][i]; bv=g["bufferViews"][a["bufferView"]]; k={"SCALAR":1,"VEC2":2,"VEC3":3,"VEC4":4,"MAT4":16}[a["type"]]; dt={5126:np.float32,5123:np.uint16,5125:np.uint32,5121:np.uint8}[a["componentType"]]; return np.frombuffer(buf,dt,a["count"]*k,bv.get("byteOffset",0)+a.get("byteOffset",0)).reshape(-1,k)
+    V=[];F=[];m=0
+    for nd in g["nodes"]:
+        if "mesh" not in nd or nd["name"].endswith("_eyes"): continue
+        names=[g["nodes"][j]["name"] for j in g["skins"][nd["skin"]]["joints"]]
+        for pr in g["meshes"][nd["mesh"]]["primitives"]:
+            P=acc(pr["attributes"]["POSITION"]).astype(float); J=acc(pr["attributes"]["JOINTS_0"]).astype(int); w=acc(pr["attributes"]["WEIGHTS_0"]).astype(float); W=np.zeros((len(P),len(p.b.names)))
+            for k in range(4): np.add.at(W,(np.arange(len(P)),[p.b.i[names[j]] for j in J[:,k]]),w[:,k])
+            W/=np.maximum(W.sum(1,keepdims=True),1e-9); V.append(body.skin(P,W,p.fr)); F.append(acc(pr["indices"]).astype(int).reshape(-1,3)+m); m+=len(P)
+    p.skullP,p.skullF=np.vstack(V),np.vstack(F); p.skull=BVHTree.FromPolygons([Vector(x) for x in p.skullP],p.skullF.tolist()); return p.skull
+def throat(M,p):
+    """where a coat ends at the neck; in front, where it is only skin painted on it, it goes on up under the neck"""
+    g=np.degrees(np.abs(np.arctan2(M["R"][:,0],M["R"][:,2]-p.b.J[p.b.i["neck_01"]][2]))); return M["hw"]-(0.42+0.30*(1-step(58,74,g)))
+def over_neck(p,c,depth=0.008,spread=5,throat=56,left=None,right=None):
+    """a coat's neck lies outside their own neck and shoulders; the push runs out softly into the cloth round it. Within
+    throat degrees of the front it is bare skin painted on the coat: that lies under the neck instead, so no edge shows"""
+    T=bust(p); d=np.zeros((len(c.P),3)); low=p.skullP[:,1].min()-0.02; zc=p.J["neck_01"][2]
+    for i,v in enumerate(c.P):
+        if v[1]<low: continue
+        h,nr,_,_=T.find_nearest(Vector(v),0.06)
+        if h is None: continue
+        a=(v-np.array(h))@np.array(nr); g=abs(math.degrees(math.atan2(v[0],v[2]-zc))); w=float(step(throat,throat+14,g))
+        if left and v[2]>zc:
+            r=float(p.row(v[1])); x=p.cx["front"]+v[0]/p.s; L,R=np.array(left,float),np.array(right,float)
+            if r>min(L[0,1],R[0,1])-4: w=max(w,float(step(1.0,5.0,max(x-np.interp(r,L[:,1],L[:,0]),np.interp(r,R[:,1],R[:,0])-x))))
+        if w<1 and a<0.014: d[i]=np.array(nr)*((-0.0045-a)*(1-w)+max(depth-a,0)*w)
+        elif a<depth: d[i]=np.array(nr)*(depth-a)
+    k=c.key; n=k.max()+1; e=np.vstack([c.F[:,[0,1]],c.F[:,[1,2]],c.F[:,[2,0]]]); a,b=k[e[:,0]],k[e[:,1]]; D=np.zeros((n,3)); np.maximum.at(D,k,np.linalg.norm(d,axis=1)[:,None]*0); cnt=np.bincount(k,minlength=n)[:,None]; np.add.at(D,k,d); D/=np.maximum(cnt,1); base=np.linalg.norm(D,axis=1); X=D.copy()
+    for _ in range(spread):
+        S=np.zeros_like(X); m=np.zeros(n); np.add.at(S,a,X[b]); np.add.at(m,a,1); np.add.at(S,b,X[a]); np.add.at(m,b,1); S/=np.maximum(m,1)[:,None]; l=np.linalg.norm(S,axis=1); X=np.where((base>1e-6)[:,None]&(l<base)[:,None],D,S)
+    c.P=c.P+X[k]
+    if getattr(c,"twin",None):          # the turned-in edge of the cloth: none where there is only skin
+        m,v=c.twin; q=len(v)//2; g=np.degrees(np.abs(np.arctan2(c.P[v[:q],0],c.P[v[:q],2]-zc))); hit=np.where((g<throat+10)&(c.P[v[:q],1]>low))[0]; c.P[m+q+hit]=c.P[v[hit]]
+def on_head(p,pts,gap=0.002,pull=0.05):
+    """strands of loose hair lie on the head: every place that is off it, or in it, is brought to its skin or hair"""
+    T=bust(p); o=[]
+    for q in pts:
+        h,nr,_,d=T.find_nearest(Vector(q),pull)
+        o.append(tuple(q) if h is None else tuple(np.array(h)+np.array(nr)*gap))
+    return o
+def beside(p,side,places,gap=0.003):
+    """places on the side of the head: [(degrees from the nose, row, how far off it)] -> points; side 1 is their left"""
+    T=bust(p); a,b=p.J["neck_01"],p.J["Head"]; o=[]
+    for q in places:
+        g,r=math.radians(q[0]),q[1]; y=float(p.y(r)); z=float(np.interp(y,[a[1],b[1],b[1]+0.10],[a[2],b[2],b[2]+0.012])); d=Vector((side*math.sin(g),0,math.cos(g))); c=Vector((0,y,z)); h=T.ray_cast(c+d*0.25,-d,0.25); r_=0.25-h[3] if h[0] is not None else 0.075; o.append(tuple(c+d*(r_+(q[2] if len(q)>2 else gap))))
+    return o
+def neckband(p,name,top,low,cols=34,arc=(34,326),off=(0.009,0.013),most=0.030,n=6,thick=0.006,region="collar",with_head=True,**k):
+    """a kimono's collar: it stands round the neck and is open in front. top, low: the rows of its edges, (in front, behind);
+    off: how far it stands off the skin at either edge; most: how much wider than its top it may get (over the shoulders)"""
+    T=bust(p) if with_head else BVHTree.FromPolygons([Vector(x) for x in p.Q],p.b.F.tolist()); q=np.radians(np.linspace(arc[0],arc[1],cols+1)); P=np.zeros((n,cols+1,3)); a,b=p.J["neck_01"],p.J["Head"]
+    for j,g in enumerate(q):
+        w=(0.5+0.5*math.cos(g))**1.3; y0,y1=(p.y(e[0]*w+e[1]*(1-w)) for e in(top,low)); d=Vector((math.sin(g),0,math.cos(g))); r0=None
+        for i in range(n):
+            t=i/(n-1); y=y0+(y1-y0)*t; z=np.interp(y,[a[1],b[1]],[a[2],b[2]]); o=Vector((0,y,z)); h=T.ray_cast(o+d*0.16,-d,0.16); r=0.16-h[3] if h[0] is not None else (r0 or 0.06); r0=r if r0 is None else r0; r=min(r,r0+most*t)+(off[0]+(off[1]-off[0])*t)*(1-0.55*w); P[i,j]=[d.x*r,y,z+d.z*r]
+    for i in range(n): r=np.linalg.norm(P[i,:,[0,2]],axis=0)
+    P=ndimage.gaussian_filter1d(P,1.2,axis=1,mode="nearest"); return grid(p,name,roll(P,thick),region,k.pop("slot","body"),facing=None,**k)
+def eri(p,name,coat,top,left,right,width=14,cloth=None,over=(),arc=(56,304),cols=32,off=0.007,wide=0.024,lift=0.005,out=0.005,slot="body",whole=False,**k):
+    """a kimono's collar, all of one band: down the front from their left, up round the neck, and down on their right, the
+    left lying over the right. top: the rows of its upper edge at the neck (in front, behind). left, right: [(column, row)]
+    along its middle in the front photograph, from the top; width in pixels. cloth: strip() for the part round the neck"""
+    T=bust(p); a,b=p.J["neck_01"],p.J["Head"]; zc=a[2]; m=coat.twin[0] if getattr(coat,"twin",None) else len(coat.P); F=coat.F[(coat.F<m).all(1)]; key=coat.key; N=normals(coat.P,coat.F,key); R_=9
+    e=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); u,inv,n=np.unique(np.sort(key[e],1),axis=0,return_inverse=True,return_counts=True); v=np.unique(e[n[inv.ravel()]==1]); v=v[(coat.P[v,1]>a[1]-0.09)&(np.abs(coat.P[v,0])<0.16)]
+    g=np.degrees(np.arctan2(coat.P[v,0],coat.P[v,2]-zc))%360; o=np.argsort(g); g=g[o]; gg=np.r_[g-360,g,g+360]; fine=np.arange(-90,450,2.0); at=lambda A: np.stack([ndimage.gaussian_filter1d(np.interp(fine,gg,np.tile(A[:,c],3)),2.5) for c in range(3)],1); RR,MM=at(coat.P[v][o]),at(N[v][o])
+    gv=np.degrees(np.arctan2(coat.P[v,0],coat.P[v,2]-zc))%360; even=np.stack([np.interp(gv,fine,RR[:,c]) for c in range(3)],1); shift=(even-coat.P[v])*((gv>48)&(gv<312))[:,None]; coat.P[v]+=shift          # the coat's edge runs smoothly under it
+    if getattr(coat,"twin",None): m_,tw=coat.twin; where={int(x):i for i,x in enumerate(v)}; hit=np.array([where.get(int(x),-1) for x in tw]); ok=hit>=0; coat.P[m_+np.where(ok)[0]]+=shift[hit[ok]]
+    skin=BVHTree.FromPolygons([Vector(x) for x in coat.P],F.tolist()); cols_=[]
+    for d in np.linspace(arc[0],arc[1],cols+1):
+        r=np.radians(d); w=(0.5+0.5*math.cos(r))**1.3; dv=np.array([math.sin(r),0,math.cos(r)]); edge=np.array([np.interp(d,fine,RR[:,c]) for c in range(3)]); nr=np.array([np.interp(d,fine,MM[:,c]) for c in range(3)]); nr/=np.linalg.norm(nr)
+        y=max(float(p.y(top[0]*w+top[1]*(1-w))),edge[1]+0.010); z=np.interp(y,[a[1],b[1]],[a[2],b[2]]); h=T.ray_cast(Vector((0,y,z))+Vector(dv)*0.16,-Vector(dv),0.16); rr=(0.16-h[3] if h[0] is not None else 0.06)+off; U=np.array([dv[0]*rr,y,z+dv[2]*rr])
+        E=edge+nr*lift; t=dv*0.75+np.array([0,-0.66,0]); t-=nr*(t@nr); t/=np.linalg.norm(t); L=edge+t*wide; h=skin.find_nearest(Vector(L),0.05); L=(np.array(h[0])+np.array(h[1])*lift*0.8) if h[0] is not None else L+nr*lift; B1,B2=U+(E-U)*0.75,E+(L-E)*0.10
+        cols_.append([(1-q)**3*U+3*(1-q)**2*q*B1+3*(1-q)*q**2*B2+q**3*L for q in np.linspace(0,1,R_)])
+    ring_=np.array(cols_); smooth_=ndimage.gaussian_filter1d(ring_,2.4,axis=0,mode="nearest"); ring_=ring_+(smooth_-ring_)*np.linspace(0.15,1,R_)[None,:,None]; T2=tree(p,[coat.name,*over]) if over else skin; front=lambda x,y:T2.ray_cast(Vector(((x-p.cx["front"])*p.s,float(p.y(y)),0.8)),Vector((0,0,-1)),1.4)[0]
+    def lap(line,sg,o_):
+        L=np.array(line,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(L,axis=0),axis=1))]; n=max(int(d[-1]/7),2)+1; t=np.linspace(0,d[-1],n); x,y=np.interp(t,d,L[:,0]),np.interp(t,d,L[:,1]); x,y=ndimage.gaussian_filter1d(x,1.0,mode="nearest"),ndimage.gaussian_filter1d(y,1.0,mode="nearest"); dx,dy=np.gradient(x),np.gradient(y); l=np.hypot(dx,dy); nx,ny=-dy/l*sg,dx/l*sg; P=np.full((n,R_,3),np.nan); X=np.zeros((n,R_,2))
+        for i in range(n):
+            for j,q in enumerate(np.linspace(0.5,-0.5,R_)):
+                px,py=x[i]+nx[i]*q*width,y[i]+ny[i]*q*width; h=front(px,py); X[i,j]=(px,py)
+                if h is not None: P[i,j]=np.array(h)+[0,0,o_]
+        for j in range(R_):
+            for c in range(3): ok=np.isfinite(P[:,j,c]); P[:,j,c]=np.interp(np.arange(n),np.where(ok)[0],P[ok,j,c])
+        return ndimage.gaussian_filter1d(P,1.0,axis=0,mode="nearest"),X
+    (LP,LX),(RP,RX)=lap(left,1,out+0.004),lap(right,-1,out)
+    def join(A,B,n=4): return np.array([(1-t)*A+t*B for t in np.linspace(0,1,n+2)[1:-1]])          # A, B: the two columns it runs between
+    J1,J2=join(LP[0],ring_[0]),join(ring_[-1],RP[0]); P=np.concatenate([LP[::-1],J1,ring_,J2,RP]); n1,n2=len(LP),len(J1); ring0,ring1=n1+n2,n1+n2+len(ring_); f=np.arange(len(P)); own=step(n1-0.5,ring0-0.5,f)*step(ring1+n2+0.5,ring1+0.5,f)
+    soft=ndimage.gaussian_filter1d(P,1.6,axis=0,mode="nearest"); near=np.exp(-(np.minimum(abs(f-(n1+n2/2)),abs(f-(ring1+n2/2)))/4.0)**2)[:,None,None]; P=P+(soft-P)*near
+    for i in range(max(n1-3,0),len(P)-len(RP)+3):         # never under the coat or the neck
+        for j in range(R_):
+            for tr_,gap in((skin,0.0035),(T,0.0035)):
+                h,nr,_,d=tr_.find_nearest(Vector(P[i,j]),0.03)
+                if h is not None and (P[i,j]-np.array(h))@np.array(nr)<gap and d<0.02: P[i,j]=np.array(h)+np.array(nr)*gap
+    along=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P[:,R_//2],axis=0),axis=1))]; along/=along[-1]; bound=own if not whole else np.ones(len(P))
+    P=ndimage.gaussian_filter1d(P,0.7,axis=0,mode="nearest"); X=np.concatenate([LX[::-1],np.repeat(LX[:1],n2+len(ring_)//2,0),np.repeat(RX[:1],len(ring_)-len(ring_)//2+n2,0),RX])
+    G=P.transpose(1,0,2); d_=G[-1]-G[-2]; d_/=np.maximum(np.linalg.norm(d_,axis=1,keepdims=True),1e-6); e_=G[0]-G[1]; e_/=np.maximum(np.linalg.norm(e_,axis=1,keepdims=True),1e-6)
+    def under(A): q=[(skin.find_nearest(Vector(x),0.06),T.find_nearest(Vector(x),0.06)) for x in A]; return np.array([(-np.array((h if h[0] is not None and (t[0] is None or h[3]<t[3]) else t)[1]) if (h[0] is not None or t[0] is not None) else np.array([0,0,-1.0])) for h,t in q])
+    G=np.concatenate([(G[0]+e_*0.001+under(G[0])*0.005)[None],G,(G[-1]+d_*0.001+under(G[-1])*0.005)[None]]); c=grid(p,name,G,None,slot,facing=(0,0,1) if False else None,**k); X=X.transpose(1,0,2); X=np.concatenate([X[:1],X,X[-1:]]); rows,cs=G.shape[:2]
+    w=np.repeat(own[None],rows,0).ravel()[:,None]; c.W=carried(p,c.P,"trunk")*(1-w)+rigid(p,len(c.P),spine_03=0.7,neck_01=0.3)*w
+    n_=np.cross(c.P[c.F[:,1]]-c.P[c.F[:,0]],c.P[c.F[:,2]]-c.P[c.F[:,0]]); mid=c.P[c.F].mean(1); c.F=c.F[:,::-1] if (n_*(mid-np.array([0,a[1]-0.10,zc-0.02]))).sum()<0 else c.F
+    raw=p.img.astype(np.float32)/255
+    def paint(P_,N_,uv):
+        i=np.clip(uv[:,1]*(rows-1),0,rows-1); j=np.clip(uv[:,0]*(cs-1),0,cs-1); q=sample(raw,ndimage.map_coordinates(X[...,0],[i,j],order=1),ndimage.map_coordinates(X[...,1],[i,j],order=1)); w=np.interp(j,np.arange(cs),bound)[:,None]
+        z=sample(cloth,(np.interp(j,np.arange(cs),along) if whole else np.clip((j-ring0)/max(ring1-ring0,1),0,1))*(cloth.shape[1]-1),uv[:,1]*(cloth.shape[0]-1)); return q*(1-w)+z*w
+    c.paint=paint; return c
+def strip(img,line,width,w,h):
+    """a sewn band out of a photograph, laid out straight: line [(x, y)] along its middle; w x h: the size wanted. It is
+    turned back on itself until it is long enough. 0..1"""
+    L=np.array(line,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(L,axis=0),axis=1))]; n=int(d[-1]); t=np.arange(n)+0.5; x,y=np.interp(t,d,L[:,0]),np.interp(t,d,L[:,1]); dx,dy=np.gradient(x),np.gradient(y); l=np.hypot(dx,dy); nx,ny=-dy/l,dx/l; o=(np.linspace(0,1,h)-0.5)*width
+    q=cv2.remap(img.astype(np.float32)/255,(x[None]+nx[None]*o[:,None]).astype(np.float32),(y[None]+ny[None]*o[:,None]).astype(np.float32),cv2.INTER_CUBIC); r=[q,q[:,::-1]]; return np.clip(np.concatenate([r[i%2] for i in range(w//n+1)],1)[:,:w],0,1)
+def bare_throat(p,row,rect,soft=8):
+    """the skin painted on a coat above this row in front is plain skin (the photograph has the chin's shadow there).
+    rect: where their bare chest is. Goes to a coat's tone="""
+    x0,y0,x1,y1=rect; c=np.median(p.img[y0:y1,x0:x1].reshape(-1,3),0)/255; z=p.J["neck_01"][2]
+    def f(q,P,N): g=np.degrees(np.abs(np.arctan2(P[:,0],P[:,2]-z))); w=(step(row+soft,row,p.row(P[:,1]))*step(42,34,g))[:,None]; return q*(1-w)+c*w
+    return f
 def drape(p,G,front,back):
     """bends a ring so that it hangs lower in front: rows from top to lower edge there, and behind"""
     n,c=G.shape[:2]; a=np.linspace(-math.pi,math.pi,c); w=(0.5+0.5*np.cos(a))**1.3; t=np.linspace(0,1,n)[:,None]; G=G.copy(); G[...,1]=p.y((front[0]+(front[1]-front[0])*t)*w+(back[0]+(back[1]-back[0])*t)*(1-w)); return G
@@ -283,7 +408,10 @@ def band(p,name,line,width,over,out=0.004,cols=2,slot="extra",W=None,mat="leathe
         V.append(r[0][4])
     for j in range(cols+1):        # where a ray found nothing the strap carries straight on
         for c in range(3): ok=np.isfinite(P[:,j,c]); P[:,j,c]=np.interp(np.arange(len(P)),np.where(ok)[0],P[ok,j,c])
-    P=ndimage.gaussian_filter1d(P,k.pop("ease",1.0),axis=0,mode="nearest"); c=grid(p,name,P,None,slot,W=W,mat=mat,facing=None,**k); c.XY=XY.reshape(-1,2); c.V=np.repeat(V,cols+1); return c
+    P=ndimage.gaussian_filter1d(P,k.pop("ease",1.0),axis=0,mode="nearest"); c=grid(p,name,P,None,slot,W=W,mat=mat,facing=None,**k); c.XY=XY.reshape(-1,2); c.V=np.repeat(V,cols+1)
+    o=np.repeat(np.array([r[0][1] for r in rows]),cols+1,0); n_=np.cross(c.P[c.F[:,1]]-c.P[c.F[:,0]],c.P[c.F[:,2]]-c.P[c.F[:,0]])      # its face is the side that whoever looks at the photograph sees
+    if (n_*o[c.F].mean(1)).sum()<0: c.F=c.F[:,::-1]
+    return c
 def box(p,name,view,rect,at,yaw,size,slot="extra",bulge=0.18,tilt=0.0,W=None,n=(9,22),top=0.80,edge=0.10,**k):
     """a bag: its face painted from rect (x0, y0, x1, y1) in a photograph, its sides from a strip `edge` in from the
     face's left; at: its middle in metres; yaw: which way the face looks (0 forward, 90 her left); size (width, height, depth)"""
@@ -295,11 +423,11 @@ def box(p,name,view,rect,at,yaw,size,slot="extra",bulge=0.18,tilt=0.0,W=None,n=(
             P[i,j]=np.array([X*w/2*k_[i],(0.5-v[i])*h,Z*d/2*dk[i]*(1+bulge*(1-X*X)*math.sin(math.pi*min(max(v[i],0.05),0.95)))])
             fx=0.5+0.5*X*k_[i]*0.96 if sa>0.25 else edge+0.05*(1+Z); XY[i,j]=(x0+(x1-x0)*np.clip(fx,0.02,0.98),y0+(y1-y0)*np.clip(v[i],0.015,0.985))
     P=P@R.T+np.asarray(at,float); return flat(p,name,P,XY,view,slot,closed=True,W=W,**k)
-def hands(p,cut,rects,side=0,name="hands",slot="arms",room=1.7,warm=(0.90,0.82,0.79),**k):
+def hands(p,cut,rects,side=0,name="hands",slot="arms",room=1.7,warm=(0.90,0.82,0.79),want=None,**k):
     """the skin that shows below the sleeves: the body's own, in the colour the photographs give it.
     cut: field of the resting body, <= 0 where skin shows; rects: places in the photograph that are plain skin"""
     b=p.b; M=dict(P=p.Q.copy(),R=b.P.copy(),UV=b.UV.copy(),W=b.W.copy(),F=b.F); M["both"]=p.arm[1]+p.arm[-1]; M=clip(M,cut(M) if callable(cut) else np.maximum((cut-p.row(M["P"][:,1]))*0.01,0.6-M["both"])); c=Cloth(name,M["P"],M["F"],M["W"],M["UV"],None,None,slot,**k); c.key=weld(M["R"]); c.side=0; c.room=room; T=b.tex.astype(np.float32); T=T/255 if T.max()>2 else T
-    S=T.shape[0]; px=lambda u: T[np.clip((u[:,1]*S).astype(int),0,S-1),np.clip((u[:,0]*S).astype(int),0,S-1)]; q=np.concatenate([p.img[y0:y1,x0:x1][p.cut[y0:y1,x0:x1]] for x0,y0,x1,y1 in rects]).astype(float); q=q[q.max(1)-q.min(1)>18]; want=np.median(q,0)/255*np.array(warm); have=np.median(px(M["UV"]),0); p.tone=want/np.maximum(have,1e-3); p.skin=want/np.array(warm); c.base=T; c.gain=p.tone; p.parts.append(c); print(p.name,"skin",want.round(2),"gain",p.tone.round(2)); return c
+    S=T.shape[0]; px=lambda u: T[np.clip((u[:,1]*S).astype(int),0,S-1),np.clip((u[:,0]*S).astype(int),0,S-1)]; q=np.concatenate([p.img[y0:y1,x0:x1][p.cut[y0:y1,x0:x1]] for x0,y0,x1,y1 in rects]).astype(float); q=q[q.max(1)-q.min(1)>18] if want is None else q; want=np.median(q,0)/255*np.array(warm) if want is None else np.array(want); have=np.median(px(M["UV"]),0); p.tone=want/np.maximum(have,1e-3); p.skin=want/np.array(warm); c.base=T; c.gain=p.tone; p.parts.append(c); print(p.name,"skin",want.round(2),"gain",p.tone.round(2)); return c
 def boot(p,name,region,side,top=0.118,shine=0.28,heel=(0.018,0.32),slot="feet",n=22,m=13,wide=1.0,**k):
     """the foot of a boot: a last with a sole and a heel, its outline from the side and front photographs"""
     b=p.b; v="left" if side>0 else "right"; t=np.array(p.m[region][v],float); sg=-1 if v=="left" else 1; cx=p.cx[v]; front=t[:,1] if v=="left" else t[:,2]; back=t[:,2] if v=="left" else t[:,1]; J=p.J["foot_l" if side>0 else "foot_r"]

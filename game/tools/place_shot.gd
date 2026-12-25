@@ -4,6 +4,7 @@ extends SceneTree
 ## godot --path game -s res://tools/place_shot.gd -- <outdir> [--mobile] [--leave-out="part,part"] name[,name...]
 ## (or name:x;height;z;look x;height;z;hour for a spot of your own)
 ## --flags=oath_mark,... sets story flags first; --wait=seconds before each picture (9);
+## --stand="kaizen;x;z;degrees;clip|kage;..." puts people of the cast there;
 ## --sharp draws at full size with smooth edges, whatever the settings say (pictures to show people).
 const SHOTS := {
 	# name: [eye x, height above ground, z, look x, look height, z, hour]
@@ -38,11 +39,14 @@ func _init() -> void:
 	var flags := PackedStringArray()
 	var wait := 9000
 	var sharp := false
+	var stand := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--flags="):
 			flags = a.substr(8).split(",")
 		elif a.begins_with("--wait="):
 			wait = int(float(a.substr(7)) * 1000.0)
+		elif a.begins_with("--stand="):
+			stand = a.substr(8)
 		elif a == "--sharp":
 			sharp = true
 		elif a.begins_with("--"):
@@ -76,6 +80,15 @@ func _init() -> void:
 		w.state.set_flag(f)
 	w.player.process_mode = Node.PROCESS_MODE_DISABLED
 	w.player.body.visible = false
+	var people := []
+	for e: String in stand.split("|", false):
+		var q := e.split(";")
+		var b := ExplorerBody.new()
+		b.outfit = Cast.ALL[q[0]]
+		w.add_child(b)
+		b.position = Vector3(float(q[1]), 0, float(q[2]))
+		b.rotation.y = deg_to_rad(float(q[3]))
+		people.append([b, q[4]])
 	var cam := Camera3D.new()
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	root.add_child(cam)
@@ -104,6 +117,9 @@ func _init() -> void:
 		t = Time.get_ticks_msec()
 		while Time.get_ticks_msec() - t < wait:
 			w.sky.time_of_day = s[6]
+			for p: Array in people:
+				p[0].position.y = w.data.height(p[0].position.x, p[0].position.z)
+				p[0].play(p[1], 0.0)
 			await process_frame
 		root.get_viewport().get_texture().get_image().save_png(out + "/" + name + ".png")
 		print("shot %s, %d MB, video %d MB" % [name, OS.get_static_memory_usage() / 1048576, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])

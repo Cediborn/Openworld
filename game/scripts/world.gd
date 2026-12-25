@@ -585,8 +585,9 @@ func _new_game(slot_name := "", hero := {}) -> void:
 ## What you are in the middle of ends here and goes no further, least of all in another adventure:
 ## the scene is cut, whoever is talking stops, and a boat, a rod or a contest lets go of you.
 func leave_off() -> void:
-	if ActOne.instance:
-		ActOne.instance.cut()
+	for act: ActStage in [ActOne.instance, ActTwo.instance]:
+		if act:
+			act.cut()
 	if story:
 		story.drop()
 	player.let_go()

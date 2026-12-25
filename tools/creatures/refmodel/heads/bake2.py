@@ -5,6 +5,8 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 import fithead as fh, bakehead as bh, hairshell as hs, dress as dr
 step=bh.step; sample=bh.sample; SIZE=1024
+# hair whose colour the painted strands take too warm: (how much of its colour is kept, how much lighter)
+HUSH={"isolde":(0.30,1.12)}
 def bake(n):
     r=dr.dress(n); w=r["w"]; H=w["H"]; model=fh.MODEL[n]; ey=w["ey"]; s=w["s"]; L,T=w["L"],w["T"]; F=r["F"]; Pd=r["Pd"]; h=r["h"]
     # the sheet: laid out on the bare head's patches, looked up for the finer mesh through its old coordinates
@@ -66,6 +68,7 @@ def bake(n):
     wob=((noise(45,22,1)-0.5)*0.014+(noise(130,30,2)-0.5)*0.006)/thin
     v=0.13*noise(1500,16,3,wob)+0.27*noise(800,14,4,wob)+0.32*noise(330,14,5,wob)+0.28*noise(110,12,6,wob); v=(v-v.mean())/v.std(); v=np.clip(0.5+v*0.155,0,1)
     seen=(hairy>0.9)&(sq>0.7); pc=col[seen]; lu=pc.mean(1); o_=np.argsort(lu); q_=np.linspace(0.04,0.96,24); pal=np.array([pc[o_][int(a*len(o_)):int(a*len(o_))+max(40,len(o_)//50)].mean(0) for a in q_-0.03])
+    if n in HUSH: g_,b_=HUSH[n]; pal=np.clip((pal.mean(1,keepdims=True)+(pal-pal.mean(1,keepdims=True))*g_)*b_,0,1)
     ch=np.stack([np.interp(v,np.linspace(0,1,24),ndimage.gaussian_filter1d(pal[:,c],1.2,mode="nearest")) for c in range(3)],1)
     st=np.random.default_rng(5).permutation(np.where(seen)[0])[:5000]; dd_,ii_=cKDTree(P[st]).query(P,k=90); ln=col[st].mean(1)[ii_].mean(1); ch=ch*(np.clip(ln/max(pc.mean(),1e-3),0.6,1.5)**0.75)[:,None]
     # --- plain skin under the jaw, where the photographs show collars

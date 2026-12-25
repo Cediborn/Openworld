@@ -31,4 +31,12 @@ A person's `MARKS` say where things are on the sheet, in its pixels: the middle 
 soles and of the eyes, and for each part rows with its left and right edge. They can be a few pixels out: `_snap` moves them to
 the edge that is really there. `clone` paints over what hangs in front of something else.
 
+Three people have only a picture of their head, or none. `kimono.py` dresses them (`python kimono.py [hisato kimono_m
+kimono_f isolde] [quick]`): kimonos cut to shapes of their own and painted with the cloth of Kage's photographs, his dirt left
+out. `kimono_m` and `kimono_f` are plain grey, for townsfolk: the game dyes them (`outfit.costume`, then `jacket`, `pants`,
+`sash` and `apron_color`; `apron` and `kasa` among the accessories put those on). `eri()` in `tailor.py` sews a kimono's collar.
+
+`crow.py` makes the crow-man of Tsukimi's valley the same way, on the same bones: skin and legs from the sheet, a head built in
+rings, a beak, talons, and some 230 loose feathers. `outfit.headless` leaves the person's own head off.
+
 What makes a sheet work: front, back and both sides, arms a little out, plain grey behind, the same height in every view.

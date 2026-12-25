@@ -967,6 +967,8 @@ func _rare_bosses() -> void:
 ## Boss health bar for the nearest boss that's fighting the explorer.
 func _boss_bar() -> void:
 	var told: Array = ActOne.instance.bar() if ActOne.instance else []
+	if told.is_empty() and ActTwo.instance:
+		told = ActTwo.instance.bar()
 	if not told.is_empty():      # the story has something to show there
 		hud.show_boss(told[0], told[1])
 		return

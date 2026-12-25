@@ -619,8 +619,11 @@ func _build_outfit() -> void:
 		_add_coat(g)
 	# Head: a person with a modelled head of their own brings it, hair and all; everyone else has
 	# face, eyes and ears from the base body. The neck tucks under the collar.
+	# (headless: the costume brings a head of its own, and it isn't a person's)
 	var own := own_head(photo.get("id", ""))
-	if own:
+	if outfit.get("headless", false):
+		own = true
+	elif own:
 		_add_own_head(photo.id, "bun" not in acc and not acc.any(func(a): return a in HATS) and Armour.hair(armour) == "")
 	else:
 		var head: Dictionary = _head(g, face_i)
@@ -643,9 +646,9 @@ func _build_outfit() -> void:
 		_add_hair(style, hair_col)
 	# A photo face already has its own brows (and beard, if any): the kit's
 	# flat black brow and beard cards over it read as ink drawn on a photo.
-	if photo.is_empty():
+	if photo.is_empty() and not outfit.get("headless", false):
 		_add_hair("brows" if g == "male" else "brows_f", hair_col.darkened(0.1))
-	var beard: bool = g == "male" and photo.is_empty() and ("beard" in acc or outfit.get("beard", rng.randf() < 0.3 and not "explorer" in acc))
+	var beard: bool = g == "male" and photo.is_empty() and not outfit.get("headless", false) and ("beard" in acc or outfit.get("beard", rng.randf() < 0.3 and not "explorer" in acc))
 	if beard:
 		_add_hair("beard", hair_col)
 	if empty:
@@ -776,6 +779,8 @@ func _add_own_head(id: String, hair: bool) -> void:
 ## armour can cover it (_Body, _Arms, _Legs, _Feet, ...), and pieces that come off (_crown, _hilt, _cloak):
 ## outfit.without names those to leave out.
 const COSTUMES_DIR := "res://assets/character/costumes/"
+## Pieces of the grey townsfolk's kimonos that only those who have them among their accessories put on.
+const WORN_IF_ASKED := ["apron", "kasa"]
 
 
 static func has_costume(id: String) -> bool:
@@ -784,8 +789,12 @@ static func has_costume(id: String) -> bool:
 
 func _add_costume(id: String, tone: Color, covered: Array) -> void:
 	var off: Array = outfit.get("without", [])
+	var grey := id.begins_with("kimono")
+	var worn: Array = outfit.get("accessories", [])
 	for part: Dictionary in _kit_parts(COSTUMES_DIR + id + ".glb"):
 		var nm: String = part.name
+		if grey and WORN_IF_ASKED.any(func(e: String) -> bool: return nm.ends_with("_" + e) and not e in worn):
+			continue
 		if covered.any(func(e: String) -> bool: return nm.ends_with(e)) or off.any(func(e: String) -> bool: return nm.ends_with("_" + e)):
 			continue
 		var mi := MeshInstance3D.new()
@@ -794,7 +803,7 @@ func _add_costume(id: String, tone: Color, covered: Array) -> void:
 		skeleton.add_child(mi)
 		mi.skeleton = NodePath("..")
 		mi.name = nm
-		mi.material_override = _costume_material(id)
+		mi.material_override = _costume_material(id, _dyes(id))
 		_outfit_nodes.append(mi)
 
 
@@ -806,14 +815,29 @@ func costume_part(what: String) -> MeshInstance3D:
 	return null
 
 
-static func _costume_material(id: String) -> Material:
-	var key := "c:" + id
+## The colours a grey costume is dyed with (kimono_m, kimono_f): the outfit's jacket, its pants for the hakama or
+## the apron, and its sash. Empty for clothes that have colours of their own.
+func _dyes(id: String) -> Array:
+	if not id.begins_with("kimono"):
+		return []
+	var j: Color = outfit.get("jacket", Color(0.4, 0.4, 0.42))
+	var b: Color = outfit.get("pants", j.darkened(0.3)).lightened(0.10)
+	return [j, outfit.get("apron_color", b) if "female" == outfit.get("model", "male") else b, outfit.get("sash", j.darkened(0.45))]
+
+
+static func _costume_material(id: String, dyes: Array = []) -> Material:
+	var key := "c:%s%s" % [id, dyes if dyes else ""]
 	if not _mat_cache.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/spatial_costume.gdshader")
 		m.set_shader_parameter("look", load(COSTUMES_DIR + id + ".jpg"))
 		m.set_shader_parameter("bumps", load(COSTUMES_DIR + id + "_normal.png"))
 		m.set_shader_parameter("stuff", load(COSTUMES_DIR + id + "_mask.png"))
+		if dyes:
+			m.set_shader_parameter("dyed", 1.0)
+			for i in 3:
+				var c: Color = dyes[i].srgb_to_linear()
+				m.set_shader_parameter(["dye_a", "dye_b", "dye_c"][i], Vector3(c.r, c.g, c.b))
 		_mat_cache[key] = m
 	return _mat_cache[key]
 
@@ -2344,7 +2368,7 @@ func _add_villager_props(acc: Array) -> void:
 		_add_belt("skirt" in acc)
 	if "shoulder_bag" in acc:
 		_add_shoulder_bag()
-	if "apron" in acc:
+	if "apron" in acc and not String(outfit.get("costume", "")).begins_with("kimono"):
 		_add_apron(outfit.get("apron_color", Color(0.9, 0.88, 0.82)))
 	if "braid" in acc:
 		_add_braid(outfit.get("hair", Color(0.85, 0.7, 0.42)), outfit.get("braid_tie", Color(0.55, 0.12, 0.1)))

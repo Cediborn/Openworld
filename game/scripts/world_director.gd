@@ -268,7 +268,7 @@ func can_run() -> bool:
 		return false
 	if FightClub.match_on:
 		return false
-	if ActOne.instance and ActOne.instance.scene != "":
+	if ActStage.playing():
 		return false      # the story has the stage
 	for b in get_tree().get_nodes_in_group("bosses"):
 		if is_instance_valid(b) and b.alive() and b.global_position.distance_to(player.global_position) < 60.0:

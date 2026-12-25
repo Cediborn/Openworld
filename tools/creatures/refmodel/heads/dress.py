@@ -43,7 +43,7 @@ def dress(n,times=2,reach=0.024):
     nape_y=ey-(hs.NAPE[n]-off-w["mid"][1])*s
     def hairy(P,N,P0):
         a=look(hf,lin(P[:,:2])); b=look(hp,ls(P[:,2],P[:,1],np.abs(P[:,0]))); wa=step(0.15,0.6,N[:,2]); wb=step(0.15,0.6,np.abs(N[:,0])); back=(P[:,1]>nape_y).astype(float); wc=step(0.0,0.5,-N[:,2])+0.35*step(0.3,0.8,N[:,1])*(P[:,2]<0.05)+1e-3
-        h=(a*wa+b*wb*(1-0.6*wa)+back*wc*(1-wb*0.7))/(wa+wb*(1-0.6*wa)+wc*(1-wb*0.7)); h[earish(P0,ey,model)]=0; return h
+        h=(a*wa+b*wb*(1-0.6*wa)+back*wc*(1-wb*0.7))/(wa+wb*(1-0.6*wa)+wc*(1-wb*0.7)); h=np.maximum(h,back*step(-0.015,-0.045,P[:,2])) if n in hs.HAND else h; h[earish(P0,ey,model)]=0; return h
     h=hairy(Q,N,P0); which=(h[F0]>0.12).any(1)
     P1,F1,flag,uv0,hw,base,keyf=Q,F0,None,H["UV"],H["hw"],P0,None
     isl=bh.islands(F0,len(Q)).astype(float); extra=[H["UV"],H["hw"],P0,isl]
@@ -58,7 +58,7 @@ def dress(n,times=2,reach=0.024):
     # what the hair's outline is, all round
     cy=ey+0.030; fc=lin(np.array([[0.0,cy]]))[0]; zf,zb=0.0,0.0
     row=int(ls(np.array([0.0]),np.array([cy]))[0,1]); m=np.where(hp[row]>0.5)[0]; cz=-0.012; sc=ls(np.array([cz]),np.array([cy]))[0]
-    full=np.maximum(hp,(w["smask"]*1.0)*(np.arange(hp.shape[0])[:,None]<row))
+    full=hp.copy() if n in hs.HAND else np.maximum(hp,(w["smask"]*1.0)*(np.arange(hp.shape[0])[:,None]<row))
     for x0_,y0_,x1_,y1_ in hs.OFF.get(n,()): full[y0_:y1_,x0_:x1_]=0
     aF,rR=outline(hf,fc[0],fc[1],s,-25,90,1); _,rL=outline(hf,fc[0],fc[1],s,-25,90,-1); aS,rS=outline(full,sc[0],sc[1],s,0,230)
     def clean(r,sg): 
@@ -69,7 +69,7 @@ def dress(n,times=2,reach=0.024):
     rt=(np.abs(np.cos(az))**p_/a**p_+np.abs(np.sin(az))**p_/c**p_)**(-1/p_); top=np.interp(90,aS,rS); 
     # from the hairline up to its full depth
     bare=h<0.5; tr=cKDTree(P[bare]); D=tr.query(P)[0]*(h>=0.5); W=step(0.0,reach,D)
-    grow=np.maximum(rt-r0,0.0015*W)*W; grow=np.clip(grow,0,0.06); Pd=P+e*grow[:,None]
+    grow=np.maximum(rt-r0,0.0015*W)*W; grow=np.clip(grow,0,{"kaizen":0.030,"kage":0.027}.get(n,0.06)); Pd=P+e*grow[:,None]
     print(n,"hair %.0f mm deep at most, %.0f in the middle"%(grow.max()*1000,np.median(grow[W>0.9])*1000),"tris",len(F),"under hair",(h[F]>=0.5).any(1).sum())
     return dict(w=w,isl=isl,P=P,Pd=Pd,F=F,uv0=uv,hw=hw,base=base,key=key,h=h,W=W,hf=hf,hp=hp,lin=lin,ls=ls,C=C,smoothN=smoothN,head=(Q,F0),el=el,az=az)
 if __name__=="__main__":

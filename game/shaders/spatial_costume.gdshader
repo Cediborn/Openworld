@@ -3,6 +3,8 @@ shader_type spatial;
 // The photographs give colour and folds; close by, thread and grain come from the shader.
 // Targets Forward+, Mobile and Compatibility. Budget: 3 texture reads.
 //   stuff red  shine     green  metal     blue  how much the weave shows
+// Clothes painted in plain grey are dyed (dyed = 1): blue above 0.875 takes dye_a, above 0.625 dye_b, above
+// 0.375 dye_c, and below that the picture keeps its own colour (skin, socks, straw).
 render_mode cull_disabled;
 
 uniform sampler2D look : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -10,12 +12,20 @@ uniform sampler2D bumps : hint_normal, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D stuff : filter_linear_mipmap, repeat_disable;
 uniform float threads = 1500.0;    // threads across the whole sheet
 uniform vec3 tint : source_color = vec3(0.86);
+uniform float dyed = 0.0;
+uniform vec3 dye_a = vec3(0.21);    // (as light, not as painted)
+uniform vec3 dye_b = vec3(0.21);
+uniform vec3 dye_c = vec3(0.21);
 uniform vec3 glow = vec3(0.0);    // light of its own, in the picture's colours (the stone of the Law)
 
 void fragment() {
 	vec3 c = texture(look, UV).rgb * tint;
 	vec3 s = texture(stuff, UV).rgb;
 	vec3 n = texture(bumps, UV).rgb;
+	if (dyed > 0.5 && s.b > 0.375) {
+		vec3 d = s.b > 0.875 ? dye_a : (s.b > 0.625 ? dye_b : dye_c);
+		c *= 4.6 * mix(vec3(dot(d, vec3(0.30, 0.55, 0.15))), d, 0.78);   // 4.6: the grey is 0.5 as painted, 0.22 as light; plant dyes are never pure
+	}
 	vec2 t = UV * threads;
 	vec2 w = fwidth(t);
 	float near = (1.0 - smoothstep(0.18, 0.5, max(w.x, w.y))) * s.b * (1.0 - s.g);
@@ -27,6 +37,7 @@ void fragment() {
 		c *= 1.0 - near * 0.16 * smoothstep(0.30, 0.5, max(abs(f.x), abs(f.y)));
 		c *= 1.0 + near * 0.04;
 	}
+	c = max(c, mix(c, sqrt(c) * 0.25, 0.45));    // black cloth keeps its folds in the shade
 	if (!FRONT_FACING) {
 		c *= 0.45;
 	}

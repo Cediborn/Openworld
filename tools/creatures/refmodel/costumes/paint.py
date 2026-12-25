@@ -40,11 +40,12 @@ def look_up(p,c,P,N,photo,lam=0.22):
     """colour of places on a piece, from every photograph that sees them"""
     if c.region=="armL" and p.m.get("mirror"):        # the left arm is busy in the photographs: the right one stands in for it
         d=copy.copy(c); d.P=c.P*[-1,1,1]; d.region="armR"; d.side=-1; return look_up(p,d,P*[-1,1,1],N*[-1,1,1],photo,lam)
-    row=p.row(P[:,1])+getattr(c,"slip",0); L=p.low(c.region,P[:,1]) if not getattr(c,'shift',None) else P[:,1]; fc=c.F[(c.armness[c.F]>0.55).all(1)] if getattr(c,'armness',None) is not None else c.F; X0=extents(c.P,fc,L,0); Z0=extents(c.P,fc,L,2); reg=p.m[c.region]; col=np.zeros((len(P),3)); tot=np.zeros(len(P)); base={"front":N[:,2],"back":-N[:,2],"left":N[:,0],"right":-N[:,0]}; views=[v for v in(c.views or VIEWS) if v in reg]; back_up=np.zeros((len(P),3)); bt=np.zeros(len(P))
+    row=p.row(P[:,1])+getattr(c,"slip",0); L=p.low(c.region,P[:,1]) if not getattr(c,'shift',None) else P[:,1]; fc=c.F[(c.armness[c.F]>0.55).all(1)] if getattr(c,'armness',None) is not None else c.F; X0=extents(c.P,fc,L,0); Z0=extents(c.P,fc,L,2); src=getattr(c,"src",None); reg=p.m[src[0] if src else c.region]; col=np.zeros((len(P),3)); tot=np.zeros(len(P)); base={"front":N[:,2],"back":-N[:,2],"left":N[:,0],"right":-N[:,0]}; views=[v for v in(c.views or VIEWS) if v in reg]; back_up=np.zeros((len(P),3)); bt=np.zeros(len(P))
     if c.side and "left" in views and "right" in views: views.remove("right" if c.side>0 else "left")
+    if src: row=np.interp(row,src[1],src[2])          # cut to one shape, painted from another: (region in the photographs, its own rows, theirs)
     for v in views:
         a,b=(X0 if v in("front","back") else Z0); t=np.clip((P[:,0 if v in("front","back") else 2]-a)/np.maximum(b-a,1e-4),0,1); t=0.5+0.5*((1-lam)*(2*t-1)+lam*np.arcsin(np.clip(2*t-1,-1,1))*2/np.pi)
-        pa,pb=p.ext(c.region,v,L); ins=getattr(c,"inset",1.6); lo,hi=np.minimum(pa,pb)+ins,np.maximum(pa,pb)-ins; x=np.clip(pa+t*(pb-pa),lo,np.maximum(hi,lo))
+        pa,pb=p.ext(c.region,v,L) if not src else p.ext(src[0],v,p.y(np.interp(p.row(L),src[1],src[2]))); ins=getattr(c,"inset",1.6); lo,hi=np.minimum(pa,pb)+ins,np.maximum(pa,pb)-ins; x=np.clip(pa+t*(pb-pa),lo,np.maximum(hi,lo))
         if getattr(c,"plain",False): x=p.cx[v]+(P[:,0] if v in("front","back") else P[:,2])*(1 if v in("front","right") else -1)/p.s
         dy=p.m.get("dy",{}).get(v,0); r=row+dy; hem=reg.get("hem_"+v)
         if hem is not None: h=np.array(hem,float); r=np.minimum(r,np.interp(x,h[:,0],h[:,1])-2.5)
