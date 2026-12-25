@@ -8,6 +8,8 @@
 3 | 6 | unit/world/outer_lands_test.gd
 # Tsukimi's land (act 2): the road up can be walked, the lake is deep, no tree in the way, not on any map
 3 | 6 | unit/tsukimi_land_test.gd
+# The tea hill over Hanakawa: level terraces, water that lies on them, a stair you can walk, the town where it was
+3 | 6 | unit/terraces_test.gd
 # Its village and temple: the street, the house with the hearth, a jetty and the hall on foot
 3 | 6 | unit/tsukimi_village_test.gd
 # Identity test (the name everywhere, saves and app id untouched by it, loading, intro, credits)

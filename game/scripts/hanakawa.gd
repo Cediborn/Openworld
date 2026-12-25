@@ -810,6 +810,11 @@ func _trees() -> void:
 		var g := _k(c.x, 0, c.y)
 		_tree(g, 6.2, Color(2.56, 1.63, 3.4))
 		Structures.collider(self, Vector3(0.6, 2.6, 0.6), g + Vector3(0, 1.3, 0))
+	# And one by itself on top of the terraces.
+	var hill := Terraces.out(Vector2(Terraces.config().top[0], Terraces.config().top[1]))
+	var up := to_local(Vector3(hill.x, data.terrain_height(hill.x, hill.y), hill.y))
+	_tree(up, 7.4, Color(2.56, 1.63, 3.4))
+	Structures.collider(self, Vector3(0.7, 2.8, 0.7), up + Vector3(0, 1.4, 0))
 
 
 # ---------- Furnishing ----------

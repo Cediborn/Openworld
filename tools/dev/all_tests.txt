@@ -2,6 +2,7 @@ unit/world/world_data_test.gd
 unit/world/terrain_lod_test.gd
 unit/world/outer_lands_test.gd
 unit/tsukimi_land_test.gd
+unit/terraces_test.gd
 unit/tsukimi_village_test.gd
 integration/brand_test.gd
 integration/admin_panel_test.gd

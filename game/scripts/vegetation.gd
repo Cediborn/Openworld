@@ -227,7 +227,7 @@ func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
 			continue
 		var s := ring_rng.randf_range(item.scale[0], item.scale[1])
 		var turn := ring_rng.randf() * TAU
-		if not Tsukimi.on_its_road(x, z):
+		if not Tsukimi.on_its_road(x, z) and not Terraces.on(x, z):
 			out.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(x, data.height(x, z) - 0.1 * s, z)))
 	return out
 
@@ -236,7 +236,7 @@ func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
 ## thrown over this one, so that each of them stands where it always stood.
 func _as_it_was() -> WorldData:
 	if _before == null:
-		_before = data.as_before(FileAccess.get_file_as_bytes("res://data/before_tsukimi.bin").to_int32_array())
+		_before = data.as_before(FileAccess.get_file_as_bytes("res://data/before_tsukimi.bin").to_int32_array() + data.raised)
 	return _before
 
 

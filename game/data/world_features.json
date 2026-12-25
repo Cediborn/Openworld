@@ -833,6 +833,19 @@
    "secret": true
   },
   {
+   "id": "d_terraces",
+   "name": "The Kikuya's Tea Hill",
+   "pos": [
+    -540.9,
+    344.4
+   ],
+   "radius": 9,
+   "xp": 25,
+   "lines": [
+    "Rice below and tea above, a hundred years of somebody carrying stones. Two benches under a cherry tree, and the whole of Hanakawa at your feet. You can count the lanterns from here."
+   ]
+  },
+  {
    "id": "d_hanakawa",
    "name": "Hanakawa",
    "pos": [

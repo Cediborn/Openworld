@@ -19,6 +19,7 @@ var palace: Palace
 var hanakawa: Hanakawa
 var kwaeso: Kwaeso
 var tsukimi: Tsukimi
+var terraces: Terraces
 ## Places modelled whole in Blender (Kesargarh, Whitecrest Castle).
 var sites: Array[BlenderSite] = []
 ## The people of the other towns (Hanakawa, Kwaeso, Lantern Bay).
@@ -152,6 +153,9 @@ func build_landmarks(w: Node) -> void:
 				add_child(hanakawa)
 				await hanakawa.setup_town(data, h, village, true)
 				hanakawa.enable_streaming("hanakawa")
+				terraces = Terraces.new()
+				add_child(terraces)
+				terraces.setup(data, w.get("lite") == true)
 			"african_village":
 				kwaeso = Kwaeso.new()
 				add_child(kwaeso)
@@ -224,6 +228,8 @@ func wire(w: Node) -> void:
 		kwaeso.player = player
 	if tsukimi:
 		tsukimi.player = player
+	if terraces:
+		terraces.player = player
 	for s in sites:
 		s.player = player
 	if race:

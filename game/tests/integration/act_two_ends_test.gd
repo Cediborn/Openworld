@@ -206,10 +206,12 @@ func _another_adventure() -> void:
 		if what == "the line":
 			await until(func() -> bool: return two._brush != null and two._brush.enabled, 12.0)
 			two._brush.use()
-		var began := await until(func() -> bool: return two.scene == e[4], 25.0)
+		# (Elara may have something to say about the road first, if the act has only just begun: hear her out.)
+		var began := await play_until(func() -> bool: return two.scene == e[4], 25.0)
 		check(began, "%s: it is being played" % what)
 		if not began:
 			print("   scene '%s', step %s, ready %s, Elara %s, you at %s, %.1f h, cast %s" % [two.scene, two.at_step(e[0], [e[1]]), two.ready_for_scene(), Companion.with_you(), two.in_town(p.global_position), world.sky.time_of_day, two.cast.keys()])
+			print("   act 1 '%s', dead %s, horse %s, in a talk %s, dialogue %s '%s', held by %s, brawl %s" % [act.scene, p.dead, p.horse, p.in_conversation, story.in_dialogue(), world.hud.dlg_text.text, p.controller, p.brawl])
 		await play_until(func() -> bool: return false, 2.5)
 		world._pause()
 		await wait(0.2)

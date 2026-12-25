@@ -73,8 +73,13 @@ func load_data() -> bool:
 		return false
 	carve_water()
 	level_ground()
+	raised = Terraces.raise(self)
 	_clear_racecourse()
 	return true
+
+
+## The cells under Hanakawa's terraced hill as they were before it (for as_before).
+var raised := PackedInt32Array()
 
 
 ## This land with some of its cells as they once were: whole numbers, four to a cell (which cell,
