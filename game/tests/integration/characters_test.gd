@@ -4,6 +4,9 @@ extends SceneTree
 ## townsfolk don't share one look, and the explorer's second outfit can be
 ## worn, survives save and load, and still has the sword and the gun.
 
+## Heads that have a beard of their own.
+const BEARDED := ["villager_man", "red_guard", "brannoc", "folk_oldman", "east_man3", "kwaeso_oldman", "aldric", "varo", "iron_lotus", "kwaeso_man1"]
+
 var world: Node
 var fails := 0
 
@@ -50,6 +53,7 @@ func _townsfolk() -> void:
 	var hair := {}
 	var skins := {}
 	var beards := 0
+	var heads := {}
 	var all_built := true
 	var all_tris_ok := true
 	for v: Villager in people:
@@ -61,8 +65,9 @@ func _townsfolk() -> void:
 		var has_brows := parts.any(func(mi): return mi.mesh.surface_get_material(0) != null and mi.mesh.surface_get_material(0).resource_name.contains("Hair"))
 		# (A photo face brings its own brows, and under a helmet there may be no hair besides.)
 		has_brows = has_brows or str(b.look.get("photo_face", "")) != ""
-		# The cast bring a modelled head, hair and all, and clothes cut in a few large pieces.
-		var own: bool = ExplorerBody.own_head(str(b.outfit.get("photo_face", ""))) and str(b.outfit.get("costume", "")) != ""
+		# Heads made from photographs bring everything (Wardrobe), and clothes are cut in a few large pieces.
+		var own: bool = b.face != null and ExplorerBody.own_head(str(b.look.get("photo_face", ""))) and parts.any(func(mi): return String(mi.name).to_lower().ends_with("_cloth") or String(mi.name).contains("_"))
+		heads[b.look.get("photo_face", "")] = int(heads.get(b.look.get("photo_face", ""), 0)) + 1
 		var suit: bool = str(b.outfit.get("costume", "")) != ""      # (a uniform is cut in one piece)
 		if not (has_eyes and has_head and has_brows and parts.size() >= 6) and not (own and parts.size() >= 2) and not (suit and has_eyes and has_head and parts.size() >= 4):
 			all_built = false
@@ -79,7 +84,7 @@ func _townsfolk() -> void:
 		faces[l.face] = true
 		hair[l.hair] = true
 		skins[l.skin] = true
-		beards += 1 if l.beard else 0
+		beards += 1 if l.beard or b.look.get("photo_face", "") in BEARDED else 0
 	check(all_built, "every townsperson has clothes, a head, eyes and brows")
 	check(all_tris_ok, "every townsperson stays under 45k triangles at full detail")
 	check(looks.size() >= people.size() * 0.6, "%d distinct looks among %d townsfolk" % [looks.size(), people.size()])
@@ -87,6 +92,8 @@ func _townsfolk() -> void:
 	check(hair.size() >= 5, "%d hairstyles in use" % hair.size())
 	check(skins.size() >= 4, "%d skin tones in use" % skins.size())
 	check(beards >= 4, "%d men with beards" % beards)
+	print("  heads: ", heads)
+	check(heads.size() >= 25, "%d different heads among them" % heads.size())
 
 
 func _outfits() -> void:
@@ -95,13 +102,15 @@ func _outfits() -> void:
 	var b: ExplorerBody = p.body
 	check(b.look.kit == "ranger", "explorer starts in field clothes")
 	var worn := _parts(b).map(func(n): return n.mesh)
+	var face_before: String = b.look.photo_face
 	st.equip("white_coat")
 	await frames(3)
 	check(st.outfit == "white_coat", "white coat equipped")
 	check(b.look.kit == "coat", "explorer body now wears the coat")
 	var coat_parts := _parts(b).size()
 	var fresh := _parts(b).filter(func(n): return not n.mesh in worn).size()
-	check(fresh >= 4, "coat adds its own meshes (%d of %d)" % [fresh, coat_parts])
+	check(fresh >= 1, "coat adds its own mesh (%d of %d)" % [fresh, coat_parts])
+	check(b.look.photo_face == face_before, "and the head stays the hero's own (%s)" % b.look.photo_face)
 	check(b.sword_hand != null and is_instance_valid(b.sword_hand), "sword still in hand slot after changing")
 	check(b.gun_hand != null and is_instance_valid(b.gun_hand), "gun still in hand slot after changing")
 	# The coat follows the legs: play a walk and check the skirt moved with the thighs.

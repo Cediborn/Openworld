@@ -258,6 +258,8 @@ func lines_for(stage: String) -> Array:
 ## Freezes the villager facing the player while talking.
 func set_talking(on: bool) -> void:
 	talking = on
+	if not on and body:
+		body.hush()
 
 
 ## Sends the villager to shelter (an attack on the town) or back to normal life.
@@ -1080,6 +1082,7 @@ func say(text: String, secs := 3.5) -> void:
 	_say.text = text
 	_say.visible = true
 	_say_t = secs
+	body.speak(text)
 
 
 ## Once a second: their trade, the danger round them, a word for you, a word with a neighbour.

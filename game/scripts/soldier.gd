@@ -88,6 +88,7 @@ func say(text: String, secs := 2.6) -> void:
 	_say.text = text
 	_say.visible = true
 	_say_t = secs
+	body.speak(text)
 
 
 func is_hostile_to_player() -> bool:

@@ -32,7 +32,7 @@ def surcoat(p,plain=False):
     """the red and charcoal coat with the struck crown, the mail under it, belts"""
     R=lambda M: M["R"]; row=lambda M,p: p.row(M["P"][:,1]); rng=np.random.default_rng(12); armhole=lambda x: (lambda M,p:np.abs(R(M)[:,0])-(x+0.034*step(1.47,1.38,R(M)[:,1])))
     steel=lambda q,P: 0.10+0.62*grey(q,P)*(p.row(P[:,1])<232); met=lambda q,P: 0.85*grey(q,P)*(p.row(P[:,1])<232)
-    c=shell(p,"surcoat","torso",[armhole(0.165),lambda M,p:row(M,p)-338,lambda M,p:M["hw"]-0.35],rounds=26,out=0.013,shine=steel,metal=met,inset=2.5); lip(p,c,0.010)
+    c=shell(p,"surcoat","torso",[armhole(0.165 if p.b.sex=="male" else 0.122),lambda M,p:row(M,p)-338,lambda M,p:M["hw"]-0.35],rounds=26,out=0.013,shine=steel,metal=met,inset=2.5); lip(p,c,0.010)
     rows=[326,336,350,372,400,430,462,494,522,546]; hx=p.half("skirt",p.y(rows))[0]; hz=p.half("skirtside",p.y(rows))[1]*1.08; pl=lambda a,t:0.010*step(0.1,0.9,t)*(np.sin(a*8+1.2+t)+0.6*np.sin(a*14+2))-0.004*step(0.1,0,t)
     for nm,arc in(("skirtL",(3,176)),("skirtR",(-176,-3))):
         g=ring(p,nm,"skirt",rows,26,arc=arc,out=0.012,halves=(hx,hz),shape=pl,raw=True); a=np.linspace(*np.radians(arc),27); t=np.linspace(0,1,len(rows))[:,None]; open_=step(0.18,1.0,t)*(gauss(np.abs(a)-0.05,0.35)*0.055+gauss(np.abs(a)-math.pi+0.05,0.30)*0.030)[None]; g[...,0]+=np.sign(a)[None]*open_; h=ndimage.gaussian_filter1d(rng.normal(0,0.016,27),0.9); g[-1,:,1]+=h; g[-2,:,1]+=h*0.4; grid(p,nm,roll(g,0.006,rows=2),"skirt",facing=None,bones="skirt",shine=0.06)
@@ -116,8 +116,8 @@ def crown(p):
         a=2*math.pi*(k+0.5)/14; rx,rz=0.0985,0.1175; q=ball(p,"rivet%d"%k,"front",(163+math.sin(a)*28,112.5),2.0,0.0,squash=1.0,shine=0.55,metal=0.75,weave=0.0,bones={"Head":1.0},slot="crown",cols=6,rows=4); m=q.P.mean(0); q.P=(q.P-m)*0.85+np.array([math.sin(a)*rx,p.y(112.5)-0.006*math.cos(a)-0.002,math.cos(a)*rz-0.012]); q.XY=None; q.paint=lambda P,N,uv: np.full((len(P),3),0.46)
     return c
 def tree_head(p): return None
-def guard():
-    m=dict(MARKS); m["clone"]=MARKS["clone"]+[(98,206,228,226,0,96),(98,223,228,242,0,79),(390,156,508,200,0,92),(390,196,508,241,0,62)]; p=Person("odran_valcourt","male",m); p.name="valcourt_guard"; surcoat(p); arms(p,False); legs(p); belts(p,["surcoat","skirtL","skirtR"]); p.ratio=0.45; return p
+def guard(sex="male"):
+    m=dict(MARKS); m["clone"]=MARKS["clone"]+[(98,206,228,226,0,96),(98,223,228,242,0,79),(390,156,508,200,0,92),(390,196,508,241,0,62)]; p=Person("odran_valcourt",sex,m); p.name="valcourt_guard"; surcoat(p); arms(p,False); legs(p); belts(p,["surcoat","skirtL","skirtR"]); p.ratio=0.45; return p
 if __name__=="__main__":
     for nm,mk in(("odran_valcourt",lord),("valcourt_guard",guard)):
         if len(sys.argv)>1 and sys.argv[1] in("lord","guard") and (sys.argv[1]=="lord")!=(mk is lord): continue

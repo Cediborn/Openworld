@@ -66,7 +66,15 @@ void sky() {
 	// Under the edge of the world the haze simply goes on down.
 	if (d.y < 0.0) {
 		vec3 edge = mix(mix(NIGHT_LOW, mix(DAY_LOW, low_c, golden), day), grey, overcast * 0.92);
-		c = mix(edge, edge * vec3(0.34, 0.36, 0.33), smoothstep(0.0, -0.35, d.y)) * (AT_CUBEMAP_PASS ? cast : 1.0);
+		vec3 under = edge * vec3(0.34, 0.36, 0.33);
+		if (AT_CUBEMAP_PASS) {
+			// What the world is lit by from below: ground (or snow) that the sun lies on. It is what keeps faces under a
+			// brim, and dark coats, from going black.
+			vec3 lit = mix(vec3(0.285, 0.240, 0.165), vec3(0.440, 0.460, 0.500), winter) * mix(vec3(1.0), vec3(0.80, 0.52, 0.34), golden) * clamp(sun_dir.y * 1.7 + 0.15, 0.0, 1.0);
+			c = mix(mix(edge, under, smoothstep(0.0, -0.35, d.y)) * cast, max(lit, under * cast), smoothstep(-0.02, -0.30, d.y) * day * clear);
+		} else {
+			c = mix(edge, under, smoothstep(0.0, -0.35, d.y));
+		}
 	}
 	COLOR = c + vec3(0.55, 0.60, 0.75) * flash * (0.4 + overcast);
 }

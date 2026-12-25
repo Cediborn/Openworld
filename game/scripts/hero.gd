@@ -96,6 +96,9 @@ static func look(h: Dictionary) -> Dictionary:
 	out["boots"] = _c(o.boots)
 	out["trim"] = _c(o.trim)
 	out["accessories"] = acc
+	out["armoured"] = true      # (clothes in pieces, so that armour can take the place of some)
+	out["stance"] = ""
+	out["from"] = {"eastern_isles": "east", "kesargarh": "desert", "kwaeso": "south"}.get(h.get("origin", ""), "west")
 	# Somebody from Brickton comes in the clothes they farm in.
 	if h.get("origin", "") == "western_crowns":
 		var own := "rowan" if sex == "male" else "rowan_f"

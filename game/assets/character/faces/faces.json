@@ -362,5 +362,18 @@
    0.3
   ],
   "model": "male"
+ },
+ "shiori": {
+  "skin_tint": [
+   1,
+   1,
+   1
+  ],
+  "hair": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "model": "female"
  }
 }

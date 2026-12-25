@@ -190,6 +190,7 @@ func thought() -> Array:
 
 func say(text: String, secs := 0.0) -> void:
 	hud.say(v.display_name, text, secs)
+	v.body.speak(text)
 	_bark_t = float(cfg.bark_gap)
 
 

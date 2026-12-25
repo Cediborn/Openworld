@@ -24,6 +24,9 @@ var _bay_props: Node3D
 ## Brickton's doors are registered and Mira's cottage stands.
 func populate(ex: Expansion) -> void:
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/townsfolk.json"))
+	for town: String in FROM:
+		for p: Dictionary in cfg.get(town, []):
+			p.outfit["from"] = FROM[town]
 	if ex.hanakawa:
 		people.hanakawa = _hanakawa(ex, cfg.get("hanakawa", []))
 	if ex.kwaeso:
@@ -53,6 +56,10 @@ static func add_home(door: Vector3, inside: Vector3, approach: Array, hook: Call
 ## The facing (degrees, as npcs.json "face") that looks along world direction `dir`.
 static func face_along(dir: Vector3) -> float:
 	return rad_to_deg(atan2(-dir.x, -dir.z))
+
+
+## Which faces belong to a town (Wardrobe).
+const FROM := {"hanakawa": "east", "kwaeso": "south", "kesargarh": "desert"}
 
 
 func _spawn(ex: Expansion, p: Dictionary, at: Vector3, face: float, mode: String, extra := {}) -> Villager:

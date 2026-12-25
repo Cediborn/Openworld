@@ -6,7 +6,7 @@ from scipy.spatial import cKDTree
 import fithead as fh, bakehead as bh, hairshell as hs, dress as dr
 step=bh.step; sample=bh.sample; SIZE=1024
 # hair whose colour the painted strands take too warm: (how much of its colour is kept, how much lighter)
-HUSH={"isolde":(0.30,1.12)}
+HUSH={"isolde":(0.30,1.12),"brannoc":(0.35,1.05)}
 def bake(n):
     r=dr.dress(n); w=r["w"]; H=w["H"]; model=fh.MODEL[n]; ey=w["ey"]; s=w["s"]; L,T=w["L"],w["T"]; F=r["F"]; Pd=r["Pd"]; h=r["h"]
     # the sheet: laid out on the bare head's patches, looked up for the finer mesh through its old coordinates
@@ -81,15 +81,27 @@ def bake(n):
     plain=np.clip(skin*np.clip(lum,0.5,1.2)[:,None]**0.7*np.array([0.93,0.91,0.90]),0,1)
     tot2=tot*above; good=(tot2>0.25); gs=good&(hairy<0.1); tree=cKDTree(P[gs][::3]); _,ii=tree.query(P,k=6); near=col[gs][::3][ii].mean(1); neck=step(0.0,0.02,jy-marg-P[:,1]); fill=plain*neck[:,None]+near*(1-neck)[:,None]
     a_=np.clip(tot2/0.35,0,1)[:,None]; skinny=col*a_+fill*(1-a_)
+    # skin between the hairs of a fringe, or at a temple, is no hair: the shape stands off the head there, so it is painted as hair
+    lab_=lambda q: cv2.cvtColor(np.clip(q,0,1).reshape(-1,1,3).astype(np.float32),cv2.COLOR_RGB2LAB)[:,0]; dw=I(r["W"]); A_=lab_(col[(dw>0.85)&(sq>0.6)&(hairy>0.9)]); B_=lab_(col[(hairy<0.02)&(wf>0.6)&(P[:,1]>ey-0.045)&(np.abs(P[:,0])<0.065)])
+    def far_(q,m):
+        mu=np.median(m,0); Ci=np.cov((m-mu).T)+np.diag([40,8,8]); e_=q-mu; return np.einsum('ij,jk,ik->i',e_,np.linalg.inv(Ci),e_)+np.log(np.linalg.det(Ci))
+    ql=lab_(col); flesh=1/(1+np.exp(np.clip(0.5*(far_(ql,B_)-far_(ql,A_))+0.4,-30,30))); m_=np.zeros((SIZE,SIZE),np.float32); m_[has]=flesh; k_=cv2.GaussianBlur(has.astype(np.float32),(0,0),1.6); flesh=(cv2.GaussianBlur(m_,(0,0),1.6)/np.maximum(k_,1e-3))[has]; sq=sq*(1-step(0.30,0.62,flesh)*(prof.SAME.get(n,n)!="villager_woman"))
     # hair: the photographs where they see it squarely, the fold elsewhere
     hcol=col*sq[:,None]+ch*(1-sq)[:,None]
     out=np.clip(skinny*(1-hairy)[:,None]+hcol*hairy[:,None],0,1)
+    # inside the mouth it is dark, and red: only what lies between the lips and the back of it
+    import life; net=life.Net(H["P"],H["F"]); ins=life.mouth_parts(H,net)[1][net.key]; dd_,ii_=cKDTree(H["P"]).query(r["base"]); ins=np.where(dd_<1e-6,ins[ii_],0.0); low_=ins[t].min(1); ins=(np.clip(I(ins)*1.25,0,1)*(low_>0.7))[:,None]; out=out*(1-ins)+np.array([0.115,0.040,0.036])*ins
+    # under the jaw the photographs run out in patches: one even skin there
+    soft=np.clip(1-tot2/0.9,0,1)*(1-hairy)*step(0.012,-0.012,P[:,1]-jy); sel=np.where(soft>0.02)[0]; src=np.where((hairy<0.05)&(P[:,1]<ey-0.06))[0]
+    if len(sel) and len(src)>400:
+        src=np.random.default_rng(9).permutation(src)[:9000]; dd_2,ii_2=cKDTree(P[src]).query(P[sel],k=260); wg=np.exp(-(dd_2/0.016)**2)+1e-4; sm=(out[src][ii_2]*wg[...,None]).sum(1)/wg.sum(1,keepdims=True); out[sel]=out[sel]*(1-soft[sel])[:,None]+sm*(0.985+0.03*np.random.default_rng(2).random(len(sel)))[:,None]*soft[sel][:,None]
+    r["under"]=np.zeros(len(H["P"])); np.maximum.at(r["under"],ii_[dd_<1e-6],h[dd_<1e-6])
     img=np.zeros((SIZE,SIZE,3),np.float32); img[has]=out; _,ix=ndimage.distance_transform_edt(~has,return_indices=True); img=img[ix[0],ix[1]]
     nf="T_Superhero_%s_Normal.png"%("Male" if model=="male" else "Female"); bn=np.asarray(Image.open(bh.CHAR+nf).convert('RGB')).astype(np.float32)/255*2-1; nb=np.zeros((SIZE,SIZE,3),np.float32); nb[...,2]=1; S0=bn.shape[0]
     q=bn[np.clip((ouv[:,1]*S0).astype(int),0,S0-1),np.clip((ouv[:,0]*S0).astype(int),0,S0-1)]; q=q*(1-hairy)[:,None]+np.array([0,0,1.0])*hairy[:,None]; nb[has]=q; nb=nb[ix[0],ix[1]]
     l=cv2.cvtColor(img,cv2.COLOR_RGB2GRAY); hp=l/np.maximum(cv2.GaussianBlur(l,(0,0),7),0.04); hp=cv2.GaussianBlur(hp,(0,0),0.9); am=np.zeros((SIZE,SIZE),np.float32); am[has]=np.maximum(a_[:,0]*above,hairy); am=cv2.GaussianBlur(am,(0,0),2); gy,gx=np.gradient(hp); k=2.4*am
     nrm=np.dstack([nb[...,0]*0.85-gx*k,nb[...,1]*0.85+gy*k,nb[...,2]]); nrm/=np.linalg.norm(nrm,axis=2,keepdims=True); hm=np.zeros((SIZE,SIZE),np.float32); hm[has]=hairy; hm=hm[ix[0],ix[1]]
-    r.update(uv=uv,N=N,img=img,nrm=nrm,hm=hm,skin=skin,ratio=ratio,newuv=newuv,HF=HF); return r
+    r.update(pal=pal,uv=uv,N=N,img=img,nrm=nrm,hm=hm,skin=skin,ratio=ratio,newuv=newuv,HF=HF); return r
 if __name__=="__main__":
     rows=[]
     for n in sys.argv[1:] or list(hs.NAPE):

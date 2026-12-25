@@ -47,7 +47,7 @@ def make():
     z=lay(p,(208-160)*s,p.y(378),0.034); lathe(p,"mortar","front",[(363,17),(361,19.5),(364,19.5),(372,18.5),(382,16),(390,12.5),(394,11),(396,2)],(208,z),bones=hip,shine=0.15)
     rod(p,"pestle","front",(206,372),(226,346),2.6,5.2,z,z+0.004,bones=hip,shine=0.15)
     # her plait, forward over the left shoulder
-    pal=hair_colours(p,[(188,108,212,250),(385,66,480,140)]); f=lambda x,y,o: (x,y,lay(p,x,y,o,["bodice","sleeveL"]))
+    pal=hair_colours(p,[(452,380,536,690)],view_img=np.asarray(Image.open(SHEETS+'elara_head.jpg').convert('RGB'))); f=lambda x,y,o: (x,y,lay(p,x,y,o,["bodice","sleeveL"]))
     br=braid(p,"plait",[(0.052,1.585,-0.062),(0.078,1.545,-0.040),(0.094,1.505,0.004),f(0.098,1.462,0.022),f(0.100,1.420,0.021),f(0.110,1.365,0.021),f(0.118,1.315,0.021)],3.6,0.0215,0.0145,pal,shine=0.35,weave=0.0)
     for c in br:
         y=c.P[:,1]; w=np.zeros((len(y),len(p.b.names))); h=step(1.50,1.57,y); n=step(1.43,1.51,y)*(1-h); w[:,p.b.i["Head"]]=h; w[:,p.b.i["neck_01"]]=n; w[:,p.b.i["spine_03"]]=1-h-n; c.W=w

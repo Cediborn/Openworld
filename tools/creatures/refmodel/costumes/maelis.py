@@ -59,7 +59,7 @@ def make():
         for j in range(7):
             x=np.interp(y,[186,230,267],[173,174,175])+(np.interp(y,[186,230,267],[24,30,30]))*j/6; XY[i,j]=(x,y); P[i,j]=[(x-152)*s,p.y(y),lay(p,(x-152)*s,p.y(y),0.008+0.004*math.sin(j*1.6+0.5*i),["coat","mail"])]
     P[:,:,2]=ndimage.gaussian_filter(P[:,:,2],(1.0,0.4)); flat(p,"scarf_end",P,XY,"front",facing=(0,0,1),shine=0.05,bones="trunk")
-    pal=hair_colours(p,[(101,150,120,240),(404,80,470,140)],warm=0.06); f=lambda x,y,o: (x,y,lay(p,x,y,o,["coat","sleeveR","scarf"]))
+    pal=hair_colours(p,[(1121,342,1205,530)],view_img=np.asarray(Image.open(SHEETS+'maelis_caldor_head.jpg').convert('RGB')),warm=0.06); f=lambda x,y,o: (x,y,lay(p,x,y,o,["coat","sleeveR","scarf"]))
     br=braid(p,"plait",[(-0.040,1.590,-0.088),(-0.070,1.555,-0.080),(-0.105,1.515,-0.040),f(-0.118,1.470,0.020),f(-0.116,1.425,0.020),f(-0.116,1.370,0.020),f(-0.118,1.320,0.020)],3.8,0.0215,0.0140,pal,shine=0.35,weave=0.0)
     for c in br:
         y=c.P[:,1]; w=np.zeros((len(y),len(p.b.names))); h=step(1.52,1.58,y); n=step(1.44,1.53,y)*(1-h); w[:,p.b.i["Head"]]=h; w[:,p.b.i["neck_01"]]=n; w[:,p.b.i["spine_03"]]=1-h-n; c.W=w

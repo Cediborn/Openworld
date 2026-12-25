@@ -277,7 +277,8 @@ class Kit:
         self.arm = next(i for i, n in enumerate(self.nodes) if n.get("name") == "Armature")
 
     def write(self, path, meshes):
-        """meshes: {name: (v, n, uv, f, [weights dict per vertex])} in glTF's axes."""
+        """meshes: {name: (v, n, uv, f, [weights dict per vertex])} in glTF's axes. A sixth item, if there is one:
+        {"color": (n, 4), "uv2": (n, 2), "morphs": {name: (dv, dn)}}."""
         blobs, views, accs = [], [], []
 
         def add(arr, comp, typ, target=None, bounds=False):
@@ -293,9 +294,25 @@ class Kit:
                 acc["min"], acc["max"] = [float(x) for x in arr.min(0)], [float(x) for x in arr.max(0)]
             accs.append(acc)
             return len(accs) - 1
+
+        def few(arr, least, bounds=False):
+            """what moves in a shape is a small part of a head: only that is written down (a sparse accessor)"""
+            at = np.where(np.abs(arr).max(1) > least)[0]
+            if len(at) > 0.8 * len(arr):
+                return add(arr, 5126, "VEC3", None, bounds)
+            at = at if len(at) else np.zeros(1, int)
+            i, j = add(at.astype(np.uint16 if len(arr) < 65536 else np.uint32), 5123 if len(arr) < 65536 else 5125, "SCALAR"), add(arr[at], 5126, "VEC3")
+            views_ = accs[i]["bufferView"], accs[j]["bufferView"]
+            del accs[i:]
+            acc = {"componentType": 5126, "count": len(arr), "type": "VEC3", "sparse": {"count": len(at), "indices": {"bufferView": views_[0], "componentType": 5123 if len(arr) < 65536 else 5125}, "values": {"bufferView": views_[1]}}}
+            if bounds:
+                low, high = np.minimum(arr[at].min(0), 0), np.maximum(arr[at].max(0), 0)
+                acc["min"], acc["max"] = [float(x) for x in low], [float(x) for x in high]
+            accs.append(acc)
+            return len(accs) - 1
         nodes = [dict(n) for n in self.nodes]
         ms = []
-        for name, (v, n, uv, f, w) in meshes.items():
+        for name, (v, n, uv, f, w, *more) in meshes.items():
             J, W = np.zeros((len(v), 4), np.uint16), np.zeros((len(v), 4), np.float32)
             for i, d in enumerate(w):
                 top = sorted(d.items(), key=lambda t: -t[1])[:4]
@@ -304,7 +321,15 @@ class Kit:
                     J[i, k], W[i, k] = self.names.index(b), x / s
             at = {"POSITION": add(v.astype(np.float32), 5126, "VEC3", 34962, True), "NORMAL": add(n.astype(np.float32), 5126, "VEC3", 34962),
                   "TEXCOORD_0": add(uv.astype(np.float32), 5126, "VEC2", 34962), "JOINTS_0": add(J, 5123, "VEC4", 34962), "WEIGHTS_0": add(W, 5126, "VEC4", 34962)}
+            more = more[0] if more else {}
+            if "color" in more:
+                at["COLOR_0"] = add(more["color"].astype(np.float32), 5126, "VEC4", 34962)
+            if "uv2" in more:
+                at["TEXCOORD_1"] = add(more["uv2"].astype(np.float32), 5126, "VEC2", 34962)
             ms.append({"name": name, "primitives": [{"attributes": at, "indices": add(f.astype(np.uint32).ravel(), 5125, "SCALAR", 34963)}]})
+            if more.get("morphs"):
+                ms[-1]["primitives"][0]["targets"] = [{"POSITION": few(dv.astype(np.float32), 4e-6, True), "NORMAL": few(dn.astype(np.float32), 2e-3)} for dv, dn in more["morphs"].values()]
+                ms[-1]["weights"], ms[-1]["extras"] = [0.0] * len(more["morphs"]), {"targetNames": list(more["morphs"])}
             nodes.append({"name": name, "mesh": len(ms) - 1, "skin": 0})
             nodes[self.arm] = dict(nodes[self.arm], children=nodes[self.arm].get("children", []) + [len(nodes) - 1])
         skin = {"joints": self.joints, "inverseBindMatrices": add(self.ibm, 5126, "MAT4")}

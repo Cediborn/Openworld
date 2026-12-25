@@ -66,7 +66,7 @@ def bake(p,size=1024,bump=2.2):
         tid,ba=raster.uvfill(c.at,c.F,size); m=tid>=0; t=c.F[tid[m]]; b=ba[m]; I=lambda a: np.einsum('nk,nk...->n...',b,a[t]); P,N=I(c.P),I(c.N); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
         if getattr(c,"base",None) is not None: u=I(c.uv); S_=c.base.shape[0]; q=np.clip(sample(c.base,u[:,0]*S_,u[:,1]*S_,cv2.INTER_LINEAR)*c.gain,0,1); skinned.append((m,u))
         elif getattr(c,"paint",None): q=c.paint(P,N,I(c.uv))
-        elif getattr(c,"own",None) is not None: x=I(c.uv); q=sample(c.own,x[:,0]*(c.own.shape[1]-1),x[:,1]*(c.own.shape[0]-1))
+        elif getattr(c,"own",None) is not None: x=I(c.at_own if getattr(c,"at_own",None) is not None else c.uv); q=sample(c.own,x[:,0]*(c.own.shape[1]-1),x[:,1]*(c.own.shape[0]-1))
         elif getattr(c,"subs",None):
             q=np.zeros((len(P),3)); ww=np.zeros(len(P))
             for sb,w_ in c.subs: sb.P=c.P; w=np.maximum(I(w_),0)+1e-5; q+=look_up(p,sb,P,N,raw if "arm" in sb.region else photo)*w[:,None]; ww+=w
@@ -75,9 +75,9 @@ def bake(p,size=1024,bump=2.2):
         else: q=look_up(p,c,P,N,raw if getattr(c,'raw',"arm" in (c.region or "")) else photo)
         if getattr(c,"tone",None) is not None: q=c.tone(q,P,N) if callable(c.tone) else q*np.array(c.tone)
         if getattr(c,"shade",None): q=q*c.shade(P,N)[:,None]
-        img[m]=np.clip(q,0,1); has|=m; s=getattr(c,"shine",0.12); g=getattr(c,"metal",0.0); mask[m,0]=s(q,P) if callable(s) else s; mask[m,1]=g(q,P) if callable(g) else g; w_=np.full(len(P),float(getattr(c,"weave",1.0)))
+        img[m]=np.clip(q,0,1); has|=m; s=getattr(c,"shine",0.12); g=getattr(c,"metal",0.0); mask[m,0]=s(q,P) if callable(s) else s; mask[m,1]=g(q,P) if callable(g) else g; w_=c.weave(q,P) if callable(getattr(c,"weave",None)) else np.full(len(P),float(getattr(c,"weave",1.0)))
         if w_.any() and getattr(p,"skin",None) is not None:        # no threads on bare skin
-            L_=cv2.cvtColor(np.clip(q,0,1).astype(np.float32)[None],cv2.COLOR_RGB2LAB)[0]; k_=cv2.cvtColor(np.float32(p.skin)[None,None],cv2.COLOR_RGB2LAB)[0,0]; w_*=step(9,20,np.linalg.norm((L_-k_)*[0.45,1.3,1.0],axis=1))
+            L_=cv2.cvtColor(np.clip(q,0,1).astype(np.float32)[None],cv2.COLOR_RGB2LAB)[0]; k_=cv2.cvtColor(np.float32(p.skin)[None,None],cv2.COLOR_RGB2LAB)[0,0]; w_=np.where((w_>0.1)&(w_<0.3),w_,w_*step(9,20,np.linalg.norm((L_-k_)*[0.45,1.3,1.0],axis=1)))          # (0.125 says that it is skin, 0.25 that it keeps its colour: folk.py)
         mask[m,2]=w_; hold[m]=getattr(c,"bump",1.0)
     ix=ndimage.distance_transform_edt(~has,return_distances=False,return_indices=True); img=img[ix[0],ix[1]]; mask=mask[ix[0],ix[1]]; hold=hold[ix[0],ix[1]]
     l=cv2.cvtColor(img,cv2.COLOR_RGB2GRAY); hp=l/np.maximum(cv2.GaussianBlur(l,(0,0),8),0.03); hp=cv2.GaussianBlur(np.clip(hp,0.4,1.7),(0,0),0.8); gy,gx=np.gradient(hp); k=bump*hold; nr=np.dstack([-gx*k,gy*k,np.ones_like(gx)]); nr/=np.linalg.norm(nr,axis=2,keepdims=True)
@@ -85,6 +85,16 @@ def bake(p,size=1024,bump=2.2):
         bn=np.asarray(Image.open(str(body.CHAR/("T_Superhero_%s_Normal.png"%("Male" if p.b.sex=="male" else "Female")))).convert('RGB')).astype(np.float32)/255*2-1; S_=bn.shape[0]
         for m,u in skinned: nr[m]=sample(bn,u[:,0]*S_,u[:,1]*S_,cv2.INTER_LINEAR)
     p.tex=img; p.nrm=nr; p.mask=mask; return p
+def satchel(p,over,wide=1.0,lay=0.0045):
+    """a bag at the left hip, on a strap across the body: a piece of its own, for those who carry one. (The bag is Elara's.)"""
+    J=p.J; low=J["pelvis"][1]; up=J["upperarm_l"][1]-low; w=abs(J["upperarm_l"][0])/0.17*wide; g=np.random.default_rng(3); A=g.random((64,256)).astype(np.float32)
+    pts=[("back",0.168,-0.02),("back",0.100,0.25),("back",0.020,0.52),("back",-0.055,0.78),("back",-0.086,0.97),("back",-0.095,1.05),("back",-0.096,1.12),("front",-0.097,1.12),("front",-0.096,1.04),("front",-0.086,0.95),("front",-0.050,0.78),("front",0.022,0.52),("front",0.098,0.25),("front",0.160,-0.02)]
+    def hide(P,N,uv): n=sample(A,np.mod(uv[:,1]*6,1)*220+16,uv[:,0]*30+16,cv2.INTER_CUBIC)[:,0]-0.5; e=np.minimum(uv[:,0],1-uv[:,0]); return np.array([0.300,0.175,0.100])*(0.95+0.30*n-0.30*step(0.16,0.0,e)+0.10*step(0.10,0.16,e)*step(0.24,0.18,e))[:,None]
+    c=band(p,"satchelstrap",[(v,p.cx[v]+(x if v=="front" else -x)*w/p.s,float(p.row(low+y*up))) for v,x,y in pts],0.036/p.s,over,out=lay,ease=0.5,bones="trunk",slot="satchel"); c=c or p.parts[-1]; c.paint=hide; c.shine=0.35; c.weave=0.25
+    r=(704,340,771,424); b=box(p,"satchelbag","left",r,(0.228*w,low+0.02,-0.070),82,(0.205,0.240,0.082),tilt=-5,edge=0.05,bones=dict(pelvis=0.8,thigh_l=0.2),slot="satchel") or p.parts[-1]
+    T=tree(p,over); h=T.ray_cast(Vector((0.8,low-0.02,-0.070)),Vector((-1,0,0)),1.4)[0]          # (it hangs on what is worn, not in it)
+    if h: b.P=b.P+np.array([h.x+0.036-0.228*w,0,0])
+    b.own=np.asarray(Image.open(SHEETS+"elara.jpg").convert("RGB")).astype(np.float32)[r[1]:r[3],r[0]:r[2]]/255; b.at_own=np.stack([(b.XY[:,0]-r[0])/(r[2]-r[0]),(b.XY[:,1]-r[1])/(r[3]-r[1])],1); b.shine=0.3; b.weave=0.25
 def show(p,out,views=("front",35,90,180,-90),scale=None,size=(330,720),top=None,photo=True,bg=0.86):
     """beside the photographs, in their own pose"""
     P=np.concatenate([c.P for c in p.parts]); N=np.concatenate([c.N for c in p.parts]); U=np.concatenate([c.at for c in p.parts]); F=[];n=0
@@ -134,7 +144,7 @@ def thin(V,N,U,F,W,ratio):
     for v in m2.vertices:
         for g in v.groups: W2[v.index,used[g.group]]=g.weight
     W2/=np.maximum(W2.sum(1,keepdims=True),1e-6); uv=np.array([d.uv[:] for d in m2.uv_layers[0].data]); tl=np.array([t.loops[:] for t in m2.loop_triangles]); lv=np.array([l.vertex_index for l in m2.loops]); q=np.concatenate([lv[:,None],np.round(uv*4096)],1); _,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); F2=inv[tl]; V2=P[lv[ix]]; U2=uv[ix]; W2=W2[lv[ix]]; N2=normals(V2,F2,weld(V2)); near=cKDTree(V).query(V2)[1]; bad=(N2*N[near]).sum(1)<-0.2; N2[bad]*=-1; ev.to_mesh_clear(); bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); return V2,N2,U2,F2,W2
-def write(p,path,bare=True,slots=False):
+def write(p,path,bare=True,slots=False,pictures=True):
     """the pieces stood up in the game's rest pose. bare: the skin that shows (forearms, hands), cut at p.sleeve"""
     b=p.b; M={}; groups={}
     for c in p.parts: groups.setdefault(c.slot if slots else "cloth",[]).append(c)
@@ -149,6 +159,7 @@ def write(p,path,bare=True,slots=False):
         out[k]=(V,N,U,F,[{names[j]:float(x) for j,x in enumerate(r) if x>0.02} for r in W]); print("  ",k,len(V),"points",len(F),"triangles")
     ap.Kit(b.sex).write(path+".glb",out); import os
     if not os.path.exists(path+".glb.import"): open(path+".glb.import","w").write(ap.IMPORT)
+    if not pictures: return
     for e in(".jpg","_normal.png","_mask.png"):
         if not os.path.exists(path+e+".import"): open(path+e+".import","w").write(TEX)
     Image.fromarray((np.clip(p.tex,0,1)*255).astype(np.uint8)).save(path+".jpg",quality=93,subsampling=0); Image.fromarray(((p.nrm*0.5+0.5)*255).astype(np.uint8)).save(path+"_normal.png"); Image.fromarray((np.clip(p.mask,0,1)*255).astype(np.uint8)).save(path+"_mask.png")

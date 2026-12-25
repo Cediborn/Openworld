@@ -46,15 +46,20 @@ def wrapped(p,name,rows,cols=56,out=0.003,under=26,edge=(-8,-30),over_=0.007,**k
     under, edge: degrees, where the inner edge is and where the outer one runs (at the waist, at the hem); + toward their left"""
     rows=np.asarray(rows,float); Y=p.y(rows); hx,hz=p.half("skirt",Y); P=np.zeros((len(rows),cols+1,3)); t=(rows-rows[0])/(rows[-1]-rows[0]); zc=[0.5*sum((694-a)*p.s for a in(np.interp(r,[q[0] for q in p.m["skirt"]["left"]],[q[1] for q in p.m["skirt"]["left"]]),np.interp(r,[q[0] for q in p.m["skirt"]["left"]],[q[2] for q in p.m["skirt"]["left"]]))) for r in rows]
     for i in range(len(rows)):
-        a=np.radians(np.linspace(under,-360+edge[0]+(edge[1]-edge[0])*t[i],cols+1)); g=-np.degrees(a); lap=step(290,335,g); fold=0.0035*step(0.06,0.5,t[i])*(np.sin(a*7+0.8*t[i])+0.6*np.sin(a*12+2.0)); sx,cs=np.sin(a),np.cos(a); r=(np.abs(sx/hx[i])**2.2+np.abs(cs/hz[i])**2.2)**(-1/2.2)+out+over_*lap+fold; r-=0.004*step(24,0,-(g+under)*0+np.abs(g+under)); P[i]=np.stack([sx*r,np.full(cols+1,Y[i]),zc[i]+cs*r],1)
+        a=np.radians(np.linspace(under,-360+edge[0]+(edge[1]-edge[0])*t[i],cols+1)); g=-np.degrees(a); lap=step(290,335,g); fold=0.0035*step(0.06,0.5,t[i])*(np.sin(a*7+0.8*t[i])+0.6*np.sin(a*12+2.0)); sx,cs=np.sin(a),np.cos(a); r=(np.abs(sx/hx[i])**2.2+np.abs(cs/hz[i])**2.2)**(-1/2.2)+out+over_*lap+fold; r-=0.004*step(24,0,-(g+under)*0+np.abs(g+under)); r=r+0.030*step(0.45,0.92,t[i])*np.clip(-cs,0,1)**1.5;          # (room for her calves)
+        P[i]=np.stack([sx*r,np.full(cols+1,Y[i]),zc[i]+cs*r],1)
     P[-1,:,1]+=0.010*step(300,360,-np.degrees(np.radians(np.linspace(under,-360+edge[1],cols+1))))
     return grid(p,name,roll(P,0.006,rows=2),"skirt",facing=None,bones="skirt",openring=True,**k_)
-def draped(p,seed=3,deep=0.10):
-    """plain cloth that hangs: long soft folds from the waist down, a little unevenness, and the weave's own specks. Grey"""
-    g=np.random.default_rng(seed); A,B_,C_=(g.random((64,256)).astype(np.float32) for _ in range(3))
+def draped(p,seed=3,deep=0.34,edge=True):
+    """plain cloth that hangs: long soft folds from the waist down, a little unevenness, and the weave's own specks. Grey.
+    edge: the left side of a kimono lies over the right one, and its hem runs down the front"""
+    g=np.random.default_rng(seed); A,B_,C_=(cv2.GaussianBlur(np.tile(g.random((64,64)).astype(np.float32),(3,3)),(0,0),q)[64:128,64:128] for q in(1.6,1.6,1.0)); A,B_,C_=((q-q.mean())/q.std() for q in(A,B_,C_))
     def f(P,N,uv):
-        a=np.degrees(np.arctan2(P[:,0],P[:,2]))/360+0.5; y=P[:,1]; n=lambda t,fu,fv: sample(t,np.mod(a*fu,1)*220+16,np.mod(y*fv,1)*40+10,cv2.INTER_CUBIC)[:,0]-0.5
-        fold=np.sin(a*2*np.pi*11+2.2*n(A,0.6,0.35)*4)+0.6*np.sin(a*2*np.pi*23+n(B_,0.5,0.4)*7); low=float(p.y(330)); t=np.clip((low-y)/0.45,0,1); v=0.5*(1+deep*0.5*fold*(0.25+0.75*t)+0.16*n(C_,0.9,1.1)+0.05*(g.random(len(P))-0.5)); v*=1-0.10*step(0.10,0.02,y); return np.clip(v,0.2,0.8)[:,None].repeat(3,1)
+        a=np.degrees(np.arctan2(P[:,0],P[:,2])); u=a/360+0.5; y=P[:,1]; n=lambda t,fu,fv: ndimage.map_coordinates(np.pad(t,2,mode="wrap"),[np.mod(y*fv,1)*63+2,np.mod(u*fu,1)*63+2],order=1)
+        low=float(p.y(330)); t=np.clip((low-y)/0.60,0,1); w=0.55*n(A,1,0.5)
+        fold=np.sin(u*2*np.pi*7+w*1.3+0.6)+0.55*np.sin(u*2*np.pi*13+n(B_,1,0.4)*1.1)+0.30*np.sin(u*2*np.pi*24+w*2)*t; v=1+deep*0.62*fold*(0.18+0.82*t**0.8)+0.012*n(C_,2,1.6)+0.016*n(B_,5,3.0)+0.045*(g.random(len(P))-0.5)
+        if edge: at=a+27+5*t; v*=1-0.42*np.exp(-(at/0.75)**2)*step(0,0.05,t)-0.12*np.exp(-((at+2.2)/2.6)**2)*(at<0); v+=0.07*np.exp(-((at-1.7)/1.5)**2)
+        hem=y-y.min(); v*=1-0.22*np.exp(-((hem-0.030)/0.0022)**2)-0.10*step(0.012,0.0,hem); return np.clip(0.5*v,0.16,0.84)[:,None].repeat(3,1)
     return f
 def kasa(p,**k_):
     """a straw hat worn on the head: Kaizen's, seen from above"""
@@ -114,9 +119,9 @@ def make(who):
             for i,r in enumerate(np.linspace(316,566,14)):
                 for j in range(17):
                     u=2*j/16-1; w=np.interp(r,[316,360,566],[31,39,43])*u; x=w*s; y=float(p.y(r))+0.010*u*u*(r>540); h=T.ray_cast(Vector((x,y,0.8)),Vector((0,0,-1)),1.4)[0]; P[i,j]=[x,y,(h.z if h else 0.10)+0.010+0.004*math.sin(j*1.1+0.6*math.sin(i*0.3))*np.interp(r,[316,420],[0.15,1])]; XY[i,j]=(1217+w*0.62,np.interp(r,[316,566],[352,560]))
-            P[:,:,2]=np.maximum(P[:,:,2],ndimage.gaussian_filter(P[:,:,2],(1.6,1.0))); own_=B if dye else dict(tone=None,weave=0.75); c=flat(p,"apron",P,XY,"back",slot="apron",facing=(0,0,1),bones="skirt",shine=0.04,**own_); c.paint=draped(p,8,0.07)
+            P[:,:,2]=np.maximum(P[:,:,2],ndimage.gaussian_filter(P[:,:,2],(1.6,1.0))); own_=B if dye else dict(tone=None,weave=0.75); c=flat(p,"apron",P,XY,"back",slot="apron",facing=(0,0,1),bones="skirt",shine=0.04,**own_); c.paint=draped(p,8,0.22,False)
             ring(p,"aprontie","torso",[313,314,318,322,323] if female else [324,325,330,335,336],44,out=0.004,over=[*under_,"apron"],slot="apron",shape=lambda a,t:0.002*np.sin(np.pi*t),bones="trunk",shine=0.05,**own_).src=("k_torso",[0,756],[0,756])
-    if who=="kimono_m": kasa(p)
+    if who=="kimono_m": kasa(p); satchel(p,["coat","hakamaL","hakamaR","obi","collar","sleeveL","sleeveR"])
     for sd,r in((1,"legL"),(-1,"legR")):
         f=boot(p,"foot"+r[-1],r,sd,slot="feet",weave=0.25,shine=0.02,bump=0.15); f.src=("k_"+r,[0,756],[0,756]); jx=p.J["foot_l" if sd>0 else "foot_r"]; toe=f.P[:,2].max(); heel=f.P[:,2].min()
         def zori(P,N,uv,jx=jx,toe=toe,heel=heel):          # a white sock with a split toe, in a straw sandal with a cord
@@ -131,7 +136,7 @@ def make(who):
     if who=="isolde":
         hd=np.asarray(Image.open(SHEETS+'isolde_head.jpg').convert('RGB')).astype(np.float32)/255; pal=hair_of(hd,[(260,80,420,120),(930,100,1120,220)]); red=hair_of(hd,[(480,630,520,730),(1000,640,1040,690)]); plait(p,pal,red)
     p.ratio=0.5 if who.startswith("kimono") else None
-    for c in p.parts: c.slot=c.slot if not dye and c.slot in("apron","kasa") else "cloth"
+    for c in p.parts: c.slot=c.slot if not dye and c.slot in("apron","kasa","satchel") else "cloth"
     return p
 def hair_of(hd,rects,n=24):
     q=np.concatenate([hd[y0:y1,x0:x1].reshape(-1,3) for x0,y0,x1,y1 in rects]); o=np.argsort(q.mean(1)); return np.stack([q[o[int(len(o)*(0.04+0.90*i/(n-1)))-20:int(len(o)*(0.04+0.90*i/(n-1)))+20]].mean(0) for i in range(n)])*0.92

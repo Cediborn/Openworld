@@ -16,6 +16,7 @@ var _frames := 0
 
 func setup(is_mobile: bool, config: Dictionary) -> void:
 	mobile = is_mobile
+	ExplorerBody.kept = 20 if mobile else 48
 	target_fps = config.get("target_fps_mobile", 40.0) if mobile else config.get("target_fps_pc", 58.0)
 	min_scale = 0.45 if mobile else 0.6
 	max_scale = 0.8 if mobile else 1.0
@@ -36,6 +37,7 @@ func setup(is_mobile: bool, config: Dictionary) -> void:
 ## let the resolution drop further when the frame rate dips.
 func setup_lite() -> void:
 	lite = true
+	ExplorerBody.kept = 26
 	target_fps = 45.0
 	min_scale = 0.5
 	max_scale = 0.85

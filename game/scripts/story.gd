@@ -424,6 +424,8 @@ func _show_line() -> void:
 		who = by_id.get(id)
 		speaker = who.display_name if who else ("" if id == "-" else id.capitalize())
 	_speak(who)
+	if who and who.body:
+		who.body.speak(text)
 	hud.show_dialogue(speaker, text, convo.get("choices", []) if last else [])
 
 

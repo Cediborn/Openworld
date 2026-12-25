@@ -2,6 +2,7 @@ import sys, paths
 import numpy as np, cv2, r3d, raster, faces, prof
 from PIL import Image
 from scipy import ndimage
+import scipy.sparse.csgraph
 from scipy.spatial import cKDTree
 import fithead as fh, bakehead as bh, hairshell as hs
 step=bh.step
@@ -43,7 +44,7 @@ def dress(n,times=2,reach=0.024):
     nape_y=ey-(hs.NAPE[n]-off-w["mid"][1])*s
     def hairy(P,N,P0):
         a=look(hf,lin(P[:,:2])); b=look(hp,ls(P[:,2],P[:,1],np.abs(P[:,0]))); wa=step(0.15,0.6,N[:,2]); wb=step(0.15,0.6,np.abs(N[:,0])); back=(P[:,1]>nape_y).astype(float); wc=step(0.0,0.5,-N[:,2])+0.35*step(0.3,0.8,N[:,1])*(P[:,2]<0.05)+1e-3
-        h=(a*wa+b*wb*(1-0.6*wa)+back*wc*(1-wb*0.7))/(wa+wb*(1-0.6*wa)+wc*(1-wb*0.7)); h=np.maximum(h,back*step(-0.015,-0.045,P[:,2])) if n in hs.HAND else h; h[earish(P0,ey,model)]=0; return h
+        h=(a*wa+b*wb*(1-0.6*wa)+back*wc*(1-wb*0.7))/(wa+wb*(1-0.6*wa)+wc*(1-wb*0.7)); h=np.maximum(h,back*step(-0.015,-0.045,P[:,2])) if n in hs.HAND else h; h[earish(P0,ey,model)]=0; h[(P0[:,2]>0.022)&(P0[:,1]<ey+0.012)&(np.abs(P0[:,0])<0.058)]=0; return h      # (no hair grows in an eye, a mouth or a nose, however dark it is there)
     h=hairy(Q,N,P0); which=(h[F0]>0.12).any(1)
     P1,F1,flag,uv0,hw,base,keyf=Q,F0,None,H["UV"],H["hw"],P0,None
     isl=bh.islands(F0,len(Q)).astype(float); extra=[H["UV"],H["hw"],P0,isl]
@@ -55,6 +56,8 @@ def dress(n,times=2,reach=0.024):
     u,inv=np.unique(F,return_inverse=True); F=inv.reshape(-1,3); P,uv,hw,base,isl=P[u],uv[u],hw[u],base[u],isl[u].round().astype(int)
     key=np.unique(base.round(5),axis=0,return_inverse=True)[1].ravel(); N=smoothN(P,F,key); h=hairy(P,N,base)
     U=np.zeros(key.max()+1); np.add.at(U,key,h); U/=np.bincount(key); h=U[key]
+    # a freckle or a shadow is no hair: only what hangs together with the rest of it
+    from scipy import sparse; T_=key[F]; e_=np.vstack([T_[:,[0,1]],T_[:,[1,2]],T_[:,[2,0]]]); on=U>=0.3; e_=e_[on[e_].all(1)]; nk=key.max()+1; g_=sparse.csgraph.connected_components(sparse.coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),shape=(nk,nk)),directed=False)[1]; sz=np.bincount(g_[on],minlength=g_.max()+1); keep=sz[g_]>0.05*sz.max(); h=h*(keep[key]|~on[key])
     # what the hair's outline is, all round
     cy=ey+0.030; fc=lin(np.array([[0.0,cy]]))[0]; zf,zb=0.0,0.0
     row=int(ls(np.array([0.0]),np.array([cy]))[0,1]); m=np.where(hp[row]>0.5)[0]; cz=-0.012; sc=ls(np.array([cz]),np.array([cy]))[0]

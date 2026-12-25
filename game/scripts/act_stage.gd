@@ -280,7 +280,10 @@ func call_out(line: String, secs := 0.0) -> void:
 	var id := line.get_slice(" ", 0).trim_prefix("@")
 	var who := ""
 	if story.by_id.has(id):
-		who = Quests.short_name((story.by_id[id] as Villager).display_name)
+		var v: Villager = story.by_id[id]
+		who = Quests.short_name(v.display_name)
+		if v.body:
+			v.body.speak(line)
 	hud.say(who, line.substr(id.length() + 2), secs)
 
 

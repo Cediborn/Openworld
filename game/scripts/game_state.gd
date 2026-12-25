@@ -262,6 +262,7 @@ func apply_stats() -> void:
 		var look: Dictionary = ExplorerBody.HERO_OUTFITS.get(outfit, ExplorerBody.EXPLORER)
 		if not hero.get("legacy", false):
 			look = Hero.look(hero) if outfit == "field_clothes" else Hero.wearing(hero, look)
+		Wardrobe.taken = str(look.get("photo_face", ""))
 		if player.body.outfit != look:
 			player.body.set_outfit(look)
 		player.body.set_armour(armour_pieces())

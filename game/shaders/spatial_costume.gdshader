@@ -4,7 +4,7 @@ shader_type spatial;
 // Targets Forward+, Mobile and Compatibility. Budget: 3 texture reads.
 //   stuff red  shine     green  metal     blue  how much the weave shows
 // Clothes painted in plain grey are dyed (dyed = 1): blue above 0.875 takes dye_a, above 0.625 dye_b, above
-// 0.375 dye_c, and below that the picture keeps its own colour (skin, socks, straw).
+// 0.375 dye_c; round 0.125 it is skin and takes skin; the rest keeps its own colour (boots, socks, straw).
 render_mode cull_disabled;
 
 uniform sampler2D look : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -16,6 +16,7 @@ uniform float dyed = 0.0;
 uniform vec3 dye_a = vec3(0.21);    // (as light, not as painted)
 uniform vec3 dye_b = vec3(0.21);
 uniform vec3 dye_c = vec3(0.21);
+uniform vec3 skin = vec3(1.0);     // whose skin it is, against the skin in the picture
 uniform vec3 glow = vec3(0.0);    // light of its own, in the picture's colours (the stone of the Law)
 
 void fragment() {
@@ -25,6 +26,9 @@ void fragment() {
 	if (dyed > 0.5 && s.b > 0.375) {
 		vec3 d = s.b > 0.875 ? dye_a : (s.b > 0.625 ? dye_b : dye_c);
 		c *= 4.6 * mix(vec3(dot(d, vec3(0.30, 0.55, 0.15))), d, 0.78);   // 4.6: the grey is 0.5 as painted, 0.22 as light; plant dyes are never pure
+	}
+	if (dyed > 0.5 && s.b > 0.07 && s.b < 0.18) {
+		c *= skin;
 	}
 	vec2 t = UV * threads;
 	vec2 w = fwidth(t);

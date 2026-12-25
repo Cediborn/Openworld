@@ -84,7 +84,7 @@ func setup(is_mobile: bool, config: Dictionary) -> void:
 	env.fog_sky_affect = 0.2
 	env.adjustment_enabled = true
 	env.adjustment_saturation = SAT
-	env.adjustment_contrast = 1.1
+	env.adjustment_contrast = 1.05
 	# Film grade: cool shade, warm light,
 	# gently lifted blacks, so the world reads like a photograph, not a toy.
 	env.adjustment_color_correction = grade_lut(mobile)
@@ -253,6 +253,7 @@ func _apply() -> void:
 	var day := clampf(smoothstep(-6.0, 10.0, elev), 0.0, 1.0)
 	var golden := clampf(1.0 - absf(elev - 8.0) / 22.0, 0.0, 1.0) * day
 	night = 1.0 - smoothstep(-10.0, 2.0, elev)
+	RenderingServer.global_shader_parameter_set("daylight", lerpf(0.16, 1.0, day) * (1.0 - overcast * 0.45))      # (what an eye has of the sky in it)
 
 	sun.light_energy = 1.7 * day * (1.0 - overcast * 0.6) * (1.0 - winter * 0.10) + flash * 6.0
 	sun.visible = day > 0.01 or flash > 0.01
@@ -326,13 +327,13 @@ static func grade_lut(small := false) -> ImageTexture3D:
 			for rx in n:
 				var c := Vector3(rx, gy, bz) / float(n - 1)
 				var l := c.dot(Vector3(0.2126, 0.7152, 0.0722))
-				var curve := l + 0.12 * l * (1.0 - l) * (2.0 * l - 1.0) * 2.0   # gentle S
+				var curve := l + 0.08 * l * (1.0 - l) * (2.0 * l - 1.0) * 2.0   # gentle S
 				var k := curve / maxf(l, 0.0001) if l > 0.0001 else 1.0
 				var o := c * k
 				var shade := pow(1.0 - l, 2.0)
 				var light := l * l
 				o += Vector3(-0.02, 0.01, 0.035) * shade + Vector3(0.03, 0.012, -0.025) * light
-				o = o * 0.97 + Vector3.ONE * 0.025
+				o = o * 0.968 + Vector3.ONE * 0.028
 				img.set_pixel(rx, gy, Color(clampf(o.x, 0, 1), clampf(o.y, 0, 1), clampf(o.z, 0, 1)))
 		imgs.append(img)
 	var t := ImageTexture3D.new()

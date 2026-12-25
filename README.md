@@ -158,13 +158,18 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
   real homes and go to them at night. **Swanmere** (8) and **Valcourt** (10) have guards and room staff.
 - **The Vermilion Keep** has a garrison: guards, patrols, recruits drilling, a sparring pair, officers, nobles, a
   quartermaster, a bookie and a crowd for the Pit.
-- **Looks**: people are built from modelled outfits dyed per person, with reshaped faces, photo faces for many, six skin
-  tones, hairstyles, beards and brows, and aprons and hoods. Felt hats, caps, cook's hats, coifs and the watch's kettle
-  helmets are modelled in Blender (`tools/blender/hats.py`) and fitted to every head. Guards hold their spears upright
-  with the foot on the ground.
+- **Looks**: everybody has a head made from photographs, with hair in strands, lashes, teeth and eyes of their own. They
+  blink, look about and look at you, move their mouths while they talk, wince when they are hit and shut their eyes when they
+  sleep (`scripts/face_life.gd`). Forty-eight heads: the cast, the people of the owner's older sheets, and twenty-five more made by
+  leaning one face towards another, with other skin and other hair, so that each country has faces of its own, and old
+  people and children. Hair is dyed per person. Townsfolk wear clothes cut like the cast's and dyed in their own colours: shirt,
+  vest and trousers, bodice and skirt, a long coat with a scarf, a surcoat over mail for guards, aprons for who wants one.
+  `scripts/wardrobe.gd` chooses both from what the data says about somebody. Felt hats, caps, cook's hats, coifs and the watch's
+  kettle helmets are modelled in Blender (`tools/blender/hats.py`). People at peace stand with their weight on one leg and
+  their hands open, not in a fighter's crouch; a hand closes by itself round whatever is put in it.
 - **The cast** have faces and clothes of their own, cut from their character sheets: Rowan, Elara, Aldric, Maelis Caldor,
   Lord Odran and his guard, the two at Valcourt's gate with them, and for act 2 Kaizen, Kage (whose white mask hangs at his belt
-  or is on his face), Lord Hisato and Isolde Fenn. The people of Hanakawa wear kimonos, each dyed in their own colours, with
+  or is on his face), Lord Hisato, his granddaughter Shiori and Isolde Fenn. The people of Hanakawa wear kimonos, each dyed in their own colours, with
   sashes, aprons and straw hats (`tools/creatures/refmodel/costumes/kimono.py`). When you talk to somebody the view goes to their face, moves to whoever speaks next, and
   everything else leaves the screen until you are done.
 - **Elara travels with you** once the story has got that far. She walks at your side where there is room and in your
@@ -793,9 +798,11 @@ memory step by step while the world loads.
   carving, so it can wake and glow (`shaders/spatial_rune_stone.gdshader`, `scripts/carved_stone.gd`).
 - **Animals**: `tools/creatures/refmodel/` sculpts each one from reference pictures (`species.py` holds measurements,
   `build.py` builds); `tools/creatures/crowns/` makes the blighted beasts and the Stone Hart.
-- **People**: CC0 parts on one skeleton (`scripts/explorer_body.gd`); animations baked by `tools/bake_anims.gd`. See
-  `game/assets/character/ASSETS.md`. The cast's heads and clothes are cut from their reference sheets
-  (`tools/creatures/refmodel/heads/`, `costumes/`, described in `tools/creatures/refmodel/PEOPLE.md`).
+- **People**: one skeleton (`scripts/explorer_body.gd`); animations baked by `tools/bake_anims.gd`. See
+  `game/assets/character/ASSETS.md`. Heads and clothes are cut from reference sheets
+  (`tools/creatures/refmodel/heads/`, `costumes/`, described in `tools/creatures/refmodel/PEOPLE.md`). A face has about 11,000
+  triangles and seven shapes to move; its strands, lashes and teeth are only drawn up close, and only the faces worn lately stay
+  in memory (20 on a phone). `tools/portrait.gd` photographs anybody in the game's own light without loading the world.
 - **Circles of light** (`tools/materials/oath_seals.py`) and the sounds of the second half of act 1
   (`tools/audio/synth_oath.py`) are drawn and synthesized. Pictures of its scenes: `tools/act_shot.gd`, `tools/oath_shot.gd`.
 - **Data**: content is generated from `tools/content/*.py` into `game/data/`. Roads for travellers come from
@@ -869,6 +876,7 @@ memory step by step while the world loads.
 | 24 Dec, late | **Act 2 begins: the land.** A road that is on no map leaves the ring road behind Hanakawa, goes through a bamboo forest and climbs a snow pass to a hidden valley with a lake, islands of golden willows with lights in them at night, bamboo, red pines and bare winter trees. Snow has drifts and a light and a dark side, lies on ledges and on the tops of boughs instead of over whole trees, and paths through it are muddy; the mountains beyond the south-west are white and wooded. The country round Hanakawa is called the Eastern Isles. You can no longer climb off the edge of the map. Test: tsukimi_land_test.gd |
 | 24 Dec, midnight | **The village of Tsukimi and its temple** (act 2). Fourteen buildings from the owner's four pictures: burnt, half burnt, being built and lived in, all open to walk into; jetties, a boat, wood stacks, reed fences, stone saints, a stone gate, the long stair and the hall. Lit windows, a hearth fire and smoke, lanterns floating on the lake, steam at dawn, and a winter light of the valley's own in which shade is lit by the snow. Red pines have fingers of needles instead of round pads; snow everywhere lost the dark scratches that showed again every few metres; clouds no longer end in a straight line at short view distances. Test: tsukimi_village_test.gd |
 | 25 Dec, night | **The people of act 2** and what nests round their village. Kaizen, Kage, Lord Hisato and Isolde have the faces and clothes of the owner's sheets: Kaizen's straw hat and his family's mark, the holes in Kage's kimono where the crests were, his shoulder plates, his white mask. Hanakawa's townsfolk and its watchman are out of their western clothes and in kimonos of their own colours. The crow-man, on a man's bones with a crow's legs. Black cloth keeps its folds in the shade. Act 1's scenes and act 2's now run on one stage (`scripts/act_stage.gd`) |
+| 25 Dec, early | **People look like people.** Everybody in the game has a new head made from photographs, with hair in strands, lashes, teeth and living eyes: they blink, look at you, move their mouths when they speak, wince and sleep. Forty-eight heads, so that each country has faces of its own, and children and old people. Townsfolk everywhere wear clothes cut from the cast's own and dyed in their own colours, with skin that matches their faces, aprons and satchels that lie on what they wear. People at peace stand easily with open hands, women in kimonos with their feet together. Shade is a little lighter, because sunlit ground throws light back. Shiori, from the owner's pictures. The gate guards' kettle hats sit above their eyes |
 
 ## Keeping this README current
 

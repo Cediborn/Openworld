@@ -144,6 +144,7 @@ def shell(p,name,region,keep,side=0,rounds=12,rims=4,out=0.004,under=None,slot="
     fade: rows between which it comes to take the photographs' outline (none above the first, all of it below the second)"""
     b=p.b; M=dict(P=p.Q.copy(),R=b.P.copy(),UV=b.UV.copy(),W=b.W.copy(),hw=np.asarray(b.hw,float),arm=(p.arm[1] if side>=0 else p.arm[-1]).copy(),both=p.arm[1]+p.arm[-1],F=b.F)
     for f in keep: M=clip(M,f(M,p))
+    M["F"]=M["F"][(M["R"][M["F"]][:,:,1]<b.J[b.i["Head"]][1]+0.045).any(1)]          # (the tip of an ear hangs on no bone of the head's, and is no cloth)
     key=weld(M["R"]); N0=normals(M["P"],M["F"],key); P=smooth(M["P"],M["F"],key,rounds,rims=rims); P=P+normals(P,M["F"],key)*(out if under is None else under(M)[:,None])
     if region:
         L=p.low(region,P[:,1]); fc=M["F"]; g=np.ones(len(P))
@@ -213,6 +214,7 @@ def jacket(p,name,keep,rounds=16,out=0.006,fade=(196,232),slot="body",wide=1.0,d
     shoulder. Regions torso, armL and armR"""
     b=p.b; M=dict(P=p.Q.copy(),R=b.P.copy(),UV=b.UV.copy(),W=b.W.copy(),hw=np.asarray(b.hw,float),L=p.arm[1].copy(),S=p.arm[-1].copy(),both=p.arm[1]+p.arm[-1],arm=p.arm[1]+p.arm[-1],F=b.F)
     for f in keep: M=clip(M,f(M,p))
+    M["F"]=M["F"][(M["R"][M["F"]][:,:,1]<b.J[b.i["Head"]][1]+0.045).any(1)]
     F=M["F"]; key=weld(M["R"]); P=smooth(M["P"],F,key,rounds); P=P+normals(P,F,key)*(out(M)[:,None] if callable(out) else out); Q=P.copy(); subs=[]
     for region,side,a in(("torso",0,1-M["both"]),("armL",1,M["L"]),("armR",-1,M["S"])):
         fc=F[(a[F]>0.55).all(1)]; L=p.low(region,P[:,1]); x0,x1=extents(P,fc,L,0); z0,z1=extents(P,fc,L,2); hx,hz=p.half(region,L); hz=p.half("belly",L)[1] if region=="torso" and "belly" in p.m else hz; cx,cz=(x0+x1)/2*(1 if side else 0),(z0+z1)/2; w=step(0.30,0.72,a) if side else 1-step(0.28,0.70,M["both"]); g=w*(step(fade[0],fade[1],p.row(P[:,1])) if side else 1.0); d=np.zeros_like(P)

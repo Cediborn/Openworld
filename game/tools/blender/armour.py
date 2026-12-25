@@ -17,7 +17,7 @@ weave are true to size): <set>_albedo.png (clean), <set>_normal.png, and <set>_m
 red = where rust and dirt gather, green = the trim that is gilded by upgrades,
 blue = metal, alpha = shine.
 
-Run (Blender's Python module):  python armour.py [Crown Watch Hunt]
+Run (Blender's Python module):  python armour_paint.py [Crown Watch Hunt]
 Writes game/assets/armour/. Author: Claude (NAMAROTH).
 """
 import logging
@@ -566,6 +566,7 @@ def watch_set(B):
     out = {"head": [], "chest": [], "hands": [], "legs": []}
     HEAD = {"Head": 1.0}
     hz = J["Head"][2]
+    hz += 0.006 if B.sex == "male" else 0.022      # (a woman's eyes are higher above that joint: the brim lay across them)
     # The kettle hat: a round crown with a seam band, and a wide brim that dips front and back.
     rows, cols = 17, 40
     P = np.zeros((rows, cols, 3))
@@ -581,7 +582,7 @@ def watch_set(B):
             else:
                 a = (t - 0.62) / 0.38
                 rx, ry = (0.103 + 0.072 * a) * s, (0.124 + 0.074 * a) * s
-                z = hz + 0.158 - 0.034 * a ** 0.8 - 0.012 * a * math.cos(q) ** 2
+                z = hz + 0.158 - 0.034 * a ** 0.8 - 0.012 * a * math.cos(q) ** 2 * (0.25 if math.cos(q) > 0 else 1.0)
             P[i, j] = [math.sin(q) * rx, -math.cos(q) * ry + 0.004, z]
     band = lambda u, v, UU, VV: 0.0032 * step(0.012, 0.004, np.abs(VV - 0.585)) + 0.0024 * step(0.012, 0.006, np.abs(((UU * 4) % 1) - 0.5) * (P.shape[1] * 0.0165) / 1.0) * (VV < 0.57)
     out["head"].append(Piece("hat", P, IRON, HEAD, True, band, rust=0.6, shine=0.55))
@@ -597,8 +598,10 @@ def watch_set(B):
         for j in range(cols):
             q = -math.pi * 0.70 + math.pi * 1.40 * j / (cols - 1) + math.pi
             z = hz + 0.175 - t * 0.245
-            rx = np.interp(t, [0, .3, .62, .8, 1], [.093, .096, .083, .080, .118]) * s
-            ry = np.interp(t, [0, .3, .62, .8, 1], [.112, .114, .100, .104, .134]) * s
+            # (it lies against the cheeks: its edge goes in to them)
+            edge = step(0.80, 1.0, abs(2 * j / (cols - 1) - 1)) * step(1.0, 0.75, t)
+            rx = np.interp(t, [0, .3, .45, .62, .8, 1], [.097, .101, .099, .086, .078, .118]) * s * (1 - 0.22 * edge)
+            ry = np.interp(t, [0, .3, .62, .8, 1], [.118, .122, .108, .108, .134]) * s
             C[i, j] = [math.sin(q) * rx, -math.cos(q) * ry + 0.008 + 0.018 * step(0.7, 1.0, t), z]
     out["head"].append(Piece("coif", C, QUILT, [({"Head": 1.0} if i < 8 else {"Head": 0.35, "neck_01": 0.4, "spine_03": 0.25}) for i in range(rows) for j in range(cols)], False, None, rust=0.4, shine=0.05))
     # The coat: quilted, high-necked, to mid-thigh, belted.

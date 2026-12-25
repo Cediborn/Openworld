@@ -42,7 +42,7 @@ const ODRAN := {
 
 ## A ronin with a straw hat on his back and his family's mark still on his jacket. The second to travel with you.
 const KAIZEN := {
-	"model": "male", "costume": "kaizen", "kit": "peasant", "hair_style": "parted", "skin": 1, "face": 0, "photo_face": "kaizen",
+	"model": "male", "costume": "kaizen", "kit": "peasant", "hair_style": "parted", "skin": 1, "face": 0, "photo_face": "kaizen", "lids": 0.10,
 	"jacket": Color(0.15, 0.20, 0.30), "pants": Color(0.16, 0.15, 0.13), "boots": Color(0.35, 0.28, 0.18), "hair": Color(0.08, 0.08, 0.08),
 	"accessories": [],
 }
@@ -50,29 +50,29 @@ const KAIZEN := {
 ## The man who cut his own name out of the book: holes where the crests were, a white mask at his belt. When he
 ## fights he wears it (KAGE_MASKED).
 const KAGE := {
-	"model": "male", "costume": "kage", "kit": "peasant", "hair_style": "parted", "skin": 1, "face": 0, "photo_face": "kage",
+	"model": "male", "costume": "kage", "kit": "peasant", "hair_style": "parted", "skin": 1, "face": 0, "photo_face": "kage", "lids": 0.20,
 	"jacket": Color(0.10, 0.10, 0.11), "pants": Color(0.10, 0.10, 0.11), "boots": Color(0.12, 0.11, 0.10), "hair": Color(0.20, 0.20, 0.21),
 	"accessories": [], "without": ["facemask"],
 }
 
 ## The lord of Hanakawa, who has not slept in the dark for a month.
 const HISATO := {
-	"model": "male", "costume": "hisato", "kit": "peasant", "hair_style": "parted", "skin": 1, "face": 0, "photo_face": "hisato",
+	"model": "male", "costume": "hisato", "kit": "peasant", "hair_style": "parted", "skin": 1, "face": 0, "photo_face": "hisato", "lids": 0.28,
 	"jacket": Color(0.09, 0.22, 0.14), "pants": Color(0.17, 0.17, 0.16), "boots": Color(0.6, 0.58, 0.52), "hair": Color(0.45, 0.45, 0.44),
 	"accessories": [],
 }
 
 ## Elara's grandmother, in the tea house's apron, without her name.
 const ISOLDE := {
-	"model": "female", "costume": "isolde", "kit": "peasant", "hair_style": "long", "skin": 0, "face": 0, "photo_face": "isolde",
+	"model": "female", "costume": "isolde", "kit": "peasant", "hair_style": "long", "skin": 0, "face": 0, "photo_face": "isolde", "stance": "Stand_Kimono",
 	"jacket": Color(0.17, 0.27, 0.40), "pants": Color(0.17, 0.27, 0.40), "boots": Color(0.45, 0.44, 0.40), "hair": Color(0.70, 0.69, 0.66),
 	"accessories": [],
 }
 
-## Lord Hisato's granddaughter, who found the hole in the book. (No picture of her yet: Mei Lin's face stands in.)
+## Lord Hisato's granddaughter, who found the hole in the book: a plum kimono with white blossoms, a comb in her hair.
 const SHIORI := {
-	"model": "female", "costume": "kimono_f", "kit": "peasant", "hair_style": "buns", "skin": 1, "face": 0, "photo_face": "mei_lin",
-	"jacket": Color(0.40, 0.24, 0.38), "pants": Color(0.62, 0.56, 0.46), "sash": Color(0.66, 0.58, 0.40), "boots": Color(0.6, 0.58, 0.52), "hair": Color(0.05, 0.05, 0.06),
+	"model": "female", "costume": "shiori", "kit": "peasant", "hair_style": "buns", "skin": 1, "face": 0, "photo_face": "shiori", "stance": "Stand_Kimono", "lids": 0.12,
+	"jacket": Color(0.40, 0.24, 0.30), "pants": Color(0.40, 0.24, 0.30), "boots": Color(0.82, 0.80, 0.78), "hair": Color(0.05, 0.05, 0.06),
 	"accessories": [],
 }
 

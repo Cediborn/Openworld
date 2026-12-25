@@ -84,6 +84,9 @@ func _init() -> void:
 	for e: String in stand.split("|", false):
 		var q := e.split(";")
 		var b := ExplorerBody.new()
+		if not Cast.ALL.has(q[0]):
+			push_error("nobody is called " + q[0])
+			continue
 		b.outfit = Cast.ALL[q[0]]
 		w.add_child(b)
 		b.position = Vector3(float(q[1]), 0, float(q[2]))

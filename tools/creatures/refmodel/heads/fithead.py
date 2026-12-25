@@ -4,7 +4,7 @@ from PIL import Image
 from scipy.interpolate import RBFInterpolator
 from scipy.spatial import cKDTree
 MODEL={"rowan":"male","elara":"female","kaizen":"male","osei":"male","asare":"male","aldric":"male","vaelith_man":"male","vaelith_restored":"male","odran_valcourt":"male","maelis_caldor":"female",
-"kage":"male","isolde":"female","hisato":"male"}
+"kage":"male","isolde":"female","hisato":"male","shiori":"female"}
 # side marks, panel px, facing right: ear top, ear bottom, ear rear, tragus, outer eye corner, mouth corner; and the
 # row above which the outline is hair
 SIDE={"rowan":((277,269),(307,375),(252,305),(303,330),(432,299),(452,417),236),
@@ -15,7 +15,27 @@ SIDE={"rowan":((277,269),(307,375),(252,305),(303,330),(432,299),(452,417),236),
 "kaizen":((317,264),(335,358),(293,295),(340,314),(451,295),(468,402),262),
 "kage":((303,219),(332,306),(282,241),(326,251),(435,231),(451,340),232),
 "isolde":((275,277),(298,354),(250,303),(299,305),(426,266),(443,377),240),
-"hisato":((288,256),(319,370),(261,298),(316,305),(427,285),(453,409),262)}
+"hisato":((288,256),(319,370),(261,298),(316,305),(427,285),(453,409),262),
+"shiori":((268,303),(313,389),(255,322),(311,347),(451,308),(461,427),200)}
+MODEL.update({n:"female" if n in("female_lead","villager_woman","kessa","mei_lin") else "male" for n in prof.FOLK})
+SIDE.update({"hero":((180,275),(208,360),(159,305),(203,331),(318,296),(334,394),234),
+"male_lead":((180,278),(210,374),(158,310),(204,331),(322,296),(345,404),204),
+"villager_man":((186,272),(211,361),(164,303),(204,329),(315,297),(330,390),234),
+"noble":((189,269),(218,358),(169,305),(214,323),(322,293),(342,383),190),
+"red_guard":((203,265),(226,338),(186,292),(224,308),(315,283),(329,363),211),
+"brannoc":((190,258),(211,356),(164,295),(211,316),(324,282),(340,379),162),
+"rook":((178,261),(210,353),(157,292),(206,316),(323,287),(340,386),218),
+"varo":((189,270),(217,360),(167,300),(217,321),(328,293),(349,394),187),
+"iron_lotus":((207,264),(226,344),(187,289),(223,310),(319,288),(337,376),203),
+"haldor":((200,252),(219,335),(181,289),(216,297),(316,274),(344,368),130),
+"kessa":((213,261),(230,339),(191,289),(225,305),(331,279),(341,371),190),
+"mei_lin":((231,256),(250,331),(210,284),(246,297),(353,273),(366,368),205),
+"female_lead":((219,281),(240,367),(199,315),(239,327),(344,299),(357,392),205),
+"villager_woman":((214,277),(221,332),(186,305),(228,300),(332,265),(341,361),185)})
+MODEL["vaelith_child"]="male"
+SIDE.update({"osei":((296,267),(317,344),(276,294),(317,310),(420,288),(444,387),222),
+"asare":((289,273),(316,367),(267,310),(313,323),(443,294),(472,416),184),
+"vaelith_child":((260,287),(286,384),(231,326),(288,341),(407,306),(426,414),268)})
 # how many degrees the "side" view is turned towards us (0: a true profile)
 TURN={"kage":21,"isolde":11,"hisato":17}
 # the same marks on the base heads: metres above the eye line, depth
@@ -56,7 +76,9 @@ def solve(n, verbose=True, sym=0.6):
     # both sides alike
     A=np.vstack([pts,pts[pts[:,0]>0]*[-1,1]]); V=np.concatenate([val,val[pts[:,0]>0]])
     dz=tps(A,V[:,None],T[:,:2],smooth=3e-6)[:,0]; T[:,2]=Z+np.clip(dz,-0.03,0.03)
-    ear=[(high(py),depth(px,0.078)) for px,py in S[:4]]
+    ear=[(high(py),depth(px,0.078)) for px,py in S[:4]]; me=dict(T=T,nose_z=nose_z)
+    if n in prof.SAME: import mix; mix.shape(n,me)
+    T,nose_z=me["T"],me["nose_z"]
     if verbose: print(n,"conf %.0f"%conf,"mm/px %.3f"%(s*1000),"off %.1f"%off,"move mean %.1f max %.1f mm"%(np.linalg.norm(T-B,axis=1).mean()*1000,np.linalg.norm(T-B,axis=1).max()*1000),
         "mid dz",(val[:-3]*1000).round(0),"eye %.0f mouth %.0f ear %.0f"%tuple(val[-3:]*1000), "eye row %.0f vs side"%(L[33,1]+off), S[4][1], "mouth %.0f"%(L[61,1]+off), S[5][1])
     return dict(turn=(tc,ts),H=H,L=L,T=T,s=s,mid=mid,R=R,front=f,side=p,smask=m,xs=xs,tip=tip,nose_z=nose_z,off=off,ear=ear,ey=ey)
@@ -86,6 +108,8 @@ def warp(n, verbose=True):
     for sd in (-1,1):
         e=ey[ey[:,0]*sd>0]; c=(e.min(0)+e.max(0))/2; r=(e.max(0)-e.min(0)).max()/2+0.0006
         v=Q-c; dd=np.linalg.norm(v,axis=1); near=(dd<r)&(dd>1e-6)&(v[:,2]>0); Q[near]=c+v[near]/dd[near,None]*r
+    # the base head's ears stand off it like a pair of handles: laid half as far back again
+    ea=((P[:,2]-{"male":-0.0125,"female":-0.027}[MODEL[n]])/0.0275)**2+((P[:,1]-w["ey"]+0.016)/0.0440)**2<1; out_=np.abs(P[:,0])-0.0690; m=ea&(out_>0); Q[m,0]-=np.sign(Q[m,0])*out_[m]*0.42*np.clip(out_[m]/0.006,0,1)
     w["Q"]=Q; return w
 def sheet(ids,out):
     rows=[]

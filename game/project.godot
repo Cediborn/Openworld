@@ -87,6 +87,10 @@ wind={
 "type": "float",
 "value": 1.0
 }
+daylight={
+"type": "float",
+"value": 1.0
+}
 
 [debug]
 
