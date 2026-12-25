@@ -514,6 +514,16 @@ func _rest_specs() -> Array:
 	# On the edge of a bed (mattress ~0.62 m): higher, feet closer in.
 	var edge := _seated(0.235, 0.33)
 	specs.append({"name": "Sit_Bed", "loop": true, "keys": [_k(0.0, "smooth", edge), _k(2.0, "smooth", edge, {"chest": [0, 0, 0]}), _k(4.0, "smooth", edge)]})
+	# On a throne made for a bigger man: the hands on the ends of its arms, the feet off the floor.
+	var king := _merge(_seated(0.33, 0.40), {"hips_rot": [-2, 0, 0], "spine": [0, 0, 0], "chest": [-3, 0, 0], "head": [-4, 0, 0],
+		"r_upper": [-0.46, -0.84, 0.28], "r_fore": [-0.14, -0.42, 0.90], "l_upper": [0.46, -0.84, 0.28], "l_fore": [0.14, -0.42, 0.90]})
+	specs.append({"name": "Sit_Throne", "loop": true, "keys": [_k(0.0, "smooth", king), _k(2.4, "smooth", king, {"chest": [-5, 0, 0], "head": [-2, 7, 0]}), _k(4.8, "smooth", king)]})
+	# On a beast's neck, where its driver sits: the legs crossed under him, a hand on his knee and one on the post.
+	var driver := _merge(_stand(), {"easy": [0.6, 1.6], "thumbs": [[-0.95, 0.1, 0.1], [0.95, 0.1, 0.1]], "hips": [0, -0.845, -0.05], "hips_rot": [-6, 0, 0], "spine": [10, 0, 0], "chest": [5, 0, 0], "head": [-4, 0, 0],
+		"l_upper": [0.34, -0.78, 0.52], "l_fore": [0.16, -0.62, 0.77], "r_upper": [-0.06, -0.56, 0.83], "r_fore": [0.30, -0.10, 0.95],
+		"foot_l": [-0.20, 0.0, 0.18], "foot_r": [0.22, 0.03, 0.72], "knee_l": [1, 0.25, 0.25], "knee_r": [-1, 0.25, 0.25],
+		"toes_l": [-0.90, -0.15, 0.35], "toes_r": [0.90, -0.15, 0.35], "sole_l": [0.15, 0.55, 0.80], "sole_r": [-0.15, 0.55, 0.80]})
+	specs.append({"name": "Sit_Neck", "loop": true, "keys": [_k(0.0, "smooth", driver), _k(1.6, "smooth", driver, {"spine": [12, 0, 1.5], "head": [-5, -6, 0]}), _k(3.2, "smooth", driver), _k(4.8, "smooth", driver, {"spine": [11, 0, -1.5], "head": [-4, 5, 0]}), _k(6.4, "smooth", driver)]})
 	# Lying on the back (Player turns the body flat): legs straight, hands
 	# folded on the stomach, head rolled a little to one side; slow breathing.
 	var lie := _merge(_stand(), {"easy": [0.6, 0.6], "thumbs": [[0.0, 0.92, -0.35], [0.0, 0.92, -0.35]], "head": [-6, 14, 0], "neck": [-4, 0, 0],
@@ -677,7 +687,7 @@ func _v(a: Array) -> Vector3:
 
 
 ## Two-bone leg IK: thigh and shin reach the foot target, knee bends forward.
-func _leg(local: Array, side: String, target: Vector3) -> void:
+func _leg(local: Array, side: String, target: Vector3, knee_to := Vector3(0, 0, 1), toes := Vector3(0, 0, 1), sole := Vector3.UP) -> void:
 	var thigh := _b(side + "UpperLeg")
 	var shin := _b(side + "LowerLeg")
 	var foot := _b(side + "Foot")
@@ -693,19 +703,18 @@ func _leg(local: Array, side: String, target: Vector3) -> void:
 	# Knee position from the law of cosines, bending towards +Z (forward).
 	var a := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
 	var h := sqrt(maxf(l1 * l1 - a * a, 0.0))
-	var pole := (Vector3(0, 0, 1) - dir * dir.dot(Vector3(0, 0, 1))).normalized()
+	var pole := (knee_to - dir * dir.dot(knee_to)).normalized()
 	var knee := hip + dir * a + pole * h
 	_aim(local, thigh, knee - hip)
 	_aim(local, shin, (hip + dir * d) - knee)
 	# Keep the foot flat and pointing forward.
 	g = _globals(local)
 	var fb: Basis = (g[foot] as Transform3D).basis.orthonormalized()
-	var want_y := Vector3(0, 0, 1)   # foot bone +Y runs to the toes
-	var q := _arc(fb.y, want_y)
+	var q := _arc(fb.y, toes.normalized())   # foot bone +Y runs to the toes
 	_rotate_global(local, foot, q)
 	g = _globals(local)
 	fb = (g[foot] as Transform3D).basis.orthonormalized()
-	_rotate_global(local, foot, _arc(fb.z, Vector3.UP))
+	_rotate_global(local, foot, _arc(fb.z, sole.normalized()))
 
 
 ## The library's own clips with the fists taken out of them: [clip, left hand, right hand], as for _open_hands. A hand
@@ -803,8 +812,8 @@ func _solve(pose: Dictionary) -> Array:
 	_aim(local, _b("LeftLowerArm"), _v(pose.l_fore))
 	g = _globals(local)
 	_rotate_global(local, _b("LeftHand"), _arc((g[_b("LeftHand")] as Transform3D).basis.orthonormalized().y, _v(pose.l_fore)))
-	_leg(local, "Left", foot_rest["Left"] + _v(pose.foot_l))
-	_leg(local, "Right", foot_rest["Right"] + _v(pose.foot_r))
+	_leg(local, "Left", foot_rest["Left"] + _v(pose.foot_l), _v(pose.get("knee_l", [0, 0, 1])), _v(pose.get("toes_l", [0, 0, 1])), _v(pose.get("sole_l", [0, 1, 0])))
+	_leg(local, "Right", foot_rest["Right"] + _v(pose.foot_r), _v(pose.get("knee_r", [0, 0, 1])), _v(pose.get("toes_r", [0, 0, 1])), _v(pose.get("sole_r", [0, 1, 0])))
 	for e: Array in [["Left", 0], ["Right", 1]]:
 		if pose.has("easy") and float(pose.easy[e[1]]) < HOLDS:
 			_hang(local, e[0], _v(pose.l_fore if e[1] == 0 else pose.r_fore), _v(pose.get("thumbs", [[-0.35, 0, 0.94], [0.35, 0, 0.94]])[e[1]]))

@@ -9,6 +9,10 @@ extends Node3D
 ## What you can stand on (data/howdah.json) moves with the back, as one solid body.
 
 signal foot_down(at: Vector3, near: float)
+## You sat down: "king" (it won't have that) or "driver" (it kneels).
+signal sat(where: String)
+## It has got down on its knees, or up again.
+signal knelt(down: bool)
 
 const MODEL := "res://assets/creatures/Bearer.glb"
 const HOWDAH := "res://assets/creatures/howdah.glb"
@@ -19,6 +23,7 @@ const DUTY := 0.74            ## how much of the time a foot stands
 const LIFT := 0.50
 const SINK := 0.13            ## how much lower it carries itself walking than standing
 const SEEN := 620.0
+const KNEEL := 1.9            ## how far it lets itself down for its driver
 
 var data: WorldData
 var player: Node3D
@@ -47,6 +52,16 @@ var _links: MultiMeshInstance3D
 var _dust: Array[GPUParticles3D] = []
 var _next_dust := 0
 var _asleep := false
+var kneel := false                  ## get down, and stay down
+var rest_after := 25.0              ## seconds it waits on its knees after its driver has got up (INF: it stays)
+var _alone := 0.0
+var _aboard := false                ## you are up on it
+var _steps := 0.0                   ## how far out from the middle the steps go up
+var _low := 0.0                     ## 0 standing .. 1 on its knees
+var crown_body: AnimatableBody3D     ## the top of its head, in front of the porch: the driver's place
+var _seats := {}                    ## "king", "driver" -> where one sits
+var _grips: Array[Interactable] = []
+var _thrown := 0.0
 
 
 func setup(world_data: WorldData, lite := false) -> void:
@@ -138,7 +153,7 @@ func _make_body() -> void:
 		var knee: Vector3 = _rest[LEGS[i].replace("1", "2")]
 		var ankle: Vector3 = _rest[LEGS[i].replace("1", "3")]
 		_feet.append({"hip": hip, "knee": knee, "ankle": ankle, "a": hip.distance_to(knee), "b": knee.distance_to(ankle),
-			"home": Vector3(ankle.x, 0.0, ankle.z), "phase": i * 0.25, "up": false, "down": Vector3.ZERO, "from": Vector3.ZERO, "at": Vector3.ZERO, "tip": 0.0})
+			"home": Vector3(ankle.x, 0.0, ankle.z), "phase": i * 0.25, "up": false, "since": 0.0, "down": Vector3.ZERO, "from": Vector3.ZERO, "at": Vector3.ZERO, "tip": 0.0})
 
 
 func _make_back(info: Dictionary) -> void:
@@ -183,10 +198,85 @@ func _make_back(info: Dictionary) -> void:
 			_:
 				back.add_child(mi)
 	from.free()
+	# The top of its head, with the driver's bit of carpet on it.
+	crown_body = AnimatableBody3D.new()
+	crown_body.name = "Crown"
+	crown_body.sync_to_physics = false
+	add_child(crown_body)
+	var pts := PackedVector3Array()
+	for q: Array in info.crown:
+		pts.append(Vector3(q[0], q[1], q[2]))
+		pts.append(Vector3(q[0] * 0.9, 10.2, q[2]))
+	var crown := CollisionShape3D.new()
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = pts
+	crown.shape = hull
+	crown_body.add_child(crown)
+	_make_seats()
+
+
+## Two seats: the king's, under the gold roof, and the driver's.
+func _make_seats() -> void:
+	for n: String in ["king", "driver"]:
+		var seat := Marker3D.new()
+		seat.name = "Seat_" + n
+		seat.position = spots[n]
+		seat.rotation.y = PI                       # (whoever sits there looks the way it walks)
+		seat.set_meta("rides", true)
+		seat.set_meta("pose", "Sit_Throne" if n == "king" else "Sit_Neck")
+		seat.set_meta("seat_h", 0.04 if n == "king" else 0.0)
+		seat.set_meta("seat_c", 0.07 if n == "king" else 0.10)
+		(back if n == "king" else crown_body).add_child(seat)
+		_seats[n] = seat
+		var it := Interactable.new("Sit down", 1.9)
+		it.position = spots[n] + Vector3(0, -0.4, 0)
+		it.action = func(_n: Interactable) -> void: _sit(n)
+		(back if n == "king" else crown_body).add_child(it)
+
+
+func _sit(n: String) -> void:
+	var p := player as Player
+	if p == null or p.seat != null:
+		return
+	await p.sit_on(_seats[n])
+	if p.seat != _seats[n]:
+		return
+	sat.emit(n)
+	if n == "driver":
+		kneel = true
+		return
+	# A thousand years it has carried kings. Not one of them ever asked where it wanted to go.
+	await get_tree().create_timer(1.6).timeout
+	if p.seat == _seats[n]:
+		throw_off(p)
+
+
+## It shakes itself, and whoever sits up there flies, and lands in the sand.
+func throw_off(p: Player) -> void:
+	_thrown = 1.0
+	_swing_v += Vector2(2.5, 0.8)
+	p.stand_up(true)
+	var side := (global_basis * _at.basis).x * (1.0 if randf() < 0.5 else -1.0)
+	p.global_position = spot("terrace") + side * 3.6 + Vector3.UP * 1.3
+	p.velocity = side * 6.5 + Vector3.UP * 5.0
+
+
+## What a chain is for somebody who hangs on it (Player.grab_rope).
+func rope(i: int) -> Dictionary:
+	var c := _chains[i]
+	var top: Vector3 = c.top
+	var s := signf(top.x)
+	return {"ride": back, "length": float(c.n) * LINK - 0.15, "top": Vector3(s * _steps, 7.98 + (2.75 - top.z) / 5.5 * 3.65, top.z),
+		"at": func(d: float) -> Vector3:
+			var p: PackedVector3Array = c.p
+			var k := clampf(d / LINK, 0.0, float(c.n) - 0.001)
+			return p[int(k)].lerp(p[int(k) + 1], k - floorf(k)),
+		"out": func() -> Vector3: return ((global_basis * _at.basis).x * s * Vector3(1, 0, 1)).normalized()}
 
 
 ## Four chains, two to a side; every link after the first follows the one above it.
 func _make_chains(info: Dictionary) -> void:
+	_steps = absf(float(info.foot[0][0]))
 	var many := 0
 	for c: Array in info.chains:
 		var top := Vector3(c[0], c[1], c[2])
@@ -196,6 +286,14 @@ func _make_chains(info: Dictionary) -> void:
 			pts.append(top + Vector3(0, -i * LINK, 0))
 		_chains.append({"top": top, "n": n, "p": pts, "was": pts.duplicate(), "first": many})
 		many += n
+	for i in _chains.size():
+		var it := Interactable.new("Grab the chain", 3.1)
+		it.top_level = true
+		it.action = func(_n: Interactable) -> void:
+			if player is Player:
+				(player as Player).grab_rope(rope(i))
+		add_child(it)
+		_grips.append(it)
 	_links.multimesh.instance_count = many
 	_links.custom_aabb = AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16))
 	add_child(_links)
@@ -281,6 +379,7 @@ func _physics_process(delta: float) -> void:
 		visible = not far
 		if not far:
 			put(gone)
+	sink(delta)
 	gone = fposmod(gone + speed * delta, float(line.size()))
 	if far:
 		var p := _on_line(gone)
@@ -290,27 +389,52 @@ func _physics_process(delta: float) -> void:
 	step(delta)
 
 
+## Down on its knees when it is to kneel, up again when it isn't. It stops first, and puts all its feet down.
+func sink(delta: float) -> void:
+	if kneel:
+		_alone = 0.0 if player is Player and (player as Player).seat == _seats.driver else _alone + delta
+		if _alone > rest_after:
+			kneel = false
+	var was_low := _low
+	if not kneel:
+		_low = move_toward(_low, 0.0, delta / 4.5)
+		speed = move_toward(speed, SPEED if _low == 0.0 else 0.0, delta * 0.5)
+	else:
+		speed = move_toward(speed, 0.0, delta * 0.6)
+		if speed == 0.0 and not _feet.any(func(f: Dictionary) -> bool: return f.up):
+			_low = move_toward(_low, 1.0, delta / 4.5)
+	if _low != was_low and (_low == 0.0 or _low == 1.0):
+		knelt.emit(_low == 1.0)
+
+
 func step(delta: float) -> void:
+	var was := [back.global_transform, crown_body.global_transform]
 	var here := _on_line(gone)
 	var y := 0.0
 	for f in _feet:
 		y += (f.down as Vector3).y * 0.25
 	global_position = Vector3(here.x, lerpf(global_position.y, y, 1.0 - exp(-1.6 * delta)), here.y)
 	rotation.y = here.z
-	var period := STRIDE / maxf(speed, 0.05)
-	_clock = fposmod(_clock + delta / period, 1.0)
+	# (a foot in the air is always put down again, also when it stops; standing still it lifts none)
+	var going := speed > 0.05
+	var in_the_air := _feet.any(func(f: Dictionary) -> bool: return f.up)
+	var period := STRIDE / maxf(speed, 0.6 * SPEED if in_the_air else 0.05)
+	if going or in_the_air:
+		_clock = fposmod(_clock + delta / period, 1.0)
 	for i in 4:
 		var f := _feet[i]
 		var t := fposmod(_clock - float(f.phase), 1.0)
-		if t < 1.0 - DUTY and speed > 0.05:
+		if t < 1.0 - DUTY and (going or f.up):
 			var k := t / (1.0 - DUTY)
 			if not f.up:
 				f.up = true
 				f.from = f.at
+				f.since = minf(k, 0.9)
+			k = (k - float(f.since)) / (1.0 - float(f.since))
 			# (the ground it will come down on, a little further with every moment)
 			f.down = _foothold(i, (1.0 - k) * (1.0 - DUTY) * period)
 			var go := smoothstep(0.0, 1.0, k)
-			f.at = (f.from as Vector3).lerp(f.down, go) + Vector3.UP * sin(PI * pow(k, 0.85)) * LIFT * clampf(speed / SPEED, 0.4, 1.2)
+			f.at = (f.from as Vector3).lerp(f.down, go) + Vector3.UP * sin(PI * pow(k, 0.85)) * LIFT
 			f.tip = sin(PI * minf(1.0, k * 1.35)) * 0.34
 		else:
 			if f.up:
@@ -319,6 +443,28 @@ func step(delta: float) -> void:
 				_footfall(f.down)
 			f.tip = 0.0
 	_pose(delta)
+	_take_along(was)
+
+
+## Whoever is up on it goes where it goes, exactly: on their feet, and in the middle of a jump. (Left to the physics
+## you slip backwards a few centimetres every second.)
+func _take_along(was: Array) -> void:
+	var p := player as Player
+	if p == null:
+		return
+	var at: Vector3 = (was[0] as Transform3D).affine_inverse() * p.global_position
+	var up := absf(at.x) < _steps + 0.85 and at.z > -7.2 and at.z < 3.7 and at.y > 7.3
+	if up != _aboard:
+		_aboard = up
+		p.platform_floor_layers = 0 if up else 0xFFFFFFFF
+	if not up or p.seat != null or p.climbing or p.horse != null:
+		return
+	var on := crown_body if at.z < -3.85 else back
+	var by: Transform3D = on.global_transform * (was[1 if on == crown_body else 0] as Transform3D).affine_inverse()
+	p.global_position = by * p.global_position
+	var turn := by.basis.get_euler().y
+	p.yaw += turn
+	p.body.rotation.y += turn
 
 
 ## Where foot i is to stand, `in_a_moment` seconds before it does: so far ahead that the body passes over it halfway.
@@ -367,10 +513,13 @@ func _pose(delta: float) -> void:
 	_slope = slope if delta <= 0.0 else _slope.lerp(slope, 1.0 - exp(-1.3 * delta))
 	var pitch := _slope.x + 0.014 * sin(w * 2.0 + 0.6) * go
 	var roll := _slope.y + 0.030 * sin(w + 0.9) * go
+	if _thrown > 0.0:           # (it shakes itself)
+		roll += 0.16 * sin(_thrown * 22.0) * _thrown
+		_thrown = maxf(0.0, _thrown - maxf(delta, 0.0) / 1.3)
 	var shift := Vector3(-0.20 * sin(w + 0.75), 0.075 * sin(w * 2.0 - 0.4), 0.07 * sin(w * 2.0 + 0.5)) * go
 	var centre: Vector3 = _rest["Body"]
 	var turn := Basis.from_euler(Vector3(pitch, 0.018 * sin(w + 0.2) * go, roll))
-	_at = Transform3D(turn, centre - turn * centre + shift + Vector3(0, -SINK, 0))
+	_at = Transform3D(turn, centre - turn * centre + shift + Vector3(0, -SINK - KNEEL * smoothstep(0.0, 1.0, _low), 0))
 	# How everything that hangs is left behind.
 	if delta > 0.0:
 		var top := global_transform * (_at * Vector3(0, 11, 0))
@@ -393,7 +542,7 @@ func _pose(delta: float) -> void:
 		var late := i * 0.55
 		var fall := 0.35 + i * 0.13
 		up = _hang("Trunk%d" % i, up, Basis.from_euler(Vector3(
-			0.055 * sin(w * 2.0 - 1.2 - late) * fall * go + 0.05 * sin(t * 0.55 - late) * fall - nod * (0.8 if i == 1 else 0.0) - _swing.y * 0.10,
+			0.055 * sin(w * 2.0 - 1.2 - late) * fall * go + 0.05 * sin(t * 0.55 - late) * fall - nod * (0.8 if i == 1 else 0.0) - _swing.y * 0.10 + 0.10 * _low,
 			0.0, 0.085 * sin(w - 0.6 - late) * fall * go + 0.05 * sin(t * 0.43 - late * 1.2) * fall + _swing.x * 0.12)))
 	for side: String in ["L", "R"]:
 		var s := 1.0 if side == "L" else -1.0
@@ -408,7 +557,12 @@ func _pose(delta: float) -> void:
 		_leg(i, inv)
 	back.transform = _at
 	if _carpet:
-		_carpet.transform = neck
+		_carpet.transform = head
+	crown_body.transform = head
+	for i in _grips.size():
+		var c := _chains[i]
+		_grips[i].global_position = (c.p as PackedVector3Array)[int(c.n)] + Vector3(0, -1.2, 0)
+		_grips[i].enabled = player is Player and not (player as Player).climbing and player.global_position.y < global_position.y + 4.0
 	# (from far off nobody sees a chain swing)
 	_hang_chains(0.0 if player and player.global_position.distance_squared_to(global_position) > 140.0 * 140.0 else delta)
 
@@ -442,9 +596,13 @@ func _leg(i: int, inv: Transform3D) -> void:
 	var foot := Basis(Vector3.RIGHT, -tip)
 	var ankle := sole + foot * ((f.ankle as Vector3) - (f.home as Vector3)) + Vector3(0, 0, 0.25 * tip)
 	var way := ankle - hip
-	var a: float = f.a
-	var b: float = f.b
-	var d := clampf(way.length(), absf(a - b) + 0.05, (a + b) * 0.9995)
+	# A leg that stands is a pillar. Left to its bones alone its knee would stand out by half a metre for every hand's
+	# breadth the body sinks; so thigh and shin give a little way into each other at the knee first (up to a twelfth).
+	var r := way.length() / (float(f.a) + float(f.b))
+	var short := minf(r, 1.05) if r > 0.95 else 0.95 - 0.03 * (1.0 - exp(-(0.95 - r) / 0.03))
+	var a: float = f.a * short
+	var b: float = f.b * short
+	var d := clampf(way.length(), absf(a - b) + 0.05, (a + b) * 0.9998)
 	way = way.normalized()
 	var forward := (Vector3.FORWARD - way * way.dot(Vector3.FORWARD)).normalized()
 	var along := (a * a - b * b + d * d) / (2.0 * d)
@@ -452,7 +610,9 @@ func _leg(i: int, inv: Transform3D) -> void:
 	ankle = hip + way * d
 	var n: String = LEGS[i]
 	_carry(n, _aim(f.hip, f.knee, hip, knee))
-	_carry(n.replace("1", "2"), _aim(f.knee, f.ankle, knee, ankle))
+	var shin := _aim(f.knee, f.ankle, knee, ankle)
+	shin.origin += ankle - shin * (f.ankle as Vector3)       # (hung on its foot, not on the knee)
+	_carry(n.replace("1", "2"), shin)
 	_carry(n.replace("1", "3"), Transform3D(foot, ankle - foot * (f.ankle as Vector3)))
 
 

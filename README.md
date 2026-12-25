@@ -85,7 +85,10 @@ sand covers it. The air is dusty, and it does not rain there (`scripts/desert.gd
 **The Bearer** walks its round through that desert, 825 m, without ever lying down: an elephant of red sandstone, 22 m to
 the point of the little palace on its back. Every foot is set down on the ground and stays there until it is lifted; the
 steps, the porch and the palace can be stood on while it walks (`scripts/bearer.gd`; the elephant is made by
-`tools/creatures/bearer/bearer.py`, the palace by `game/tools/blender/howdah.py`).
+`tools/creatures/bearer/bearer.py`, the palace by `game/tools/blender/howdah.py`). **You climb it as it goes:** take hold of
+one of its four chains, on foot or out of the saddle, go up hand over hand to the steps, and on through the porch, the room
+and the stairs to the terrace. There are two seats. Sit on the king's, under the gold dome, and it shakes you off; sit on the
+driver's, a bit of carpet on its head, and it stops and kneels. (`Player.grab_rope`; `tools/ride_shot.gd` takes pictures.)
 
 **The bazaar of Kesargarh** is one street from an old arch in the desert to the fort's main gate: twenty stalls under dyed
 cloth (brass, spices, cloth, carpets, fruit, flowers, clay), eight red houses with shops below and hanging balconies
@@ -948,6 +951,7 @@ memory step by step while the world loads.
 | 25 Dec, night | **Jharna, the town round the dry well** (act 3), from the owner's two pictures: ledge under ledge of small stairs, five storeys of galleries, a pillared hall and arcades on the rim, twenty-one houses (some fallen in), two towers, sand blown up against the walls and down the first ledges, and violet cracks in the lowest stones. Every storey, stair and most roofs can be walked. |
 | 25 Dec, night | **The bazaar before the gate of Kesargarh** (act 3), from the owner's picture: twenty stalls with their goods, eight houses with balconies, an arch at the desert's end, lamps over the street. All its cloth, spices and flowers share one material, so a phone draws them in a few pieces. (Its people come next.) |
 | 25 Dec, night | **The people of Kesargarh**: eighteen of them in the bazaar, each with a name, a place, a home and something to say. New clothes for everybody there, dyed in eight colours: a knee-long tunic with a sash, a waistcoat or a shawl, two kinds of turban, a wide skirt with its end over the shoulder, and a veil. |
+| 25 Dec, night | **You can climb the Bearer while it walks**: up a chain (on foot or from your horse), the steps, the porch, the room and the terrace; up there you go where it goes. The king's seat throws you off, the driver's makes it kneel. Its steps reach further out and its stairs turn a corner, so that a head passes everywhere. Its fore feet hung on its trunk instead of on its legs, and its knees stuck out: both put right, and so is a black patch phones showed on its ear. |
 
 ## Keeping this README current
 

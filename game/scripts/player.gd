@@ -478,6 +478,11 @@ func _physics_process(delta: float) -> void:
 			stand_up()
 		else:
 			velocity = Vector3.ZERO
+			if seat.has_meta("rides"):        # (a seat on something that walks takes you along)
+				global_position = seat.global_transform * (_seat_ride[0] as Vector3)
+				_stand_at = seat.global_transform * (_seat_ride[2] as Vector3)
+				if pose_busy <= 0.0:
+					body.global_transform = seat.global_transform * (_seat_ride[1] as Transform3D)
 			cam_pivot.global_position = cam_pivot.global_position.lerp(global_position + Vector3(0, 1.2, 0), 1.0 - exp(-10.0 * delta))
 			cam_pivot.rotation = Vector3(pitch, yaw, 0)
 			return
@@ -530,7 +535,10 @@ func _physics_process(delta: float) -> void:
 	# Climbing: push into rock too steep to walk. While on the rock nothing slides you.
 	if _climb_check(stick, wish):
 		_update_combat(delta, false, false, false, want_potion, wish)
-		_rock_climb(delta, stick, want_jump, want_dodge or want_crouch)
+		if _rope.is_empty():
+			_rock_climb(delta, stick, want_jump, want_dodge or want_crouch)
+		else:
+			_rope_climb(delta, stick, want_jump, want_dodge or want_crouch)
 		return
 	if is_on_floor():
 		stamina_climb = minf(float(climb_cfg.get("stamina", 100.0)), stamina_climb + float(climb_cfg.get("ground_regen", 30.0)) * delta)
@@ -2207,6 +2215,7 @@ var lying := false
 var pose_busy := 0.0
 var _bed_side := Vector3.ZERO     ## world point beside the bed you got in from
 var _seat_xf := Transform3D()     ## body's world transform while seated / lying
+var _seat_ride := []              ## where you and your body are on a seat that moves, in its own space
 
 
 ## Where the body goes to sit on `spot` (world), using its real size.
@@ -2227,11 +2236,16 @@ func sit_on(spot: Node3D, lie := false) -> void:
 	spot.set_meta("taken", "player")   # villagers won't sit in your lap
 	_stand_at = global_position
 	var from := body.global_transform
-	_seat_xf = seat_transform(spot, "Sit_Rest", global_position)
+	var pose := str(spot.get_meta("pose", "Sit_Rest"))
+	_seat_xf = seat_transform(spot, pose, global_position)
 	global_position = Vector3(_seat_xf.origin.x, spot.global_position.y, _seat_xf.origin.z)
-	body.anim.play("Sit_Rest", SIT_TIME)
-	body.current = "Sit_Rest"
-	await _move_body(from, _seat_xf, SIT_TIME)
+	body.anim.play(pose, SIT_TIME)
+	body.current = pose
+	if spot.has_meta("rides"):
+		var inv := spot.global_transform.affine_inverse()
+		_seat_ride = [inv * global_position, inv * _seat_xf, inv * _stand_at]
+		body.foot_plant = false          # (the feet hang; there is no floor for them to look for)
+	await _move_body(from, _seat_xf, SIT_TIME, spot if spot.has_meta("rides") else null)
 
 
 ## Lies down on a bed: sits on the edge on the side you came from (or the
@@ -2312,11 +2326,13 @@ func _blocked(a: Vector3, b: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
-## Moves the body (world transform) from a to b over secs, eased.
-func _move_body(a: Transform3D, b: Transform3D, secs: float) -> void:
+## Moves the body (world transform) from a to b over secs, eased. `on`: both are places on something that is moving itself.
+func _move_body(a: Transform3D, b: Transform3D, secs: float, on: Node3D = null) -> void:
 	pose_busy = secs
 	var tw := create_tween()
-	tw.tween_method(func(t: float) -> void: body.global_transform = a.interpolate_with(b, t), 0.0, 1.0, secs) \
+	var to_on := on.global_transform.affine_inverse() if on else Transform3D()
+	tw.tween_method(func(t: float) -> void:
+		body.global_transform = (on.global_transform if is_instance_valid(on) else Transform3D()) * (to_on * a).interpolate_with(to_on * b, t), 0.0, 1.0, secs) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	pose_busy = 0.0
@@ -2355,6 +2371,9 @@ func stand_up(instant := false) -> void:
 		from = edge
 	else:
 		global_position = _stand_at
+		if spot.has_meta("rides"):            # (it goes on while you get up: you are simply on your feet)
+			_reset_body(from.basis.get_euler().y)
+			return
 	var yaw2 := from.basis.get_euler().y
 	var up := Transform3D(Basis(Vector3.UP, yaw2), global_position)
 	body.anim.play("Idle", SIT_TIME)
@@ -2950,11 +2969,91 @@ func _start_climb(n: Vector3) -> void:
 
 func _end_climb(push := 0.0) -> void:
 	climbing = false
+	_rope = {}
 	_pull_t = -1.0
 	velocity = climb_normal * push
 	if touch_labels.get("dodge", "") == "LET GO":
 		touch_labels = {}
 	climb_changed.emit(false)
+
+
+## What you hang on, if it isn't rock: {"ride": the thing it hangs from, which may move, "at": func(s) -> Vector3, a place
+## s metres down it, "length": metres, "out": func() -> Vector3, away from the wall behind it, "top": where you stand
+## when you are up, in the ride's own space}.
+var _rope := {}
+var _rope_s := 0.0
+
+
+## Takes hold of a chain or a rope at its end (from the ground, or out of the saddle beside it).
+func grab_rope(r: Dictionary) -> bool:
+	if dead or climbing or sliding or seat != null or is_mounting() or not brawl.is_empty():
+		return false
+	if horse:
+		dismount()
+	_start_climb(r.out.call())
+	_rope = r
+	_rope_s = float(r.length)
+	body.play("Climb_Idle", 0.2)
+	return true
+
+
+## Up and down hand over hand, swinging with it; roll or crouch lets go, jump leaps off, and at the top you pull
+## yourself up on to whatever it hangs from, wherever that has got to by then.
+func _rope_climb(delta: float, stick: Vector2, want_jump: bool, want_release: bool) -> void:
+	var ride: Node3D = _rope.ride
+	if not is_instance_valid(ride):
+		_end_climb(0.5)
+		return
+	if _pull_t >= 0.0:
+		_pull_t += delta / 0.95
+		var k := clampf(_pull_t, 0.0, 1.0)
+		var a: Vector3 = ride.global_transform * _pull_from
+		var b: Vector3 = ride.global_transform * _pull_to
+		var up := a.lerp(Vector3(a.x, b.y, a.z), minf(1.0, k * 1.6))
+		global_position = up.lerp(b, smoothstep(0.45, 1.0, k))
+		velocity = Vector3.ZERO
+		if _pull_t >= 1.0:
+			_end_climb()
+			body.play("Idle", 0.2)
+		_update_camera(delta)
+		return
+	if want_release or want_jump:
+		_end_climb(3.0 if want_jump else 0.6)
+		if want_jump:
+			velocity.y = 3.2
+		body.play("Jump", 0.15)
+		_update_camera(delta)
+		return
+	var moving := absf(stick.y) > 0.15
+	var tired := stamina_climb < float(climb_cfg.get("stamina", 100.0)) * 0.2
+	stamina_climb = maxf(0.0, stamina_climb - (3.0 if moving else 0.8) * delta)
+	if stamina_climb <= 0.0:
+		_grip_left -= delta
+		if _grip_left <= 0.0:
+			_end_climb(0.6)
+			body.play("Jump", 0.15)
+			_update_camera(delta)
+			return
+	if moving:
+		_rope_s = clampf(_rope_s + stick.y * float(climb_cfg.get("speed", 1.7)) * (0.6 if tired else 1.0) * delta, 0.3, float(_rope.length))
+	climb_normal = climb_normal.slerp((_rope.out.call() as Vector3).normalized(), 1.0 - exp(-6.0 * delta))
+	var hold: Vector3 = _rope.at.call(_rope_s)
+	global_position = global_position.lerp(hold - Vector3.UP * 1.62 + climb_normal * 0.24, 1.0 - exp(-16.0 * delta))
+	velocity = Vector3.ZERO
+	if _rope_s <= 0.75 and stick.y < -0.2:
+		_pull_from = ride.global_transform.affine_inverse() * global_position
+		_pull_to = _rope.top
+		_pull_t = 0.0
+		body.play_once("Climb_PullUp", 0.12)
+		_update_camera(delta)
+		return
+	body.rotation.y = lerp_angle(body.rotation.y, atan2(-climb_normal.x, -climb_normal.z), 1.0 - exp(-10.0 * delta))
+	if not body.busy():
+		if moving:
+			body.play("Climb_Up", 0.2, signf(-stick.y) * maxf(0.6, absf(stick.y)))
+		else:
+			body.play("Climb_Idle", 0.25)
+	_update_camera(delta)
 
 
 func _rock_climb(delta: float, stick: Vector2, want_jump: bool, want_release: bool) -> void:

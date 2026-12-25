@@ -1,6 +1,6 @@
 extends SceneTree
 ## The Bearer on a bare plain, walking: pictures of its gait and of its parts, without building the world.
-## godot --path game -s res://tools/bearer_shot.gd -- <outdir> gait | "name:eye x;y;z:look x;y;z[:fov][:seconds]" ...
+## godot --path game -s res://tools/bearer_shot.gd -- <outdir> gait | kneel | "name:eye x;y;z:look x;y;z[:fov][:seconds]" ...
 ## (its own coordinates: it looks to -z; a man stands beside it for size)
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -45,6 +45,8 @@ func _init() -> void:
 	b.setup(null, "--lite" in a)
 	b.set_physics_process(false)
 	var man := ExplorerBody.new()
+	if "--hero" in a:
+		man.outfit = Hero.look({"origin": "western_crowns", "class": "hunter", "sex": "male"})
 	b.add_child(man)
 	man.position = Vector3(4.4, 0, -3.0)
 	var cam := Camera3D.new()
@@ -55,17 +57,42 @@ func _init() -> void:
 		b.gone += b.speed / 60.0
 		b.step(1.0 / 60.0)
 	for s: String in a.slice(1):
+		if s in ["--driver", "--king"]:       # (the man sits down in one of its seats)
+			var spot: Node3D = b._seats[s.substr(2)]
+			man.get_parent().remove_child(man)
+			spot.add_child(man)
+			man.global_transform = Furniture.seat_transform(spot, spot.get_meta("pose"))
+			man.play(spot.get_meta("pose"), 0.0)
+			continue
 		if s.begins_with("--"):
 			continue
 		if s == "gait":
 			cam.position = Vector3(-24, 6.5, -3)
 			cam.look_at(b.to_global(Vector3(0, 8.6, -1.5)))
 			cam.fov = 48
+			if "--near" in a:          # (its legs, from in front of it)
+				cam.position = Vector3(11, 4.2, -9.5)
+				cam.look_at(b.to_global(Vector3(1.2, 3.0, -1.0)))
 			for i in 8:
 				for k in int(Bearer.STRIDE / b.speed * 60.0 / 8.0):
 					b.gone += b.speed / 60.0
 					b.step(1.0 / 60.0)
 				await _snap(a[0] + "/gait_%d.png" % i)
+			continue
+		if s == "kneel":
+			b.kneel = true
+			for i in 6:
+				for k in 60:
+					b.sink(1.0 / 60.0)
+					b.gone += b.speed / 60.0
+					b.step(1.0 / 60.0)
+				if i in [2, 5]:
+					cam.position = Vector3(12, 5.0, -11.0)
+					cam.look_at(b.to_global(Vector3(0.5, 4.6, -0.5)))
+					await _snap(a[0] + "/kneel_%d.png" % i)
+			cam.position = Vector3(-19, 5.0, 1.0)
+			cam.look_at(b.to_global(Vector3(0.0, 5.6, -1.0)))
+			await _snap(a[0] + "/kneel_side.png")
 			continue
 		var part := s.split(":")
 		var e := part[1].split_floats(";")

@@ -594,7 +594,8 @@ class Site:
 
     def wall(self, material, a, b, z0, z1, t, openings=(), collide=True, arch="pointed", trim=None):
         """A wall from a to b with openings: dicts {at (m from a to the centre), w, h (opening height), sill (0 = door),
-        arch (kind), block (collider fills a window)}."""
+        arch (kind), block (collider fills a window), head (how high the way through is under the arch: from h, where
+        the arch springs, unless this says higher)}."""
         dx, dy = b[0] - a[0], b[1] - a[1]
         L = math.hypot(dx, dy)
         ux, uy = dx / L, dy / L
@@ -613,7 +614,8 @@ class Site:
             if top < z1:
                 self.arch_panel(material, P(o["at"]), yaw, o["w"], t, top, z1, kind)
                 if collide:
-                    self.collide((*P(o["at"]), (top + z1) / 2), (o["w"], t, z1 - top), yaw)
+                    low = max(top, z0 + o.get("head", 0.0))
+                    self.collide((*P(o["at"]), (low + z1) / 2), (o["w"], t, z1 - low), yaw)
             if collide and sill > 0 and o.get("block", True):
                 self.collide((*P(o["at"]), z0 + sill + o["h"] / 2), (o["w"], t * 0.5, o["h"]), yaw)
             # reveal faces (jambs) are covered by the neighbouring segments' ends

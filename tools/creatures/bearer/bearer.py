@@ -387,7 +387,7 @@ def weights(ps, v, B):
     line = [head["Head"] * 0 + at(196, 150)] + [head["Trunk%d" % k] for k in range(1, 7)] + [at(196.4, 219.6)]
     run, off = along(v, line)
     s = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(line[:-1], line[1:])])])
-    mine = step(-0.10, 0.15, F["Trunk"] - np.maximum(F["Head"] - 0.05, F["Tusk"])) * step(s[1] - 0.9, s[1] + 0.5, run)
+    mine = step(-0.10, 0.15, F["Trunk"] - np.max([F["Head"] - 0.05, F["Tusk"], F["Fore"], F["Body"]], 0)) * step(s[1] - 0.9, s[1] + 0.5, run)
     q = [step(s[k] - 0.55, s[k] + 0.55, run) for k in range(1, 7)]
     left = np.ones(len(v))
     cols = []
@@ -414,6 +414,28 @@ def weights(ps, v, B):
     w = np.take_along_axis(W, j, 1)
     w[w < 0.02] = 0
     return j.astype(np.uint16), (w / w.sum(1, keepdims=True)).astype(np.float32)
+
+
+def straight(v, n, f):
+    """No normal of nothing: where a thin fold's two sides cancel out, a point takes that of its largest face. (A phone
+    paints everything round such a point black.)"""
+    c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    a = np.linalg.norm(c, axis=1)
+    order = np.argsort(a)
+    best = np.zeros_like(n)
+    for k in range(3):
+        best[f[order, k]] = c[order] / np.maximum(a[order], 1e-12)[:, None]
+    bad = (np.linalg.norm(n, axis=1) < 0.5) | ((n * best).sum(1) < 0.05)
+    print("%d points with no way of their own" % bad.sum())
+    return np.where(bad[:, None], best, n)
+
+
+def check(v, j, w, names):
+    """Every foot hangs on its own leg. (On 25 Dec 2026 the fore feet hung on the tip of the trunk, and nobody saw it.)"""
+    for k, (sd, sg) in ((k, s) for k in ("Fore", "Hind") for s in (("L", 1), ("R", -1))):
+        foot = (v[:, 1] < 1.0) & (np.sign(v[:, 0]) == sg) & ((v[:, 2] < 0) == (k == "Fore")) & (np.abs(v[:, 0]) > 0.75) & (np.abs(v[:, 2]) < 4.6)
+        mine = np.where(j[foot] == names.index(k + "3_" + sd), w[foot], 0).sum(1)
+        assert mine.min() > 0.9, "%s_%s: a foot hangs on %s" % (k, sd, names[j[foot][mine.argmin()][0]])
 
 
 def quick(v, f, col, path, views):
@@ -471,12 +493,13 @@ def main():
     maps = C.unwrap([(a, b) for _, a, b in out[:1]], size)
     name, lv, lf = out[0]
     vm, lf2, uv = maps[0]
-    va, nn = lv[vm], sculpt.normals(lv, lf)[vm]
+    va, nn = lv[vm], straight(lv[vm], sculpt.normals(lv, lf)[vm], lf2)
     hi = C.to_blender("high", v2, f, {"Col": col, "Glow": glow})
     alb, nrm, glo = C.bake(hi, va, lf2, uv, size, ao=1.1, cage=0.16, glow_size=256)
     bpy.data.objects.remove(hi)
     print("baked, %.0f s" % (time.time() - t0), flush=True)
     j, w = weights(ps, va, B)
+    check(va, j, w, [b[0] for b in B])
     np.savez_compressed("/tmp/bearer.npz", v=va, f=lf2, uv=uv, n=nn, img=alb, nrm=nrm, glo=glo, j=j, w=w)
     rig.write_glb("/tmp/Bearer.glb" if DRAFT else os.path.join(C.OUT, "Bearer.glb"), "Bearer", va, nn, uv, lf2, j, w, B, alb, normal_img=nrm, jpeg_quality=92)
     g = cv2.resize(glo, (256, 256), interpolation=cv2.INTER_AREA)
