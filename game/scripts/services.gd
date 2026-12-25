@@ -258,6 +258,8 @@ func discount() -> float:
 		return 0.0
 	if shop_kind == "quartermaster" and rep.has("keep", 25):
 		return 0.15
+	if _town() == "hanakawa":
+		return 0.1 if rep.has("hanakawa", 15) else 0.0
 	if shop_kind in ["merchant", "tavern"] and rep.has("brickton", 50):
 		return 0.1
 	return 0.0

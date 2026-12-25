@@ -2,6 +2,7 @@ extends SceneTree
 ## The powers of the First Oath on their own button, against real foes on flat ground: the dome
 ## stops blows, breaks what holds you and keeps foes out; the ring holds what it reaches and lets
 ## it go again; the field slows and weakens foes and closes wounds; and the waits between them.
+## Then those of Honour: the step through a foe, the blow that is answered, the lightning on whoever is marked.
 ## Run: godot --headless --path game -s res://tests/integration/oath_powers_test.gd
 
 var fails := 0
@@ -159,6 +160,95 @@ func _init() -> void:
 		await physics_frame
 	await frames(3)
 	check(wolf.slow == 1.0 and p.oath._field == null, "when it is over the wolf is itself again")
+
+	# --- Phantom Step (Honour) ---
+	p.oath.known = ["phantom_step", "perfect_counter", "heavens_judgement"]
+	state.skills.append("h_trace")
+	p.perks = Skills.perks(state)
+	troll.global_position = Vector3(-30, 0, 30)
+	far.global_position = Vector3(30, 0, 30)
+	p.global_position = Vector3(0, 0.05, 0)
+	p.health = p.max_health
+	wolf.global_position = Vector3(0, 0, 3.0)
+	wolf.threat = p
+	full = wolf.health
+	await frames(2)
+	p.move_input = Vector2(0, -1)
+	from = p.global_position
+	p.oath.current = "phantom_step"
+	p.oath.cd.clear()
+	p.oath_pressed = true
+	await frames(2)
+	p.take_damage(30.0, wolf.global_position)
+	check(is_equal_approx(p.health, p.max_health), "no blow finds you while you step")
+	check(is_instance_valid(p.oath._decoy) and wolf.threat == p.oath._decoy, "with True Trace the wolf goes for what you left behind")
+	for i in 120:
+		if p.swing < 0:
+			break
+		await physics_frame
+	p.move_input = Vector2.ZERO
+	var gone := (p.global_position - from).length()
+	check(gone > 5.0 and gone < 8.5 and p.global_position.z > wolf.global_position.z, "six metres in a breath, through whoever stands there (%.1f m)" % gone)
+	check(wolf.health < full, "who feels it (%.0f)" % (full - wolf.health))
+	check(p.oath.marked(wolf), "and is marked")
+	check(p.oath.step_t > 0.0 and is_equal_approx(p.oath.after_step(), 1.5) and is_equal_approx(p.oath.after_step(), 1.0), "your next blow hits half as hard again, once")
+	for i in 240:
+		if not is_instance_valid(p.oath._decoy):
+			break
+		await physics_frame
+	check(wolf.threat == p, "and when it fades he remembers you")
+
+	# --- Perfect Counter ---
+	p.oath._unmark(wolf)
+	p.global_position = Vector3(0, 0.05, 0)
+	wolf.global_position = Vector3(0, 0, 1.7)
+	p.health = p.max_health
+	full = wolf.health
+	var who := [null]
+	p.oath.answered.connect(func(f: Node3D) -> void: who[0] = f)
+	await use("perfect_counter")
+	check(p.oath.counter_t > 0.3, "said (%.2f s to be hit in)" % p.oath.counter_t)
+	p.take_damage(40.0, wolf.global_position)
+	check(is_equal_approx(p.health, p.max_health) and who[0] == wolf, "his blow doesn't land")
+	check(full - wolf.health > 60.0 and wolf.is_staggered(), "yours does (%.0f)" % (full - wolf.health))
+	check(p.oath.marked(wolf), "and he is marked for it")
+	check(p.oath.wait("perfect_counter") < 10.0, "well said comes back sooner (%.1f s)" % p.oath.wait("perfect_counter"))
+	for i in 90:
+		if p.swing < 0:
+			break
+		await physics_frame
+	await use("perfect_counter")
+	await frames(60)
+	p.take_damage(10.0, wolf.global_position)
+	check(p.health < p.max_health, "too early, and it lands")
+
+	# --- Heaven's Judgement ---
+	p.health = p.max_health
+	troll.global_position = Vector3(-6, 0, 6)
+	p.oath.mark(troll)
+	p.oath.mark(wolf)
+	var was := [wolf.health, troll.health, far.health]
+	await use("heavens_judgement")
+	await frames(50)
+	check(wolf.health < was[0] and troll.health < was[1] and far.health == was[2], "lightning on everybody who is marked, and nobody else (%.0f, %.0f, %.0f)" % [was[0] - wolf.health, was[1] - troll.health, was[2] - far.health])
+	check(not p.oath.marked(wolf) and not p.oath.marked(troll), "and the marks are gone")
+	wolf.global_position = Vector3(40, 0, 40)
+	troll.global_position = Vector3(-40, 0, 40)
+	p.oath.cd.clear()
+	p.oath.current = "heavens_judgement"
+	said = ""
+	for i in 120:
+		if p.swing < 0:
+			break
+		await physics_frame
+	p.oath_pressed = true
+	await frames(3)
+	check(said == "Nobody is marked.", "with nobody marked and nobody near it says so: %s" % said)
+	for k in 3:
+		p.oath.count_blow(far)
+	check(p.oath.marked(far), "three blows of your own mark a foe, too")
+	p.oath.known = ["oathguard", "binding_law", "edict"]
+	far.global_position = Vector3(0, 0, 14)
 
 	# --- The button's own power ---
 	p.oath.current = "oathguard"

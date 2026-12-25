@@ -19,9 +19,6 @@ d["people"]={
 ALL2=["no_such_person","straw_hat","off_the_map","first_and_last","nightfall","one_line"]
 d["posts"]=[
  {"is":["ronin","waits"],"at":{"kaizen":["hk",-7.2,-32.6,80,"Arms_Folded"]}},
- # those who live here, whatever happens
- {"at":{"natsu":["ts",-43.0,43.8,150,"Idle"],"goro":["ts",-27.6,48.9,-120,"Interact"],"hana":["ts",-25.4,47.0,-60,"Idle"],"riku":["ts",-53.4,46.2,120,"Idle"],"sayo":["ts",-9.0,31.4,170,"Idle"]},"unless":"natsu_here"},
- {"at":{"goro":["ts",-27.6,48.9,-120,"Interact"],"hana":["ts",-25.4,47.0,-60,"Idle"],"riku":["ts",-53.4,46.2,120,"Idle"],"sayo":["ts",-9.0,31.4,170,"Idle"]},"if":"natsu_here"},
  # 1
  {"quest":"no_such_person","steps":["rhen","sato","pottery","osen","kihei","isolde"],"at":{"isolde":"sweeping"}},
  # 2
@@ -50,6 +47,8 @@ d["posts"]=[
  {"after":"one_line","is":["honour","terukage"],"at":{"shiori":"keep_top","kage":["ts",-13.2,66.4,40,"Kneel_Pray"]}},
  {"after":"one_line","is":["honour","kaizen"],"at":{"shiori":["hk",1.9,50.4,180,"Idle"],"hisato":"keep_top"}},
  {"after":"one_line","is":["honour","tsukimi"],"at":{"shiori":["hk",1.9,50.4,180,"Idle"],"hisato":"keep_top"}},
+ # those who live at Tsukimi, wherever else they were wanted (Natsu walks to Hanakawa to hear whose name it is)
+ {"at":{"natsu":["ts",-43.0,43.8,150,"Idle"],"goro":["ts",-27.6,48.9,-120,"Interact"],"hana":["ts",-25.4,47.0,-60,"Idle"],"riku":["ts",-53.4,46.2,120,"Idle"],"sayo":["ts",-9.0,31.4,170,"Idle"]}},
  # the old lord, who doesn't come down
  {"unless":"honour","at":{"hisato":"keep_top"}},
 ]

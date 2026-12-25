@@ -295,10 +295,12 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	super(delta)
-	if copy or whole or state != "fight" or player.dead or arena == null:
+	if copy or whole or player.dead or arena == null:
 		return
 	_under_t -= delta
 	_snuff_t -= delta
+	if state != "fight":
+		return
 	if _snuff_t <= 0.0:
 		_snuff_t = rng.randf_range(float(arena.cfg.snuff[0]), float(arena.cfg.snuff[1]))
 		_lamp_i = arena.nearest_lit(global_position)

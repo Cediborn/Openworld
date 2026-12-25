@@ -26,13 +26,13 @@ void fragment() {
 	// The opening of the lids is nearly as wide as the ball, so without help the white would run out to the side and end
 	// in a straight edge. Here it narrows to a point at both corners, as an eye does: there the lids lie on it.
 	vec2 o = UV - vec2(0.496, 0.501);
-	float across = clamp(abs(o.x) / 0.215, 0.0, 1.0);
+	float across = clamp(abs(o.x) / 0.228, 0.0, 1.0);
 	float taper = 1.0 - across * across;
 	float room = o.y < 0.0 ? 0.090 * taper : 0.125 * taper;
 	float inside = clamp((room - abs(o.y)) / 0.045, 0.0, 1.0);
 	// The lids and lashes keep the light out of the corners and from under the upper lid.
 	float shade = mix(0.42, 1.0, smoothstep(0.0, 1.0, inside)) * (1.0 - 0.42 * smoothstep(0.55, 1.0, across));
-	vec3 flesh = vec3(0.085, 0.036, 0.026);
+	vec3 flesh = vec3(0.175, 0.085, 0.064);
 	col *= mix(vec3(1.0), vec3(1.0, 0.86, 0.80), smoothstep(0.40, 0.90, across));      // (redder towards the corners)
 	ALBEDO = mix(flesh, col * 0.90 * shade, smoothstep(0.0, 0.34, inside));
 	ROUGHNESS = mix(0.6, 0.09, smoothstep(0.0, 0.4, inside));

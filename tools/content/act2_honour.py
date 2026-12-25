@@ -80,7 +80,7 @@ Q["no_such_person"] = {
                    "Last night he was across from Umeya, the cloth shop. He only comes at dusk. He pays for his tea and says nothing.",
                    "@elara ...Kihei. Who is that? Out there, with the broom?"]},
         {"id": "isolde", "type": "flag", "flag": "isolde_found", "text": "Go with Elara to the woman with the broom", "pos": hk(-6.6, -26.4)}],
-    "rewards": {"coins": 150, "xp": 480, "rep": 4, "items": {"elixir": 1}}}
+    "rewards": {"coins": 150, "xp": 480, "rep": 4, "rep_with": "hanakawa", "items": {"elixir": 1}}}
 
 Q["straw_hat"] = {
     "title": "The Man in the Straw Hat", "type": "main", "chapter": 2, "region": "Hanakawa", "auto": True, "requires": ["no_such_person"],
@@ -115,7 +115,7 @@ Q["straw_hat"] = {
                    "@kaizen ...It's there. Between those two lines. I used to be able to read it.",
                    "@shiori There's a road behind the town that goes nowhere, with a guard on it. He says he's there so nobody gets lost.",
                    "Here's Grandfather's seal. They'll let you by. And come back and tell me. Everybody else tells me about the weather."]}],
-    "rewards": {"coins": 180, "xp": 560, "rep": 5, "items": {"elixir": 1}}}
+    "rewards": {"coins": 180, "xp": 560, "rep": 5, "rep_with": "hanakawa", "items": {"elixir": 1}}}
 
 Q["off_the_map"] = {
     "title": "The Road Off the Map", "type": "main", "chapter": 2, "region": "The Old Pass", "auto": True, "requires": ["straw_hat"],
@@ -155,7 +155,7 @@ Q["off_the_map"] = {
                    "@kaizen Te... ...No. I can hear it. It won't stay in my mouth.",
                    "@natsu It won't stay in anybody's. It was cut out, in front of that stone. It'd have to be put back where he can see it.",
                    "Go up and ask the lions. First and Last. They hear every name that goes up those stairs. And be polite. They mind that."]}],
-    "rewards": {"coins": 220, "xp": 760, "rep": 6, "items": {"elixir": 2}}}
+    "rewards": {"coins": 220, "xp": 760, "rep": 6, "rep_with": "hanakawa", "items": {"elixir": 2}}}
 
 Q["first_and_last"] = {
     "title": "First and Last", "type": "main", "chapter": 2, "region": "Tsukimi", "auto": True, "requires": ["off_the_map"],
@@ -170,7 +170,7 @@ Q["first_and_last"] = {
                    "@kaizen It was the spring festival. Nobody had put a lantern on that lake for ten years. And then one night somebody did.",
                    "@elara A man with a lantern. Again. ...He talked to my grandmother. He talked to your teacher. What does he say to people?"]},
         {"id": "step", "type": "flag", "flag": "phantom_learned", "text": "Go back to First", "pos": TEMPLE}],
-    "rewards": {"coins": 200, "xp": 900, "rep": 6, "items": {"oath_gold": 2}}}
+    "rewards": {"coins": 200, "xp": 900, "rep": 6, "rep_with": "hanakawa", "items": {"oath_gold": 2}}}
 
 Q["nightfall"] = {
     "title": "Nightfall", "type": "main", "chapter": 2, "region": "Hanakawa", "auto": True, "requires": ["first_and_last"],
@@ -198,7 +198,7 @@ Q["nightfall"] = {
                    "I have thought about that. It was only two words. He'll come by the corner with the bad lamp. I've moved my bed twice."]},
         {"id": "midnight", "type": "flag", "flag": "nightfall_begun", "text": "Wait on the square until midnight", "pos": SQUARE},
         {"id": "kage", "type": "flag", "flag": "kage_beaten", "text": "Put the four pieces in the four lanterns, and stop Kage", "pos": SQUARE}],
-    "rewards": {"coins": 350, "xp": 1200, "rep": 10, "items": {"oath_gold": 3, "elixir": 2}}}
+    "rewards": {"coins": 350, "xp": 1200, "rep": 10, "rep_with": "hanakawa", "items": {"oath_gold": 3, "elixir": 2}}}
 
 Q["one_line"] = {
     "title": "One Line", "type": "main", "chapter": 2, "region": "Hanakawa", "auto": True, "requires": ["nightfall"],
@@ -234,7 +234,7 @@ Q["one_line"] = {
                    "He paid with this. It isn't money, is it? It's a stone. It's warm.",
                    "@elara ...Where did he go?",
                    "@hk_genta South. The desert road. He asked if it was still hot there. I said, it's a desert. He seemed so pleased."]}],
-    "rewards": {"coins": 260, "xp": 900, "rep": 12, "items": {"oath_gold": 2, "elixir": 1}}, "on_complete_flags": ["act2_done"]}
+    "rewards": {"coins": 260, "xp": 900, "rep": 12, "rep_with": "hanakawa", "items": {"oath_gold": 2, "elixir": 1}}, "on_complete_flags": ["act2_done"]}
 
 
 def check(limit=120):

@@ -1,6 +1,6 @@
 # The game's tests, as the build server runs them (tools/ci/run_tests.sh): one line each,
 #   group | minutes it may take | test, with its arguments
-# The groups run side by side on five machines; keep them about as long as one another.
+# The groups run side by side on six machines; keep them about as long as one another.
 
 # World data tests
 2 | 6 | unit/world/world_data_test.gd
@@ -124,3 +124,17 @@
 2 | 8 | integration/cut_short_test.gd
 # Play every quest, shrine, treasure and event start to finish
 2 | 25 | integration/playthrough_test.gd
+# Act 2, "Honour": its six quests played from start to finish; Kaizen on the road and in a fight; then falling, walking off and
+# loading in every fight and scene of it, and the other two names in the book
+6 | 10 | integration/act_two_test.gd -- from=letters to=ronin
+6 | 8 | integration/act_two_test.gd -- from=road to=road
+6 | 8 | integration/act_two_test.gd -- from=lions to=lions
+6 | 9 | integration/act_two_test.gd -- from=night to=line
+6 | 7 | integration/ronin_test.gd
+1 | 6 | integration/act_two_ends_test.gd -- only=pass
+2 | 7 | integration/act_two_ends_test.gd -- only=lions
+6 | 9 | integration/act_two_ends_test.gd -- only=night
+5 | 7 | integration/act_two_ends_test.gd -- only=nest
+4 | 6 | integration/act_two_ends_test.gd -- only=waits
+6 | 9 | integration/act_two_ends_test.gd -- only=cut
+5 | 9 | integration/act_two_ends_test.gd -- only=ends

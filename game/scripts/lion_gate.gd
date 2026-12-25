@@ -479,6 +479,8 @@ func lesson(on: Callable) -> bool:
 				said[0] = true
 		player.oath.used.connect(heard)
 		player.oath.cd["phantom_step"] = 0.0
+		if player.oath.current != "phantom_step":      # (you have put something else on the button since)
+			Skills.grant(state, "h_step", true)
 		player.oath.wanted = true
 		var mark := first.inside(player.global_position)
 		mark.y = middle.y

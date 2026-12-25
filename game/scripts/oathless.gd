@@ -83,6 +83,7 @@ func setup(which: String, hero: Player, at: Vector3, yaw: float, seed_value: int
 	_dress(seed_value)
 	add_child(body)
 	body.scale = Vector3.ONE * float(cfg.get("scale", 1.0))
+	body.watching = player      # (nobody looks away in a fight)
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.36

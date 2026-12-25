@@ -87,3 +87,12 @@ integration/act_one_test.gd
 integration/act_one_ends_test.gd
 integration/cut_short_test.gd
 integration/playthrough_test.gd
+integration/ronin_test.gd
+integration/act_two_test.gd
+integration/act_two_ends_test.gd -- only=pass
+integration/act_two_ends_test.gd -- only=nest
+integration/act_two_ends_test.gd -- only=lions
+integration/act_two_ends_test.gd -- only=night
+integration/act_two_ends_test.gd -- only=waits
+integration/act_two_ends_test.gd -- only=cut
+integration/act_two_ends_test.gd -- only=ends

@@ -16,6 +16,7 @@ var _k := 1.0
 var _off := true
 var _side := 1.0
 var _light: OmniLight3D
+var _hid := false              # you are out of the picture
 
 
 func _ready() -> void:
@@ -86,6 +87,7 @@ func drop() -> void:
 	_off = true
 	_k = 1.0
 	who = null
+	_step_aside()
 	_light.light_energy = 0.0
 	set_process(false)
 
@@ -117,6 +119,17 @@ func _want() -> Transform3D:
 	return Transform3D.IDENTITY
 
 
+## You are not in your own way: a gun on your back or the rim of a shield would fill half the picture.
+func _step_aside() -> void:
+	if player.body == null:
+		return
+	var to := (global_position - player.global_position) * Vector3(1, 0, 1)
+	var hide_you := not _off and _k > 0.35 and to.length() < 1.25
+	if hide_you != _hid:
+		_hid = hide_you
+		player.body.visible = not hide_you
+
+
 func _process(delta: float) -> void:
 	if player == null or player.camera == null:
 		return
@@ -132,9 +145,12 @@ func _process(delta: float) -> void:
 			goal = w
 			goal_fov = FOV
 	global_transform = _from.interpolate_with(goal, e)
+	_step_aside()
 	fov = lerpf(_from_fov, goal_fov, e)
 	_light.light_energy = move_toward(_light.light_energy, 0.32 if not _off else 0.0, delta * 1.2)
 	if _off and _k >= 1.0:
-		player.camera.current = true
+		_step_aside()
+		if current:      # (a scene may be looking at something of its own by now)
+			player.camera.current = true
 		who = null
 		set_process(false)

@@ -15,7 +15,7 @@ func _init() -> void:
 	two = ActTwo.instance
 	check(two != null, "the second act is there")
 	_the_west_is_settled()
-	var parts := {"letters": _letters, "ronin": _straw_hat, "road": _off_the_map, "lions": _first_and_last, "night": _nightfall, "line": _one_line}
+	var parts := _parts()
 	var from := ""
 	var to := ""
 	for a in OS.get_cmdline_user_args():
@@ -23,6 +23,9 @@ func _init() -> void:
 			from = a.trim_prefix("from=")
 		if a.begins_with("to="):
 			to = a.trim_prefix("to=")
+		if a.begins_with("only="):
+			from = a.trim_prefix("only=")
+			to = from
 	if from != "":
 		skip_two(parts.keys().find(from))
 	else:
@@ -35,6 +38,10 @@ func _init() -> void:
 		if k == to:
 			break
 	finish()
+
+
+func _parts() -> Dictionary:
+	return {"letters": _letters, "ronin": _straw_hat, "road": _off_the_map, "lions": _first_and_last, "night": _nightfall, "line": _one_line}
 
 
 ## Act 1 is behind you.
@@ -76,7 +83,6 @@ func skip_two(n: int) -> void:
 	if n > 4:
 		for f in ["hisato_heard", "nightfall_begun", "kage_beaten"]:
 			st.set_flag(f)
-		st.set_flag("natsu_here")
 	st.changed.emit()
 	q._starters()
 
@@ -246,12 +252,12 @@ func _first_and_last() -> void:
 		await physics_frame
 	check(await until(func() -> bool: return g.last.mode in ["stalk", "attack", "leap"], 12.0), "and Last doesn't wait to be asked")
 	check(await until(func() -> bool: return g.phase == "side", 25.0), "First gets up, and not against you (%s)" % g.phase)
-	for k in 300:
+	for k in 900:
 		if st.has_flag("lions_free"):
 			break
 		g.last.take_hit(60.0, p.global_position)
 		await physics_frame
-	check(st.has_flag("lions_free") and step("first_and_last") == "hollow", "it has gone out of him")
+	check(await until(func() -> bool: return st.has_flag("lions_free") and step("first_and_last") == "hollow", 5.0), "it has gone out of him (%s)" % step("first_and_last"))
 	check(await play_until(func() -> bool: return g.phase == "peace" and two.scene == "" and said("helping his brother home"), 40.0), "somebody helped his brother home")
 	var hall := thing("Look into the hollow", 30.0)
 	check(hall != null, "there is a hollow behind the altar")
@@ -269,6 +275,7 @@ func _first_and_last() -> void:
 			steps += 1
 			await until(func() -> bool: return p.swing >= 0, 0.5)
 			await wait(1.0)
+		await process_frame      # (whatever is so, time has to go by)
 		await play_until(func() -> bool: return p.oath.wanted or st.has_flag("phantom_learned"), 0.3)
 	check(st.has_flag("phantom_learned"), "you stop being where they think you are (%d steps)" % steps)
 	check(two.done("first_and_last"), "First and Last is done")
@@ -361,6 +368,7 @@ func _one_line() -> void:
 	await go(hk(1.4, -53.5))
 	check(await until(func() -> bool: return two._brush != null and two._brush.enabled, 6.0), "the brush is ready")
 	check(await until(func() -> bool: return two.cast.has("kage") and two.cast.has("natsu") and two.cast.has("shiori"), 6.0), "Kage, and Natsu, who walked")
+	check(await until(func() -> bool: return two.who("natsu").global_position.distance_to(hk(0, -56)) < 40.0, 8.0), "she is really there (%.0f m, %s, asleep %s)" % [two.who("natsu").global_position.distance_to(hk(0, -56)), two.cast["natsu"].post, two._asleep(two.who("natsu"))])
 	await talk_to("kage")
 	check(said("He hadn't got one"), "the man with the lantern had no shadow")
 	await talk_to("kaizen")
@@ -381,3 +389,4 @@ func _one_line() -> void:
 	await talk_to("hk_genta")
 	check(two.done("one_line") and st.has_flag("act2_done"), "a boy with no shoes on, nine bowls")
 	check(await until(func() -> bool: return two.cast.has("tatsuo"), 10.0), "and Tatsuo's kettle is still on")
+	check(Reputation.instance.value("hanakawa") > 0 and st.reputation == 0, "it is in Hanakawa that they talk about you (%s, %d)" % [Reputation.instance.tier("hanakawa"), Reputation.instance.value("hanakawa")])

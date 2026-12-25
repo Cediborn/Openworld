@@ -353,6 +353,16 @@ of their own. Two of them are taught to you by the story and cost no point:
 | Binding Law | a ring runs out along the ground and holds what it reaches |
 | Edict of the First King | a field you stand in: foes inside it are slower and weaker, and your wounds close |
 
+Act 2 adds a fifth branch, **Honour**. The first two are taught by the story:
+
+| Power of Honour | What it does |
+|---|---|
+| Phantom Step | six metres in a breath, through whoever stands in the way; no blow finds you meanwhile, and your next one hits half as hard again. With *True Trace* your foes go for what you left behind |
+| Perfect Counter | said as the blow comes down: theirs doesn't land, and yours does |
+| Heaven's Judgement | lightning on everybody you have marked (by stepping through them, answering their blow, or three blows of your own) |
+
+A power you have just learned is on the button at once; hold the button (I on a keyboard) to change it.
+
 All of it is in `game/data/skills.json` (`scripts/skills.gd`, `skills_page.gd`; the moves run in `scripts/player.gd`, the
 powers in `scripts/oath_powers.gd`).
 
@@ -441,7 +451,18 @@ fruit, tea and juice. Inns and camp fires let you rest until morning or night.
   tax wagon; or get his captain, **Thessaly Marr**, to say what she has been counting. *The Iron Crown*: dusk, at his front gate.
   *Who Wears It*: you say who has the crown of the west: Maelis (ask her, or don't), Lord Odran bound by the Law, or
   nobody, and four towns at one table. It shows afterwards: the banners, who is in the Audience Chamber, what shops ask
-  and pay, how safe the roads are and who patrols them, and what neighbours say to each other. The story stops there for now.
+  and pay, how safe the roads are and who patrols them, and what neighbours say to each other.
+- **Act 2: Honour** (six quests in the Eastern Isles; `scripts/act_two.gd`, words and numbers in `data/act_two.json`, design in
+  `design/narrative/act-2-honour.md`). *No Such Person*: Captain Rhen has nineteen letters that came back from Hanakawa, where nobody
+  has ever heard of the people they are for; and there is a woman with a broom who smells thyme. *The Man in the Straw Hat*:
+  a ronin stands outside each house the night before. You wait for him at dusk, and it is a duel nobody dies of; then his own
+  shadow stands up behind him, says good evening, and takes a name. **Kaizen** comes with you. *The Road Off the Map*: a guard
+  on a road to nowhere, monkeys with something wrong with them, a pass, and **Tsukimi**, the village that was taken off the map;
+  four nests of crow-men have the four pieces of a board with a name on it. *First and Last*: two stone lions with one rule, one at a time,
+  face to face. *Nightfall*: midnight on the square, and **Kage**, who is only as solid as the lanterns are lit; then One Thousand
+  Shadows without the moon; then his whole name. *One Line*: you say whose name goes in the clan's book. It shows afterwards: who has the
+  keep, who carries water at Tsukimi, what Hanakawa's shops ask, how safe the eastern roads are, and whether there are
+  forty-eight lanterns on the lake. The story stops there for now.
 
 - **The Island's Heart**: Elder Tobin's first request, the three heart-stones.
 - **The Shattered Island** (main story): *A Strange Silence*, *The Frozen Expedition*, *Beneath the Ashes*, *The Glowing
@@ -671,6 +692,13 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
   *Royal Decree* rings in their ears; then the man himself. While the stone on his arm is lit little can hurt him. His
   *Binding Order* closes a ring round your feet: Oathguard breaks it, and his stone goes dark. Then he calls up those who did not
   live through their oath, and Maelis finds their names. Nobody has to die on those steps.
+- **In the Eastern Isles** (act 2): snow monkeys with the blight in them on the pass above Hanakawa; **crow-men**
+  (`scripts/crow_man.gd`, `crow_roosts.gd`) in four nests round Tsukimi, who drop on whoever comes near; and **Kaizen**, if you cross
+  him, with an edge of wind that flies from his sword.
+- **First and Last** (`scripts/stone_lion.gd`, `scripts/lion_gate.gd`), two stone lions before the temple. Keep their rule and First tests you
+  fairly; strike the one who waits and they both come. Then Last breaks it himself, and First gets up and fights beside you.
+- **Kage** (`scripts/kage.gd`, `scripts/nightfall.gd`): blows go through him like smoke until the four lanterns burn. He steps out of any
+  dark place and goes round putting them out again; a blow stops his hand. Then he puts out the moon.
 - **The Stone Hart**, the first guardian (`scripts/stone_hart.gd`, `scripts/hart_ring.gd`), nine metres to the tips of
   its antlers: it stamps, sweeps its antlers, kicks what stands behind it and charges. Get it to charge into one of the nine
   stones and it is stunned; break the crystals on its leg, shoulder and neck, and it kneels. Freed, it stays in its ring,
@@ -736,7 +764,7 @@ then `godot --headless --path game --import` and `godot --path game`.
 
 **Test**: `godot --headless --path game -s res://tests/integration/<name>_test.gd` (or `tests/unit/`; add `-- --mobile` for phone
 settings). Every test is listed in `tools/ci/tests.txt`. On every push to `main`, `.github/workflows/build.yml` runs them in
-five groups side by side (`tools/ci/run_tests.sh <group>`), including a full playthrough of the quests, builds Windows and
+six groups side by side (`tools/ci/run_tests.sh <group>`), including a full playthrough of the quests, builds Windows and
 Android at the same time, and publishes both only if everything passed: about 25 minutes. A test that fails is run once
 more; one that only passes the second time shows up as a warning on the run. Phone memory must stay under 620 MB, PC under 740
 (`pit_stability_test.gd`; raise it on purpose for a new realm, never past 800 on a phone),
@@ -821,14 +849,15 @@ memory step by step while the world loads.
 ## Known limits
 
 - The admin panel is switched on in every build for now (`admin_panel` in `data/game_config.json`); switch it off before a public release.
-  Its Story tab (`scripts/story_jump.gd`) puts a game at the start of any chapter of act 1's second half, with everything
-  before it done: the quick way to try a scene.
+  Its Story tab (`scripts/story_jump.gd`) puts a game at the start of any chapter of act 1's second half or of act 2, with
+  everything before it done: the quick way to try a scene.
 
 - The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
 - The barn, the wolves' den, the barrow and the Hart's Ring were designed without reference pictures. Heroes from Kesargarh, Kwaeso and (men) the Eastern Isles use painted faces, not photo ones.
 - The Stone Hart, the Oathless, the blighted beasts, Lord Odran and his soldiers have been fought by tests, not yet by a
   person: how hard they hit is a first guess. The sounds of act 1's second half were synthesized and measured, never heard.
-- The story ends with act 1 for now; what comes next is said in words only.
+- The story ends with act 2 for now; what comes next is said in words only. Act 2 has been played by tests, start to finish and all three
+  endings, not yet by a person: how hard Kaizen, the lions and Kage hit is a first guess, and its sounds were never heard.
 - Market stalls, tents and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
 - Phone memory is about 560 MB in the headless phone test (it was 780), and the Android app takes 603 to 685 MB in the
@@ -881,7 +910,7 @@ memory step by step while the world loads.
 | 25 Dec, early | **People look like people.** Everybody in the game has a new head made from photographs, with hair in strands, lashes, teeth and living eyes: they blink, look at you, move their mouths when they speak, wince and sleep. Forty-eight heads, so that each country has faces of its own, and children and old people. Townsfolk everywhere wear clothes cut from the cast's own and dyed in their own colours, with skin that matches their faces, aprons and satchels that lie on what they wear. People at peace stand easily with open hands, women in kimonos with their feet together. Shade is a little lighter, because sunlit ground throws light back. Shiori, from the owner's pictures. The gate guards' kettle hats sit above their eyes |
 | 25 Dec, midday | **Eyes that look at you.** In every new head the right eye turned the wrong way, and both turned half as far again as they should, so people looked past you or cross-eyed. Both fixed in all 48 heads; the tools that found it are in `tools/dev/`. |
 | 25 Dec, afternoon | **Heads turn.** People turn their heads to you when you come near or talk to them, and to each other; the eyes do the rest and stay on you in a conversation. The white of an eye narrows to a corner at the side instead of ending in a straight edge. The boy of Hanakawa has his eyes open. Six men had smudges of loose hair on their foreheads, and some townsfolk collars in rags: gone. Lips and chin go with the skull when a head turns (`heads/firm.py`). Test: faces_look_test.gd |
-| 25 Dec, morning | **Act 2's story is being put in** (not in a build yet: it is half tested). Its six quests from nineteen letters that came back to whose name goes in the book, Kaizen as the second companion with his Wind Blade and Lightning Draw, the duel with him, Kage and the night on the square, four crow-men's nests, blighted snow monkeys, the two stone lions, the three powers of Honour, 22 sounds. |
+| 25 Dec, evening | **Act 2, "Honour", from start to finish.** Its six quests from nineteen letters that came back to whose name goes in the book, Kaizen as the second companion with his Wind Blade and Lightning Draw, the duel with him, Kage and the night on the square, four crow-men's nests, blighted snow monkeys, the two stone lions, the three powers of Honour, 22 sounds. Then everything was played through, and mended where it didn't hold: a power you have just been taught is on the button at once (Binding Law wasn't, in act 1, and Phantom Step couldn't be learned); Kaizen's cuts and his wind land; Kage steps and puts out lanterns also while he fights; a scene can't begin twice; the view in a scene isn't pulled back to your own shoulder; the street empties for the duel, which keeps its hour, and Kage's first entrance is in the middle of the street, with a lamp that goes out over Ume's door. Natsu walks to Hanakawa to hear whose name it is (she never set out). Hanakawa has an opinion of you of its own (at 15 its shops take 10% off). Pictures for the three power buttons. The white under-collars of the kimonos no longer come through the coats, and the hero steps out of the picture when a face is looked at close by. The act can be started at any chapter from the DEV panel's Story tab. Tests: act_two_test.gd, act_two_ends_test.gd (falling and loading in every fight and scene, the other two endings), ronin_test.gd, oath_powers_test.gd |
 
 ## Keeping this README current
 

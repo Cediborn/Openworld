@@ -165,6 +165,6 @@ def plait(p,pal,red):
         g=o.mean(2); lo,hi=np.percentile(g,3),np.percentile(g,97); u=np.clip((g-lo)/(hi-lo),0,1); rd=np.stack([np.interp(u,np.linspace(0,1,len(red)),red[:,i]) for i in range(3)],2); c.own=(o*(1-v)+rd*v).astype(np.float32)
 if __name__=="__main__":
     for who in [a for a in sys.argv[1:] if a!="quick"] or ["hisato","kimono_m","kimono_f","isolde"]:
-        p=make(who); bake(p); write(p,COSTUMES+who,slots=True)
+        p=make(who); bake(p); write(p,COSTUMES+who,slots=True); import tuck; tuck.fix(COSTUMES+who+'.glb')
         if "quick" in sys.argv: continue
         show(p,'/tmp/b_%s.jpg'%who,views=("front",40,90,140,180,-90,-40),size=(280,640),photo=False); show(p,'/tmp/a_%s.jpg'%who,top=80,size=(420,470),scale=1.9/p.s,views=("front",40,90,180,-40),photo=False)

@@ -1,7 +1,7 @@
 name: Build game
 
 # Checks the game, builds it for Windows and Android, and puts both on the "latest" release.
-#   tests    every test in tools/ci/tests.txt, in five groups side by side
+#   tests    every test in tools/ci/tests.txt, in six groups side by side
 #   build    the Windows game and the Android APK, at the same time
 #   publish  only when all of that has worked
 # (One after the other this took 75 minutes; the tests alone were 66 of them.)
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [1, 2, 3, 4, 5]
+        group: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-game

@@ -678,9 +678,7 @@ func _take_law(t: int) -> void:
 		player.fx.ring(hall(1.4, 0.4, 14.2), 1.8, Color(ActOne.GOLD, 0.9))
 	if not await act.talk(t, act.lines("law")):
 		return
-	Skills.grant(act.state, "o_binding")
-	act.state.oath_power = "binding_law"
-	act.state.changed.emit()
+	Skills.grant(act.state, "o_binding", true)
 	act.state.set_flag("law_taken")
 	act.hud.show_banner("Binding Law", "Hold the mark's button to change what it says" if act.story.touch else "I changes the power, O speaks it")
 

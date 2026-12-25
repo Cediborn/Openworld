@@ -89,5 +89,6 @@ The oath's hidden score: Terukage +1, Tsukimi +1, Kaizen -1. In every case what 
 Quests: `tools/content/act2_honour.py`. People, posts, scenes, barks, gossip, numbers: `game/data/act_two.json`. The act:
 `scripts/act_two.gd`; `crow_roosts.gd`, `lion_gate.gd`, `ronin_duel.gd`, `nightfall.gd`; Kaizen as a companion: `ronin.gd`,
 `data/ronin.json`. The powers: `scripts/oath_powers.gd`, `data/skills.json` ("honour"). The land and the village:
-`data/tsukimi.json`, `scripts/tsukimi.gd`. Tests: `tests/integration/act_two_test.gd`, `act_two_ends_test.gd`,
-`lions_test.gd`.
+`data/tsukimi.json`, `scripts/tsukimi.gd`. Tests: `tests/integration/act_two_test.gd` (as you would play it, all six),
+`act_two_ends_test.gd` (falling, walking off and loading in every fight and scene; the lion who waits; the other two names),
+`ronin_test.gd`, `oath_powers_test.gd`. Pictures of every part as it plays: `tools/act_two_shot.gd`.

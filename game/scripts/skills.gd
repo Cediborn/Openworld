@@ -78,12 +78,14 @@ static func learn(state: GameState, id: String) -> bool:
 	return true
 
 
-## Something the story teaches: no point asked. Does nothing if it is already known.
-static func grant(state: GameState, id: String) -> void:
-	if id in state.skills or skill(id).is_empty():
+## Something the story teaches: no point asked. Does nothing if it is already known, but that take_up puts its power on
+## the button all the same.
+static func grant(state: GameState, id: String, take_up := false) -> void:
+	if skill(id).is_empty() or id in state.skills and not take_up:
 		return
-	state.skills.append(id)
-	if state.oath_power == "":
+	if not id in state.skills:
+		state.skills.append(id)
+	if state.oath_power == "" or take_up:
 		state.oath_power = str(skill(id).get("power", ""))
 	state.apply_stats()
 	state.changed.emit()

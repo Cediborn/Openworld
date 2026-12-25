@@ -247,7 +247,7 @@ func nudge() -> void:
 		var goals := goals_of(current_step(id))
 		for gi in goals.size():
 			var g: Dictionary = goals[gi]
-			if g.type == "choose" and state.flags.has(g.flag) and not goal_done(id, gi):
+			if (g.type == "choose" and state.flags.has(g.flag) or g.type == "flag" and state.has_flag(g.flag)) and not goal_done(id, gi):
 				_bump(id, gi)
 				break
 	quest_changed.emit()
@@ -288,7 +288,10 @@ func _give_rewards(id: String) -> void:
 		state.add_coins(int(r.coins))
 	if r.has("xp"):
 		state.add_xp(int(r.xp))
-	if r.has("rep"):
+	if r.has("rep") and r.has("rep_with"):      # (somebody else's good opinion than Brickton's)
+		if Reputation.instance:
+			Reputation.instance.add(str(r.rep_with), float(r.rep), str(defs[id].title))
+	elif r.has("rep"):
 		state.add_reputation(int(r.rep))
 	for it in r.get("items", {}):
 		state.add_item(it, int(r.items[it]))
@@ -309,7 +312,7 @@ func _reward_text(r: Dictionary) -> String:
 		var n := int(r.items[it])
 		parts.append(("%d× " % n if n > 1 else "") + state.item_name(it))
 	if r.has("rep"):
-		parts.append("+%d reputation" % int(r.rep))
+		parts.append("+%d reputation%s" % [int(r.rep), (" with " + str(Reputation.NAMES[r.rep_with])) if r.has("rep_with") else ""])
 	if r.has("smith"):
 		parts.append("sword upgrade")
 	if r.has("text"):

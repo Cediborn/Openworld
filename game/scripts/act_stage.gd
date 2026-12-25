@@ -216,6 +216,7 @@ func play(name: String, f: Callable) -> void:
 	_busy(true)
 	await f.call(t)
 	if t == _take:
+		quests.nudge()      # (what it has changed counts at once, or whatever called for the scene would call for it again)
 		_strike_set()
 
 

@@ -30,6 +30,7 @@ var _sweep_t := 0.0
 var _sweep_i := 0
 var _saver: Callable
 var _held := false                    # the clock, by us
+var _duel_hour := INF
 var _kaizen_here := false
 
 
@@ -279,6 +280,7 @@ func _clear_set() -> void:
 	if _pool and is_instance_valid(_pool):
 		_pool.queue_free()
 	_pool = null
+	_ume_lamp(false)
 	if cast.has("kage") and _post_for("kage").is_empty():
 		_let_go("kage")
 	if night:
@@ -424,6 +426,12 @@ func near_far(at: Vector3, r: float) -> bool:
 func _keep_clock() -> void:
 	var on_square := near(out(0.0, -56.0), 90.0)
 	var at := INF
+	if scene in ["ronin", "duel"]:          # it stays the hour it was when he came: nobody fights well in the dark
+		if _duel_hour == INF:
+			_duel_hour = world.sky.time_of_day
+		at = _duel_hour
+	else:
+		_duel_hour = INF
 	if on_square and scene == "nightfall":
 		at = 23.95
 	elif on_square and at_step("one_line", ["hear"]):
@@ -515,6 +523,7 @@ func _again(t: int) -> void:
 
 
 func _the_duel(t: int) -> void:
+	night._keep_indoors(true)      # (swords out, doors shut)
 	var v := who("kaizen")
 	var at := v.global_position if v else out(2.6, -3.2)
 	duel = RoninDuel.new()
@@ -584,8 +593,15 @@ func _lets_you_up(t: int) -> bool:
 func _kage_comes(t: int) -> void:
 	player.in_conversation = true
 	player.body.set_sword_drawn(false)
-	var at := duel.global_position
-	var yaw := duel.rotation.y
+	# Wherever the two of you have got to: this happens in the middle of the street, a few steps from the cloth shop.
+	await hud.fade(true, 0.35)
+	if not on(t):
+		hud.fade(false, 0.2)
+		return
+	var l := in_town(duel.global_position)
+	var at := out(0.2, -8.6)
+	var up_street := in_town(player.global_position).z < l.z
+	var yaw := facing("hk", 180.0 if up_street else 0.0)
 	duel.queue_free()
 	duel = null
 	hide_person("kaizen", false)
@@ -594,11 +610,14 @@ func _kage_comes(t: int) -> void:
 	var way := Vector3(sin(yaw), 0, cos(yaw))
 	var side := way.cross(Vector3.UP)
 	var there := ground(at.x - way.x * 2.1 + side.x * 0.5, at.z - way.z * 2.1 + side.z * 0.5)
-	if player.global_position.distance_to(at) < 2.0:
-		player.global_position = ground(at.x + way.x * 2.6, at.z + way.z * 2.6)
+	player.velocity = Vector3.ZERO
+	player.global_position = ground(at.x + way.x * 2.6 - side.x * 0.5, at.z + way.z * 2.6 - side.z * 0.5)
 	player.body.rotation.y = atan2(-way.x, -way.z)
+	player.yaw = player.body.rotation.y + PI
+	_ume_lamp(true)
 	stage("elara", ground(at.x + way.x * 3.0 - side.x * 1.7, at.z + way.z * 3.0 - side.z * 1.7), atan2(-way.x, -way.z), "Idle")
-	cam.shot(at + way * 3.6 + side * 1.9 + Vector3.UP * 1.25, there + Vector3.UP * 0.95, 1.0, 42.0)
+	cam.shot(at + way * 3.6 + side * 1.9 + Vector3.UP * 1.25, there + Vector3.UP * 0.95, 0.0, 42.0)
+	hud.fade(false, 0.5)
 	_pool = ShadowPool.make(self, at - way * 0.7, 1.3, data)
 	_pool.to(1.0, 1.2)
 	sound("shadow_step", there, 0.0, 60.0, 0.75)
@@ -624,13 +643,14 @@ func _kage_comes(t: int) -> void:
 		return
 	player.in_conversation = true
 	# "Ume." Across the street a lamp goes out.
-	var shop := out(-8.2, -2.6) + Vector3.UP * 2.0
-	cam.shot(out(1.6, -5.6) + Vector3.UP * 1.7, shop, 1.1, 40.0)
+	var shop := _ume_door()
+	cam.shot(out(-1.5, -4.3) + Vector3.UP * 1.6, shop + Vector3.UP * 0.05, 0.0, 46.0)
 	var v := who("kage")
 	if v:
 		v.body.play_once("Reach_Out", 0.2, 0.8)
 	if not await wait(t, 1.0):
 		return
+	_ume_lamp(false)
 	sound("lantern_out", shop, 4.0, 70.0, 0.8)
 	sound("name_gone", shop, 0.0, 90.0)
 	if player.fx:
@@ -660,7 +680,57 @@ func _kage_comes(t: int) -> void:
 		return
 	cam.done()
 	player.in_conversation = false
+	night._keep_indoors(false)
 	state.set_flag("ronin_fought")
+
+
+var _lamp: Node3D
+
+## Over the door of the cloth shop.
+func _ume_door() -> Vector3:
+	return out(-5.75, -2.6) + Vector3.UP * 1.95
+
+
+## The lamp at Umeya's door: there while he hasn't said her name yet.
+func _ume_lamp(burns: bool) -> void:
+	if burns:
+		if _lamp and is_instance_valid(_lamp):
+			return
+		_lamp = Node3D.new()
+		add_child(_lamp)
+		_lamp.global_position = _ume_door()
+		var paper := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.15
+		ball.height = 0.36
+		ball.radial_segments = 14
+		ball.rings = 7
+		paper.mesh = ball
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.95, 0.82, 0.62)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.72, 0.40)
+		m.emission_energy_multiplier = 2.2
+		paper.material_override = m
+		_lamp.add_child(paper)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.72, 0.42)
+		l.light_energy = 2.4
+		l.omni_range = 7.0
+		l.shadow_enabled = false
+		l.position = Vector3(0, -0.05, 0)
+		_lamp.add_child(l)
+		_lamp.set_meta("light", l)
+		_lamp.set_meta("paper", m)
+	elif _lamp and is_instance_valid(_lamp):
+		var gone_ := _lamp
+		_lamp = null
+		var tw := gone_.create_tween().set_parallel()
+		tw.tween_property(gone_.get_meta("light"), "light_energy", 0.0, 0.5)
+		tw.tween_property(gone_.get_meta("paper"), "emission_energy_multiplier", 0.0, 0.5)
+		tw.chain().tween_interval(0.4)
+		tw.chain().tween_property(gone_, "scale", Vector3.ONE * 0.01, 0.25)
+		tw.chain().tween_callback(gone_.queue_free)
 
 
 const DUEL_VOICES := {"step": ["oathless_step", -18.0], "swing": ["sword_swing_1", -3.0], "guard": ["block", -1.0], "open": ["block", 2.0], "tell": ["sword_draw", 0.0], "wind": ["wind_blade", 0.0], "slam": ["quake", 0.0]}
@@ -797,9 +867,7 @@ func _phantom(t: int) -> void:
 	var g := LionGate.instance
 	if not await talk(t, lines("phantom")):
 		return
-	Skills.grant(state, "h_step")
-	state.oath_power = "phantom_step"
-	state.changed.emit()
+	Skills.grant(state, "h_step", true)
 	hud.show_banner("Phantom Step", "Tap the mark as he jumps" if story.touch else "Press O as he jumps")
 	if not await g.lesson(func() -> bool: return on(t)):
 		if on(t):
@@ -925,7 +993,7 @@ func _write(t: int) -> void:
 	hud.show_banner(cfg.settled[what][0], cfg.settled[what][1])
 	quests.nudge()
 	# What was in the stone is on your arm now, next to the Law.
-	Skills.grant(state, "h_counter")
+	Skills.grant(state, "h_counter", true)
 	get_tree().create_timer(6.0, false).timeout.connect(func() -> void:
 		if state.oath_power != "" and "h_counter" in state.skills:
 			hud.toast("The stone is only a stone now. What was in it is on your arm: Perfect Counter.", "quest"))

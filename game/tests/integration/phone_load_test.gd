@@ -17,6 +17,8 @@ const PLACES := [
 	["Swanmere", -90, -20, -90, -80, 11.0, 450, 420],
 	["the Ember Wastes", 150, 330, 200, 300, 12.0, 200, 460],
 	["Glow Hollow", -150, 330, -116, 311, 20.5, 320, 440],
+	["the square of Hanakawa", -424.3, 424.3, -408.7, 408.7, 11.0, 900, 450],
+	["Hanakawa's main street at night", -444.1, 446.9, -424.3, 424.3, 21.0, 900, 450],
 	["Tsukimi's street", -792.3, 799.4, -780, 822.4, 11.0, 700, 450],
 	["the lake of Tsukimi from the pass", -746, 750.2, -824.5, 830.2, 9.0, 700, 600],
 ]

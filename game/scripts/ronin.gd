@@ -147,6 +147,7 @@ func _process(delta: float) -> void:
 		if not fighting:
 			_notice()
 	_sheathe()
+	_follow_through(delta)
 	if not _dash.is_empty():
 		_run_through(delta)
 

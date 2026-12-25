@@ -260,12 +260,7 @@ func _process(delta: float) -> void:
 	hud.set_sick(player.sick_t > 0.0)
 	for k in cds:
 		cds[k] = maxf(0.0, cds[k] - delta)
-	if _then_t > 0.0:
-		_then_t -= delta
-		if _then_t <= 0.0 and _then.is_valid():
-			var f := _then
-			_then = Callable()
-			f.call()
+	_follow_through(delta)
 	if _ring_t > 0.0:
 		_keep_ring(delta)
 	if not on:
@@ -278,6 +273,17 @@ func _process(delta: float) -> void:
 		if not fighting:
 			_notice()
 	_look_after(delta)
+
+
+## What a gesture comes to, at its moment (_gesture).
+func _follow_through(delta: float) -> void:
+	if _then_t <= 0.0:
+		return
+	_then_t -= delta
+	if _then_t <= 0.0 and _then.is_valid():
+		var f := _then
+		_then = Callable()
+		f.call()
 
 
 func _later(secs: float, f: Callable) -> void:

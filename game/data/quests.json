@@ -1441,6 +1441,7 @@
     "coins": 150,
     "xp": 480,
     "rep": 4,
+    "rep_with": "hanakawa",
     "items": {
      "elixir": 1
     }
@@ -1545,6 +1546,7 @@
     "coins": 180,
     "xp": 560,
     "rep": 5,
+    "rep_with": "hanakawa",
     "items": {
      "elixir": 1
     }
@@ -1683,6 +1685,7 @@
     "coins": 220,
     "xp": 760,
     "rep": 6,
+    "rep_with": "hanakawa",
     "items": {
      "elixir": 2
     }
@@ -1755,6 +1758,7 @@
     "coins": 200,
     "xp": 900,
     "rep": 6,
+    "rep_with": "hanakawa",
     "items": {
      "oath_gold": 2
     }
@@ -1833,6 +1837,7 @@
     "coins": 350,
     "xp": 1200,
     "rep": 10,
+    "rep_with": "hanakawa",
     "items": {
      "oath_gold": 3,
      "elixir": 2
@@ -1937,6 +1942,7 @@
     "coins": 260,
     "xp": 900,
     "rep": 12,
+    "rep_with": "hanakawa",
     "items": {
      "oath_gold": 2,
      "elixir": 1

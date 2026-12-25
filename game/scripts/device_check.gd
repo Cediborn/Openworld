@@ -20,6 +20,8 @@ const STOPS := [
 	["keep", Vector2(-130, 70), Vector3(-130, 9.0, 130), 11.0],
 	["wood", Vector2(-352, 166), Vector3(-362, 2.0, 215), 10.0],
 	["ring", Vector2(-742, -304), Vector3(-790, 2.5, -320), 9.0],
+	["hanakawa", Vector2(-424.3, 424.3), Vector3(-408.7, 3.0, 408.7), 11.0],
+	["tsukimi", Vector2(-792.3, 799.4), Vector3(-780.0, 90.0, 822.4), 11.0],
 ]
 
 var world: Node
@@ -66,6 +68,7 @@ func _run() -> void:
 	var e: Expansion = world.expansion
 	check(e != null and e.farm != null and e.barrow != null, "Hollow Farm and the Old Barrow are in the world")
 	check(e != null and e.church != null and e.chateau != null and e.palace != null and e.fortress != null and e.hanakawa != null and e.kwaeso != null and e.sites.size() == 2, "every town and castle is in the world")
+	check(e != null and e.tsukimi != null and ActTwo.instance != null and LionGate.instance != null, "Tsukimi, its lions and the second act are in the world")
 	check(e != null and e.ring != null and e.muster != null and e.scars.size() == 2, "the Hart's Ring, the Last Muster and the sick ground are in the world")
 	if e and e.farm:
 		check(e.farm.people.has("maren") and e.farm.people.has("elara"), "Maren and Elara are in the world")

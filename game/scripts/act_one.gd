@@ -254,9 +254,7 @@ func _the_lesson(t: int) -> void:
 		if not await talk(t, lines("lesson_start")):
 			return
 		state.set_flag("oath_lesson_begun")
-	Skills.grant(state, "o_guard")
-	state.oath_power = "oathguard"
-	state.changed.emit()
+	Skills.grant(state, "o_guard", true)
 	hud.show_banner("Oathguard", "Tap the mark when the light reaches you" if story.touch else "Press O when the light reaches you")
 	player.oath.brief = float(L.hold)
 	var good := 0
