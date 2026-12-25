@@ -66,6 +66,7 @@ def write(n):
     sink=np.interp(d["h"][u],[0.10,0.42],[-0.0011,0.0004]); M[n+"_hair"]=(d["Pd"][u]+Nd[u]*sink[:,None],Nd[u],flip(uvd[u]),inv.reshape(-1,3),[W[i] for i in near],{"color":np.stack([hh,hh,hh,np.ones(len(hh))],1)})      # (its edge is skin yet, and is lit as skin)
     P,En,Euv,Ef=ey_.load(model); P=P.copy()
     for sd in (-1,1): P[P[:,0]*sd>0]+=w["eyemove"][sd]
+    Euv=Euv.copy(); k_=P[:,0]<0; Euv[k_,0]=2*0.496-Euv[k_,0]      # (the base model's right eye wears its picture mirrored: it would turn the other way)
     M[n+"_eyes"]=(P,En,Euv,Ef,[{"Head":1.0}]*len(P))
     # lashes and hair in strands: both off the one sheet (strands.png)
     dark=np.array([0.012,0.009,0.008]) if fh.prof.SAME.get(n,n) not in ("isolde","hisato","aldric","brannoc") else np.array([0.10,0.09,0.08]); w["blink_k"]=None; lp,lu,lf,lb=life.lashes(w,model); a,b=strands.LASH_UP,strands.LASH_LOW; upper=lu[:,0]<=1.0; bx=np.where(upper[:,None],[a],[b]).astype(float); luv=np.stack([(bx[:,0]+(lu[:,0]%1.0001)*bx[:,2])/strands.W,(bx[:,1]+(1-lu[:,1])*(bx[:,3]-2)+1)/strands.H],1); ln=np.tile([0,0.2,0.98],(len(lp),1))

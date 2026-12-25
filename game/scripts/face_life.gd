@@ -11,8 +11,11 @@ const NEAR := 15.0
 const SAID := [[[0.42, 0.10, 0.0], 3], [[0.62, 0.0, 0.0], 2], [[0.22, 0.75, 0.0], 3], [[0.30, 0.0, 0.85], 2], [[0.14, 0.25, 0.25], 3], [[0.02, 0.0, 0.10], 3]]
 ## How far the eyes turn before the head has to (degrees to a side, up and down).
 const REACH := Vector2(24.0, 13.0)
-## Degrees of the eyeball in one whole sheet of its picture.
-const SHEET_TURN := 250.0
+## Degrees of the eyeball in one whole sheet of its picture. (Measured with tools/dev/eye_sheet.py: 372. The balls are a
+## third bigger than real ones behind lids of the right size, so an eye that turned the whole way would look past you.)
+const SHEET_TURN := 430.0
+## How far down the eyes are when they look straight ahead: the lower lid touches the iris (degrees).
+const REST := -6.0
 
 var body: ExplorerBody
 ## Somebody or something it keeps its eyes on (null: it looks where it likes, and at you when you are close).
@@ -188,9 +191,9 @@ func _gaze(delta: float) -> void:
 			seen = _towards(where)
 		if seen != Vector2.INF and absf(seen.x) < REACH.x * 1.6 and absf(seen.y) < REACH.y * 2.0:
 			# (the lids go along with an eye that looks up or down: the eye itself turns less than it seems to)
-			_look_to = Vector2(seen.x, seen.y * 0.55 - 3.5) + Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.0, 1.0))
+			_look_to = Vector2(seen.x, seen.y * 0.55 + REST) + Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.0, 1.0))
 		else:
-			_look_to = Vector2(rng.randf_range(-13, 13), rng.randf_range(-9, 0))
+			_look_to = Vector2(rng.randf_range(-13, 13), rng.randf_range(-9, 0) + REST * 0.5)
 		_look_to = _look_to.clamp(-REACH, REACH)
 	_look = _look.lerp(_look_to, 1.0 - exp(-26.0 * delta))
 	_eyes.set_shader_parameter("gaze", Vector2(_look.x, -_look.y) / SHEET_TURN)
