@@ -99,6 +99,17 @@ var gun_hip: Node3D
 ## Leans the chest up or down to follow the aim (radians, + = up).
 var aim_pitch := 0.0
 var _aim_mod: AimLean
+## Whom or what they keep their eyes on, head and all (null: you, when you are near; see FaceLife).
+var watching: Node3D
+## They are talking with you: they don't look away.
+var heeding := false
+## How far the head is turned from where the movement holds it (degrees to its own left, and up). FaceLife turns it.
+var head_turn := Vector2.ZERO:
+	set(v):
+		head_turn = v
+		if _head_mod:
+			_head_mod.active = v.length_squared() > 0.01
+var _head_mod: HeadTurn
 var _grip_ik: ForeGripIK
 ## Foot planting on uneven ground (FootPlant): the owner switches it on while
 ## standing or walking on the ground, and says what to ignore in the raycasts.
@@ -208,6 +219,10 @@ func _assemble() -> void:
 	skeleton.add_child(upper)
 	_grip = Grip.new()
 	skeleton.add_child(_grip)
+	_head_mod = HeadTurn.new()
+	_head_mod.body = self
+	_head_mod.active = false
+	skeleton.add_child(_head_mod)
 
 
 static var _library: AnimationLibrary
@@ -2473,6 +2488,30 @@ class AimLean:
 			var axis := (pg.basis.inverse() * Vector3(-1, 0, 0)).normalized()
 			var pose := sk.get_bone_pose_rotation(i)
 			sk.set_bone_pose_rotation(i, Quaternion(axis, body.aim_pitch * b[1]) * pose)
+
+
+## Turns the neck and the head by body.head_turn, on top of whatever the movement does with them.
+class HeadTurn:
+	extends SkeletonModifier3D
+	const SHARE := [["Neck", 0.4], ["Head", 0.6]]
+	var body: ExplorerBody
+
+	func _process_modification() -> void:
+		if body == null:
+			return
+		var sk := get_skeleton()
+		var yaw := deg_to_rad(body.head_turn.x)
+		var pitch := deg_to_rad(body.head_turn.y)
+		var side := Vector3(-cos(yaw), 0, sin(yaw))       # their right, once they have turned
+		for b: Array in SHARE:
+			var i := sk.find_bone(b[0])
+			if i < 0:
+				continue
+			var k: float = b[1]
+			var turn := Basis(side, pitch * k) * Basis(Vector3.UP, yaw * k)
+			var parent := sk.get_bone_parent(i)
+			var held := sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis()
+			sk.set_bone_pose_rotation(i, (held.inverse() * turn * held).get_rotation_quaternion() * sk.get_bone_pose_rotation(i))
 
 
 ## Hats (tools/blender/hats.py): which piece of hats.glb, which outfit colour dyes it, and its own.

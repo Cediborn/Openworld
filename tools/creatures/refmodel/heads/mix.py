@@ -64,7 +64,9 @@ def shape(n,w):
     for m,k in q.get("toward",()): T+=k*(marks(m)-base)
     if q.get("like"):
         mean=np.mean([marks(m) for m in USUAL],0)
-        for m,k in q["like"]: T+=k*(marks(m)-mean)*(0.93 if fh.MODEL[n]=="female" else 1.0)
+        for m,k in q["like"]:
+            d=marks(m)-mean; d[:,1]-=d[[33,133,263,362],1].mean()        # (a woman's eyes lie lower on her body than a man's: only the face counts)
+            T+=k*d*(0.93 if fh.MODEL[n]=="female" else 1.0)
     w["T"]=T; w["nose_z"]=T[[1,4],2].mean()
 def lin(q): q=np.asarray(q,float); return np.where(q<=0.04045,q/12.92,((q+0.055)/1.055)**2.4)
 def srgb(q): return np.where(q<=0.0031308,q*12.92,1.055*np.maximum(q,1e-9)**(1/2.4)-0.055)

@@ -70,6 +70,11 @@ def grow(n,r,weights,seed=7,thick=1.0):
     rng=np.random.default_rng(seed); P,F,h,uv=r["Pd"],r["F"],r["h"],r["uv"]; key=r["key"]; N=r["smoothN"](P,F,key); short=hs.POLE[n][0]=="from"; tree=BVHTree.FromPolygons([Vector(x) for x in P],F.tolist())
     img=r["img"].astype(np.float32); S=img.shape[0]; hm=(r["hm"]>0.9).astype(np.float32); med=np.median(img[hm>0.5].mean(1)); hm=cv2.erode(hm,np.ones((5,5)))*(img.mean(2)<med*2.6); w_=lambda q: cv2.GaussianBlur(img*hm[...,None],(0,0),q)/np.maximum(cv2.GaussianBlur(hm,(0,0),q),1e-3)[...,None]; img=np.where(cv2.GaussianBlur(hm,(0,0),5)[...,None]>0.25,w_(5),w_(22)); lin=np.where(img<=0.04045,img/12.92,((img+0.055)/1.055)**2.4); near=cKDTree(P); base_w=cKDTree(r["w"]["H"]["P"]).query(r["base"])[1]
     A=P[F]; area=np.linalg.norm(np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]),axis=1)/2; hf=h[F].mean(1); hair=area*(hf>=0.5)
+    # (a lock that the photograph has by itself on a forehead stays painted: strands on it would be a smudge)
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    _,kk=np.unique(np.round(P*1e5).astype(int),axis=0,return_inverse=True); kk=kk.ravel(); on=np.where(hf>=0.5)[0]; K_=kk[F[on]]; nk=kk.max()+1
+    _,lab=connected_components(coo_matrix((np.ones(len(on)*2),(np.r_[K_[:,0],K_[:,1]],np.r_[K_[:,1],K_[:,2]])),shape=(nk,nk)),directed=False)
+    part=lab[K_[:,0]]; size=np.bincount(part,weights=area[on]); small=size[part]<0.06*size.sum(); front=A[on].mean(1)[:,2]>r["C"][2]+0.030; alone=np.zeros(len(F),bool); alone[on[small&front]]=True; hair=hair*~alone; lone=np.zeros(nk,bool); lone[K_[small&front].ravel()]=True
     def at(p):
         q,nr,i,_=tree.find_nearest(Vector(p)); q=np.array(q); t=F[i]; a,b,c=P[t]; v0,v1,v2=b-a,c-a,q-a; d00,d01,d11,d20,d21=v0@v0,v0@v1,v1@v1,v2@v0,v2@v1; den=max(d00*d11-d01*d01,1e-14); y=(d11*d20-d01*d21)/den; z=(d00*d21-d01*d20)/den; w=np.array([1-y-z,y,z]); m=w@N[t]; m/=max(np.linalg.norm(m),1e-6); return q,m,float(w@h[t]),w@uv[t],t
     def spots(p,count,gap):
@@ -87,7 +92,7 @@ def grow(n,r,weights,seed=7,thick=1.0):
         nonlocal m
         q,nr,hh,tuv,t=at(p0); d=flow(n,r,q[None],nr[None])[0]; 
         if back: q,nr,hh,tuv,t=at(q-d*back); d=flow(n,r,q[None],nr[None])[0]
-        turn=rng.normal(0,0.10); side=np.cross(nr,d); d=d*math.cos(turn)+side*math.sin(turn); pts=[(q,nr,d,tuv)]; ds=length/segs; over=0.0; first=hh>=0.4
+        turn=rng.normal(0,0.10); side=np.cross(nr,d); d=d*math.cos(turn)+side*math.sin(turn); pts=[(q,nr,d,tuv)]; ds=length/segs; over=0.0; first=hh>=0.4 or short        # (short hair never sets out over bare skin)
         for k in range(segs):
             q2,n2,h2,uv2,t2=at(pts[-1][0]+pts[-1][2]*ds+pts[-1][1]*0.001); 
             if h2>=0.4: first=True
@@ -113,7 +118,7 @@ def grow(n,r,weights,seed=7,thick=1.0):
     for p in spots(hair,cnt,0.0094/math.sqrt(thick)): top=rng.uniform(0.0008,0.0030); laid+=strip(p,L0*rng.uniform(0.75,1.3),rng.uniform(0.018,0.027),int(rng.choice(CELLS["full"])),lambda t,top=top: -0.0002+top*math.sin(math.pi*min(t*0.95+0.04,1))+0.0006*t,out=0.012 if short else 0.004)
     for p in spots(hair,cnt//2,0.0145/math.sqrt(thick)): top=rng.uniform(0.0025,0.0052); laid+=strip(p,L0*rng.uniform(0.8,1.4),rng.uniform(0.016,0.026),int(rng.choice(CELLS["thin"])),lambda t,top=top: 0.0004+top*math.sin(math.pi*min(t,1)),out=0.014 if short else 0.005)
     # where it grows out of the skin
-    rim=area*((h[F].max(1)>=0.5)&(h[F].min(1)<0.5)); ed=0
+    rim=area*((h[F].max(1)>=0.5)&(h[F].min(1)<0.5)&~lone[kk[F]].any(1)); ed=0
     for p in spots(rim,int(150*thick),0.0042):
         if short and n not in BACK and p[2]>C0[2]+0.055 and abs(p[0])<0.045: continue      # (one tuft by itself on a forehead is a smudge)
         ed+=strip(p,rng.uniform(0.020,0.036),rng.uniform(0.011,0.017),int(rng.choice(CELLS["edge"])),lambda t: 0.0003+0.0016*t,segs=3,back=0.0 if short else rng.uniform(0.001,0.006),out=0.010 if short else 0.0)
