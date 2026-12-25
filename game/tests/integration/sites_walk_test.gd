@@ -115,5 +115,27 @@ func _init() -> void:
 	check(await route([[0, -4.0]]) and absf(up() - 8.9) < 0.15, "up the keep's steps into its entrance hall (%.2f m up)" % up())
 	check(await route([[2.35, 10.3], [2.35, 15.7], [0.85, 15.7], [0.85, 10.4]]) and absf(up() - 14.4) < 0.2, "up the keep's stairs to the first floor (%.2f m up)" % up())
 	await rooms_hold()
+
+	# ---- Jharna ----
+	s = by_id.jharna
+	check(absf(s.global_position.y - 6.6) < 0.01, "Jharna stands on the ground, not in its own well")
+	await drop_at(s.spot("gate_out"))
+	check(await route([[-26, 1.6], [-21.5, 0.0], [-19.8, 0.0]]) and absf(up() - 0.1) < 0.15, "in from the desert to the rim of the well (%.2f m up)" % up())
+	check(world.state.has_flag("disc:d_jharna"), "Jharna is discovered")
+	var down := []
+	for j in range(1, 11):          # down the west side: every flight ends where the next one begins
+		var x := -(19.0 - 1.25 * (j - 1)) + 0.39
+		down.append_array([[x, 0.0], [x, 3.0]] if j % 2 else [[x, 2.975], [x, 0.0]])
+	check(await route(down + [[-4.0, 0.0]]) and absf(up() + 22.0) < 0.2, "down ten flights of small steps to the bottom (%.2f m up)" % up())
+	var floors := []
+	var well := await route([[0, 0], [8, 0], [12, 0], [12, -5.5], [14.7, -5.5]])
+	for k in 5:
+		var side := -1.0 if k % 2 == 0 else 1.0
+		well = well and await route([[14.7, 0.3 * side], [14.7, 6.95 * side], [16.4, 6.95 * side], [16.4, 0.2 * side]])
+		floors.append(snappedf(up(), 0.1))
+	for k in 5:
+		well = well and absf(float(floors[k]) - [-17.6, -13.2, -8.8, -4.4, 0.1][k]) < 0.12
+	check(well, "and up through the five galleries to the hall on the rim %s" % [floors])
+	await rooms_hold()
 	print("%d failure(s)" % fails)
 	quit(1 if fails > 0 else 0)

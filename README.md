@@ -40,7 +40,7 @@ in place, Openworld included, and keeps your saves.
 |---|---|
 | World | 2 km across: the original island (five zones) inside a ring of outer lands |
 | Named places to discover | 42 |
-| Major buildings and sites | Brickton, the Church of the Mended Isle, the Vermilion Keep, Swanmere Castle, Valcourt Palace, Hanakawa, Kwaeso, Kesargarh, Whitecrest Castle, your own house |
+| Major buildings and sites | Brickton, the Church of the Mended Isle, the Vermilion Keep, Swanmere Castle, Valcourt Palace, Hanakawa, Kwaeso, Kesargarh, Whitecrest Castle, Tsukimi, Jharna, your own house |
 | Your hero | name, man or woman, five home realms, four classes (Knight, Duelist, Hunter, Brawler), each with twelve skills and at least two techniques |
 | Gear | swords, sabres, maces, spears, staffs, fists, a bow and a shotgun; armour for head, chest, hands and legs in three sets; five levels for everything you wear or carry |
 | Quests | the opening quest, a six-chapter main story, the First Oath as far as its first guardian (Hollow Farm, the Old Barrow, the Empty Watch, the Stone Hart), a church storyline, the siege of the keep, side and special quests, repeatable contracts |
@@ -86,6 +86,16 @@ sand covers it. The air is dusty, and it does not rain there (`scripts/desert.gd
 the point of the little palace on its back. Every foot is set down on the ground and stays there until it is lifted; the
 steps, the porch and the palace can be stood on while it walks (`scripts/bearer.gd`; the elephant is made by
 `tools/creatures/bearer/bearer.py`, the palace by `game/tools/blender/howdah.py`).
+
+**The bazaar of Kesargarh** is one street from an old arch in the desert to the fort's main gate: twenty stalls under dyed
+cloth (brass, spices, cloth, carpets, fruit, flowers, clay), eight red houses with shops below and hanging balconies
+above, and lamps on ropes over it that are lit at night (`game/tools/blender/bazaar.py`). The fort itself is as it was.
+
+**Jharna**, north-east of Kesargarh, a way off the ring road, is a town of flat-roofed houses round a great stepped well
+that went dry in one night. The well is 38 m across and 22 m deep: ten ledges joined by pairs of small flights on three
+sides, five storeys of pillared galleries with stairs behind them on the fourth, a hall of pillars and two arcades on
+the rim. You can walk all of it, and most of the houses and roofs. Violet light glows in the cracks at the bottom. Nobody
+lives there (`game/tools/blender/jharna.py`; the hole is dug by `tools/world_generation/desert.py`).
 
 **Jagat Soneri**, the royal treasurer of Kesargarh, will be on its back in act 3. He is made from the owner's three
 sheets: the man in his brocade coat, and the same man turned to gold, in armour with fire in its cracks
@@ -819,7 +829,7 @@ memory step by step while the world loads.
   any floor. Water is planned from the terrain by `tools/world_generation/plan_water.py`. Physics is Jolt. Terrain3D and
   the heightmap pipeline are in `docs/environment-pipeline.md`.
 - **Buildings**: one-off Blender models (`game/tools/blender/`: `swanmere.py`, `valcourt.py`, `church.py`, `red_fort.py`,
-  `white_castle.py`, `kwaeso_assets.py`, `mira_cottage.py`) and kits of parts laid over plain shapes (`house_kit.py`,
+  `white_castle.py`, `jharna.py`, `bazaar.py`, `kwaeso_assets.py`, `mira_cottage.py`) and kits of parts laid over plain shapes (`house_kit.py`,
   `east_kit.py`, and `farm_kit.py`: barn, wagon, well, ricks and everything else that stands about a farm or a market).
   `bake_far.py` paints the cut stone of Valcourt, Swanmere and the church onto their distant versions.
 - **Woods** (`trees.py`): three oaks and three spruces. Their leaves and needles are modelled one by one and rendered into
@@ -933,6 +943,8 @@ memory step by step while the world loads.
 | 25 Dec, night | **The desert of Kesargarh** (Act 3 begins). The empty green plain in the east is now sand and gravel with dunes, eight table mountains, a dry river, 150 thorn acacias, date palms, thorn bushes, rubble and marker stones, under a pale dusty sky; the outer mountains there are red and banded. The palace-fort, the ring road and its ways are where they were. |
 | 25 Dec, night | **The Bearer**, the guardian of act 3: a stone elephant as tall as a house, modelled from the owner's picture, with a two-storey palace, a gold dome, a throne, a flight of steps down each side, swinging chains and a bit of old carpet on its neck. It walks its round through the desert, day and night; you hear and feel its steps. (Climbing it is not in yet.) |
 | 25 Dec, late | **Jagat Soneri**, the treasurer of act 3, from the owner's three sheets: his face and turban, a cream and gold brocade coat with a red sash and the folded paper in it, slippers with curled toes, three rings to a hand; and his armour of gold, crown to toe, with orange light in the cracks. Clothes can now be painted from a sheet at its full size (`big` in a costume's marks), so chased metal and brocade stay sharp close by. (You can't meet him yet.) |
+| 25 Dec, night | **Jharna, the town round the dry well** (act 3), from the owner's two pictures: ledge under ledge of small stairs, five storeys of galleries, a pillared hall and arcades on the rim, twenty-one houses (some fallen in), two towers, sand blown up against the walls and down the first ledges, and violet cracks in the lowest stones. Every storey, stair and most roofs can be walked. |
+| 25 Dec, night | **The bazaar before the gate of Kesargarh** (act 3), from the owner's picture: twenty stalls with their goods, eight houses with balconies, an arch at the desert's end, lamps over the street. All its cloth, spices and flowers share one material, so a phone draws them in a few pieces. (Its people come next.) |
 
 ## Keeping this README current
 

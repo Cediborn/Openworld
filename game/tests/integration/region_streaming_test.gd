@@ -74,7 +74,9 @@ func _init() -> void:
 
 	# Ride away (back to Brickton): it unloads and the memory comes back.
 	p.respawn(Vector3(0, world.data.height(0, 40) + 0.3, 40))
+	var all_out := func() -> bool: return world.expansion.sites.all(func(t: BlenderSite) -> bool: return not t.is_streamed_in())
 	check(await wait_until(func(): return not fort.is_streamed_in(), 5.0), "leaving Kesargarh unloads it")
+	check(await wait_until(all_out, 10.0), "and the bazaar before its gate, and Jharna")
 	check(fort.far.visible, "and its far form is back")
 	for i in 30:
 		await process_frame
@@ -84,15 +86,16 @@ func _init() -> void:
 	# A second visit leaves nothing more behind. (The first one also fills
 	# caches everyone shares, and wakes and sleeps the townsfolk and animals on the way.)
 	p.respawn(fort.spot("gate_out") + Vector3(0, 0.3, 0))
-	await wait_until(func(): return fort.is_streamed_in(), 15.0)
+	await wait_until(func(): return world.expansion.sites.filter(func(t: BlenderSite) -> bool: return t.is_streamed_in()).size() >= 2, 15.0)
 	for i in 30:
 		await process_frame
 	p.respawn(Vector3(0, world.data.height(0, 40) + 0.3, 40))
-	await wait_until(func(): return not fort.is_streamed_in(), 5.0)
+	await wait_until(all_out, 10.0)
 	for i in 30:
 		await process_frame
 	var after2 := mem()
-	check(after2 <= after + 2.0, "a second visit leaves nothing more behind (%.1f after one, %.1f after two)" % [after, after2])
+	# (seven visits in a row, 25 Dec 2026: one step of 8 MB on the way, then level; a site that stayed would be more)
+	check(after2 <= after + 10.0, "a second visit leaves nothing more behind (%.1f after one, %.1f after two)" % [after, after2])
 
 	# Hanakawa and the Vermilion Keep (built in code): their meshes stream through a cache.
 	var hk: Hanakawa = world.expansion.hanakawa

@@ -323,6 +323,8 @@ func place_name(x: float, z: float) -> String:
 	var hidden := Tsukimi.called(x, z)
 	if hidden != "":
 		return hidden
+	if Desert.in_town(x, z):
+		return "Jharna"
 	if Desert.sand(x, z) > 0.5:
 		return "The Desert of Kesargarh"
 	var i := dominant_zone(x, z)

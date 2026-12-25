@@ -888,6 +888,20 @@
    ]
   },
   {
+   "id": "d_jharna",
+   "name": "Jharna",
+   "pos": [
+    830.0,
+    -165.0
+   ],
+   "radius": 58,
+   "xp": 60,
+   "coins": 20,
+   "lines": [
+    "Flat-roofed houses round a well as wide as a market square. Ledge under ledge, stair beside stair, it goes down twenty-two metres, and there is no water at the bottom. There are still jars by the doors. Something down there is glowing."
+   ]
+  },
+  {
    "id": "d_whitecrest",
    "name": "Whitecrest Castle",
    "pos": [

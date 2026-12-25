@@ -765,9 +765,12 @@ def weld_smooth(ob):
     bm.free()
 
 
-def export(site, glb_path, json_path, extra=None, weld=False):
+def export(site, glb_path, json_path, extra=None, weld=False, after=None):
+    """after: something to do to the finished objects first (their list), such as shading them."""
     clear()
     obs = build_objects(site)
+    if after:
+        after(obs)
     if weld:
         for ob in obs:
             weld_smooth(ob)
@@ -776,7 +779,8 @@ def export(site, glb_path, json_path, extra=None, weld=False):
     bpy.context.view_layer.objects.active = obs[0]
     os.makedirs(os.path.dirname(glb_path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", use_selection=True, export_apply=True,
-        export_yup=True, export_image_format="JPEG", export_jpeg_quality=88, export_animations=False, export_lights=False, export_cameras=False)
+        export_yup=True, export_image_format="JPEG", export_jpeg_quality=88, export_animations=False, export_lights=False, export_cameras=False,
+        **({"export_vertex_color": "ACTIVE"} if after else {}))
     data = {"_comment": "Written by tools/blender/%s.py with the .glb beside it. Game coordinates relative to the site's origin (its root): colliders c centre, s size, r [pitch, yaw]; floors c [x, z], s [w, d], yaw, y; lights [x, y, z, range]." % site.name,
             "colliders": site.colliders, "floors": site.floors, "lights": site.lights, "spots": site.spots, "rooms": site.rooms}
     if extra:

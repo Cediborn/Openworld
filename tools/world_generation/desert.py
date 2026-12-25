@@ -189,7 +189,6 @@ def main():
         new = new * (1 - w) + y * w
     y = CFG["well"]["y"]
     q = rect(x, z, CFG["well"]["at"], (CFG["well"]["hole"],) * 2, CFG["well"]["rot"])
-    new = np.where(q < 0, y - CFG["well"]["deep"], new)
     # Ways: to Jharna, and where the Bearer walks (worn, not a road).
     for way in CFG["ways"]:
         d, _ = to_line(x, z, curve(way["line"]))
@@ -197,6 +196,7 @@ def main():
         m0[..., 0] = np.maximum(m0[..., 0], (t * 255).astype(np.uint8))
         f = (1 - smooth(3, 14, d)) * (q > 6)
         new = new * (1 - f) + ndimage.gaussian_filter(new, 4) * f
+    new = np.where(q < 0, y - CFG["well"]["deep"], new)          # (last: nothing may be smoothed into the hole)
     t = (1 - smooth(3.5, 7.5, dr + 1.5 * noise(x, z, 9, 73))) * 0.40
     m0[..., 0] = np.maximum(m0[..., 0], (t * 255).astype(np.uint8))
     with open(os.path.join(DATA, "desert_land.bin"), "wb") as f:
@@ -212,7 +212,10 @@ def main():
     out[..., 1] = (r2 * 255).astype(np.uint8)
     far = ndimage.map_coordinates(blue, [(Z - z0) / STEP, (X - x0) / STEP], order=1, mode="constant")
     b2 = ndimage.map_coordinates(bed, [(Z - z0) / STEP, (X - x0) / STEP], order=1, mode="constant")
-    out[..., 0] = (np.clip(np.maximum(far, b2 * 0.7), 0, 1) * 255).astype(np.uint8)
+    swept = 0.36 * (1 - smooth(46, 62, np.hypot(X - CFG["well"]["at"][0], Z - CFG["well"]["at"][1])))      # little grows in Jharna's streets
+    shop = CFG["level"][1]
+    swept = np.maximum(swept, 0.36 * (1 - smooth(0, 5, rect(X, Z, shop["at"], shop["half"], shop["rot"]))))                              # nor where a street has feet on it
+    out[..., 0] = (np.clip(np.maximum(np.maximum(far, b2 * 0.7), swept), 0, 1) * 255).astype(np.uint8)
     cv2.imwrite(os.path.join(DATA, "desert_ground.png"), out)
     print("ground picture", out.shape)
     rows = plant(x, z, new, sand, red, bed, blue, road, dr)
@@ -256,8 +259,8 @@ def plant(x, z, h, sand, red, bed, blue, road, dr):
     away = smooth(56, 64, town)
     strew("palm", 26, off_road * walk * away * level * (bank * (x < 760) + 0.9 * np.exp(-((clear - 14) / 9.0) ** 2) * (x > 640)) * (bed < 0.1), 5.5, (0.8, 1.15))
     strew("acacia", 150, off_road * walk * away * level * (0.10 + 1.4 * smooth(0.45, 0.75, groves) + 1.6 * bank) * (1 - 0.94 * blue) * (bed < 0.1), 11.0, (0.72, 1.25))
-    strew("thorn", 420, smooth(2.5, 5, road) * smooth(5, 8, dr) * smooth(34, 60, town) * (1 - smooth(0.6, 0.8, tilt)) * (0.25 + smooth(0.40, 0.72, groves) + 1.2 * bank + 1.1 * foot) * (1 - 0.86 * blue) * (1 - 0.8 * bed), 3.4, (0.6, 1.25))
-    stony = (0.10 + 5.0 * foot + 0.8 * bank + 0.5 * smooth(0.6, 0.8, 0.5 + 0.5 * fbm(x, z, 30, 83, 2))) * (1 - blue) * smooth(26, 40, town)
+    strew("thorn", 420, smooth(2.5, 5, road) * smooth(5, 8, dr) * smooth(54, 66, town) * (1 - smooth(0.6, 0.8, tilt)) * (0.25 + smooth(0.40, 0.72, groves) + 1.2 * bank + 1.1 * foot) * (1 - 0.86 * blue) * (1 - 0.8 * bed), 3.4, (0.6, 1.25))
+    stony = (0.10 + 5.0 * foot + 0.8 * bank + 0.5 * smooth(0.6, 0.8, 0.5 + 0.5 * fbm(x, z, 30, 83, 2))) * (1 - blue) * smooth(53, 62, town)
     strew("desert_boulder", 60, stony * off_road * walk * (foot > 0.05), 5.0, (0.8, 2.6), "stones")
     strew("desert_rock", 330, stony * smooth(3.5, 6, road) * smooth(6, 9, dr), 1.6, (0.9, 3.2), "stones")
     strew("desert_stones", 1100, (stony * smooth(1.5, 3, road) + 0.05) * (town > 36), 0.7, (0.5, 1.7), "stones")

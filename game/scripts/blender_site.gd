@@ -35,7 +35,8 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 	data = world_data
 	info = entry
 	name = str(entry.site)
-	position = Vector3(entry.x, data.terrain_height(entry.x, entry.z), entry.z)
+	# (ground: a place whose middle is a pit says how high it stands)
+	position = Vector3(entry.x, float(entry.ground) if entry.has("ground") else data.terrain_height(entry.x, entry.z), entry.z)
 	rotation.y = float(entry.rot)
 	site = JSON.parse_string(FileAccess.get_file_as_string("res://data/sites/%s.json" % entry.site))
 	_model_path = "res://assets/sites/%s.glb" % entry.site
@@ -63,13 +64,15 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 		var g := position + turn * Vector3(f.c[0], 0.0, f.c[1])
 		data.add_floor(Vector2(g.x, g.z), rotation.y + float(f.yaw), Vector2(f.s[0], f.s[1]), position.y + float(f.y))
 	for l: Array in site.lights:
-		var o := Structures.flame_light(self, Vector3(l[0], l[1], l[2]), Color(1.0, 0.62, 0.32), 0.0, float(l[3]))
+		var o := Structures.flame_light(self, Vector3(l[0], l[1], l[2]), Color(str(l[4])) if l.size() > 4 else Color(1.0, 0.62, 0.32), 0.0, float(l[3]))
 		o.visible = false
 		lights.append(o)
 
 
 func _add_model(scene: PackedScene) -> void:
 	model = scene.instantiate()
+	if site.get("dress", "") == "sandstone":
+		Sandstone.dress(model)
 	add_child(model)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.name.ends_with("_inside"):
@@ -133,4 +136,4 @@ func _process(delta: float) -> void:
 	var p := player.global_position if player else Vector3.ZERO
 	for l in lights:
 		l.visible = near and l.global_position.distance_squared_to(p) < LIGHT_RANGE * LIGHT_RANGE
-		l.light_energy = 1.4 * _night
+		l.light_energy = float(site.get("lamp", 1.4)) * _night

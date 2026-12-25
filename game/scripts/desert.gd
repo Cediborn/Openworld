@@ -78,6 +78,12 @@ static func sand(x: float, z: float) -> float:
 	return _read(x, z).r
 
 
+## True among the houses of Jharna, round its dry well.
+static func in_town(x: float, z: float) -> bool:
+	var c := config()
+	return not c.is_empty() and c.has("well") and Vector2(x - float(c.well.at[0]), z - float(c.well.at[1])).length() < 58.0
+
+
 ## 0..1: how much of it is loose, in dunes and in the dry river.
 static func loose(x: float, z: float) -> float:
 	return _read(x, z).b

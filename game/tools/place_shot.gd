@@ -5,6 +5,7 @@ extends SceneTree
 ## (or name:x;height;z;look x;height;z;hour for a spot of your own)
 ## --flags=oath_mark,... sets story flags first; --wait=seconds before each picture (9);
 ## --stand="kaizen;x;z;degrees;clip|kage;..." puts people of the cast there;
+## "@name:..." counts the heights from the sea instead of the ground.
 ## --bearer=metres puts the Bearer that far along its round for each picture;
 ## --sharp draws at full size with smooth edges, whatever the settings say (pictures to show people).
 const SHOTS := {
@@ -109,10 +110,11 @@ func _init() -> void:
 			name = name.get_slice(":", 0)
 		w.sky.time_of_day = s[6]
 		Villager.hour = s[6]
-		var at := Vector3(s[0], w.data.height(s[0], s[2]) + s[1], s[2])
+		var sea: bool = name.begins_with("@")          # its heights are over the sea, not over the ground (in a pit, a storey)
+		var at := Vector3(s[0], (0.0 if sea else w.data.height(s[0], s[2])) + s[1], s[2])
 		w.player.global_position = at - Vector3(0, s[1], 0)
 		cam.global_position = at
-		cam.look_at(Vector3(s[3], w.data.height(s[3], s[5]) + s[4], s[5]))
+		cam.look_at(Vector3(s[3], (0.0 if sea else w.data.height(s[3], s[5])) + s[4], s[5]))
 		cam.current = true
 		# Let everything near stream in by itself, with nothing to draw meanwhile.
 		root.disable_3d = true
