@@ -895,6 +895,8 @@ func _add_own_head(id: String, hair: bool) -> void:
 ## armour can cover it (_Body, _Arms, _Legs, _Feet, ...), and pieces that come off (_crown, _hilt, _cloak):
 ## outfit.without names those to leave out.
 const COSTUMES_DIR := "res://assets/character/costumes/"
+## Clothes with fire in their cracks, and how bright it is.
+const EMBERS := {"soneri_gold": 3.5}
 ## Pieces of the grey townsfolk's clothes that only those who have them among their accessories put on.
 const WORN_IF_ASKED := ["apron", "kasa", "satchel"]
 
@@ -957,6 +959,7 @@ static func _costume_material(id: String, dyes: Array = [], skin := Vector3.ONE)
 		m.set_shader_parameter("look", load(sheet + ".jpg"))
 		m.set_shader_parameter("bumps", load(sheet + "_normal.png"))
 		m.set_shader_parameter("stuff", load(sheet + "_mask.png"))
+		m.set_shader_parameter("embers", EMBERS.get(id, 0.0))
 		if dyes:
 			m.set_shader_parameter("dyed", 1.0)
 			m.set_shader_parameter("skin", skin)

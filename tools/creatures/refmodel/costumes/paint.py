@@ -35,7 +35,9 @@ def lay_out(p,size):
     return dens
 def filled(p,clean):
     """the photographs with the grey behind the figure replaced by the figure's own edge"""
-    m=ndimage.binary_erosion(p.cut,iterations=3); ix=ndimage.distance_transform_edt(~m,return_distances=False,return_indices=True); return clean[ix[0],ix[1]].astype(np.float32)/255
+    m=ndimage.binary_erosion(p.cut,iterations=3)
+    if clean.shape[:2]!=m.shape: m=cv2.resize(m.astype(np.uint8),clean.shape[1::-1],interpolation=cv2.INTER_NEAREST)>0       # a photograph larger than the marks were read in
+    ix=ndimage.distance_transform_edt(~m,return_distances=False,return_indices=True); return clean[ix[0],ix[1]].astype(np.float32)/255
 def look_up(p,c,P,N,photo,lam=0.22):
     """colour of places on a piece, from every photograph that sees them"""
     if c.region=="armL" and p.m.get("mirror"):        # the left arm is busy in the photographs: the right one stands in for it
@@ -51,15 +53,17 @@ def look_up(p,c,P,N,photo,lam=0.22):
         if hem is not None: h=np.array(hem,float); r=np.minimum(r,np.interp(x,h[:,0],h[:,1])-2.5)
         if getattr(c,"shift",None) is not None and v in("left","right"):      # the top of a boot: never above its own outline
             T_=np.array([t for t in reg[v] if p.y(t[0])<0.17],float); e=T_[:,1] if v=="left" else T_[:,2]; o=np.argsort(e); r=np.maximum(r,np.where((x<e.max())&(x>e.min()),np.interp(x,e[o],T_[o,0]),0)+4)
-        q=sample(photo,x,r); n=base[v];
+        K=photo.shape[1]/p.img.shape[1]; q=sample(photo,x*K,r*K); n=base[v];
         if getattr(c,"shift",None) is not None and v in("front","back"): n=n-0.25
         side_free=not({"left","right"}&set(views)); w=step(0.12,0.62,n) if not side_free else step(-0.05,0.35,n)
         f=reg.get("fade_"+v)
         if f: w=w*step(f[0],f[1],row)
-        k=np.maximum(n,0)+0.03; k=k*(step(f[0],f[1],row) if f else 1.0); col+=q*w[:,None]; tot+=w; back_up+=q*k[:,None]; bt+=k
-    a=np.clip(tot/0.35,0,1)[:,None]; return col/np.maximum(tot,1e-6)[:,None]*a+back_up/np.maximum(bt,1e-6)[:,None]*(1-a)
+        k=np.maximum(n,0)+0.03
+        if getattr(c,"sharp",0): k=((k+0.12)/0.3)**c.sharp; w=k          # one photograph or the other, hardly ever both: chased metal
+        k=k*(step(f[0],f[1],row) if f else 1.0); col+=q*w[:,None]; tot+=w; back_up+=q*k[:,None]; bt+=k
+    a=(np.clip(tot/0.35,0,1) if not getattr(c,"sharp",0) else np.ones(len(tot)))[:,None]; return col/np.maximum(tot,1e-9)[:,None]*a+back_up/np.maximum(bt,1e-6)[:,None]*(1-a)
 def bake(p,size=1024,bump=2.2):
-    lay_out(p,size); photo=filled(p,p.clean); raw=filled(p,p.img); img=np.zeros((size,size,3),np.float32); has=np.zeros((size,size),bool); mask=np.zeros((size,size,3),np.float32); mask[...,0]=0.2; hold=np.ones((size,size),np.float32); skinned=[]
+    lay_out(p,size); photo=filled(p,p.big[0] if getattr(p,'big',None) else p.clean); raw=filled(p,p.big[1] if getattr(p,'big',None) else p.img); K=photo.shape[1]/p.img.shape[1]; img=np.zeros((size,size,3),np.float32); has=np.zeros((size,size),bool); mask=np.zeros((size,size,3),np.float32); mask[...,0]=0.2; hold=np.ones((size,size),np.float32); skinned=[]
     for c in p.parts:
         c.N=normals(c.P,c.F,getattr(c,"key",None))
         if getattr(c,"share",None): continue
@@ -71,7 +75,7 @@ def bake(p,size=1024,bump=2.2):
             q=np.zeros((len(P),3)); ww=np.zeros(len(P))
             for sb,w_ in c.subs: sb.P=c.P; w=np.maximum(I(w_),0)+1e-5; q+=look_up(p,sb,P,N,raw if "arm" in sb.region else photo)*w[:,None]; ww+=w
             q/=ww[:,None]
-        elif getattr(c,"XY",None) is not None: x=I(c.XY); q=sample(photo if not getattr(c,"raw",True) else raw,x[:,0],x[:,1])
+        elif getattr(c,"XY",None) is not None: x=I(c.XY); q=sample(photo if not getattr(c,"raw",True) else raw,x[:,0]*K,x[:,1]*K)
         else: q=look_up(p,c,P,N,raw if getattr(c,'raw',"arm" in (c.region or "")) else photo)
         if getattr(c,"tone",None) is not None: q=c.tone(q,P,N) if callable(c.tone) else q*np.array(c.tone)
         if getattr(c,"shade",None): q=q*c.shade(P,N)[:,None]

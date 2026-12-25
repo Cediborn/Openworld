@@ -34,6 +34,10 @@ class Person:
         self.J={n:R[i]@b.J[i]+T[i] for n,i in b.i.items()}; self.parts=[]; self.fits={}; self.near=cKDTree(self.Q)
         self.clean=self.img.copy(); self._snap()
         for x0,y0,x1,y1,dx,dy in marks.get("clone",[]): self._clone(x0,y0,x1,y1,dx,dy)
+        if marks.get("big"):        # the same photograph at its full size, to paint from: (patched, as it is)
+            small,raw=self.clean,np.asarray(Image.open(marks["big"]).convert('RGB')).copy(); k=raw.shape[1]/self.img.shape[1]; self.clean=raw.copy()
+            for c in marks.get("clone",[]): self._clone(*[int(round(v*k)) for v in c],soft=13)
+            self.big=(self.clean,raw); self.clean=small
         arm=[i for n,i in b.i.items() if n.endswith("_l") and any(k in n for k in("upperarm","lowerarm","hand","index","middle","ring","pinky","thumb"))]; arr=[b.i[b.names[i][:-2]+"_r"] for i in arm]
         self.arm={1:b.W[:,arm].sum(1),-1:b.W[:,arr].sum(1)}
     def _figure(self):

@@ -15,6 +15,7 @@ LEFT={"elara","odran_valcourt","maelis_caldor","kage","isolde","hisato","shiori"
 FOLK_IDS=set(FOLK)
 SAME={}          # people who have somebody else's photographs (mix.py)
 EYES["vaelith_child"]=((151,159),(199,159))
+EYES["soneri"]=((147.6,150.8),(201.9,150.8))
 def panel(n):
     n=SAME.get(n,n)
     if n in FOLK: im=np.asarray(Image.open(D+'../creatures/'+FOLK[n]+' (Head Reference).jpg').convert('RGB')); h=im.shape[1]//3; return np.ascontiguousarray(im[:,:h]),np.ascontiguousarray(im[:,2*h:][:,::-1]),im.shape[1]/700

@@ -17,6 +17,7 @@ uniform vec3 dye_a = vec3(0.21);    // (as light, not as painted)
 uniform vec3 dye_b = vec3(0.21);
 uniform vec3 dye_c = vec3(0.21);
 uniform vec3 skin = vec3(1.0);     // whose skin it is, against the skin in the picture
+uniform float embers = 0.0;        // fire in the cracks of it: where the sheet says all shine and no metal
 uniform vec3 glow = vec3(0.0);    // light of its own, in the picture's colours (the stone of the Law)
 
 void fragment() {
@@ -52,4 +53,8 @@ void fragment() {
 	ROUGHNESS = clamp(0.97 - 0.72 * s.r, 0.2, 1.0);
 	SPECULAR = 0.25 + 0.3 * s.r;
 	EMISSION = c * c * glow;
+	if (embers > 0.0) {
+		float e = smoothstep(0.74, 0.96, s.r) * (1.0 - smoothstep(0.08, 0.40, s.g));
+		EMISSION += vec3(1.0, 0.27, 0.035) * e * embers * (0.78 + 0.22 * sin(TIME * 2.3 + UV.x * 37.0 + UV.y * 23.0));
+	}
 }

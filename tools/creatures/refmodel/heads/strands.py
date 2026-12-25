@@ -53,7 +53,7 @@ PARTED={"elara","maelis_caldor","isolde"}
 # short hair that is combed back off the forehead
 BACK={"aldric","odran_valcourt","noble","brannoc"}
 # too short, or covered: only what is painted
-NONE={"varo","haldor","villager_woman","asare","osei"}
+NONE={"soneri","varo","haldor","villager_woman","asare","osei"}
 def flow(n,r,P,N):
     """which way the hair runs at places on it"""
     pole=hs.POLE[n]; C=r["C"]; ax=np.array(pole[1])-C if pole[0]=="to" else np.array([0,np.sin(np.radians(pole[1])),-np.cos(np.radians(pole[1]))]); ax=ax/np.linalg.norm(ax); e=P-C; e/=np.linalg.norm(e,axis=1,keepdims=True); d=ax-(e@ax)[:,None]*e

@@ -88,4 +88,19 @@ const CROW := {
 	"jacket": Color(0.1, 0.1, 0.12), "pants": Color(0.1, 0.1, 0.12), "boots": Color(0.1, 0.1, 0.1), "hair": Color(0, 0, 0), "accessories": [],
 }
 
-const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW}
+## The royal treasurer of Kesargarh, who can tell you what you are worth, and keeps in his sash the paper that
+## says what he was: eleven silver.
+const SONERI := {
+	"model": "male", "costume": "soneri", "kit": "peasant", "hair_style": "buzzed", "skin": 2, "face": 0, "photo_face": "soneri",
+	"jacket": Color(0.78, 0.70, 0.52), "pants": Color(0.80, 0.77, 0.70), "boots": Color(0.46, 0.30, 0.14), "hair": Color(0.85, 0.48, 0.18),
+	"accessories": [],
+}
+
+## The same man when his pride has turned him to gold: plate from crown to toe, and fire in the cracks of it.
+const SONERI_GOLD := {
+	"model": "male", "costume": "soneri_gold", "kit": "ranger", "hair_style": "buzzed", "skin": 2, "face": 0, "photo_face": "soneri",
+	"jacket": Color(0.62, 0.46, 0.20), "pants": Color(0.18, 0.12, 0.09), "boots": Color(0.62, 0.46, 0.20), "hair": Color(0.85, 0.48, 0.18),
+	"accessories": [],
+}
+
+const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD}

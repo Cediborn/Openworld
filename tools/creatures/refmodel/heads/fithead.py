@@ -32,10 +32,11 @@ SIDE.update({"hero":((180,275),(208,360),(159,305),(203,331),(318,296),(334,394)
 "mei_lin":((231,256),(250,331),(210,284),(246,297),(353,273),(366,368),205),
 "female_lead":((219,281),(240,367),(199,315),(239,327),(344,299),(357,392),205),
 "villager_woman":((214,277),(221,332),(186,305),(228,300),(332,265),(341,361),185)})
-MODEL["vaelith_child"]="male"
+MODEL["vaelith_child"]="male"; MODEL["soneri"]="male"
 SIDE.update({"osei":((296,267),(317,344),(276,294),(317,310),(420,288),(444,387),222),
 "asare":((289,273),(316,367),(267,310),(313,323),(443,294),(472,416),184),
 "vaelith_child":((260,287),(286,384),(231,326),(288,341),(407,306),(426,414),268)})
+SIDE["soneri"]=((299, 313), (316, 387), (275, 339), (332, 342), (439, 296), (468, 410), 190)          # (a turban: the row above which the outline is cloth)
 # how many degrees the "side" view is turned towards us (0: a true profile)
 TURN={"kage":21,"isolde":11,"hisato":17}
 # the same marks on the base heads: metres above the eye line, depth

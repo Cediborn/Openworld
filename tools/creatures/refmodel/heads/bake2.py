@@ -7,6 +7,18 @@ import fithead as fh, bakehead as bh, hairshell as hs, dress as dr
 step=bh.step; sample=bh.sample; SIZE=1024
 # hair whose colour the painted strands take too warm: (how much of its colour is kept, how much lighter)
 HUSH={"isolde":(0.30,1.12),"brannoc":(0.35,1.05)}
+# a turban is no hair. Whole figure's sheet: the middle of the head seen from behind, the row of the eyes, metres to a pixel
+CLOTH={"soneri":("soneri",846.5,241.0,0.00125)}
+def cloth(n,P,M,sq,ch,col,seen,ey):
+    """Behind, the turban as the picture of his back has it; where nobody looks, the colour next to it in long folds."""
+    file,cx,cy,m=CLOTH[n]; im=np.asarray(Image.open(prof.D+file+'.jpg').convert('RGB')).astype(np.float32)/255; im=cv2.resize(im,None,fx=2576/im.shape[1],fy=2576/im.shape[1],interpolation=cv2.INTER_CUBIC)
+    im=np.clip(im+0.7*(im-cv2.GaussianBlur(im,(0,0),1.6)),0,1)
+    st=np.random.default_rng(5).permutation(np.where(seen)[0])[:5000]; dd,ii=cKDTree(P[st]).query(P,k=60); near=col[st][ii].mean(1)
+    fold=np.sin(P[:,1]*150+P[:,0]*60+2.0*np.sin(P[:,0]*38+P[:,2]*30))*0.5+0.5; plain=near*(0.90+0.16*fold**1.5)[:,None]
+    u=cx-P[:,0]/m; v=cy+(ey-P[:,1])/m; q=sample(im,u-0.5,v-0.5); isit=(q[:,0]-q[:,2]>0.22)          # (cloth, not the wall and not his neck)
+    k=step(0.10,0.50,-M[:,2])*isit; both=(k>0.6)&(sq>0.6)
+    if both.sum()>50: q=q*np.clip(np.median(col[both],0)/np.maximum(np.median(q[both],0),0.02),0.7,1.4)
+    return sq*(1-k),q*k[:,None]+plain*(1-k)[:,None]
 def bake(n):
     r=dr.dress(n); w=r["w"]; H=w["H"]; model=fh.MODEL[n]; ey=w["ey"]; s=w["s"]; L,T=w["L"],w["T"]; F=r["F"]; Pd=r["Pd"]; h=r["h"]
     # the sheet: laid out on the bare head's patches, looked up for the finer mesh through its old coordinates
@@ -86,9 +98,13 @@ def bake(n):
     def far_(q,m):
         mu=np.median(m,0); Ci=np.cov((m-mu).T)+np.diag([40,8,8]); e_=q-mu; return np.einsum('ij,jk,ik->i',e_,np.linalg.inv(Ci),e_)+np.log(np.linalg.det(Ci))
     ql=lab_(col); flesh=1/(1+np.exp(np.clip(0.5*(far_(ql,B_)-far_(ql,A_))+0.4,-30,30))); m_=np.zeros((SIZE,SIZE),np.float32); m_[has]=flesh; k_=cv2.GaussianBlur(has.astype(np.float32),(0,0),1.6); flesh=(cv2.GaussianBlur(m_,(0,0),1.6)/np.maximum(k_,1e-3))[has]; sq=sq*(1-step(0.30,0.62,flesh)*(prof.SAME.get(n,n)!="villager_woman"))
+    if n in CLOTH: sq,ch=cloth(n,P,M,sq,ch,col,seen,ey)
     # hair: the photographs where they see it squarely, the fold elsewhere
     hcol=col*sq[:,None]+ch*(1-sq)[:,None]
     out=np.clip(skinny*(1-hairy)[:,None]+hcol*hairy[:,None],0,1)
+    if n in CLOTH:
+        low=ey-(hs.NAPE[n]-w["off"]-w["mid"][1])*s; g=step(low-0.048,low-0.014,P[:,1])*step(-0.036,-0.056,P[:,2])*(1-hairy)*(1-earT); th=np.arctan2(P[:,0],-P[:,2]); rg=np.random.default_rng(8).random(4096); tuft=0.5*rg[(np.mod(th*330+P[:,1]*90,4096)).astype(int)]+0.5*rg[(np.mod(th*130+7,4096)).astype(int)]
+        out=out*(1-g*0.85)[:,None]+(np.array([0.36,0.345,0.34])*(0.55+0.85*tuft)[:,None])*(g*0.85)[:,None]
     # inside the mouth it is dark, and red: only what lies between the lips and the back of it
     import life; net=life.Net(H["P"],H["F"]); ins=life.mouth_parts(H,net)[1][net.key]; dd_,ii_=cKDTree(H["P"]).query(r["base"]); ins=np.where(dd_<1e-6,ins[ii_],0.0); low_=ins[t].min(1); ins=(np.clip(I(ins)*1.25,0,1)*(low_>0.7))[:,None]; out=out*(1-ins)+np.array([0.115,0.040,0.036])*ins
     # under the jaw the photographs run out in patches: one even skin there

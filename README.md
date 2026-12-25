@@ -87,6 +87,10 @@ the point of the little palace on its back. Every foot is set down on the ground
 steps, the porch and the palace can be stood on while it walks (`scripts/bearer.gd`; the elephant is made by
 `tools/creatures/bearer/bearer.py`, the palace by `game/tools/blender/howdah.py`).
 
+**Jagat Soneri**, the royal treasurer of Kesargarh, will be on its back in act 3. He is made from the owner's three
+sheets: the man in his brocade coat, and the same man turned to gold, in armour with fire in its cracks
+(`Cast.SONERI`, `Cast.SONERI_GOLD`; `tools/creatures/refmodel/costumes/soneri.py`, `soneri_gold.py`).
+
 **Behind Hanakawa** (the country there is called the Eastern Isles) a path leaves the ring road into a bamboo forest and
 climbs, in long bends, through the outer mountains. No map shows it. Over the saddle lies **Tsukimi's valley**: a still,
 dark lake with two islands of golden willows, bamboo and red pines under the snow, wooded slopes and crags, and white
@@ -928,6 +932,7 @@ memory step by step while the world loads.
 | 25 Dec, late | **The tea hill over Hanakawa.** The plain behind the town rises in seven terraces to the foot of the mountain: flooded paddies with young rice in rows and banks of earth between them, long clipped tea hedges above, a stair of flat stones, and two benches and a stone lantern under a cherry tree at the top, with the whole town below (a new place to discover). The land itself is stepped (`scripts/terraces.gd`, `data/terraces.json`), so everybody walks on it; what stands on it is worked out in the background when you come near. The water gives back the sky of the hour. Every wild tree elsewhere stands where it stood. Test: terraces_test.gd |
 | 25 Dec, night | **The desert of Kesargarh** (Act 3 begins). The empty green plain in the east is now sand and gravel with dunes, eight table mountains, a dry river, 150 thorn acacias, date palms, thorn bushes, rubble and marker stones, under a pale dusty sky; the outer mountains there are red and banded. The palace-fort, the ring road and its ways are where they were. |
 | 25 Dec, night | **The Bearer**, the guardian of act 3: a stone elephant as tall as a house, modelled from the owner's picture, with a two-storey palace, a gold dome, a throne, a flight of steps down each side, swinging chains and a bit of old carpet on its neck. It walks its round through the desert, day and night; you hear and feel its steps. (Climbing it is not in yet.) |
+| 25 Dec, late | **Jagat Soneri**, the treasurer of act 3, from the owner's three sheets: his face and turban, a cream and gold brocade coat with a red sash and the folded paper in it, slippers with curled toes, three rings to a hand; and his armour of gold, crown to toe, with orange light in the cracks. Clothes can now be painted from a sheet at its full size (`big` in a costume's marks), so chased metal and brocade stay sharp close by. (You can't meet him yet.) |
 
 ## Keeping this README current
 
