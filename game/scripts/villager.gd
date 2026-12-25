@@ -1188,6 +1188,7 @@ func _chat_lines(v: Villager) -> Array:
 	if "greedy" in v.traits:
 		topics.append(["You owe me two coppers from last week.", "Do I? I don't remember that."])
 	topics.append_array(IronCrown.gossip(global_position))
+	topics.append_array(ActTwo.gossip(global_position))
 	topics.append(["Morning. Or is it afternoon already?", "Feels like evening to my feet."])
 	return topics[absi(hash(id + v.id + str(int(hour)))) % topics.size()]
 

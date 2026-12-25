@@ -5,7 +5,7 @@ extends Node3D
 ## heavy blows, a glint for a parry. A few pooled emitters, so nothing is made
 ## in the middle of a fight.
 
-const POOL := {"spark": 4, "dust": 4, "chip": 3, "wisp": 3}
+const POOL := {"spark": 4, "dust": 4, "chip": 3, "wisp": 3, "feather": 2, "smoke": 4}
 const RINGS := 4
 
 var _pools := {}
@@ -120,6 +120,40 @@ func _emitter(kind: String) -> CPUParticles3D:
 			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			mat.albedo_texture = _puff()
+		"feather":      # black ones, that take their time coming down
+			p.amount = 9
+			p.lifetime = 1.5
+			p.spread = 75.0
+			p.initial_velocity_min = 1.4
+			p.initial_velocity_max = 3.6
+			p.damping_min = 2.6
+			p.damping_max = 4.2
+			p.gravity = Vector3(0, -1.5, 0)
+			p.angular_velocity_min = -160
+			p.angular_velocity_max = 160
+			p.angle_min = -180
+			p.angle_max = 180
+			p.scale_amount_min = 0.6
+			p.scale_amount_max = 1.3
+			q.size = Vector2(0.045, 0.19)
+			mat.roughness = 0.5
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.albedo_texture = _quill()
+		"smoke":        # what a shadow is made of, for a moment
+			p.amount = 14
+			p.lifetime = 0.9
+			p.spread = 60.0
+			p.initial_velocity_min = 0.5
+			p.initial_velocity_max = 2.0
+			p.damping_min = 1.0
+			p.damping_max = 2.4
+			p.gravity = Vector3(0, 0.5, 0)
+			p.scale_amount_min = 0.6
+			p.scale_amount_max = 1.5
+			q.size = Vector2(0.42, 0.42)
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.albedo_texture = _puff()
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(1, 1, 1, 1.0 if kind != "dust" else 0.55))
 	ramp.set_color(1, Color(1, 1, 1, 0))
@@ -127,6 +161,24 @@ func _emitter(kind: String) -> CPUParticles3D:
 	q.material = mat
 	p.mesh = q
 	return p
+
+
+static var _quill_tex: ImageTexture
+
+## A feather: a leaf shape with a pale spine, notched on one side.
+static func _quill() -> ImageTexture:
+	if _quill_tex == null:
+		var im := Image.create(16, 64, true, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 16:
+				var v := (y + 0.5) / 64.0
+				var u := absf((x + 0.5) / 8.0 - 1.0)
+				var wide := 0.92 * sqrt(clampf(1.0 - absf(v * 1.16 - 0.52) * 1.75, 0.0, 1.0)) - (0.3 if x > 8 and absf(v - 0.55) < 0.03 else 0.0)
+				var spine := u < 0.14
+				im.set_pixel(x, y, Color(2.0 if spine else 1.0, 2.0 if spine else 1.0, 2.0 if spine else 1.0, 1.0 if u < wide or spine and v > 0.1 else 0.0))
+		im.generate_mipmaps()
+		_quill_tex = ImageTexture.create_from_image(im)
+	return _quill_tex
 
 
 static var _puff_tex: GradientTexture2D
@@ -156,8 +208,10 @@ func _burst(kind: String, at: Vector3, dir: Vector3, c: Color) -> void:
 	p.restart()
 
 
-## What a target is made of, for the effect: "flesh", "stone", "spirit" or "corrupt".
+## What a target is made of, for the effect: "flesh", "stone", "spirit", "corrupt", "feather" or "shadow".
 static func made_of(target: Node3D) -> String:
+	if target.has_meta("made_of"):
+		return target.get_meta("made_of")
 	if target is Creature:
 		var c: Dictionary = target.cfg
 		if target.has_meta("corrupted"):
@@ -188,6 +242,12 @@ func hit(at: Vector3, dir: Vector3, stuff: String, power: float, guarded := fals
 		"corrupt":
 			_burst("wisp", at, out, Color(0.62, 0.25, 1.0))
 			_burst("chip", at, out, Color(0.12, 0.06, 0.18))
+		"feather":
+			_burst("feather", at, out, Color(0.05, 0.05, 0.07))
+			_burst("dust", at, out, Color(0.20, 0.19, 0.20))
+		"shadow":
+			_burst("smoke", at, out, Color(0.03, 0.03, 0.05))
+			_burst("smoke", at, Vector3.UP, Color(0.05, 0.05, 0.08))
 		_:
 			_burst("dust", at, out, Color(0.62, 0.55, 0.45))
 			if power > 0.25:

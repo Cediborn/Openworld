@@ -4,7 +4,8 @@ extends RefCounted
 ## chapter, as if you had played everything before it. What it was in the middle of is gone, so it
 ## is best done in a new game.
 
-const ROAD := ["last_quiet_day", "empty_pen", "under_the_hill", "empty_watch", "stone_hart", "the_mark", "the_falconer", "word_from_the_crown", "house_of_valcourt", "the_iron_crown", "who_wears_it"]
+const ROAD := ["last_quiet_day", "empty_pen", "under_the_hill", "empty_watch", "stone_hart", "the_mark", "the_falconer", "word_from_the_crown", "house_of_valcourt", "the_iron_crown", "who_wears_it",
+	"no_such_person", "straw_hat", "off_the_map", "first_and_last", "nightfall", "one_line"]
 ## Quest, what it is about, the hour, and the level you have at least.
 const CHAPTERS := [
 	["the_mark", "The Mark: Aldric and the first power", 10.0, 6],
@@ -13,11 +14,19 @@ const CHAPTERS := [
 	["house_of_valcourt", "The House of Valcourt: three ways in", 9.0, 7],
 	["the_iron_crown", "The Iron Crown: Lord Odran", 16.1, 8],
 	["who_wears_it", "Who Wears It: the choice", 17.0, 9],
+	["no_such_person", "Act 2. No Such Person: nineteen letters", 9.5, 9],
+	["straw_hat", "The Man in the Straw Hat: Kaizen", 16.6, 10],
+	["off_the_map", "The Road Off the Map: Tsukimi", 9.5, 10],
+	["first_and_last", "First and Last: the two lions", 10.0, 11],
+	["nightfall", "Nightfall: Kage", 15.0, 12],
+	["one_line", "One Line: the choice", 5.2, 12],
 ]
 ## What the choices on the way are taken to have been.
 const CHOICES := {"perrin": "tell", "maelis_promise": "given"}
+const CHOICES_2 := {"kaizen_asked": "together"}
 ## Marks of the way there that no quest step names.
-const OTHERS := ["oath_lesson_begun", "perrin_free", "roll_begun", "crown", "crown_how", "crown_settled", "odran_heard", "tax_pay", "valcourt_book", "marr_turned"]
+const OTHERS := ["oath_lesson_begun", "perrin_free", "roll_begun", "crown", "crown_how", "crown_settled", "odran_heard", "tax_pay", "valcourt_book", "marr_turned",
+	"elara_came_east", "ume_taken", "ronin", "scraps_all", "scraps_told", "honour", "kage_heard"]
 
 
 ## Goes there. Returns false if there is no such chapter.
@@ -41,8 +50,10 @@ static func to(world: Node, quest: String) -> bool:
 		q.q.erase(id)
 		for f in _flags(q.defs[id]):
 			s.flags.erase(f)
-	for f: String in OTHERS + CHOICES.keys():
+	for f: String in OTHERS + CHOICES.keys() + CHOICES_2.keys():
 		s.flags.erase(f)
+	for key in ["gate.free", "gate.due", "roost.1.day", "roost.2.day", "roost.3.day", "roost.4.day"]:
+		RegionStore.put("eastern_isles", key, false if key.begins_with("gate") else -1)
 	# Everything before it: done.
 	for id: String in ROAD.slice(0, n):
 		if q.is_active(id):
@@ -65,6 +76,21 @@ static func to(world: Node, quest: String) -> bool:
 		s.oath_power = "oathguard"
 	if n > ROAD.find("the_iron_crown"):
 		Skills.grant(s, "o_binding")
+	if n > ROAD.find("who_wears_it"):
+		s.flags["crown"] = "maelis"
+		s.set_flag("crown_settled")
+	if n > ROAD.find("straw_hat"):
+		s.flags.merge(CHOICES_2, true)
+		s.set_flag("ume_taken")
+		s.flags["ronin"] = "with"
+	if n > ROAD.find("off_the_map"):
+		s.set_flag("scraps_all")
+		s.set_flag("scraps_told")
+	if n > ROAD.find("first_and_last"):
+		RegionStore.put("eastern_isles", "gate.free", true)
+		Skills.grant(s, "h_step")
+	if Ronin.ronin:
+		Ronin.ronin._sync()
 	while s.level < int(ch[3]):
 		s.add_xp(s.xp_for_next() - s.xp)
 	if s.count("potion") < 6:
@@ -95,6 +121,9 @@ static func _flags(d: Dictionary) -> Array:
 			out.append(step.flag)
 		if step.has("set_flag"):
 			out.append(step.set_flag)
+		for g: Dictionary in step.get("goals", []):
+			if g.get("type", "") == "flag" and not g.get("optional", false) and g.flag != "honour":
+				out.append(g.flag)
 	return out
 
 
@@ -110,4 +139,20 @@ static func _spot(act: ActOne, quest: String) -> Array:
 			return [m.spot(4.0, 10.0), m.spot(0.0, 0.0)]
 		"the_iron_crown":
 			return [act.ways.hall(0.0, 0.0, 54.0), act.ways.hall(0.0, 0.0, 0.0)]
-	return [act.ways.hall(1.0, -0.5, 26.0), act.ways.hall(0.0, -0.5, 0.0)]
+		"who_wears_it":
+			return [act.ways.hall(1.0, -0.5, 26.0), act.ways.hall(0.0, -0.5, 0.0)]
+	var two := ActTwo.instance
+	match quest:
+		"no_such_person":
+			var v: Villager = act.story.by_id.get("keep_captain")
+			var at := v.global_position if v else act.ground(0.0, 336.0)
+			return [at + Vector3(2.4, 0, 2.4), at]
+		"straw_hat":
+			return [two.out(3.0, -10.0), two.out(6.0, -4.0)]
+		"off_the_map":
+			return [two.on_plan("ts", 1.0, 450.0), two.on_plan("ts", 0.6, 436.0)]
+		"first_and_last":
+			return [two.on_plan("ts", 22.0, -40.0), two.on_plan("ts", 22.0, -90.0)]
+		"nightfall":
+			return [two.out(1.0, 44.0), two.out(1.9, 50.4)]
+	return [two.out(1.0, -51.0), two.out(0.0, -57.0)]

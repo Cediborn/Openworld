@@ -361,6 +361,12 @@ def build(name, sp):
         gold *= 1 - step(0.05, 0.4, scar)
     img, glo = np.zeros((size, size, 3), np.float32), np.zeros((size, size, 3), np.float32)
     gold = gold ** 1.7
+    if sp.get("bad"):          # (Last, of the two stone lions: what was gold in his cracks is violet, with a stain round it)
+        stain = np.clip(ndimage.map_coordinates(np.zeros((2, 2)), [[0], [0]])[0] + gold * 2.2, 0, 1)
+        more = 1 - step(0.008, 0.030, np.abs(fbm(P / h + 0.012 * np.stack([fbm(P / h, 30, 60 + i, 2) for i in range(3)], 1), 13, 64, 2)))
+        more = more * step(0.58, 0.72, noise(P / h, 5, 31))
+        viol, gold = np.clip(np.maximum(gold, more * 0.85), 0, 1), gold * 0
+        col = col * (1 - 0.55 * np.clip(np.maximum(stain, more * 0.8), 0, 1))[:, None] * np.array([0.97, 0.93, 1.03])
     img[has], glo[has] = col, np.stack([gold, viol, wake], 1)
     nrm = np.where(has[..., None], nrm, [0.5, 0.5, 1.0])
     v_all, n_all, uv_all, f_all = [lv2], [nn], [uv], [lf2]

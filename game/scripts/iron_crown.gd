@@ -28,6 +28,7 @@ var ghosts: Array[Oathless] = []
 ## What the fight has come to: "", "guard", "marshal", "tyranny", "last".
 var stage := ""
 var _check := 0.0
+var _held := false            # the clock, by us
 var _decree_t := 0.0
 var _name_t := 0.0
 var _names := 0
@@ -185,7 +186,12 @@ func _process(delta: float) -> void:
 	_hang_banners(d < 330.0)
 	# The sun stays where it is until it is settled who has the crown.
 	var waits := act.at_step("the_iron_crown", ["gate", "fight", "stone"]) or act.at_step("who_wears_it", ["hear"])
-	act.world.sky.hold_at = float(cfg.light) if waits and d < 120.0 else INF
+	if waits and d < 120.0:
+		act.world.sky.hold_at = float(cfg.light)
+		_held = true
+	elif _held:
+		_held = false
+		act.world.sky.hold_at = INF
 	_keep_crown(d < 110.0)
 	_keep_council(d < 70.0)
 	if d > 90.0:

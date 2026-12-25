@@ -265,7 +265,7 @@ func discount() -> float:
 
 func buy_price(id: String) -> int:
 	var f := Economy.instance.shop_factor(shop_kind, id, shop_traits) if Economy.instance else 1.0
-	return maxi(1, int(round(state.price(id) * f * (1.0 - discount()) * IronCrown.price(state, _town()))))
+	return maxi(1, int(round(state.price(id) * f * (1.0 - discount()) * IronCrown.price(state, _town()) * ActTwo.price(state, _town()))))
 
 
 ## The town this shop belongs to ("" for a pedlar's).

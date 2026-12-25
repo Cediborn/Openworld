@@ -8,6 +8,7 @@ import json
 import os
 
 import act1_law
+import act2_honour
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "game", "data", "quests.json")
 
@@ -230,6 +231,9 @@ Q["where_it_comes_up"] = {
 # Phase 4: the rest of Act 1 (tools/content/act1_law.py).
 assert not act1_law.check(), act1_law.check()
 Q.update(act1_law.QUESTS)
+# Phase 5: act 2 (tools/content/act2_honour.py).
+assert not act2_honour.check(), act2_honour.check()
+Q.update(act2_honour.QUESTS)
 
 
 Q["strange_silence"] = {

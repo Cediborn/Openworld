@@ -1,16 +1,25 @@
 {
- "_comment": "Skill trees (scripts/skills.gd, journal page Skills). One point per level after the first. Each class has three branches of four; a skill needs the one before it. perks add up with the class's own (scripts/skills.gd ADD lists the ones that are added, the rest multiply). tech: a technique for the technique button (Z), described under techniques. The fourth branch, The First Oath, is everybody's, and sleeps until the story wakes it.",
- "add": ["health", "parry", "kill_heal", "parry_heal", "loot", "last_stand", "flow", "dome_heal"],
+ "_comment": "Skill trees (scripts/skills.gd, journal page Skills). One point per level after the first. Each class has three branches of four; a skill needs the one before it. perks add up with the class's own (scripts/skills.gd ADD lists the ones that are added, the rest multiply). tech: a technique for the technique button (Z), described under techniques. The fourth branch, The First Oath, is everybody's, and sleeps until the story wakes it; every stone that is found adds its own four (oath, honour).",
+ "add": ["health", "parry", "kill_heal", "parry_heal", "loot", "last_stand", "flow", "dome_heal", "trace"],
  "oath": {"name": "The First Oath", "line": "Say it, and it is so.", "icon": "shrine", "asleep": "The mark on your arm is warm, and that is all. Something in it has not woken yet.", "skills": [
   {"id": "o_guard", "name": "Oathguard", "text": "Oath power. A dome of gold round you and whoever is near. It stops blows and arrows, and breaks whatever is holding you.", "power": "oathguard", "story": "Somebody has to teach you this one."},
   {"id": "o_roof", "name": "Under One Roof", "text": "The dome stands half as long again, and wounds close under it.", "perks": {"dome": 1.5, "dome_heal": 5}},
   {"id": "o_binding", "name": "Binding Law", "text": "Oath power. A ring runs out along the ground, and what it reaches is held where it stands.", "power": "binding_law", "story": "It sleeps in the stone of the Law, wherever that is now."},
   {"id": "o_edict", "name": "Edict of the First King", "text": "Oath power. A field you stand in. Foes inside it are slower and weaker, and your own wounds close.", "power": "edict"}]},
- "_powers_comment": "The Oath powers (scripts/oath_powers.gd): their own button, O on a keyboard. at: the part of the clip at which it happens. radius in metres, time and cooldown in seconds. A power that comes with the story costs no point.",
+ "honour": {"name": "Honour", "line": "What you are called, you become.", "icon": "shrine", "skills": [
+   {"id": "h_step", "name": "Phantom Step", "text": "Oath power. You are not where they think you are: six metres in a breath, through whoever stands in the way, and no blow finds you. Your next one hits half as hard again.", "power": "phantom_step", "story": "Somebody made of stone has to show you this one."},
+   {"id": "h_trace", "name": "True Trace", "text": "What you leave behind when you step stays standing for three seconds, and your foes go for it.", "perks": {"trace": 3}},
+   {"id": "h_counter", "name": "Perfect Counter", "text": "Oath power. Say it as the blow comes down. Theirs doesn't land, and yours does.", "power": "perfect_counter", "story": "It sleeps in the stone of Honour, and somebody has that."},
+   {"id": "h_judgement", "name": "Heaven's Judgement", "text": "Oath power. Lightning on everyone you have marked. Stepping through a foe marks them, and so does answering their blow, or three of your own.", "power": "heavens_judgement"}
+ ]},
+ "_powers_comment": "The Oath powers (scripts/oath_powers.gd): their own button, O on a keyboard. at: the part of the clip at which it happens. radius in metres, time and cooldown in seconds. A power that comes with the story costs no point. honour: it is the second stone's (its light is pale, not gold). phantom_step: dash = metres a second and metres; after, window = what your next blow is worth, and for how long. perfect_counter: window = seconds in which a blow is answered. heavens_judgement: alone = with nobody marked it falls on the nearest foe within so many metres.",
  "powers": {
   "oathguard": {"name": "Oathguard", "icon": "oath_guard", "anim": "Oath_Guard", "pace": 1.25, "at": 0.16, "sound": "oath_guard", "radius": 2.9, "time": 4.0, "cooldown": 20, "shove": 4.0, "reel": 3.4},
   "binding_law": {"name": "Binding Law", "icon": "oath_bind", "anim": "Oath_Bind", "pace": 1.15, "at": 0.30, "sound": "oath_bind", "radius": 9.0, "time": 4.0, "time_big": 1.6, "run": 0.5, "cooldown": 28, "damage": 0.5},
-  "edict": {"name": "Edict of the First King", "icon": "oath_edict", "anim": "Oath_Edict", "pace": 1.1, "at": 0.28, "sound": "oath_edict", "radius": 6.5, "time": 9.0, "cooldown": 50, "slow": 0.55, "weaker": 0.5, "heal": 0.035}
+  "edict": {"name": "Edict of the First King", "icon": "oath_edict", "anim": "Oath_Edict", "pace": 1.1, "at": 0.28, "sound": "oath_edict", "radius": 6.5, "time": 9.0, "cooldown": 50, "slow": 0.55, "weaker": 0.5, "heal": 0.035},
+  "phantom_step": {"name": "Phantom Step", "icon": "oath_step", "anim": "Flash_Cut", "pace": 1.35, "at": 0.22, "sound": "phantom_step", "dash": [34, 6.0], "damage": 0.6, "after": 1.5, "window": 2.6, "cooldown": 9, "honour": true},
+  "perfect_counter": {"name": "Perfect Counter", "icon": "oath_counter", "anim": "Counter_Stance", "pace": 1.0, "at": 0.02, "sound": "counter_ready", "window": 0.62, "damage": 3.2, "reach": 4.5, "cooldown": 14, "honour": true},
+  "heavens_judgement": {"name": "Heaven's Judgement", "icon": "oath_judgement", "anim": "Oath_Edict", "pace": 1.2, "at": 0.28, "sound": "judgement", "reach": 30.0, "damage": 2.4, "damage_big": 1.5, "gap": 0.14, "alone": 9.0, "cooldown": 45, "honour": true}
  },
  "classes": {
   "knight": [

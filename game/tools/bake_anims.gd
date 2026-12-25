@@ -1293,6 +1293,12 @@ func _mount_specs() -> Array:
 func _east_specs() -> Array:
 	var specs := []
 	var st := _stand()
+	# Perfect Counter: turned side on, the blade back out of sight, and nothing moves until it does.
+	var g := _guard()
+	var still := {"hips": [0, -0.16, -0.08], "hips_rot": [4, -38, 0], "spine": [10, -10, 0], "chest": [4, -8, 0], "neck": [0, 14, 0], "head": [-8, 34, 0],
+		"r_upper": [-0.05, -0.80, 0.55], "r_fore": [0.86, -0.22, 0.32], "blade": [0.22, -0.18, -0.95], "l_upper": [0.34, -0.90, 0.05], "l_fore": [-0.30, -0.48, 0.80],
+		"foot_l": [0.05, 0, 0.28], "foot_r": [-0.10, 0, -0.34]}
+	specs.append({"name": "Counter_Stance", "keys": [_k(0.0, "smooth", g), _k(0.10, "out", g, still), _k(0.64, "smooth", g, _merge(still, {"hips": [0, -0.18, -0.09]})), _k(0.95, "smooth", g)]})
 	var crow := _merge(st, {"hips": [0, -0.20, -0.06], "hips_rot": [20, 0, 0], "spine": [16, 0, 0], "chest": [10, 0, 0], "neck": [-14, 0, 0], "head": [-30, 0, 0],
 		"l_upper": [0.52, -0.72, -0.10], "l_fore": [0.10, -0.42, 0.90], "r_upper": [-0.52, -0.72, -0.10], "r_fore": [-0.10, -0.42, 0.90],
 		"blade": [0.0, -0.6, 0.8], "foot_l": [0.07, 0, 0.13], "foot_r": [-0.07, 0, -0.16]})

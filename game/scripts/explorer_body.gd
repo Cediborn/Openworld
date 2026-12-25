@@ -22,7 +22,7 @@ const ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint", "Jump_Start", "Jump", "Jump
 	"Mount", "Dismount", "Mount_R", "Dismount_R",
 	"Shield_Bash", "Earthsplitter", "Flash_Cut", "Rising_Fist", "Ground_Punch", "Bow_Draw", "Pull_Free", "Vigil", "Reeling",
 	"Oath_Guard", "Oath_Bind", "Oath_Edict", "Mend", "Reach_Out", "Yield", "Command", "Fist_Raise", "Read_Roll", "Hands_Behind", "Arms_Folded", "Staff_Idle", "Falcon_Fist", "Vigil_End", "Vigil_Rest", "Yield_Up", "Sit_Steps", "Sit_Steps_Up", "Stand_Hip", "Stand_Clasp", "Stand_Kimono",
-	"Crow_Idle", "Crow_Perch", "Crow_Caw", "Crow_Rake_R", "Crow_Rake_L", "Crow_Swoop", "Crow_Hop", "Sweep", "Bow"]
+	"Crow_Idle", "Crow_Perch", "Crow_Caw", "Crow_Rake_R", "Crow_Rake_L", "Crow_Swoop", "Crow_Hop", "Sweep", "Bow", "Counter_Stance"]
 ## Animations that play once and then hand control back to locomotion.
 const ONE_SHOTS := ["Climb_PullUp", "Jump_Start", "Jump", "Jump_Land", "Sword_Slash1", "Sword_Slash2", "Sword_Slash3", "Hit_Chest", "Death01", "PickUp_Table", "Roll",
 	"Whistle", "Pistol_Shoot", "Pistol_Reload",
@@ -441,6 +441,11 @@ func hold(kind: String) -> void:
 			mug.bottom_radius = 0.04
 			mug.height = 0.12
 			_piece(held, mug, _fabric(Color(0.55, 0.38, 0.2), 0.7), Vector3.ZERO, Vector3(PI * 0.5, 0, 0))
+		"broom":      # (the clip Sweep holds both hands to it: tools/bake_anims.gd)
+			_attach("RightHand").add_child(held)
+			held.position = Vector3(0.0, 0.075, 0.025)
+			var b := WeaponModels.build("broom")
+			held.add_child(b)
 
 
 ## The two halves of the bowstring, and the arrow on it.

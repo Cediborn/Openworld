@@ -28,9 +28,11 @@ var barrow: OldBarrow
 ## Elara, when she travels with you.
 var companion: Companion
 var ring: HartRing
+var gate: LionGate
 var scars: Array[BlightScar] = []
 var muster: LastMuster
 var act_one: ActOne
+var act_two: ActTwo
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -328,11 +330,20 @@ func wire(w: Node) -> void:
 		muster = LastMuster.new()
 		add_child(muster)
 		muster.setup(w)
+	# The two old lions at the temple above Tsukimi: the second guardian.
+	if tsukimi and (not world.has_method("sub_step") or await world.sub_step("the temple gate")):
+		gate = LionGate.new()
+		add_child(gate)
+		gate.setup(w, tsukimi)
 	# The rest of Act 1: who is in it, the Old Mews, and the scenes at Valcourt.
 	if farm and ring and muster:
 		act_one = ActOne.new()
 		add_child(act_one)
 		act_one.setup(w)
+		if hanakawa and gate:
+			act_two = ActTwo.new()
+			add_child(act_two)
+			act_two.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep

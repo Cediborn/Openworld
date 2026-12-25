@@ -3,15 +3,20 @@ extends Node3D
 ## What the mark on your arm can do, once somebody has taught you: Oathguard (a dome that stops
 ## what comes at you and breaks what holds you), Binding Law (a ring that runs out along the
 ## ground and holds what it reaches), and the Edict of the First King (a field where foes are
-## slow and weak and wounds close). Numbers: data/skills.json, "powers". The player makes the
-## move (Player.use_oath); this node is what comes of it.
+## slow and weak and wounds close). Honour has its own: Phantom Step (gone from here, and there),
+## Perfect Counter (their blow doesn't land, and yours does) and Heaven's Judgement (lightning on
+## everybody you have marked). Numbers: data/skills.json, "powers". The player makes the move
+## (Player.use_oath); this node is what comes of it.
 
 signal used(id: String)
 ## The dome stopped a blow; something that was holding you let go.
 signal turned(from: Vector3)
 signal broke_free
+## A blow has been answered (Perfect Counter).
+signal answered(who: Node3D)
 
 const GOLD := Color(1.0, 0.72, 0.3)
+const PALE := Color(0.72, 0.86, 1.0)
 const DOME := preload("res://shaders/spatial_oath_dome.gdshader")
 const GROUND := preload("res://shaders/spatial_oath_ground.gdshader")
 
@@ -57,7 +62,10 @@ func _ready() -> void:
 ## What a power is, as a move for Player: its clip, its pace, when it happens.
 static func move(id: String) -> Dictionary:
 	var p := Skills.power(id)
-	return {"anim": p.anim, "live": [float(p.at), float(p.at) + 0.12], "limb": "", "speed": float(p.pace), "hits": 0, "kind": "oath", "damage": 0.0, "step": 0.0, "oath": true}
+	var m := {"anim": p.anim, "live": [float(p.at), float(p.at) + 0.12], "limb": "", "speed": float(p.pace), "hits": 0, "kind": "oath", "damage": 0.0, "step": 0.0, "oath": true}
+	if p.has("dash"):
+		m.merge({"dash": p.dash, "damage": float(p.damage), "through_guard": true, "soft": true, "live": [float(p.at), float(p.at) + 0.22]}, true)
+	return m
 
 
 ## Why the power on the button can't be used now ("" = it can).
@@ -65,6 +73,8 @@ func block() -> String:
 	if current == "":
 		return "The mark on your arm is warm, and that is all."
 	var left := float(cd.get(current, 0.0))
+	if left <= 0.0 and current == "heavens_judgement" and _to_judge().is_empty():
+		return "Nobody is marked."
 	return "%s: %d s" % [Skills.power(current).name, ceili(left)] if left > 0.0 else ""
 
 
@@ -90,6 +100,8 @@ func begin() -> void:
 	_done = false
 	cd[current] = whole_wait()
 	player._sfx(str(Skills.power(current).sound), -2.0)
+	if current == "phantom_step":
+		_leave_behind()
 
 
 ## f: how far the move has come. At its moment the power happens.
@@ -105,6 +117,12 @@ func at(f: float) -> void:
 			bind()
 		"edict":
 			decree()
+		"phantom_step":
+			step_t = float(Skills.power(id).window)
+		"perfect_counter":
+			counter_t = float(Skills.power(id).window)
+		"heavens_judgement":
+			judge()
 	used.emit(id)
 
 
@@ -301,6 +319,200 @@ func _keep_field(delta: float) -> void:
 		player._mend(player.max_health * float(p.heal) * delta)
 
 
+# ---------- Phantom Step ----------
+
+## Seconds in which your next blow counts for more.
+var step_t := 0.0
+var _decoy: Node3D
+var _decoy_t := 0.0
+var _fooled: Array = []
+
+## What stays where you stood: the look of you, going out like breath on a window. With True Trace it
+## stays for a while, and your foes go for it.
+func _leave_behind() -> void:
+	var secs := 0.55 + player.perk("trace", 0.0)
+	AfterImage.leave(player.body, secs, PALE)
+	player.fx.ring(player.global_position + Vector3.UP * 1.0, 1.5, Color(PALE, 0.7))
+	_forget_decoy()
+	if player.perk("trace", 0.0) <= 0.0:
+		return
+	_decoy = Node3D.new()
+	add_child(_decoy)
+	_decoy.global_position = player.global_position
+	_decoy_t = secs
+	for cr in player._foes():
+		if cr.has_meta("big") or cr is Boss or cr is StoneHart or cr.global_position.distance_to(player.global_position) > 16.0:
+			continue
+		if "quarry" in cr and cr.quarry == null:
+			cr.quarry = _decoy
+			_fooled.append(cr)
+		elif cr is Creature and cr.threat == player:
+			cr.threat = _decoy
+			_fooled.append(cr)
+
+
+func _forget_decoy() -> void:
+	for cr in _fooled:
+		if not is_instance_valid(cr):
+			continue
+		if "quarry" in cr and is_same(cr.quarry, _decoy):
+			cr.quarry = null
+		elif cr is Creature and is_same(cr.threat, _decoy):
+			cr.threat = player
+	_fooled.clear()
+	if is_instance_valid(_decoy):
+		_decoy.queue_free()
+	_decoy = null
+
+
+## What your next blow is worth after a step (Player.blow_mult asks once).
+func after_step() -> float:
+	if step_t <= 0.0 or player.move.has("dash"):
+		return 1.0
+	step_t = 0.0
+	return float(Skills.power("phantom_step").after)
+
+
+# ---------- Marks ----------
+
+var _marks := {}               # foe -> [seconds left, the sign over it]
+var _blows := {}               # foe -> how many of your blows it has had lately
+
+## Three of your blows mark a foe, or one step through it (for Heaven's Judgement).
+func count_blow(cr: Node3D) -> void:
+	if not "heavens_judgement" in known or not is_instance_valid(cr) or not cr.alive():
+		return
+	if player.move_id == "oath:phantom_step":
+		mark(cr)
+		return
+	_blows[cr] = int(_blows.get(cr, 0)) + 1
+	if _blows[cr] >= 3:
+		_blows.erase(cr)
+		mark(cr)
+
+
+func mark(cr: Node3D) -> void:
+	if _marks.has(cr):
+		_marks[cr][0] = 14.0
+		return
+	var l := Label3D.new()
+	l.text = "◆"
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.font_size = 64
+	l.pixel_size = 0.0036
+	l.outline_size = 10
+	l.outline_modulate = Color(0.05, 0.10, 0.22)
+	l.modulate = PALE
+	l.shaded = false
+	add_child(l)
+	_marks[cr] = [14.0, l]
+
+
+func marked(cr: Node3D) -> bool:
+	return _marks.has(cr)
+
+
+func _unmark(cr: Variant) -> void:
+	if _marks.has(cr):
+		if is_instance_valid(_marks[cr][1]):
+			(_marks[cr][1] as Node).queue_free()
+		_marks.erase(cr)
+
+
+func _keep_marks(delta: float) -> void:
+	for cr in _marks.keys():
+		_marks[cr][0] -= delta
+		if not is_instance_valid(cr) or not cr.alive() or _marks[cr][0] <= 0.0:
+			_unmark(cr)
+			continue
+		var top: Array = cr.body_axis()
+		(_marks[cr][1] as Node3D).global_position = Vector3(cr.global_position.x, maxf(top[0].y, top[1].y) + 0.55, cr.global_position.z)
+
+
+# ---------- Perfect Counter ----------
+
+## Seconds in which a blow is answered.
+var counter_t := 0.0
+
+## A blow on its way to you, said to in time: it doesn't land, and yours does.
+func answers(from: Vector3) -> bool:
+	if counter_t <= 0.0 or from == Vector3.INF:
+		return false
+	counter_t = 0.0
+	var p := Skills.power("perfect_counter")
+	var foe: Node3D
+	for cr in player._foes():
+		if cr.global_position.distance_to(from) < 2.6 and cr.global_position.distance_to(player.global_position) - cr.hit_radius() < float(p.reach) and (foe == null or cr.global_position.distance_to(from) < foe.global_position.distance_to(from)):
+			foe = cr
+	player._sfx("counter", 0.0)
+	player.shake = maxf(player.shake, 0.35)
+	player.since_damage = 0.4
+	player.fx.ring(player.global_position + Vector3.UP * 1.2, 2.6, Color(PALE, 0.9))
+	cd["perfect_counter"] = float(cd.get("perfect_counter", 0.0)) * 0.6      # (well said: it comes back sooner)
+	if foe:
+		var way := (foe.global_position - player.global_position) * Vector3(1, 0, 1)
+		player._start_move("riposte", way)
+		player.swing_hit[foe] = true
+		var dmg: float = player.combat.get("sword_damage", 34.0) * player.damage_mult * float(p.damage)
+		if "guard_t" in foe:
+			foe.guard_t = 0.0
+		foe.take_hit(dmg, player.global_position)
+		if foe.alive():
+			if foe.has_method("stagger"):
+				foe.stagger()
+			mark(foe)
+		player.fx.hit(foe.global_position + Vector3.UP * 1.2, way.normalized(), ImpactFx.made_of(foe), 1.0)
+		player.fx.streak(player.global_position + Vector3.UP * 1.2, foe.global_position + Vector3.UP * 1.2)
+		player.hit_stop(0.16, foe)
+	answered.emit(foe)
+	return true
+
+
+# ---------- Heaven's Judgement ----------
+
+var _judged: Array = []        # [foe, seconds until it falls]
+
+func _to_judge() -> Array:
+	var p := Skills.power("heavens_judgement")
+	var out := _marks.keys().filter(func(cr: Variant) -> bool: return is_instance_valid(cr) and cr.alive() and cr.global_position.distance_to(player.global_position) < float(p.reach))
+	if out.is_empty():
+		var near := player._foes().filter(func(cr: Node3D) -> bool: return cr.global_position.distance_to(player.global_position) < float(p.alone))
+		near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(player.global_position) < b.global_position.distance_to(player.global_position))
+		out = near.slice(0, 1)
+	return out
+
+
+func judge() -> void:
+	var gap := float(Skills.power("heavens_judgement").gap)
+	var i := 0
+	for cr in _to_judge():
+		_judged.append([cr, 0.12 + gap * i])
+		i += 1
+	player.shake = maxf(player.shake, 0.3)
+
+
+func _strike_down(delta: float) -> void:
+	for j in _judged.duplicate():
+		j[1] -= delta
+		if j[1] > 0.0:
+			continue
+		_judged.erase(j)
+		var cr = j[0]
+		if not is_instance_valid(cr) or not cr.alive():
+			continue
+		var p := Skills.power("heavens_judgement")
+		var big: bool = cr is Boss or cr is StoneHart or cr.has_meta("big") or (cr is Creature and float(cr.cfg.get("mass", 1.0)) > 2.5)
+		Lightning.strike(self, _under(cr.global_position), PALE)
+		player._sfx("judgement_bolt", -1.0)
+		player.shake = maxf(player.shake, 0.32)
+		_unmark(cr)
+		if "guard_t" in cr:
+			cr.guard_t = 0.0
+		cr.take_hit(player.combat.get("sword_damage", 34.0) * player.damage_mult * float(p.damage_big if big else p.damage), player.global_position)
+		if is_instance_valid(cr) and cr.alive() and cr.has_method("stagger"):
+			cr.stagger()
+
+
 # ---------- Every frame ----------
 
 func _physics_process(delta: float) -> void:
@@ -324,6 +536,16 @@ func _physics_process(delta: float) -> void:
 			guard_t = 0.0
 			_dome.visible = false
 			_light.visible = false
+	step_t = maxf(0.0, step_t - delta)
+	counter_t = maxf(0.0, counter_t - delta)
+	if not _marks.is_empty():
+		_keep_marks(delta)
+	if not _judged.is_empty():
+		_strike_down(delta)
+	if is_instance_valid(_decoy):
+		_decoy_t -= delta
+		if _decoy_t <= 0.0:
+			_forget_decoy()
 	if not _run.is_empty():
 		_run_out(delta)
 	if not _bound.is_empty():
@@ -336,6 +558,13 @@ func _physics_process(delta: float) -> void:
 func clear() -> void:
 	guard_t = 0.0
 	field_t = 0.0
+	step_t = 0.0
+	counter_t = 0.0
+	_judged.clear()
+	for cr in _marks.keys():
+		_unmark(cr)
+	_blows.clear()
+	_forget_decoy()
 	cd.clear()
 	if _dome:
 		_dome.visible = false

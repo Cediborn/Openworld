@@ -31,6 +31,8 @@ var fighting := false
 var behind := false
 ## A scene is being played: she says nothing of her own accord (ActOne).
 var hush := false
+## Up behind you on the horse (or on foot after it)?
+var rides := true
 ## Where a scene wants her, and which way she looks there (INF: nowhere).
 var post := Vector3.INF
 var post_yaw := 0.0
@@ -456,7 +458,7 @@ func drive(delta: float) -> void:
 			_get_down()
 		_at_post(delta)
 		return
-	if player.horse != null and player.mount_anim.is_empty():
+	if rides and player.horse != null and player.mount_anim.is_empty():
 		_ride(delta)
 		return
 	if behind:
@@ -469,7 +471,7 @@ func drive(delta: float) -> void:
 				bark("back")
 			return
 	if fighting and is_instance_valid(_foe):
-		_keep_back(delta)
+		_in_a_fight(delta)
 	else:
 		_follow(delta)
 	_out_of_the_way(delta)
@@ -591,7 +593,7 @@ func _rest(delta: float) -> void:
 
 
 ## Behind you, as far from it as she can be and still reach you.
-func _keep_back(delta: float) -> void:
+func _in_a_fight(delta: float) -> void:
 	var p := player.global_position
 	var away := (p - _foe.global_position) * Vector3(1, 0, 1)
 	away = away.normalized() if away.length() > 0.2 else (v.global_position - p).normalized()

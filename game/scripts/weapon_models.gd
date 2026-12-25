@@ -29,7 +29,7 @@ const INFO := {
 ## Modelled in Blender (tools/blender/weapons.py), all in one painted material.
 const MODELLED := ["crown_sword", "longsword", "kingsblade", "dawnbreaker", "falchion", "cutlass", "cinder_edge", "frostbite", "gloomfang", "bow", "arrow", "snare"]
 ## Modelled with pictures of their own (tools/blender/act1_props.py): <name>_albedo.png, <name>_normal.png.
-const OWN := ["scholar_staff"]
+const OWN := ["scholar_staff", "broom"]
 const DEFAULT_INFO := {"blade": [0.15, 0.8], "carry": "hip", "off": ""}
 
 static var _mats := {}

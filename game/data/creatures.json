@@ -1455,6 +1455,21 @@
    "roar_time": 1.0,
    "xp": 8
   },
+  "blighted_monkey": {
+   "_comment": "What the Breach does to the snow monkeys of the pass (act 2).",
+   "zone": -1, "body": "biped", "temper": "threaten", "fights_back": true, "blighted": true,
+   "model": "res://assets/creatures/BlightedMonkey.glb", "glow_map": "res://assets/creatures/BlightedMonkey_glow.png",
+   "shine": {"gold": 0.0, "violet_energy": 2.4, "pulse_speed": 1.9},
+   "wander_radius": 7.0, "idle_time": [1.5, 5.0], "graze_chance": 0.2, "flee_radius": 0.0, "calm_radius": 0.0, "respawn_time": 1000000000.0, "cooldown": 4.0, "scavenger": false,
+   "walk_speed": 1.5, "run_speed": 7.6, "walk_stride": 0.75, "run_stride": 1.75, "scale": [1.62, 1.85], "swing": 0.55, "lift": 0.9, "bob": 0.05,
+   "sounds": {"call": "monkey_scream", "roar": "monkey_scream", "volume_db": 0.0},
+   "health": 105, "radius": 0.42, "damage": 13, "attack_range": 1.6, "attack_rate": 0.9, "chase_time": 16.0, "leash": 50.0, "aggro_radius": 15.0, "roar_time": 0.7, "mass": 0.8,
+   "attacks": [
+    {"name": "wail_lunge", "windup": 0.42, "strike": 0.36, "recover": 0.5, "reach": 1.4, "arc": 70, "damage": 1.2, "lunge": 3.8, "max_range": 5.4, "min_range": 2.0, "weight": 1.3},
+    {"name": "claw_swipe", "windup": 0.24, "strike": 0.16, "recover": 0.34, "reach": 1.7, "arc": 90, "damage": 0.85, "max_range": 1.9, "weight": 1.6},
+    {"name": "shriek", "windup": 0.85, "strike": 0.25, "recover": 0.8, "reach": 0.01, "aoe": 2.6, "damage": 1.1, "max_range": 2.8, "weight": 0.6, "telegraph": true, "roar": true, "burst": [0.62, 0.3, 1.0]}],
+   "drops": {"blight_crystal": [0, 1]}, "xp": 34
+  },
   "blighted_wolf": {
    "zone": -1,
    "temper": "threaten",

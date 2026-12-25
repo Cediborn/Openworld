@@ -204,6 +204,8 @@ func set_zone(weights: Array) -> void:
 
 ## The clock waits at this hour, once it gets there: the light a scene is played in (INF = it runs on).
 var hold_at := INF
+## How much of the moon there is to see by (somebody can put it out: Nightfall).
+var moon_left := 1.0
 
 func _process(delta: float) -> void:
 	var t := time_of_day + delta * 24.0 / (day_minutes * 60.0)
@@ -259,10 +261,10 @@ func _apply() -> void:
 	sun.visible = day > 0.01 or flash > 0.01
 	sun.light_color = Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.68, 0.38), golden)
 	# Moonlight, and an ambient that keeps people and paths readable at night.
-	moon.light_energy = MOON_ENERGY * night * (1.0 + zone_w[1] * 0.35)
+	moon.light_energy = MOON_ENERGY * night * (1.0 + zone_w[1] * 0.35) * moon_left
 	moon.visible = night > 0.05
 	# Lava country glows at night; the hollow's plants and crystals too.
-	env.ambient_light_energy = lerpf(NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2, DAY_AMBIENT_ENERGY * (1.0 + overcast * 0.2) * (1.0 + winter * 0.50), day) + flash * 2.0
+	env.ambient_light_energy = lerpf((NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2) * lerpf(0.42, 1.0, moon_left), DAY_AMBIENT_ENERGY * (1.0 + overcast * 0.2) * (1.0 + winter * 0.50), day) + flash * 2.0
 	# By day part of the ambient is a fixed warm-grey fill, so shade never goes black.
 	env.ambient_light_sky_contribution = lerpf(0.25, lerpf(0.7, 0.42, winter), day)
 	var amb := NIGHT_AMBIENT.lerp(Color(0.75, 0.85, 1.0), zone_w[1] * 0.6)
@@ -272,7 +274,7 @@ func _apply() -> void:
 	var sky_day := smoothstep(-13.0, 4.0, elev)
 	# Its fire is at its height as the sun touches the edge, and it comes and goes without a step.
 	var sky_gold := maxf(golden, smoothstep(26.0, 3.0, elev) * smoothstep(-14.0, -3.0, elev))
-	for k: Array in [["sun_dir", to_sun], ["moon_dir", to_moon], ["day", sky_day], ["golden", sky_gold], ["night", night], ["overcast", overcast], ["flash", flash], ["cast", SKY_CAST], ["winter", winter]]:
+	for k: Array in [["sun_dir", to_sun], ["moon_dir", to_moon], ["day", sky_day], ["golden", sky_gold], ["night", night], ["overcast", overcast], ["flash", flash], ["cast", SKY_CAST], ["winter", winter], ["moon_left", moon_left]]:
 		sky_mat.set_shader_parameter(k[0], k[1])
 
 	# Base fog for the time of day, then tinted by the zone the player is in.

@@ -1064,7 +1064,11 @@
   "crown_steel": {"name": "Crown Steel", "kind": "material", "value": 14, "rarity": "uncommon", "desc": "A curl of old royal plate. The smiths of the Crowns folded gold into it, and it never quite goes cold.", "source": "Empty armour, broken open."},
   "blight_crystal": {"name": "Blight Crystal", "kind": "material", "value": 20, "rarity": "uncommon", "desc": "A violet splinter, as warm as skin. Bram keeps his in a lead box.", "source": "Beasts and trees the Breach has touched."},
   "oath_gold": {"name": "Oath-gold", "kind": "material", "value": 90, "rarity": "epic", "desc": "A bead of the light that ran in the Stone Hart's joints, gone hard. It weighs almost nothing.", "source": "The Stone Hart, and the last of the king's guard."},
-  "hart_tine": {"name": "Hart's Tine", "kind": "quest", "rarity": "legendary", "desc": "A finger of white stone from the Stone Hart's crown, given and not taken. Hold it to your ear and you can hear a wood in leaf.", "source": "The Stone Hart."}
+  "hart_tine": {"name": "Hart's Tine", "kind": "quest", "rarity": "legendary", "desc": "A finger of white stone from the Stone Hart's crown, given and not taken. Hold it to your ear and you can hear a wood in leaf.", "source": "The Stone Hart."},
+  "crow_feather": {"name": "Black Feather", "kind": "material", "value": 9, "desc": "As long as your forearm, and it throws the light back blue. Whatever it grew on wore sandals.", "source": "The crow-men of the high valley."},
+  "returned_letters": {"name": "Returned Letters", "kind": "quest", "desc": "Nineteen of them, tied with string. 'No such person' has been stamped on every one, and a little crooked on the last.", "source": "Captain Rhen."},
+  "kasumi_seal": {"name": "Seal of the Kasumi", "kind": "quest", "desc": "A square of green stone. Shiori has worn it smooth carrying it about while she made up her mind.", "source": "Shiori Kasumi."},
+  "name_scrap": {"name": "Piece of a Name Board", "kind": "quest", "rarity": "rare", "desc": "Old wood, chewed at the corners, with one burnt letter on it and a little gold left in the grooves.", "source": "The crow-men's nests, round the lake at Tsukimi."}
  },
  "shop": {
   "merchant": [

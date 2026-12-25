@@ -3,6 +3,9 @@ extends RefCounted
 ## The skill trees (data/skills.json): which skills a hero could learn, what they have
 ## learned (GameState.skills), and the perks that come of it, added to the class's own.
 
+## The stones of the First Oath, in the order they are found: each has a branch of its own in the file.
+const STONES := ["oath", "honour"]
+
 static var _cfg: Dictionary = {}
 static var _index := {}          # skill id -> [skill, the one before it or "", branch, class]
 
@@ -16,10 +19,11 @@ static func cfg() -> Dictionary:
 				for s: Dictionary in b.skills:
 					_index[s.id] = [s, before, b.id, c]
 					before = s.id
-		var above := ""
-		for s: Dictionary in _cfg.oath.skills:      # everybody's, whatever their class
-			_index[s.id] = [s, above, "oath", ""]
-			above = s.id
+		for stone: String in STONES:      # everybody's, whatever their class
+			var above := ""
+			for s: Dictionary in _cfg[stone].skills:
+				_index[s.id] = [s, above, stone, ""]
+				above = s.id
 	return _cfg
 
 
@@ -103,6 +107,11 @@ static func technique(id: String) -> Dictionary:
 ## The techniques a hero has learned.
 static func techniques(state: GameState) -> Array:
 	return state.skills.map(func(id: String) -> String: return str(skill(id).get("tech", ""))).filter(func(t: String) -> bool: return t != "")
+
+
+## The stones that have taught this hero something.
+static func stones(state: GameState) -> Array:
+	return STONES.filter(func(b: String) -> bool: return cfg()[b].skills.any(func(s: Dictionary) -> bool: return s.id in state.skills))
 
 
 ## Has the branch of the First Oath woken?

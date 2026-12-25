@@ -44,6 +44,8 @@ class Person:
 	## Lives here anyway; a scene has only borrowed them.
 	var borrowed := false
 	var hidden := false
+	## Coming up out of the ground, or going down into it: how far down (metres).
+	var sunk := 0.0
 	## Held up on the way there (a door that opens towards them, a bench): for how long.
 	var stuck := 0.0
 	var nearest := INF
@@ -141,6 +143,23 @@ func _process(delta: float) -> void:
 	_beat()
 
 
+## Somebody who travels with you belongs in this: they turn up where something is about to happen, even if you have sent
+## them home. list: [quest, steps, place] from the act's data; r: metres round the place.
+func _turns_up(c: Companion, list: Array, r: float) -> bool:
+	if c == null or c.on or player.dead or scene != "" or story.in_dialogue():
+		return false
+	for e: Array in list:
+		if at_step(e[0], e[1]) and near(_named_place(e[2]), r):
+			c.join(true)
+			return true
+	return false
+
+
+## The middle of a place that has a name in the act's data.
+func _named_place(_what: String) -> Vector3:
+	return Vector3.INF
+
+
 ## Is anything being played, in any act?
 static func playing() -> bool:
 	return ActOne.instance != null and ActOne.instance.scene != "" or ActTwo.instance != null and ActTwo.instance.scene != ""
@@ -205,9 +224,10 @@ func _busy(on_: bool) -> void:
 	for id in cast:
 		if is_instance_valid(cast[id].v):
 			cast[id].v.deaf = on_
-	if Companion.instance:
-		Companion.instance.hush = on_
-		Companion.instance.v.deaf = on_
+	for c: Companion in [Companion.instance, Ronin.ronin]:
+		if c and is_instance_valid(c.v):
+			c.hush = on_
+			c.v.deaf = on_
 
 
 ## Cuts whatever is being played, and what is being said in it.
@@ -228,6 +248,8 @@ func _strike_set() -> void:
 	_busy(false)
 	if Companion.with_you():
 		Companion.instance.let_go()
+	if Ronin.with_us():
+		Ronin.ronin.let_go()
 	player.oath.brief = 0.0
 	player.oath.wanted = false
 
@@ -299,11 +321,14 @@ func sound(name: String, at: Vector3, db := 0.0, reach := 80.0, pitch := 1.0) ->
 		world.audio.play_at(name, at, db, pitch, reach)
 
 
-## Puts somebody where a scene wants them. Elara too.
+## Puts somebody where a scene wants them. Those who travel with you too.
 func stage(id: String, at: Vector3, yaw: float, anim := "Idle", pace := 0.0) -> void:
 	if id == "elara":
 		if Companion.with_you():
 			Companion.instance.stand(at, yaw, anim)
+		return
+	if id == "kaizen" and Ronin.with_us():
+		Ronin.ronin.stand(at, yaw, anim)
 		return
 	if cast.has(id):
 		cast[id].stage = {"at": at, "yaw": yaw, "anim": anim, "pace": pace}
@@ -336,8 +361,16 @@ func _post_for(id: String) -> Dictionary:
 			continue
 		if p.has("is") and str(state.flags.get(p.is[0], "")) != str(p.is[1]):
 			continue
+		if p.has("hours") and not in_hours(p.hours):
+			continue
 		return _place_of(p.at[id])
 	return {}
+
+
+## Is it between these two hours (past midnight, if the second is the smaller)?
+func in_hours(h: Array) -> bool:
+	var now: float = world.sky.time_of_day if world.sky else 12.0
+	return now >= float(h[0]) and now < float(h[1]) if float(h[0]) < float(h[1]) else now >= float(h[0]) or now < float(h[1])
 
 
 ## [x, z, degrees, clip] or the name of a spot.
@@ -414,6 +447,8 @@ func _bring(id: String, at: Dictionary) -> void:
 	if d.get("staff", false) or d.get("sword", "") != "":
 		look["accessories"] = ["sword"]
 	var c := {"id": id, "name": d.name, "home": [at.at.x, at.at.z], "role": "story", "mode": "story", "keep": true, "outfit": look, "lines": {"default": d.lines}, "walk_speed": d.walk_speed, "talk_anim": at.anim}
+	if d.has("scale"):
+		c["scale"] = d.scale
 	var v := story.spawn_villager(c, int(d.get("seed", 900 + cfg.people.keys().find(id))))
 	v.local = true
 	v.driver = _drive.bind(id)
@@ -438,6 +473,12 @@ func _bring(id: String, at: Dictionary) -> void:
 	p.pace = float(d.walk_speed)
 	p.staff = d.get("staff", false)
 	cast[id] = p
+
+
+## (from outside: a scene has done with somebody, and the quests may want them somewhere else)
+func let_go_of(id: String) -> void:
+	if cast.has(id):
+		_let_go(id)
 
 
 func _let_go(id: String) -> void:
@@ -547,6 +588,7 @@ func _drive(delta: float, id: String) -> void:
 	if p.staff and b.sword_hand and not b.sword_hand.visible:
 		b.set_sword_drawn(true)
 	_dress(id, b)
+	b.position.y = -p.sunk
 	if p.off != Vector3.INF:
 		p.gone += delta
 		_step(p, v.global_position + p.off * 6.0, p.pace * (1.0 if p.gone < 5.0 else 1.7), delta)
@@ -558,6 +600,9 @@ func _drive(delta: float, id: String) -> void:
 		return
 	var to: Vector3 = (want.at - v.global_position) * Vector3(1, 0, 1)
 	var d := to.length()
+	if want.has("floor") and absf(want.at.y - v.global_position.y) > 1.5 and not _seen(v.global_position):
+		v.global_position = want.at
+		v.rotation.y = want.yaw
 	if d > 12.0 and not _seen(v.global_position) and not _seen(want.at) and v.global_position.distance_to(player.global_position) > 7.0:
 		v.global_position = want.at
 		v.rotation.y = want.yaw
@@ -578,7 +623,7 @@ func _drive(delta: float, id: String) -> void:
 	v.rotation.y = lerp_angle(v.rotation.y, want.yaw, 1.0 - exp(-5.0 * delta))
 	b.play(want.anim, 0.4)
 	v.cfg["talk_anim"] = TALKING.get(want.anim, "Idle_Talking")
-	if want.anim == "Sit_Steps":
+	if want.anim == "Sit_Steps" or want.has("floor"):      # (a floor the map knows nothing of)
 		v.global_position = want.at
 	else:
 		v._stick_to_ground()

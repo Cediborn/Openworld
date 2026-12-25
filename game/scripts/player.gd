@@ -764,11 +764,12 @@ func blow_mult(cr: Node3D) -> float:
 		m *= perk("beast")
 	if weapon_bane == "blight" and cr.get("blighted") == true:
 		m *= 1.25
-	return m
+	return m * oath.after_step()
 
 
 ## A blow of yours landed: what the skills give back.
 func landed_blow(cr: Node3D) -> void:
+	oath.count_blow(cr)
 	_flow += 1
 	_flow_t = 3.0
 	if not cr.alive() and perks.has("kill_heal"):
@@ -878,6 +879,11 @@ func use_oath(wish := Vector3.ZERO) -> bool:
 	dodge_t = -1.0
 	stagger_t = 0.0
 	_start_move("oath:" + oath.current, wish)
+	_tech_done = false
+	_tech_sound = ""
+	_dash_from = global_position if move.has("dash") else Vector3.INF
+	if move.has("dash") and wish.length() > 0.1:      # where you want to go, whoever stands where
+		swing_yaw = atan2(wish.x, wish.z)
 	oath.begin()
 	return true
 
@@ -996,7 +1002,7 @@ func _technique_blow(cr: Node3D) -> void:
 	cr.take_hit(dmg, global_position)
 	landed_blow(cr)
 	_weapon_effect(cr, dmg)
-	if cr.has_method("stagger"):
+	if cr.has_method("stagger") and not move.get("soft", false):
 		cr.stagger()
 		if "stagger_t" in cr:
 			cr.stagger_t *= perk("stagger") * float(move.get("reel", 1.0))
@@ -1149,17 +1155,17 @@ func _update_combat(delta: float, want_attack: bool, want_dodge: bool, want_bloc
 			body.rotation.y = swing_yaw
 		if move_id.begins_with("oath:"):
 			oath.at(f)
-		if move_id.begins_with("tech:"):
+		if move_id.begins_with("tech:") or move.has("dash"):
 			_technique_hits(f)
-			if move.has("dash"):
-				# Gone and back again: a burst through whatever stood in front.
-				var on := f >= float(swing_live[0]) and _dash_from != Vector3.INF and _dash_from.distance_to(global_position) < float(move.dash[1])
-				swing_step = Vector3(sin(swing_yaw), 0, cos(swing_yaw)) * (float(move.dash[0]) if on else 0.0)
-				if not on and f > float(swing_live[0]) and _dash_from != Vector3.INF:
-					fx.streak(_dash_from + Vector3.UP * 1.1, global_position + Vector3.UP * 1.1)
-					_dash_from = Vector3.INF
-					velocity.x = 0.0
-					velocity.z = 0.0
+		if move.has("dash"):
+			# Gone and back again: a burst through whatever stood in front.
+			var on := f >= float(swing_live[0]) and _dash_from != Vector3.INF and _dash_from.distance_to(global_position) < float(move.dash[1])
+			swing_step = Vector3(sin(swing_yaw), 0, cos(swing_yaw)) * (float(move.dash[0]) if on else 0.0)
+			if not on and f > float(swing_live[0]) and _dash_from != Vector3.INF:
+				fx.streak(_dash_from + Vector3.UP * 1.1, global_position + Vector3.UP * 1.1)
+				_dash_from = Vector3.INF
+				velocity.x = 0.0
+				velocity.z = 0.0
 		if f >= float(swing_live[0]) and f <= float(swing_live[1]):
 			if not (move.has("sweep") or move.has("wave") or move.has("dash") or move.has("oath")):
 				_blade_sweep(move)
@@ -1440,7 +1446,7 @@ func take_damage(amount: float, from_pos: Vector3, burn := false, element := "")
 		if from_pos != Vector3.INF:
 			opening_t = 2.0   # rolled right through it
 		return
-	if not burn and oath.stops(from_pos):
+	if not burn and (oath.answers(from_pos) or oath.stops(from_pos)):
 		return
 	if burn:
 		amount *= resist.get("fire", 1.0)

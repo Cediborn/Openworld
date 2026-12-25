@@ -10,6 +10,7 @@ uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);     // towards the sun
 uniform vec3 moon_dir = vec3(0.0, 1.0, 0.0);
 uniform float day = 1.0;                         // 0 night .. 1 day
 uniform float golden = 0.0;                      // how low and red the sun is
+uniform float moon_left = 1.0;                   // the moon can be put out (scripts/nightfall.gd)
 uniform float night = 0.0;                       // stars and moon
 uniform float overcast = 0.0;
 uniform float flash = 0.0;                       // lightning
@@ -61,7 +62,7 @@ void sky() {
 		float seas = 1.0 - 0.38 * smoothstep(0.55, 0.05, length(on - vec2(-0.25, 0.22))) - 0.30 * smoothstep(0.42, 0.05, length(on - vec2(0.30, 0.02))) - 0.22 * smoothstep(0.35, 0.05, length(on - vec2(-0.05, -0.38)));
 		vec3 sky_far = texture(stars, SKY_COORDS).rgb * smoothstep(0.02, 0.22, d.y);
 		c += sky_far * night * night * clear * (1.0 - in_disc) * 1.4;
-		c += vec3(0.86, 0.91, 1.0) * (in_disc * seas * 1.25 + pow(max(m, 0.0), 900.0) * 0.16 + pow(max(m, 0.0), 60.0) * 0.022) * night * clear;
+		c += vec3(0.86, 0.91, 1.0) * (in_disc * seas * 1.25 + pow(max(m, 0.0), 900.0) * 0.16 + pow(max(m, 0.0), 60.0) * 0.022) * night * clear * moon_left;
 	}
 	// Under the edge of the world the haze simply goes on down.
 	if (d.y < 0.0) {

@@ -91,16 +91,41 @@ func _first() -> String:
 	return _nodes.keys()[0]
 
 
+## Which stone's powers the last column shows.
+var _stone := "oath"
+
+func _stone_row(stones: Array) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for k: String in stones:
+		var b := UiTheme.button("Law" if k == "oath" else str(Skills.cfg()[k].name), "", func() -> void:
+			_stone = k
+			_build()
+			chosen = str(Skills.cfg()[k].skills[0].id)
+			refresh(), Vector2(0, 44))
+		b.toggle_mode = true
+		b.set_pressed_no_signal(k == _stone)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 17)
+		row.add_child(b)
+	return row
+
+
 func _build() -> void:
 	for c in _trees.get_children():
 		c.free()
 	_nodes.clear()
 	_links.clear()
 	var all := Skills.branches(state.hero).duplicate()
+	var stones := Skills.stones(state)
+	if not _stone in stones and not stones.is_empty():
+		_stone = stones[-1]
 	if Skills.awake(state):
-		all.append(Skills.cfg().oath)
+		all.append(Skills.cfg()[_stone])
 	for b: Dictionary in all:
 		var col := _column(b.name, b.line, b.icon)
+		if stones.size() > 1 and is_same(b, Skills.cfg()[_stone]):
+			col.add_child(_stone_row(stones))
 		var skills: Array = b.skills
 		for i in skills.size():
 			var s: Dictionary = skills[i]

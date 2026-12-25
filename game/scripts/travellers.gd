@@ -114,7 +114,7 @@ func _spawn_caravan(j: Dictionary, at: Vector2) -> void:
 	var chance := float(cfg.ambush_chance)
 	if _camp_near(at, 350.0) != "":
 		chance = float(cfg.ambush_near_camp)
-	chance *= IronCrown.roads(world.state, _on_ground(at))      # it depends on who has the west
+	chance *= IronCrown.roads(world.state, _on_ground(at)) * ActTwo.roads(world.state, _on_ground(at))      # it depends on who has the west, and what is in the book in the east
 	if rng.randf() < chance and not world.get("in_title"):
 		g["ambush_ready"] = true
 
@@ -179,7 +179,7 @@ func _far_ambushes() -> void:
 		if first:
 			return
 		for j: Dictionary in economy.journeys.duplicate():
-			if not j.get("physical", false) and _camp_near(economy.journey_pos(j)[0], 300.0) != "" and rng.randf() < float(cfg.far_ambush_per_hour) * IronCrown.roads(world.state, _on_ground(economy.journey_pos(j)[0])):
+			if not j.get("physical", false) and _camp_near(economy.journey_pos(j)[0], 300.0) != "" and rng.randf() < float(cfg.far_ambush_per_hour) * IronCrown.roads(world.state, _on_ground(economy.journey_pos(j)[0])) * ActTwo.roads(world.state, _on_ground(economy.journey_pos(j)[0])):
 				economy.lose(j, true)
 
 

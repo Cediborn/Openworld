@@ -3,11 +3,13 @@ and grows violet crystal through it.
 
   BlightedWolf    the grey wolf: black fur, veins of light, crystal over the shoulders.
   ThornbackBoar   the wild boar: a ridge of crystal thorns from neck to rump, lit tusks.
+  BlightedMonkey  the snow monkey: crystal down its spine and over the shoulders (it stands up, so its
+                  shards are given by height).
 
 The body, bones and movement stay the animal's own. Crystals are rooted in the hide where it
 is, ride on the bones under them, and use a strip of the texture kept free for them.
 
-Run (Blender's Python module):  python blight.py [BlightedWolf ThornbackBoar]
+Run (Blender's Python module):  python blight.py [BlightedWolf ThornbackBoar BlightedMonkey]
 Writes game/assets/creatures/<Name>.glb and <Name>_glow.png. Author: Claude (NAMAROTH).
 """
 import io
@@ -36,6 +38,15 @@ BOAR = dict(
     source="WildBoar", dark=1.02, tint=(0.92, 0.88, 1.02), reach=0.34, eye=(0.686, -0.460, 0.012), tusks=(0.45, 0.60, -0.62, -0.555), runs=30,
     shards=[(-0.20 + 0.052 * i, (0.018 if i % 2 else -0.018), 0.13 + 0.15 * np.exp(-((i - 4.2) / 3.2) ** 2) + 0.018 * ((i * 7) % 3), 0.021 + 0.010 * np.exp(-((i - 4.2) / 3.5) ** 2), 0.42 + 0.045 * i, (0.22 if i % 2 else -0.22)) for i in range(17)]
     + [(-0.06 + 0.10 * i, sg * 0.10, 0.12 - 0.012 * abs(i - 2), 0.017, 0.6, sg * 0.85) for i in range(6) for sg in (1, -1)])
+
+MONKEY = dict(
+    source="SnowMonkey", dark=0.86, tint=(0.94, 0.92, 1.04), reach=0.17, eye=(0.6365, -0.1095, 0.0068), runs=22,
+    # up: (height, metres to the side, length, thickness, how much it leans up, and out)
+    up=[(0.585 - 0.034 * i, 0.008 * (-1) ** i, 0.060 + 0.060 * np.exp(-((i - 2.4) / 2.2) ** 2), 0.0095 + 0.004 * np.exp(-((i - 2.4) / 2.2) ** 2), 0.75 - 0.05 * i, 0.10 * (-1) ** i) for i in range(9)]
+    + [(0.540 - 0.036 * i, sg * (0.046 + 0.010 * i), 0.066 - 0.007 * i, 0.0085, 0.7, sg * 0.65) for i in range(5) for sg in (1, -1)]
+    + [(0.505, sg * 0.098, 0.074, 0.0095, 0.9, sg * 0.9) for sg in (1, -1)] + [(0.478, sg * 0.108, 0.052, 0.0075, 0.6, sg * 1.1) for sg in (1, -1)]
+    + [(0.655 - 0.022 * i, sg * 0.020, 0.036, 0.0062, 0.8, sg * 0.35) for i in range(2) for sg in (1, -1)],
+    shards=[])
 
 
 def whole(path):
@@ -132,6 +143,14 @@ def grown(name, sp):
         roots.append(q - way * r * 1.1)
         tips.append(q + way * L * rng.uniform(0.9, 1.1))
         thick.append(r)
+    for y, side, L, r, rise, out in sp.get("up", []):          # on the back of something that stands
+        ok = n[:, 2] > 0.15
+        q = v[np.where(ok)[0][np.argmin(np.hypot(v[ok, 0] - side, v[ok, 1] - y))]]
+        way = np.array([out, rise, 1.0])
+        way /= np.linalg.norm(way)
+        roots.append(q - way * r * 1.1)
+        tips.append(q + way * L * rng.uniform(0.9, 1.1))
+        thick.append(r)
     roots, tips = np.array(roots), np.array(tips)
 
     # Colour: the coat goes to ash, darkest where the crystal comes through; light runs away from it.
@@ -200,6 +219,6 @@ def grown(name, sp):
 
 if __name__ == "__main__":
     want = [a for a in sys.argv[1:] if not a.startswith("-")]
-    for nm, spec in (("BlightedWolf", WOLF), ("ThornbackBoar", BOAR)):
+    for nm, spec in (("BlightedWolf", WOLF), ("ThornbackBoar", BOAR), ("BlightedMonkey", MONKEY)):
         if not want or nm in want:
             grown(nm, spec)

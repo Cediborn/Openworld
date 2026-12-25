@@ -129,16 +129,11 @@ func _beat() -> void:
 ## She is in all of this, even if you have sent her home: she turns up where something is about
 ## to happen.
 func _elara_comes() -> void:
-	if Companion.instance == null or Companion.with_you() or not state.has_flag("companion_ready") or player.dead or scene != "" or story.in_dialogue():
-		return
-	for e: Array in cfg.with_elara:
-		if at_step(e[0], e[1]) and near(_named_place(e[2]), 48.0):
-			Companion.instance.join(true)
-			var pool: Array = lines("elara_comes")
-			get_tree().create_timer(2.0, false).timeout.connect(func() -> void:
-				if scene == "" and not story.in_dialogue():
-					call_out(pool[rng.randi() % pool.size()]))
-			return
+	if state.has_flag("companion_ready") and _turns_up(Companion.instance, cfg.with_elara, 48.0):
+		var pool: Array = lines("elara_comes")
+		get_tree().create_timer(2.0, false).timeout.connect(func() -> void:
+			if scene == "" and not story.in_dialogue():
+				call_out(pool[rng.randi() % pool.size()]))
 
 
 func _named_place(what: String) -> Vector3:
@@ -184,12 +179,12 @@ func _on_event(what: String) -> void:
 			_the_end()
 
 
-## The Law is told. (The next act is not in the game yet, and it says so.)
+## The Law is told.
 func _the_end() -> void:
 	await get_tree().create_timer(1.2, false).timeout
 	hud.show_banner("The end of Act One", "She went east.")
 	await get_tree().create_timer(6.0, false).timeout
-	hud.toast("The story goes on in a later version. Until then the west is yours to wander.", "quest")
+	hud.toast("The road east goes by the Vermilion Keep.", "quest")
 
 
 # ---------- The Mark: Aldric ----------

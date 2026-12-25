@@ -1,5 +1,5 @@
 {
- "_comment": "The Oathless (scripts/oathless.gd): empty armour of the old king's guard. health, power (times each move's damage), guard (what a raised shield takes before it is beaten down), wake (metres at which one stirs), leash (metres from its post). moves: anim and its pace; live = part of the clip in which it can hurt; reach, arc (degrees); step = metres it closes; damage; weight = how often it is picked; min/max = metres at which it is used; tell = the visor flares first; steady = blows don't stop it; breaks = opens your guard; aoe = metres round it. yields = the share of health at which a living soldier (scripts/soldier.gd) has had enough; watch = the clip he stands guard with. rest = seconds it stands open after.",
+ "_comment": "The Oathless (scripts/oathless.gd): empty armour of the old king's guard. health, power (times each move's damage), guard (what a raised shield takes before it is beaten down), wake (metres at which one stirs), leash (metres from its post). moves: anim and its pace; live = part of the clip in which it can hurt; reach, arc (degrees); step = metres it closes; damage; weight = how often it is picked; min/max = metres at which it is used; tell = the visor flares first; steady = blows don't stop it; breaks = opens your guard; aoe = metres round it. wave = an edge of wind it sends off (scripts/wind_blade.gd: speed, reach, width); dash = metres it goes, through whoever stands there; back = metres it steps out of reach; then = how often one of next follows. clips = what it moves with if not like a swordsman. yields = the share of health at which a living soldier (scripts/soldier.gd) has had enough; watch = the clip he stands guard with. rest = seconds it stands open after.",
  "kinds": {
   "guard": {"name": "Oathless", "health": 230, "power": 1.0, "guard": 95, "speed": 1.0, "moves": ["cut", "back", "thrust", "bash", "cleave"], "xp": 55, "scale": 1.03,
    "drops": {"crown_steel": [1, 2], "blight_crystal": [0, 1]}, "coins": [6, 18]},
@@ -7,7 +7,14 @@
    "drops": {"crown_steel": [4, 5], "blight_crystal": [1, 2], "oath_gold": [1, 1]}, "coins": [60, 90]},
   "soldier": {"name": "Valcourt soldier", "health": 165, "power": 0.78, "guard": 70, "speed": 1.05, "moves": ["cut", "back", "thrust", "bash"], "xp": 30, "scale": 1.0, "yields": 0.28, "watch": "Sword_Idle", "wake": 11, "leash": 46},
   "sergeant": {"name": "Valcourt sergeant", "health": 270, "power": 1.0, "guard": 105, "speed": 1.08, "moves": ["cut", "back", "thrust", "bash", "cleave"], "xp": 60, "scale": 1.03, "yields": 0.25, "watch": "Sword_Idle", "wake": 11, "leash": 46},
-  "odran": {"name": "Lord Odran Valcourt", "health": 1100, "power": 1.12, "guard": 99999, "speed": 1.06, "moves": ["cut", "back", "thrust", "cleave", "leap"], "xp": 0, "scale": 1.05, "captain": true, "watch": "Hands_Behind", "wake": 0, "leash": 60}
+  "odran": {"name": "Lord Odran Valcourt", "health": 1100, "power": 1.12, "guard": 99999, "speed": 1.06, "moves": ["cut", "back", "thrust", "cleave", "leap"], "xp": 0, "scale": 1.05, "captain": true, "watch": "Hands_Behind", "wake": 0, "leash": 60},
+  "crow": {"name": "Crow-man", "health": 150, "power": 0.9, "guard": 0, "speed": 1.22, "moves": ["rake", "rake_l", "swoop"], "xp": 60, "scale": 1.0, "watch": "Crow_Perch", "wake": 13, "leash": 38, "waking": 1.5,
+   "clips": {"idle": "Crow_Idle", "walk": "Crouch_Fwd", "jog": "Jog_Fwd"}, "drops": {"crow_feather": [1, 3], "blight_crystal": [0, 1]}, "coins": [8, 22]},
+  "crow_old": {"name": "The Old Crow", "health": 430, "power": 1.15, "guard": 0, "speed": 1.3, "moves": ["rake", "rake_l", "swoop"], "xp": 200, "scale": 1.14, "captain": true, "watch": "Crow_Perch", "wake": 15, "leash": 40, "waking": 1.5,
+   "clips": {"idle": "Crow_Idle", "walk": "Crouch_Fwd", "jog": "Jog_Fwd"}, "drops": {"crow_feather": [4, 6], "blight_crystal": [1, 2]}, "coins": [60, 90]},
+  "kaizen": {"name": "The ronin", "health": 640, "power": 0.95, "guard": 130, "speed": 1.16, "moves": ["cut", "back", "thrust", "away", "wind", "flash"], "xp": 0, "scale": 1.0, "captain": true, "watch": "Sword_Idle", "wake": 0, "leash": 60},
+  "kage": {"name": "Kage", "health": 1250, "power": 1.12, "guard": 0, "speed": 1.18, "moves": ["cut", "back", "thrust", "cleave", "flash", "away"], "xp": 0, "scale": 1.02, "captain": true, "watch": "Hands_Behind", "wake": 0, "leash": 60},
+  "kage_copy": {"name": "A shadow", "health": 70, "power": 0.55, "guard": 0, "speed": 1.05, "moves": ["cut", "back", "thrust"], "xp": 0, "scale": 1.02, "watch": "Sword_Idle", "wake": 0, "leash": 60}
  },
  "wake": 8.5, "leash": 34.0, "block": 0.12,
  "moves": {
@@ -16,6 +23,13 @@
   "thrust": {"anim": "Sword_Thrust", "pace": 0.70, "live": [0.24, 0.56], "arc": 50, "step": 1.5, "damage": 17, "weight": 1.8, "min": 1.7, "max": 3.4, "rest": 0.7},
   "bash": {"anim": "Shield_Bash", "pace": 0.80, "live": [0.34, 0.54], "arc": 90, "reach": 1.9, "step": 2.1, "damage": 9, "weight": 1.5, "min": 1.4, "max": 3.6, "breaks": true, "rest": 0.5, "next": ["cut"]},
   "cleave": {"anim": "Sword_Heavy", "pace": 0.62, "live": [0.47, 0.70], "arc": 140, "step": 1.1, "damage": 28, "weight": 1.3, "max": 3.0, "tell": true, "steady": true, "rest": 1.0},
-  "leap": {"anim": "Earthsplitter", "pace": 0.80, "live": [0.42, 0.52], "aoe": 2.7, "step": 5.0, "damage": 32, "weight": 2.2, "min": 4.0, "max": 7.5, "tell": true, "steady": true, "rest": 1.2}
+  "leap": {"anim": "Earthsplitter", "pace": 0.80, "live": [0.42, 0.52], "aoe": 2.7, "step": 5.0, "damage": 32, "weight": 2.2, "min": 4.0, "max": 7.5, "tell": true, "steady": true, "rest": 1.2},
+  "rake": {"anim": "Crow_Rake_R", "pace": 0.92, "live": [0.42, 0.62], "reach": 2.1, "arc": 110, "step": 1.6, "damage": 14, "weight": 2.6, "max": 3.0, "rest": 0.35, "next": ["rake_l", "hop"]},
+  "rake_l": {"anim": "Crow_Rake_L", "pace": 0.96, "live": [0.42, 0.62], "reach": 2.1, "arc": 110, "step": 1.4, "damage": 14, "weight": 1.6, "max": 2.8, "rest": 0.45, "next": ["hop", "hop"]},
+  "hop": {"anim": "Crow_Hop", "pace": 1.0, "live": [0.20, 0.66], "back": 3.4, "damage": 0, "weight": 0.0, "max": 0.0, "arc": 0, "rest": 0.5},
+  "swoop": {"anim": "Crow_Swoop", "pace": 0.95, "live": [0.50, 0.58], "aoe": 1.7, "step": 7.5, "damage": 22, "weight": 2.8, "min": 4.2, "max": 9.0, "tell": true, "rest": 0.9},
+  "away": {"anim": "Sword_Backstep", "pace": 1.0, "live": [0.10, 0.60], "back": 3.8, "damage": 0, "weight": 0.7, "max": 2.2, "arc": 0, "rest": 0.1, "next": ["wind"], "then": 0.75},
+  "wind": {"anim": "Sword_Slash3", "pace": 0.72, "live": [0.40, 0.52], "wave": {"speed": 13.5, "reach": 15.0, "width": 2.6}, "damage": 17, "weight": 1.7, "min": 3.8, "max": 13.0, "arc": 0, "tell": true, "rest": 0.7},
+  "flash": {"anim": "Flash_Cut", "pace": 0.72, "live": [0.34, 0.46], "dash": 7.5, "reach": 1.35, "arc": 360, "damage": 24, "weight": 1.5, "min": 3.4, "max": 7.5, "tell": true, "steady": true, "rest": 1.2}
  }
 }

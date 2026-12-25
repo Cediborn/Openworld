@@ -67,7 +67,7 @@ static func data() -> Dictionary:
 	return _cfg
 
 
-## which: "guard" or "captain". at: where it stands watch, facing yaw.
+## which: a kind of data/oathless.json. at: where it stands watch, facing yaw.
 func setup(which: String, hero: Player, at: Vector3, yaw: float, seed_value: int) -> void:
 	kind = which
 	cfg = data().kinds[which]
@@ -237,7 +237,7 @@ func _open() -> void:
 	_flare = 0.0
 	_pressing.erase(get_instance_id())
 	body.cancel_action()
-	body.play("Reeling", 0.12)
+	body.play(_clip("reel", "Reeling"), 0.12)
 	noise.emit("open")
 
 
@@ -310,9 +310,10 @@ func _physics_process(delta: float) -> void:
 		"waking":
 			if _t > 0.55:
 				_shield_on_back(false)
-				body.play("Sword_Idle", 0.5)
+				if not body.busy():
+					body.play(_clip("idle", "Sword_Idle"), 0.5)
 				_turn(dir, delta, 4.0)
-			if _t > 1.25:
+			if _t > float(cfg.get("waking", 1.25)):
 				state = "fight"
 				_think = 0.3
 		"fight":
@@ -321,13 +322,13 @@ func _physics_process(delta: float) -> void:
 			want = _strike(delta, d, dir)
 		"rest":
 			guard_t = 0.0
-			body.play("Sword_Idle", 0.25)
+			body.play(_clip("idle", "Sword_Idle"), 0.25)
 			if _t > _len:
 				state = "fight"
 				_think = rng.randf_range(0.1, 0.5)
 		"reel":
 			stagger_t -= delta
-			body.play("Reeling", 0.15)
+			body.play(_clip("reel", "Reeling"), 0.15)
 			if stagger_t <= 0.0:
 				state = "fight"
 				_think = 0.4
@@ -352,6 +353,11 @@ func _turn(dir: Vector3, delta: float, rate := 7.0) -> void:
 
 func _move() -> Dictionary:
 	return data().moves.get(strike, {})
+
+
+## The clip it moves with, where it doesn't move like a swordsman (kinds: "clips").
+func _clip(what: String, usual: String) -> String:
+	return str(cfg.get("clips", {}).get(what, usual))
 
 
 ## May this one press in now? Two at a time; a captain always may.
@@ -390,11 +396,12 @@ func _fight(delta: float, d: float, dir: Vector3) -> Vector3:
 	# Shield up and coming on; quicker when you are far away.
 	var side := Vector3(dir.z, 0, -dir.x) * _strafe
 	var near := d < 5.0
-	guard_t = 0.3 if near else 0.0
+	var shield := float(cfg.guard) > 0.0
+	guard_t = 0.3 if near and shield else 0.0
 	var v := Vector3.ZERO
 	if d > 5.0:
 		v = dir * 3.3 * pace
-		body.play("Jog_Fwd", 0.25, 0.9 * pace)
+		body.play(_clip("jog", "Jog_Fwd"), 0.25, 0.9 * pace)
 		return v
 	if d > 2.3:
 		v = (dir * 0.8 + side * 0.45).normalized() * 1.5 * pace
@@ -402,9 +409,10 @@ func _fight(delta: float, d: float, dir: Vector3) -> Vector3:
 		v = (-dir + side * 0.3).normalized() * 1.2 * pace
 	else:
 		v = side * 0.9 * pace
-	body.upper_pose = "Sword_Block"
-	body.upper_time = 0.0
-	body.play("Walk", 0.25, v.length() / 1.35 * (-1.0 if v.dot(dir) < -0.3 else 1.0))
+	if shield:
+		body.upper_pose = "Sword_Block"
+		body.upper_time = 0.0
+	body.play(_clip("walk", "Walk"), 0.25, v.length() / 1.35 * (-1.0 if v.dot(dir) < -0.3 else 1.0))
 	return v
 
 
@@ -471,6 +479,16 @@ func _strike(delta: float, d: float, dir: Vector3) -> Vector3:
 		var gap := clampf(d - 1.35, 0.0, float(m.get("step", 0.0)))
 		out = Vector3(sin(rotation.y), 0, cos(rotation.y)) * gap / maxf(0.12, _len * (a - f)) * 0.55
 		out = out.limit_length(7.5 if m.has("aoe") else 4.5)
+	if m.has("back"):      # out of your reach again
+		_live_done = true
+		out = Vector3(sin(rotation.y), 0, cos(rotation.y)) * -float(m.back) / maxf(0.05, _len * (b - a)) if f >= a and f <= b else Vector3.ZERO
+	elif m.has("dash"):    # through where you stand
+		out = Vector3(sin(rotation.y), 0, cos(rotation.y)) * float(m.dash) / maxf(0.05, _len * (b - a)) if f >= a and f <= b else Vector3.ZERO
+		if f >= a and f <= b:
+			velocity = out
+	elif m.has("wave") and f >= a and not _live_done:
+		_live_done = true
+		_throw(m)
 	if not _live_done and f >= a and f <= b:
 		if m.has("aoe"):
 			_live_done = true
@@ -482,7 +500,7 @@ func _strike(delta: float, d: float, dir: Vector3) -> Vector3:
 	if strike_t >= _len:
 		var nxt: Array = m.get("next", [])
 		var rest := float(m.get("rest", 0.5))
-		if not nxt.is_empty() and d < 3.0 and rng.randf() < 0.5:
+		if not nxt.is_empty() and (d < 3.0 or m.has("back")) and rng.randf() < float(m.get("then", 0.5)):
 			_begin(nxt[rng.randi() % nxt.size()])
 			return Vector3.ZERO
 		strike = ""
@@ -507,6 +525,21 @@ func _blade(m: Dictionary, d: float, dir: Vector3) -> void:
 		return
 	_live_done = true
 	_strike_player(m)
+
+
+## An edge of wind off the blade.
+func _throw(m: Dictionary) -> void:
+	noise.emit("wind")
+	var way := Vector3(sin(rotation.y), 0, cos(rotation.y))
+	var b := WindBlade.new()
+	get_parent().add_child(b)
+	b.fly(global_position + Vector3.UP * 1.05 + way * 0.9, way, m.wave)
+	b.meets = func(at: Vector3, half: float) -> bool:
+		if player.dead or Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() > half or absf(player.global_position.y + 0.9 - at.y) > 1.3:
+			return false
+		player.take_damage(float(m.damage) * float(cfg.power), at - way)
+		landed.emit("wind", float(m.damage))
+		return true
 
 
 func _slam(m: Dictionary) -> void:
@@ -535,12 +568,12 @@ func _go_home(delta: float) -> Vector3:
 			state = "still"
 			guard_left = float(cfg.guard)
 			_shield_on_back(true)
-		body.play("Sword_Idle", 0.3)
+		body.play(_clip("idle", "Sword_Idle"), 0.3)
 		return Vector3.ZERO
 	if not player.dead and player.global_position.distance_to(global_position) < float(cfg.get("wake", data().wake)) * 0.8 and (player.global_position - post).length() < float(cfg.get("leash", data().leash)) * 0.8:
 		state = "fight"
 	_turn(to.normalized(), delta, 5.0)
-	body.play("Walk", 0.25, 1.25)
+	body.play(_clip("walk", "Walk"), 0.25, 1.25)
 	return to.normalized() * 1.8
 
 
