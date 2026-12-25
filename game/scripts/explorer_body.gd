@@ -79,7 +79,7 @@ const HAIR_FILES := {
 const SKIN_TONES := [Color(1.0, 0.97, 0.95), Color(0.93, 0.85, 0.78), Color(0.82, 0.68, 0.56),
 	Color(0.66, 0.5, 0.39), Color(0.5, 0.36, 0.27), Color(0.38, 0.27, 0.2)]
 ## Head coverings that would clip through long or full hair.
-const HATS := ["helmet", "hat", "cap", "chef_hat", "coif", "headscarf", "hood"]
+const HATS := ["helmet", "hat", "cap", "chef_hat", "coif", "headscarf", "hood", "turban", "safa", "veil"]
 ## Mesh parts per kit, by the part's name suffix, and which outfit colour dyes them.
 const PART_COLOUR := {"Body": "jacket", "Arms": "jacket", "Legs": "pants", "Feet": "boots", "Boots": "boots", "Hood": "hood_color"}
 ## Shared head meshes (cut from the full base body once per model) and materials.
@@ -898,7 +898,7 @@ const COSTUMES_DIR := "res://assets/character/costumes/"
 ## Clothes with fire in their cracks, and how bright it is.
 const EMBERS := {"soneri_gold": 3.5}
 ## Pieces of the grey townsfolk's clothes that only those who have them among their accessories put on.
-const WORN_IF_ASKED := ["apron", "kasa", "satchel"]
+const WORN_IF_ASKED := ["apron", "kasa", "satchel", "veil", "waistcoat", "shawl"]
 
 
 static func has_costume(id: String) -> bool:
@@ -908,8 +908,8 @@ static func has_costume(id: String) -> bool:
 func _add_costume(id: String, tone: Color, covered: Array) -> void:
 	_worn(COSTUMES_DIR + id + ".glb")
 	var off: Array = outfit.get("without", [])
-	var grey := id.begins_with("kimono") or id.begins_with("folk")
-	var skin: Vector3 = Wardrobe.skin_tint(id, outfit) if id.begins_with("folk") else Vector3.ONE
+	var grey := id.begins_with("kimono") or id.begins_with("folk") or id.begins_with("kesar")
+	var skin: Vector3 = Wardrobe.skin_tint(id, outfit) if id.begins_with("folk") or id.begins_with("kesar") else Vector3.ONE
 	var worn: Array = (outfit.get("accessories", []) as Array).duplicate()
 	if "shoulder_bag" in worn:
 		worn.append("satchel")
@@ -2524,14 +2524,18 @@ class HeadTurn:
 
 ## Hats (tools/blender/hats.py): which piece of hats.glb, which outfit colour dyes it, and its own.
 const HAT_PIECES := {"hat": ["Felt", "hat_color", Color(0.3, 0.22, 0.15)], "cap": ["Cap", "cap_color", Color(0.3, 0.2, 0.15)],
-	"chef_hat": ["Chef", "hat_color", Color(0.80, 0.78, 0.72)], "coif": ["Coif", "coif_color", Color(0.80, 0.77, 0.70)]}
+	"chef_hat": ["Chef", "hat_color", Color(0.80, 0.78, 0.72)], "coif": ["Coif", "coif_color", Color(0.80, 0.77, 0.70)],
+	"turban": ["Turban", "turban_color", Color(0.62, 0.24, 0.10)], "safa": ["Safa", "turban_color", Color(0.62, 0.24, 0.10)]}
 const HATS_FILE := "res://assets/character/hats"
+## (Turbans have a file of their own, tools/creatures/refmodel/costumes/kesar.py.)
+const TURBANS_FILE := "res://assets/character/turban"
+const TURBANS := ["Turban", "Safa"]
 static var _hats := {}
 
 
 static func hat_mesh(piece: String) -> Mesh:
 	if not _hats.has(piece):
-		var scene := (load(HATS_FILE + ".glb") as PackedScene).instantiate()
+		var scene := (load((TURBANS_FILE if piece in TURBANS else HATS_FILE) + ".glb") as PackedScene).instantiate()
 		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			_hats[String(mi.name)] = mi.mesh
 		scene.free()
@@ -2541,13 +2545,14 @@ static func hat_mesh(piece: String) -> Mesh:
 func _add_hat(piece: String, col: Color) -> void:
 	var head := _attach("Head")
 	_outfit_nodes.append(head)
-	var key := "hat:" + _key(col)
+	var file := TURBANS_FILE if piece in TURBANS else HATS_FILE
+	var key := "hat:%s%s" % ["t" if file == TURBANS_FILE else "", _key(col)]
 	if not _mat_cache.has(key):
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = load(HATS_FILE + "_albedo.png")
+		m.albedo_texture = load(file + "_albedo.png")
 		m.albedo_color = Color(col.r * 1.1, col.g * 1.1, col.b * 1.1)      # (the picture is a light grey)
 		m.normal_enabled = true
-		m.normal_texture = load(HATS_FILE + "_normal.png")
+		m.normal_texture = load(file + "_normal.png")
 		m.roughness = 0.94
 		m.metallic_specular = 0.25
 		_mat_cache[key] = m

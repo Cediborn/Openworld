@@ -19,13 +19,14 @@ const SOUTH := {
 ## Heads with a scarf round their hair already.
 const SCARFED := ["villager_woman", "kwaeso_woman3", "east_woman3"]
 const DESERT := {
-	"male": ["kesar_man"], "bearded": ["kesar_man"], "female": ["kesar_woman"], "scarf": ["kesar_woman"],
+	"male": ["kesar_man", "noble"], "bearded": ["kesar_man", "villager_man"], "female": ["kesar_woman"], "scarf": ["kesar_woman"],
 	"old_male": ["kwaeso_oldman"], "old_female": ["kesar_woman"], "boy": ["kesar_man"], "girl": ["kesar_woman"]}
 ## Undyed cloth, for shirts and blouses nobody gave a colour.
 const LINEN := [Color(0.66, 0.60, 0.49), Color(0.60, 0.57, 0.51), Color(0.70, 0.66, 0.57), Color(0.55, 0.49, 0.38), Color(0.48, 0.52, 0.55), Color(0.62, 0.50, 0.36)]
 const SCARVES := [Color(0.42, 0.17, 0.13), Color(0.36, 0.33, 0.22), Color(0.20, 0.27, 0.34), Color(0.50, 0.40, 0.24), Color(0.30, 0.28, 0.26)]
 ## The skin in the pictures of the clothes (sRGB), so that hands can be brought to the colour of a face.
-const CLOTH_SKIN := {"folk_m": Color(0.65, 0.46, 0.34), "folk_w": Color(0.65, 0.46, 0.34), "folk_f": Color(0.81, 0.61, 0.52)}
+const CLOTH_SKIN := {"folk_m": Color(0.65, 0.46, 0.34), "folk_w": Color(0.65, 0.46, 0.34), "folk_f": Color(0.81, 0.61, 0.52),
+	"kesar_m": Color(0.56, 0.37, 0.30), "kesar_w": Color(0.56, 0.37, 0.30)}
 ## The headscarf in the picture (as light).
 const SCARF := [0.46, 0.41, 0.34]
 ## Lighter and darker people with the same head (as light).
@@ -66,6 +67,8 @@ static func dress(o: Dictionary, scale := 1.0) -> Dictionary:
 		if id != "":
 			out.photo_face = id
 			out["shade"] = SHADES[clampi(int(o.get("skin", 1)), 0, 2)] if int(o.get("skin", 1)) < 3 else SHADES[1]
+			if o.get("from", "") == "desert" and not id.begins_with("kesar") and not id.begins_with("kwaeso"):
+				out["shade"] = Vector3(0.74, 0.62, 0.52)      # (the same faces, under another sun)
 			if id in SCARFED:
 				out["hair_tint"] = _tint(SCARF, _col(o.get("scarf_color", o.get("hood_color", LINEN[n % LINEN.size()]))), 0.25, 1.5)
 			elif o.has("hair"):
@@ -145,6 +148,9 @@ static func _clothes(out: Dictionary, o: Dictionary, g: String, acc: Array, n: i
 	var kit: String = o.get("kit", "ranger" if armed else "peasant")
 	var guard: bool = "helmet" in acc or "armor" in acc or "spear" in acc
 	var costume := ""
+	if o.get("from", "") == "desert" and not guard:
+		_desert(out, o, g, acc, n)
+		return
 	if g == "male":
 		costume = "folk_coat" if kit == "coat" else ("folk_guard" if guard else "folk_m")
 	elif guard or kit == "coat" and "sword" in acc:
@@ -179,6 +185,36 @@ static func _clothes(out: Dictionary, o: Dictionary, g: String, acc: Array, n: i
 	out["without"] = without
 	# What the clothes have in them already isn't put on a second time.
 	for a in ["vest", "bodice", "skirt", "belt", "armor", "scarf"]:
+		acc.erase(a)
+
+
+## What they wear in Kesargarh: a tunic and a turban, or a skirt and a veil, in dyes that can stand the sun.
+const DYES := [Color(0.62, 0.12, 0.20), Color(0.74, 0.32, 0.05), Color(0.06, 0.30, 0.34), Color(0.70, 0.50, 0.10), Color(0.12, 0.16, 0.40), Color(0.10, 0.32, 0.16), Color(0.42, 0.10, 0.34), Color(0.55, 0.17, 0.09)]
+const COTTON := [Color(0.80, 0.76, 0.67), Color(0.74, 0.67, 0.54), Color(0.66, 0.60, 0.50), Color(0.55, 0.62, 0.64), Color(0.72, 0.56, 0.40)]
+
+
+static func _desert(out: Dictionary, o: Dictionary, g: String, acc: Array, n: int) -> void:
+	var bright: Color = DYES[(n / 13) % DYES.size()]
+	var other: Color = DYES[((n / 13) + 1 + (n / 101) % (DYES.size() - 1)) % DYES.size()]
+	if g == "male":
+		out["costume"] = "kesar_m"
+		out["dyes"] = [_col(o.jacket) if o.has("jacket") else COTTON[(n / 5) % COTTON.size()], _col(o.pants) if o.has("pants") else COTTON[(n / 3) % 3], _col(o.sash) if o.has("sash") else other]
+		if not acc.any(func(a): return a in ExplorerBody.HATS) and not o.get("child", false) and not o.get("bareheaded", false):
+			acc.append("safa" if n % 3 == 0 else "turban")
+		if not out.has("turban_color"):
+			out["turban_color"] = bright
+		if not o.has("accessories") or (o.accessories as Array).is_empty():
+			if n % 5 < 2:
+				acc.append("waistcoat")
+			elif n % 5 == 2:
+				acc.append("shawl")
+	else:
+		out["costume"] = "kesar_w"
+		out["dyes"] = [_col(o.jacket) if o.has("jacket") else bright, _col(o.vest_color) if o.has("vest_color") else other, _col(o.sash) if o.has("sash") else Color(0.74, 0.52, 0.14)]
+		if not "veil" in acc and n % 6 != 0 and not o.get("bareheaded", false):
+			acc.append("veil")
+		out["stance"] = "Stand_Clasp" if n % 2 == 0 else ""
+	for a in ["vest", "bodice", "skirt", "belt", "armor", "scarf", "headscarf"]:
 		acc.erase(a)
 
 

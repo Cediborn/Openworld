@@ -89,7 +89,9 @@ steps, the porch and the palace can be stood on while it walks (`scripts/bearer.
 
 **The bazaar of Kesargarh** is one street from an old arch in the desert to the fort's main gate: twenty stalls under dyed
 cloth (brass, spices, cloth, carpets, fruit, flowers, clay), eight red houses with shops below and hanging balconies
-above, and lamps on ropes over it that are lit at night (`game/tools/blender/bazaar.py`). The fort itself is as it was.
+above, and lamps on ropes over it that are lit at night (`game/tools/blender/bazaar.py`). Eighteen people sell, haggle, talk and
+walk there by day and sleep behind the shops at night, in tunics, turbans, wide skirts and veils of their own
+(`tools/creatures/refmodel/costumes/kesar.py`, `Wardrobe`). The fort itself is as it was.
 
 **Jharna**, north-east of Kesargarh, a way off the ring road, is a town of flat-roofed houses round a great stepped well
 that went dry in one night. The well is 38 m across and 22 m deep: ten ledges joined by pairs of small flights on three
@@ -945,6 +947,7 @@ memory step by step while the world loads.
 | 25 Dec, late | **Jagat Soneri**, the treasurer of act 3, from the owner's three sheets: his face and turban, a cream and gold brocade coat with a red sash and the folded paper in it, slippers with curled toes, three rings to a hand; and his armour of gold, crown to toe, with orange light in the cracks. Clothes can now be painted from a sheet at its full size (`big` in a costume's marks), so chased metal and brocade stay sharp close by. (You can't meet him yet.) |
 | 25 Dec, night | **Jharna, the town round the dry well** (act 3), from the owner's two pictures: ledge under ledge of small stairs, five storeys of galleries, a pillared hall and arcades on the rim, twenty-one houses (some fallen in), two towers, sand blown up against the walls and down the first ledges, and violet cracks in the lowest stones. Every storey, stair and most roofs can be walked. |
 | 25 Dec, night | **The bazaar before the gate of Kesargarh** (act 3), from the owner's picture: twenty stalls with their goods, eight houses with balconies, an arch at the desert's end, lamps over the street. All its cloth, spices and flowers share one material, so a phone draws them in a few pieces. (Its people come next.) |
+| 25 Dec, night | **The people of Kesargarh**: eighteen of them in the bazaar, each with a name, a place, a home and something to say. New clothes for everybody there, dyed in eight colours: a knee-long tunic with a sash, a waistcoat or a shawl, two kinds of turban, a wide skirt with its end over the shoulder, and a veil. |
 
 ## Keeping this README current
 

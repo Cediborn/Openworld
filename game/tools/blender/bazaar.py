@@ -356,7 +356,13 @@ def building(S, name, side, y0, y1, floors, depth=8.5, mat="Ashlar", shops=True)
     for i in range(4):
         a, b = c[i], c[(i + 1) % 4]
         S.merlons(mat, a, b, H + 0.1, 0.34, w=0.52, gap=0.30, h=0.72)
-    S.floor((face + xb) / 2, (y0 + y1) / 2, depth, L, H + 0.1)
+    S.floor((rx + xb) / 2, (y0 + y1) / 2, abs(xb - rx), L, H + 0.1)
+    S.floor(x + side * 1.3, (y0 + y1) / 2, 3.2, L, 0.12)
+    # somebody lives behind every second shop: where they go in, and where they are then
+    for i in range(0, n, 2):
+        y = y0 + L * (i + 0.5) / n
+        S.spot("home_%s_%d" % (name, i), (x - side * 0.9, y, 0.0))
+        S.spot("inside_%s_%d" % (name, i), (x + side * 1.35, y, 0.12))
 
 
 def kiosk(S, x, y, z, r=1.25):

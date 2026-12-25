@@ -23,6 +23,10 @@ func _init() -> void:
 		elif e.begins_with("head:"):
 			for id in e.substr(5).split(","):
 				who.append({"model": Wardrobe.heads()[id].model, "photo_face": id, "seed": who.size() + 3, "jacket": [Color(0.32, 0.22, 0.15), Color(0.24, 0.30, 0.36), Color(0.36, 0.20, 0.17), Color(0.27, 0.31, 0.22)][who.size() % 4], "pants": Color(0.22, 0.20, 0.18)})
+		elif e.begins_with("desert:"):    # desert:6  so many people of Kesargarh, desert:6:20 beginning with the 20th
+			for i in int(e.get_slice(":", 1)):
+				var k := i + (int(e.get_slice(":", 2)) if e.count(":") > 1 else 0)
+				who.append({"model": "male" if k % 2 == 0 else "female", "from": "desert", "seed": hash("d%d" % k), "skin": 1 + k % 3 / 2})
 		elif e.begins_with("hero:"):      # hero:eastern_isles/duelist/female,...
 			for h in e.substr(5).split(","):
 				var q: PackedStringArray = h.split("/")
