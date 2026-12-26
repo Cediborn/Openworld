@@ -946,7 +946,8 @@ memory step by step while the world loads.
   jackals and scorpions planned for the desert wait for theirs.
 - Market stalls, tents and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
-- Phone memory is about 560 MB in the headless phone test (it was 780), and the Android app takes 603 to 685 MB in the
+- Phone memory is about 640 MB in the headless phone test (560 before act 3's realm, 780 before that; the test's limit is 660, and it may
+  never pass 800), and before act 3 the Android app took 603 to 685 MB in the
   emulator, graphics included, at fourteen stops from the title to the Hart's Ring. It has not been measured on a real
   phone (Settings > Help > *Copy report* does it).
 - Animals and monsters use a navigation mesh; people still find their way with a local grid plan when blocked; doors are not
