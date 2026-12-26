@@ -40,6 +40,7 @@ var _walk_t := 14.0
 var _held := false
 var _bow_t := 0.0
 var _hooked := false
+var _rests := false           # the Bearer stays on its knees for now
 ## Seconds until you are asked who comes along (once nobody is talking).
 var _who_comes := 0.0
 
@@ -1059,7 +1060,10 @@ func _keep_bearer() -> void:
 		_hooked = true
 		b.sat.connect(_sat_up_there)
 	var here: bool = at_step("drivers_seat", ["touch", "paid"]) or state.has_flag("touch_learned") and not state.has_flag("paid_beaten")
-	b.rest_after = INF if here or at_step("drivers_seat", ["seat"]) and state.has_flag("bearer_down_soon") else (INF if paid(state) != "" else 25.0)
+	var rests := here or paid(state) != "" or at_step("drivers_seat", ["seat"]) and state.has_flag("bearer_down_soon")
+	if rests != _rests:
+		_rests = rests
+		b.rest_after = INF if rests else 25.0
 	if paid(state) != "" and not b.kneel and not near_far(b.global_position, 90.0):
 		b.kneel = true               # it has nothing left to look for
 	_keep_slab(at_step("barefoot_boy", ["rim", "boy"]) and near_far(on_plan("jharna", 0, 0), 120.0))

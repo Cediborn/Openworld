@@ -140,3 +140,13 @@
 4 | 6 | integration/act_two_ends_test.gd -- only=waits
 6 | 9 | integration/act_two_ends_test.gd -- only=cut
 5 | 9 | integration/act_two_ends_test.gd -- only=ends
+# Act 3, "Pride": the desert, the stone elephant and climbing it; its six quests from start to finish; then who comes along,
+# falling, walking out and loading in it, the powers of Pride, and the other two answers
+1 | 6 | unit/desert_test.gd
+1 | 6 | unit/bearer_test.gd
+1 | 8 | integration/bearer_ride_test.gd
+1 | 12 | integration/act_three_test.gd -- from=silver to=boy
+6 | 12 | integration/act_three_test.gd -- from=bearer to=pays
+1 | 9 | integration/act_three_ends_test.gd -- from=camp to=men
+6 | 9 | integration/act_three_ends_test.gd -- only=fight
+1 | 9 | integration/act_three_ends_test.gd -- from=powers to=soneri
