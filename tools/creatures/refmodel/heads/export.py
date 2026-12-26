@@ -14,7 +14,7 @@ def skinweights(model):
 # the colours of their eyes, by eye: the photographs are too small to tell
 IRIS={"elara":(0.36,0.40,0.26),"maelis_caldor":(0.38,0.45,0.36),"odran_valcourt":(0.36,0.45,0.55),"aldric":(0.36,0.26,0.18),"rowan":(0.38,0.29,0.17),
 "hero":(0.34,0.36,0.30),"male_lead":(0.36,0.40,0.38),"female_lead":(0.36,0.42,0.42),"villager_man":(0.38,0.42,0.40),"villager_woman":(0.34,0.36,0.30),"noble":(0.32,0.24,0.15),"red_guard":(0.34,0.34,0.26),"brannoc":(0.38,0.44,0.48),"haldor":(0.36,0.44,0.50),"rook":(0.32,0.24,0.15),"varo":(0.34,0.34,0.27),"iron_lotus":(0.20,0.13,0.09),"osei":(0.17,0.10,0.07),"asare":(0.17,0.10,0.07),"vaelith_child":(0.36,0.40,0.42),"kessa":(0.34,0.44,0.30),"mei_lin":(0.20,0.13,0.09),
-"osei":(0.19,0.115,0.075),"asare":(0.17,0.105,0.07),"vaelith_child":(0.40,0.47,0.38),"soneri":(0.24,0.15,0.09),"kaizen":(0.20,0.13,0.09),"kage":(0.19,0.125,0.09),"hisato":(0.21,0.14,0.10),"isolde":(0.42,0.50,0.46),"shiori":(0.19,0.125,0.095)}
+"osei":(0.19,0.115,0.075),"asare":(0.17,0.105,0.07),"vaelith_child":(0.40,0.47,0.38),"vaelith_man":(0.54,0.60,0.45),"soneri":(0.24,0.15,0.09),"kaizen":(0.20,0.13,0.09),"kage":(0.19,0.125,0.09),"hisato":(0.21,0.14,0.10),"isolde":(0.42,0.50,0.46),"shiori":(0.19,0.125,0.095)}
 def eye_picture(n,iris_uv):
     """an eye ball's sheet: the iris in the colour it has in the photograph, veins, the shade of the lid"""
     w=fh.solve(n,False); f=w["front"].astype(np.float32)/255; L=w["L"]; cols=[]

@@ -73,7 +73,7 @@ def dress(n,times=2,reach=0.024):
     rt=(np.abs(np.cos(az))**p_/a**p_+np.abs(np.sin(az))**p_/c**p_)**(-1/p_); top=np.interp(90,aS,rS); 
     # from the hairline up to its full depth
     bare=h<0.5; tr=cKDTree(P[bare]); D=tr.query(P)[0]*(h>=0.5); W=step(0.0,reach,D)
-    grow=np.maximum(rt-r0,0.0015*W)*W; grow=np.clip(grow,0,{"kaizen":0.030,"kage":0.027,"soneri":0.100,"osei":0.011}.get(n,0.06)); Pd=P+e*grow[:,None]
+    grow=np.maximum(rt-r0,0.0015*W)*W; grow=np.clip(grow,0,{"kaizen":0.030,"kage":0.027,"soneri":0.100,"osei":0.011,"vaelith_man":0.026}.get(n,0.06)); Pd=P+e*grow[:,None]
     print(n,"hair %.0f mm deep at most, %.0f in the middle"%(grow.max()*1000,np.median(grow[W>0.9])*1000),"tris",len(F),"under hair",(h[F]>=0.5).any(1).sum())
     return dict(w=w,isl=isl,P=P,Pd=Pd,F=F,uv0=uv,hw=hw,base=base,key=key,h=h,W=W,hf=hf,hp=hp,lin=lin,ls=ls,C=C,smoothN=smoothN,head=(Q,F0),el=el,az=az)
 if __name__=="__main__":

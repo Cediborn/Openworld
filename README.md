@@ -120,6 +120,7 @@ sheets: the man in his brocade coat, and the same man turned to gold, in armour 
 (`Cast.SONERI`, `Cast.SONERI_GOLD`; `tools/creatures/refmodel/costumes/soneri.py`, `soneri_gold.py`).
 
 **Osei and Asare**, twin hunters from Kwaeso, and **a barefoot boy** in a dark blue coat are the others you meet in act 3.
+**A man in a black coat** (`Cast.MAN`), with the same eyes as the boy, is ready for act 4 and not in the world yet.
 Osei wears locs, beads and a long gun on his back; Asare a patchwork cloth, a cord of teeth and no shoes. The boy stands
 1.2 m high with a child's bigger head (`Cast.OSEI`, `Cast.ASARE`, `Cast.BOY`; `costumes/osei.py`, `asare.py`, `vaelith.py`). From the well at Jharna on Osei has a
 scar across his face (`tools/creatures/refmodel/heads/scar.py`).
@@ -1010,6 +1011,7 @@ memory step by step while the world loads.
 | 26 Dec, early | **Osei, Asare and the boy** (act 3), from the owner's sheets: three new heads (short locs, a fade with a braid, a child's mop of hair) and their clothes, with Osei's long gun and beads, Asare's patchwork, and the boy's embroidered blue coat over bare feet. Some models had points that didn't know which way they face, which phones showed as black specks: eleven were mended, and `game/tools/fix_normals.py` finds such points. (You can't meet the three yet.) |
 | 26 Dec, early | **The Weighing Court, the treasury and the foundry** (act 3). Behind the palace there is now a court with scales as high as a house, and a treasury cut into the mountain; the king's treasurer keeps people in it, turned to gold, with a paper tag on each. Across from the bazaar, the foundry of the woman who casts the kingdom's bells. Also gold itself: a second skin that climbs up anybody and leaves every fold of their clothes to be seen, and three loaded camels in it. (The story comes next.) |
 | 26 Dec, morning | **Act 3, "Pride", from start to finish.** Its six quests from the golden caravan to who pays, with three endings. The camp by the dry river, where you choose who comes along: Osei with his long gun and Asare the wolf are companions now, like Elara and Kaizen, two at a time. Soneri's men, half gold; the fight with him among the fires at noon; the powers of Pride (Golden Touch, Avarice, King's Dominion), each with its button. Shops in Hanakawa and Kesargarh, so that what you chose shows in their prices. Eighteen new sounds. And three old faults: people inside buildings with floors over floors no longer turn up on the roof, somebody a scene has hidden can't be talked to, and closed menus stop listening for buttons (each one opened made the game a little slower). |
+| 26 Dec, later | **The man in the black coat** (act 4, not in the world yet), from the owner's sheet: his face and grey temples, a long wool coat with embroidered lapels, high collar and cuffs, a figured waistcoat, a silk cravat, gloves and tall boots. Coats can have tailored shoulders now (`padded` in `costumes/vaelith_man.py`): a lowered arm no longer pulls the shoulder in. |
 
 ## Keeping this README current
 
