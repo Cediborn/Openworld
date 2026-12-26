@@ -13,7 +13,7 @@
   {"at": [934, 146], "size": [28, 40], "high": 31, "turn": 0.0},
   {"at": [926, 330], "size": [38, 52], "high": 38, "turn": 0.25},
   {"at": [712, -368], "size": [12, 16], "high": 17, "turn": 0.3},
-  {"at": [575, 345], "size": [16, 22], "high": 20, "turn": -0.4}
+  {"at": [584.6, 362.4], "size": [38, 25], "high": 27, "turn": 2.82743, "_": "the treasury is cut into this one"}
  ],
  "dunes": [
   {"at": [831, 185], "size": [30, 112], "high": 4.6, "wave": 27},
@@ -26,7 +26,10 @@
  "well": {"at": [830, -165], "rot": 0.25, "hole": 21.0, "y": 6.6, "deep": 24.0},
  "level": [
   {"at": [830, -165], "r": 52, "out": 26, "y": 6.6, "_": "Jharna"},
-  {"at": [675.5, 90], "half": [24, 27], "rot": 2.82743, "out": 12, "y": 9.0, "_": "the bazaar outside the gate"}
+  {"at": [675.5, 90], "half": [24, 27], "rot": 2.82743, "out": 12, "y": 9.0, "_": "the bazaar outside the gate"},
+  {"at": [598.06, 321.0], "half": [25.0, 31.0], "rot": 2.82743, "out": 5, "y": 9.0, "bare": 4, "_": "the Weighing Court and the treasury, behind the fort"},
+  {"at": [633.2, 93.2], "half": [11.5, 10.0], "rot": 2.82743, "out": 7, "y": 9.0, "bare": 4, "_": "Zeenat's foundry"},
+  {"at": [735, 78], "r": 8.5, "out": 9, "bare": 3, "_": "the camp"}
  ],
  "ways": [
   {"line": [[738, -128], [752, -142], [772, -152], [796, -158], [807, -160.5]], "wide": 4.0}

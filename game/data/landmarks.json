@@ -26,6 +26,10 @@
     {"id": "bazaar", "kind": "blender_site", "site": "bazaar", "name": "The Bazaar of Kesargarh", "x": 675.5, "z": 90.0, "ground": 9.0, "w": 46.0, "d": 54.0, "rot": 2.82743,
      "_where": "Before the main gate of Kesargarh, one street from the desert to the fort (act 3). Modelled in Blender (tools/blender/bazaar.py, BlenderSite); its ground is levelled by data/desert.json."},
     {"id": "jharna", "kind": "blender_site", "site": "jharna", "name": "Jharna", "x": 830.0, "z": -165.0, "ground": 6.6, "w": 104.0, "d": 104.0, "rot": 0.25,
-     "_where": "The desert north-east of Kesargarh, off the ring road (act 3): the town round the dry stepped well. Modelled in Blender (tools/blender/jharna.py, BlenderSite); its ground is levelled, and the hole for the well dug, by data/desert.json. ground: how high it stands (its middle is a pit)."}
+     "_where": "The desert north-east of Kesargarh, off the ring road (act 3): the town round the dry stepped well. Modelled in Blender (tools/blender/jharna.py, BlenderSite); its ground is levelled, and the hole for the well dug, by data/desert.json. ground: how high it stands (its middle is a pit)."},
+    {"id": "weighing_court", "kind": "blender_site", "site": "weighing_court", "name": "The Weighing Court", "x": 600.7, "z": 312.94, "ground": 9.0, "w": 50.0, "d": 62.0, "rot": 2.82743,
+     "_where": "Behind the rear gate of Kesargarh (act 3): the court with the great scales, and the treasury cut into the table mountain. Modelled in Blender (tools/blender/weighing_court.py, BlenderSite); its ground is levelled by data/desert.json."},
+    {"id": "foundry", "kind": "blender_site", "site": "foundry", "name": "Zeenat's Foundry", "x": 633.2, "z": 93.2, "ground": 9.0, "w": 20.0, "d": 17.0, "rot": 5.96902,
+     "_where": "Beside the bazaar, across the street from the fort's wall (act 3). Modelled in Blender (tools/blender/foundry.py, BlenderSite); its ground is levelled by data/desert.json."}
   ]
 }

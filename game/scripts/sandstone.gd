@@ -71,6 +71,21 @@ static func material(name: String) -> Material:
 				m.emission = Color(0.50, 0.16, 1.0)
 				m.emission_energy_multiplier = 3.2
 				m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+			"Coals":
+				m.albedo_color = Color(0.10, 0.03, 0.02)
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.24, 0.04)
+				m.emission_energy_multiplier = 1.0
+			"Glow":
+				# (daylight, down the shafts of the treasury)
+				m.albedo_color = Color(1.0, 0.94, 0.82)
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.90, 0.72)
+				m.emission_energy_multiplier = 1.6
+			"Iron":
+				m.albedo_color = Color(0.13, 0.115, 0.11)
+				m.metallic = 0.5
+				m.roughness = 0.62
 			"Carpet":
 				m.albedo_color = Color(0.40, 0.11, 0.09)
 				m.roughness = 1.0
@@ -86,7 +101,7 @@ static func material(name: String) -> Material:
 
 
 ## Names that are not here keep what the model brought (the bazaar's carpets).
-const OTHERS := ["Gold", "Brass", "Dyed", "Flame", "Breach", "Dark", "Carpet", "Cloth"]
+const OTHERS := ["Gold", "Brass", "Dyed", "Flame", "Breach", "Dark", "Carpet", "Cloth", "Coals", "Glow", "Iron"]
 
 
 ## Puts them on everything under a model just made from its file.

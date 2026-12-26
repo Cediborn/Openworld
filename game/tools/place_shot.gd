@@ -99,6 +99,11 @@ func _init() -> void:
 		if q.size() > 5:
 			b.scale = Vector3.ONE * float(q[5])
 		people.append([b, q[4]])
+	if "--court" in OS.get_cmdline_user_args():        # what stands in the Weighing Court in act 3
+		for t: BlenderSite in w.expansion.sites:
+			if t.name == "weighing_court":
+				var c := WeighingCourt.make(w, t, w.player, w.audio, w.mobile)
+				c.fill(true)
 	var cam := Camera3D.new()
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	root.add_child(cam)

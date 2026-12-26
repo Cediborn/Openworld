@@ -96,6 +96,13 @@ above, and lamps on ropes over it that are lit at night (`game/tools/blender/baz
 walk there by day and sleep behind the shops at night, in tunics, turbans, wide skirts and veils of their own
 (`tools/creatures/refmodel/costumes/kesar.py`, `Wardrobe`). The fort itself is as it was.
 
+**The Weighing Court** lies behind the fort's rear gate: cloisters on two sides, a pair of brass scales as high as a house
+that move, eight fire baskets, and at the end the **treasury**, cut into a table mountain, with steps along its walls
+(`game/tools/blender/weighing_court.py`, `game/scripts/weighing_court.gd`). In act 3 some two hundred and fifty people stand on
+those steps, all of them gold, each with a small paper tag. **Zeenat's foundry**, across the street from the fort, has a
+furnace, a casting pit, a great bell and a cannon (`foundry.py`). Anybody can be turned to gold, from the feet up, and back
+(`game/scripts/gilded.gd`, `shaders/spatial_gold.gdshader`); the camels are sculpted by `tools/creatures/camel.py`.
+
 **Jharna**, north-east of Kesargarh, a way off the ring road, is a town of flat-roofed houses round a great stepped well
 that went dry in one night. The well is 38 m across and 22 m deep: ten ledges joined by pairs of small flights on three
 sides, five storeys of pillared galleries with stairs behind them on the fourth, a hall of pillars and two arcades on
@@ -106,7 +113,7 @@ lives there (`game/tools/blender/jharna.py`; the hole is dug by `tools/world_gen
 sheets: the man in his brocade coat, and the same man turned to gold, in armour with fire in its cracks
 (`Cast.SONERI`, `Cast.SONERI_GOLD`; `tools/creatures/refmodel/costumes/soneri.py`, `soneri_gold.py`).
 
-**Osei and Asare Akwaah**, twin hunters from Kwaeso, and **a barefoot boy** in a dark blue coat are the others act 3 brings.
+**Osei and Asare**, twin hunters from Kwaeso, and **a barefoot boy** in a dark blue coat are the others act 3 brings.
 Osei wears locs, beads and a long gun on his back; Asare a patchwork cloth, a cord of teeth and no shoes. The boy stands
 1.2 m high with a child's bigger head (`Cast.OSEI`, `Cast.ASARE`, `Cast.BOY`; `costumes/osei.py`, `asare.py`, `vaelith.py`).
 
@@ -957,6 +964,7 @@ memory step by step while the world loads.
 | 25 Dec, night | **The people of Kesargarh**: eighteen of them in the bazaar, each with a name, a place, a home and something to say. New clothes for everybody there, dyed in eight colours: a knee-long tunic with a sash, a waistcoat or a shawl, two kinds of turban, a wide skirt with its end over the shoulder, and a veil. |
 | 25 Dec, night | **You can climb the Bearer while it walks**: up a chain (on foot or from your horse), the steps, the porch, the room and the terrace; up there you go where it goes. The king's seat throws you off, the driver's makes it kneel. Its steps reach further out and its stairs turn a corner, so that a head passes everywhere. Its fore feet hung on its trunk instead of on its legs, and its knees stuck out: both put right, and so is a black patch phones showed on its ear. |
 | 26 Dec, early | **Osei, Asare and the boy** (act 3), from the owner's sheets: three new heads (short locs, a fade with a braid, a child's mop of hair) and their clothes, with Osei's long gun and beads, Asare's patchwork, and the boy's embroidered blue coat over bare feet. Some models had points that didn't know which way they face, which phones showed as black specks: eleven were mended, and `game/tools/fix_normals.py` finds such points. (You can't meet the three yet.) |
+| 26 Dec, early | **The Weighing Court, the treasury and the foundry** (act 3). Behind the palace there is now a court with scales as high as a house, and a treasury cut into the mountain; the king's treasurer keeps people in it, turned to gold, with a paper tag on each. Across from the bazaar, the foundry of the woman who casts the kingdom's bells. Also gold itself: a second skin that climbs up anybody and leaves every fold of their clothes to be seen, and three loaded camels in it. (The story comes next.) |
 
 ## Keeping this README current
 

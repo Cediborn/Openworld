@@ -74,6 +74,8 @@ func _add_model(scene: PackedScene) -> void:
 	if site.get("dress", "") == "sandstone":
 		Sandstone.dress(model)
 	add_child(model)
+	for f: Array in site.get("flames", []):      # [x, y, z, how high]
+		Structures.flame(model, Vector3(f[0], f[1], f[2]), float(f[3]))
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.name.ends_with("_inside"):
 			mi.visibility_range_end = INSIDE_RANGE

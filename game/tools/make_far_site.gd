@@ -11,7 +11,7 @@ extends SceneTree
 ## Target share of the triangles kept (per colour group), and a floor.
 const KEEP := 0.35
 ## (a well full of small steps can do with less)
-const KEEP_OF := {"jharna": 0.12, "bazaar": 0.10}
+const KEEP_OF := {"jharna": 0.12, "bazaar": 0.10, "weighing_court": 0.10, "foundry": 0.06}
 const MIN_TRIS := 400
 ## Colours closer than this (per channel, 0..1) share a surface.
 const COLOUR_STEP := 0.08

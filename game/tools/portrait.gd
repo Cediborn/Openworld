@@ -6,6 +6,8 @@ extends SceneTree
 ##   --sharp      full size, smooth edges                     town:brickton  its townsfolk, instead of who:
 ##   t=1.2        seconds into the movement                   face=blink:1,open:0.4  what the faces do
 ##   gap=3        metres between them
+##   prop:a.glb,b.glb  things instead of people (res://assets/...); shots=row only, dist=5 metres away, high=1.6, aim=1.0, turn=30
+##   gold=1,0.9,half   turned to gold: wholly, up to so many metres, one side of them (one each, or one for all)
 const SHOTS := {      # eye off to the side, height, metres in front; look at height; fov
 	"talk": [0.35, 1.58, 1.35, 1.50, 42.0], "face": [0.22, 1.60, 0.85, 1.58, 34.0], "row": [0.0, 1.50, 4.4, 1.05, 50.0], "full": [0.5, 1.45, 3.3, 0.98, 50.0], "far": [1.0, 1.9, 9.0, 1.0, 55.0],
 	"back": [-0.6, 1.62, -1.9, 1.45, 45.0], "side": [1.5, 1.58, 0.25, 1.52, 40.0], "eyes": [0.10, 1.64, 0.46, 1.63, 24.0]}
@@ -16,6 +18,7 @@ func _init() -> void:
 	var out := a[0]
 	var opt := {"hour": "11", "anim": "Stand_Easy", "shots": "row,talk", "sun": "50", "t": "1.2", "wait": "24", "face": "", "gap": "1.0"}
 	var who: Array = []
+	var props: PackedStringArray = []
 	for e: String in a.slice(1):
 		if e.begins_with("who:"):
 			for id in e.substr(4).split(","):
@@ -55,6 +58,8 @@ func _init() -> void:
 					var c = p.outfit[k]
 					o[k] = Color(c[0], c[1], c[2]) if c is Array and c.size() == 3 and c[0] is float else c
 				who.append(o)
+		elif e.begins_with("prop:"):
+			props = e.substr(5).split(",")
 		elif "=" in e:
 			opt[e.get_slice("=", 0)] = e.substr(e.find("=") + 1)
 	var small := "--mobile" in a
@@ -111,6 +116,22 @@ func _init() -> void:
 		line.add_child(b)
 		b.position.x = (i - (who.size() - 1) * 0.5) * -gap
 		people.append(b)
+	for i in props.size():
+		var o: Node3D = (load("res://assets/" + props[i]) as PackedScene).instantiate() if props[i].ends_with(".glb") else MeshInstance3D.new()
+		if o is MeshInstance3D:
+			o.mesh = load("res://assets/" + props[i])
+		else:
+			Sandstone.dress(o)
+			for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
+				var bm_ := mi.mesh.surface_get_material(0) as BaseMaterial3D
+				if bm_ and bm_.resource_name == "" or bm_ and str(opt.get("gold", "")) != "":
+					bm_.vertex_color_use_as_albedo = true
+		line.add_child(o)
+		o.position.x = (i - (props.size() - 1) * 0.5) * -gap
+		o.rotation.y = deg_to_rad(float(opt.get("turn", "0")))
+		if opt.has("gold"):
+			for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false) + ([o] if o is MeshInstance3D else []):
+				mi.material_override = Gilded.material(null, {"painted": 1.0})
 	for i in 3:
 		await process_frame
 	for i in people.size():
@@ -121,6 +142,14 @@ func _init() -> void:
 		if opt.face != "" and b.has_method("set_face"):
 			for f in str(opt.face).split(","):
 				b.call("set_face", f.get_slice(":", 0), float(f.get_slice(":", 1)))
+		if opt.has("gold"):
+			var g: String = str(opt.gold).split(",")[i % str(opt.gold).split(",").size()]
+			if g == "half":
+				Gilded.half(b)
+			elif g == "1":
+				Gilded.turn(b)
+			elif g != "0":
+				Gilded._skin(b, float(g))
 	var cam := Camera3D.new()
 	w.add_child(cam)
 	cam.current = true
@@ -136,6 +165,9 @@ func _init() -> void:
 			cam.fov = v[4]
 			cam.global_position = line.global_transform * Vector3(x + v[0], v[1], v[2] * back)
 			cam.look_at(line.global_transform * Vector3(x, v[3], 0.0))
+			if not props.is_empty():
+				cam.global_position = line.global_transform * Vector3(0.0, float(opt.get("high", "1.6")), float(opt.get("dist", "5")))
+				cam.look_at(line.global_transform * Vector3(0.0, float(opt.get("aim", "1.0")), 0.0))
 			for k in int(opt.wait):
 				await process_frame
 			var f := out + "/" + s + ("" if all else "_%d" % i) + ".png"

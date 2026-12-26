@@ -272,6 +272,11 @@ def plant(x, z, h, sand, red, bed, blue, road, dr):
         if all(math.hypot(X - a, Z - b) > 11.5 for a, b, *_ in marks) and rnd.random() < 0.8:
             marks.append([round(X, 2), round(Z, 2), round(float(rnd.uniform(0, 6.283)), 2), round(float(rnd.uniform(0.8, 1.2)), 2)])
     rows["way_stone"] = marks
+    # Where something was built since: whatever would stand there goes, and everything else stays where it stood.
+    for p in CFG["level"]:
+        if "bare" in p:
+            inside = lambda r: float(rect(np.float64(r[0]), np.float64(r[1]), p["at"], p["half"], p["rot"]) if "half" in p else math.hypot(r[0] - p["at"][0], r[1] - p["at"][1]) - p["r"]) < p["bare"]
+            rows = {k: [r for r in v if not inside(r)] for k, v in rows.items()}
     with open(os.path.join(DATA, "planted_desert.json"), "w") as f:
         f.write('{"_comment":"Written by tools/world_generation/desert.py: x, z, turn, size of every tree, bush and stone of the desert, in an order that lets phones leave out the last of them.","phones":0.75,"kinds":{\n')
         f.write(",\n".join('"%s":%s' % (k, json.dumps(v, separators=(",", ":"))) for k, v in rows.items()) + "}}\n")
