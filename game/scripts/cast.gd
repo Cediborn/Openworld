@@ -107,7 +107,14 @@ const SONERI_GOLD := {
 const OSEI := {
 	"model": "male", "costume": "osei", "kit": "ranger", "hair_style": "buzzed", "skin": 3, "face": 0, "photo_face": "osei",
 	"jacket": Color(0.42, 0.28, 0.20), "pants": Color(0.38, 0.30, 0.20), "boots": Color(0.24, 0.18, 0.14), "hair": Color(0.05, 0.04, 0.04),
-	"accessories": [],
+	"accessories": [], "gun": "oathpiercer",
+}
+## And from the well at Jharna on (act 3).
+const OSEI_SCAR := {
+	"marked": "osei_scar",
+	"model": "male", "costume": "osei", "kit": "ranger", "hair_style": "buzzed", "skin": 3, "face": 0, "photo_face": "osei",
+	"jacket": Color(0.42, 0.28, 0.20), "pants": Color(0.38, 0.30, 0.20), "boots": Color(0.24, 0.18, 0.14), "hair": Color(0.05, 0.04, 0.04),
+	"accessories": [], "gun": "oathpiercer",
 }
 
 ## His twin Asare, who asks first. Barefoot: the wolf in him wants to feel the ground.
@@ -124,4 +131,4 @@ const BOY := {
 	"accessories": [],
 }
 
-const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD, "osei": OSEI, "asare": ASARE, "boy": BOY}
+const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD, "osei": OSEI, "osei_scar": OSEI_SCAR, "asare": ASARE, "boy": BOY}

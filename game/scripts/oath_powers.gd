@@ -14,9 +14,12 @@ signal turned(from: Vector3)
 signal broke_free
 ## A blow has been answered (Perfect Counter).
 signal answered(who: Node3D)
+## Golden Touch: whatever gold is round you (a cage of it) is brittle now.
+signal free_from_gold
 
 const GOLD := Color(1.0, 0.72, 0.3)
 const PALE := Color(0.72, 0.86, 1.0)
+const COIN := Color(1.0, 0.66, 0.16)
 const DOME := preload("res://shaders/spatial_oath_dome.gdshader")
 const GROUND := preload("res://shaders/spatial_oath_ground.gdshader")
 
@@ -123,6 +126,21 @@ func at(f: float) -> void:
 			counter_t = float(Skills.power(id).window)
 		"heavens_judgement":
 			judge()
+		"golden_touch":
+			touch_t = float(Skills.power(id).time) * player.perk("touch")
+			_gild_hands()
+			free_from_gold.emit()
+		"avarice":
+			greed_t = float(Skills.power(id).time)
+			greed = 0
+			player.fx.ring(player.global_position + Vector3.UP * 1.0, 1.7, Color(COIN, 0.9))
+		"kings_dominion":
+			_crown_t = 0.0
+			_crowned.clear()
+			_crown_at = _under(player.global_position)
+			player.fx.wave(_crown_at + Vector3.UP * 0.12, float(Skills.power(id).radius), float(Skills.power(id).run) + 0.25, Color(COIN, 1.0))
+			player.fx.slam(_crown_at, 2.2)
+			player.shake = maxf(player.shake, 0.4)
 	used.emit(id)
 
 
@@ -373,6 +391,132 @@ func after_step() -> float:
 	return float(Skills.power("phantom_step").after)
 
 
+# ---------- Pride: brittle things, and what a beaten foe is worth ----------
+
+var touch_t := 0.0            # your hands have the touch
+var greed_t := 0.0            # Avarice
+var greed := 0                # how many have paid so far
+var _brittle := {}            # foe -> [seconds left, the gold on it]
+var _crown_t := -1.0          # King's Dominion on its way out
+var _crown_at := Vector3.ZERO
+var _crowned: Array = []
+var _hands: Array = []
+
+
+## A blow of yours is about to land: with the touch on your hands whatever it hits turns brittle. Answers with what the
+## blow is worth (Player.blow_mult).
+func against(cr: Node3D) -> float:
+	if touch_t > 0.0:
+		gild(cr)
+	var m := 1.0 + float(Skills.power("avarice").blow) * greed if greed_t > 0.0 else 1.0
+	return m * float(Skills.power("golden_touch").worth) if is_brittle(cr) else m
+
+
+func is_brittle(cr: Node3D) -> bool:
+	return _brittle.has(cr)
+
+
+## Gold runs over somebody, and cracks.
+func gild(cr: Node3D) -> void:
+	if not is_instance_valid(cr) or not cr.alive():
+		return
+	var secs := float(Skills.power("golden_touch").brittle) * player.perk("touch")
+	if "guard_t" in cr:
+		cr.guard_t = 0.0
+	if "guard_left" in cr:
+		cr.guard_left = minf(cr.guard_left, 1.0)
+	if _brittle.has(cr):
+		_brittle[cr][0] = secs
+		return
+	var skins := []
+	for mi: MeshInstance3D in cr.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh and mi.is_visible_in_tree() and mi.material_overlay == null and skins.size() < 14 and not Gilded._hair(mi):
+			var m := Gilded.material(mi.material_override if mi.material_override else mi.get_active_material(0), {"own": true, "level": 0.0, "heat": 0.35})
+			mi.material_overlay = m
+			skins.append([mi, m])
+	_brittle[cr] = [secs, skins, 0.0]
+	player._sfx("gold_crack", -4.0)
+	if cr.has_method("turned_brittle"):
+		cr.turned_brittle()
+
+
+func _keep_brittle(delta: float) -> void:
+	for cr in _brittle.keys():
+		var e: Array = _brittle[cr]
+		var here: bool = is_instance_valid(cr) and cr.alive()
+		e[0] -= delta if here else 99.0
+		e[2] += delta
+		var tall: float = maxf(0.8, cr.body_axis()[0].y - cr.global_position.y + 1.6) if here else 2.0
+		var level := minf(e[2] / 0.35, 1.0) * tall if e[0] > 0.6 else maxf(0.0, e[0]) / 0.6 * tall
+		for s: Array in e[1]:
+			if is_instance_valid(s[0]):
+				if e[0] <= 0.0:
+					s[0].material_overlay = null
+				else:
+					(s[1] as ShaderMaterial).set_shader_parameter("level", level)
+		if e[0] <= 0.0:
+			_brittle.erase(cr)
+
+
+func _gild_hands() -> void:
+	player.fx.ring(player.global_position + Vector3.UP * 1.1, 1.3, Color(COIN, 0.9))
+	if _hands.is_empty() and player.body and not player.body.gold_hand:
+		Gilded.hand_of(player.body, 3.0)
+		_hands = [true]
+
+
+func _gain() -> void:
+	var p := Skills.power("avarice")
+	greed = mini(greed + 1, int(p.most))
+	greed_t = minf(greed_t + float(p.more), float(p.time) * 2.0)
+	player._mend(player.max_health * float(p.heal))
+	player.stamina = player.max_stamina
+	player.fx.ring(player.global_position + Vector3.UP * 1.1, 1.0 + 0.25 * greed, Color(COIN, 0.9))
+	player._sfx("coins_pour", -6.0)
+
+
+func _keep_pride(delta: float) -> void:
+	if touch_t > 0.0:
+		touch_t -= delta
+		if touch_t <= 0.0 or player.dead:
+			touch_t = 0.0
+			if not _hands.is_empty():
+				_hands.clear()
+				Gilded.drop_hand(player.body)
+	if greed_t > 0.0:
+		greed_t -= delta
+		if greed_t <= 0.0 or player.dead:
+			greed_t = 0.0
+			greed = 0
+	if not _brittle.is_empty():
+		_keep_brittle(delta)
+	if _crown_t >= 0.0:
+		_crown_t += delta
+		var p := Skills.power("kings_dominion")
+		var r := float(p.radius) * minf(1.0, _crown_t / float(p.run))
+		for f in player._foes():
+			if f in _crowned or not f.alive() or absf(f.global_position.y - _crown_at.y) > 3.0:
+				continue
+			var way: Vector3 = (f.global_position - _crown_at) * Vector3(1, 0, 1)
+			if way.length() - f.hit_radius() > r:
+				continue
+			_crowned.append(f)
+			var big: bool = f is Boss or f is StoneHart or f.has_meta("big")
+			gild(f)
+			f.take_hit(player.combat.get("sword_damage", 34.0) * player.damage_mult * float(p.damage_big if big else p.damage), _crown_at)
+			if is_instance_valid(f) and f.alive():
+				if f.has_method("stagger"):
+					f.stagger()
+					if "stagger_t" in f:
+						f.stagger_t *= float(p.reel)
+				if f is Creature:
+					f.shove += way.normalized() * float(p.shove) / maxf(float(f.cfg.get("mass", 1.0)), 0.5)
+				elif f is CharacterBody3D:
+					f.velocity += way.normalized() * float(p.shove)
+		if _crown_t > float(p.run):
+			_crown_t = -1.0
+
+
 # ---------- Marks ----------
 
 var _marks := {}               # foe -> [seconds left, the sign over it]
@@ -380,6 +524,9 @@ var _blows := {}               # foe -> how many of your blows it has had lately
 
 ## Three of your blows mark a foe, or one step through it (for Heaven's Judgement).
 func count_blow(cr: Node3D) -> void:
+	if greed_t > 0.0 and is_instance_valid(cr) and not cr.alive() and not cr.has_meta("paid_up"):
+		cr.set_meta("paid_up", true)
+		_gain()
 	if not "heavens_judgement" in known or not is_instance_valid(cr) or not cr.alive():
 		return
 	if player.move_id == "oath:phantom_step":
@@ -538,6 +685,7 @@ func _physics_process(delta: float) -> void:
 			_light.visible = false
 	step_t = maxf(0.0, step_t - delta)
 	counter_t = maxf(0.0, counter_t - delta)
+	_keep_pride(delta)
 	if not _marks.is_empty():
 		_keep_marks(delta)
 	if not _judged.is_empty():
@@ -561,6 +709,16 @@ func clear() -> void:
 	step_t = 0.0
 	counter_t = 0.0
 	_judged.clear()
+	touch_t = 0.0
+	greed_t = 0.0
+	greed = 0
+	_crown_t = -1.0
+	for cr in _brittle:
+		_brittle[cr][0] = 0.0
+	_keep_brittle(0.0)
+	if not _hands.is_empty():
+		_hands.clear()
+		Gilded.drop_hand(player.body)
 	for cr in _marks.keys():
 		_unmark(cr)
 	_blows.clear()

@@ -162,3 +162,130 @@ static func half(of: Node3D) -> void:
 	for mi in _parts(of):
 		if not _hair(mi):
 			mi.material_overlay = material(mi.material_override if mi.material_override else mi.get_active_material(0), {"side": 1.0})
+
+
+# ---------- One hand ----------
+
+static var _hands := {}
+
+## Only the left hand (and as much of the wrist as belongs to it): a thin skin of gold over whatever is worn there.
+## Answers with its material (set "level"), or null.
+static func hand_of(b: ExplorerBody, level: float) -> ShaderMaterial:
+	if b.skeleton == null:
+		return null
+	drop_hand(b)
+	var m := material(null, {"own": true, "level": level})
+	var out := []
+	for mi: MeshInstance3D in b.skeleton.find_children("*", "MeshInstance3D", false, false):
+		if mi.skin == null or mi.mesh == null or not mi.visible or mi.has_meta("golden"):
+			continue
+		var key := [mi.mesh, mi.skin]
+		if not _hands.has(key):
+			_hands[key] = _hand_mesh(mi.mesh, mi.skin, b.skeleton)
+		if _hands[key] == null:
+			continue
+		var g := MeshInstance3D.new()
+		g.mesh = _hands[key]
+		g.skin = mi.skin
+		g.material_override = m
+		g.set_meta("golden", true)
+		b.skeleton.add_child(g)
+		g.skeleton = NodePath("..")
+		out.append(g)
+	b.set_meta("golden_hand", out)
+	return m if not out.is_empty() else null
+
+
+static func drop_hand(b: ExplorerBody) -> void:
+	for g in b.get_meta("golden_hand", []):
+		if is_instance_valid(g):
+			g.queue_free()
+	if b.has_meta("golden_hand"):
+		b.remove_meta("golden_hand")
+
+
+static func _hand_mesh(mesh: Mesh, skin: Skin, sk: Skeleton3D) -> ArrayMesh:
+	return part(mesh, skin, sk, func(n: String) -> bool:
+		return n.begins_with("Left") and ("Hand" in n or "Thumb" in n or "Index" in n or "Middle" in n or "Ring" in n or "Little" in n), 0.0022)
+
+
+## The part of something worn that hangs on certain bones (mine: a bone's name -> bool), as a mesh of its own, out
+## metres further from the skin. null: next to nothing of it does. A triangle belongs to the bones that have most of it,
+## so two parts whose bones are different never share one, and together they are the whole.
+static func part(mesh: Mesh, skin: Skin, sk: Skeleton3D, mine: Callable, out := 0.0) -> ArrayMesh:
+	var of_part := {}
+	for i in skin.get_bind_count():
+		var n := str(skin.get_bind_name(i))
+		if n == "":
+			n = sk.get_bone_name(skin.get_bind_bone(i))
+		if mine.call(n):
+			of_part[i] = true
+	if of_part.is_empty():
+		return null
+	var made: ArrayMesh = null
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		if a[Mesh.ARRAY_BONES] == null or a[Mesh.ARRAY_INDEX] == null:
+			continue
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var bones = a[Mesh.ARRAY_BONES]
+		var weights = a[Mesh.ARRAY_WEIGHTS]
+		var per: int = bones.size() / maxi(1, v.size())
+		var share := PackedFloat32Array()
+		share.resize(v.size())
+		for k in v.size():
+			var w := 0.0
+			for j in per:
+				if of_part.has(bones[k * per + j]):
+					w += weights[k * per + j]
+			share[k] = w
+		var to := {}
+		var from: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var keep := PackedInt32Array()
+		var ni := PackedInt32Array()
+		for k in range(0, from.size(), 3):
+			if share[from[k]] + share[from[k + 1]] + share[from[k + 2]] <= 1.5:
+				continue
+			for q in 3:
+				var i := from[k + q]
+				if not to.has(i):
+					to[i] = keep.size()
+					keep.append(i)
+				ni.append(to[i])
+		if ni.size() < 60:
+			continue
+		var uv = a[Mesh.ARRAY_TEX_UV]
+		var tan = a[Mesh.ARRAY_TANGENT]
+		var nv := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var nu := PackedVector2Array()
+		var nt := PackedFloat32Array()
+		var nb := PackedInt32Array()
+		var nw := PackedFloat32Array()
+		for i in keep:
+			nv.append(v[i] + n[i] * out)
+			nn.append(n[i])
+			if uv != null:
+				nu.append(uv[i])
+			if tan != null:
+				for j in 4:
+					nt.append(tan[i * 4 + j])
+			for j in per:
+				nb.append(bones[i * per + j])
+				nw.append(weights[i * per + j])
+		var q := []
+		q.resize(Mesh.ARRAY_MAX)
+		q[Mesh.ARRAY_VERTEX] = nv
+		q[Mesh.ARRAY_NORMAL] = nn
+		if uv != null:
+			q[Mesh.ARRAY_TEX_UV] = nu
+		if tan != null:
+			q[Mesh.ARRAY_TANGENT] = nt
+		q[Mesh.ARRAY_BONES] = nb
+		q[Mesh.ARRAY_WEIGHTS] = nw
+		q[Mesh.ARRAY_INDEX] = ni
+		if made == null:
+			made = ArrayMesh.new()
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, q, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
+	return made

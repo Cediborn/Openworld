@@ -887,6 +887,11 @@
    "value": 1,
    "desc": "Lotus paste inside, a red moon stamped on top."
   },
+  "jharna_orange": {"name": "Orange from Jharna", "kind": "food", "heal": 18, "price": 5, "value": 1, "desc": "One of the last. The trees need the water."},
+  "bazaar_bread": {"name": "Flat Bread", "kind": "food", "heal": 28, "price": 7, "value": 2, "desc": "Still blistered from the oven wall. Tear it, don't cut it."},
+  "kesar_tea": {"name": "Saffron Tea", "kind": "food", "heal": 22, "price": 6, "value": 2, "desc": "Sweet enough to stand a spoon in. You are not asked whether you want sugar."},
+  "hot_noodles": {"name": "Genta's Noodles", "kind": "food", "heal": 34, "price": 9, "value": 3, "desc": "The broth has been on since before dawn."},
+  "rice_ball": {"name": "Rice Ball", "kind": "food", "heal": 20, "price": 5, "value": 1, "desc": "Salted, with a plum in the middle. Travels well."},
   "bay_cutlass": {
    "name": "Bay Cutlass",
    "kind": "weapon",
@@ -1121,7 +1126,11 @@
    "festival_dumplings",
    "lantern_skewers",
    "sweet_moon_bun"
-  ]
+  ],
+  "hanakawa_noodles": ["hot_noodles", "rice_ball", "festival_dumplings"],
+  "hanakawa_tea": ["herbal_tea", "sweet_moon_bun", "rice_ball", "potion"],
+  "kesargarh_fruit": ["jharna_orange", "bazaar_bread", "kesar_tea"],
+  "kesargarh_spice": ["potion", "elixir", "kesar_tea", "bazaar_bread"]
  },
  "forge": [
   {

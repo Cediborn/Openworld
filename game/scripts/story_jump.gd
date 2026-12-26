@@ -5,7 +5,8 @@ extends RefCounted
 ## is best done in a new game.
 
 const ROAD := ["last_quiet_day", "empty_pen", "under_the_hill", "empty_watch", "stone_hart", "the_mark", "the_falconer", "word_from_the_crown", "house_of_valcourt", "the_iron_crown", "who_wears_it",
-	"no_such_person", "straw_hat", "off_the_map", "first_and_last", "nightfall", "one_line"]
+	"no_such_person", "straw_hat", "off_the_map", "first_and_last", "nightfall", "one_line",
+	"eleven_silver", "dont_mention", "barefoot_boy", "drivers_seat", "the_auction", "who_pays"]
 ## Quest, what it is about, the hour, and the level you have at least.
 const CHAPTERS := [
 	["the_mark", "The Mark: Aldric and the first power", 10.0, 6],
@@ -20,13 +21,20 @@ const CHAPTERS := [
 	["first_and_last", "First and Last: the two lions", 10.0, 11],
 	["nightfall", "Nightfall: Kage", 15.0, 12],
 	["one_line", "One Line: the choice", 5.2, 12],
+	["eleven_silver", "Act 3. Eleven Silver: a caravan, and the twins", 16.0, 12],
+	["dont_mention", "Don't Mention the King: the court of Kesargarh", 9.0, 13],
+	["barefoot_boy", "The Barefoot Boy: Jharna", 9.0, 13],
+	["drivers_seat", "The Driver's Seat: the Bearer", 9.0, 14],
+	["the_auction", "The Auction: Jagat Soneri", 9.0, 15],
+	["who_pays", "Who Pays?: the choice", 12.6, 16],
 ]
 ## What the choices on the way are taken to have been.
 const CHOICES := {"perrin": "tell", "maelis_promise": "given"}
 const CHOICES_2 := {"kaizen_asked": "together"}
 ## Marks of the way there that no quest step names.
 const OTHERS := ["oath_lesson_begun", "perrin_free", "roll_begun", "crown", "crown_how", "crown_settled", "odran_heard", "tax_pay", "valcourt_book", "marr_turned",
-	"elara_came_east", "ume_taken", "ronin", "scraps_all", "scraps_told", "honour", "kage_heard"]
+	"elara_came_east", "ume_taken", "ronin", "scraps_all", "scraps_told", "honour", "kage_heard",
+	"camp", "osei", "asare", "twins_first", "twins_come", "pride", "pride_done", "gold_hand", "bearer_down_soon", "cage_told", "elara_silent", "rang_home", "soneri_heard"]
 
 
 ## Goes there. Returns false if there is no such chapter.
@@ -89,14 +97,28 @@ static func to(world: Node, quest: String) -> bool:
 	if n > ROAD.find("first_and_last"):
 		RegionStore.put("eastern_isles", "gate.free", true)
 		Skills.grant(s, "h_step")
-	if Ronin.ronin:
-		Ronin.ronin._sync()
+	if n > ROAD.find("one_line"):
+		s.flags["honour"] = "terukage"
+		Skills.grant(s, "h_counter")
+	if n > ROAD.find("eleven_silver"):
+		s.set_flag("camp")
+		s.flags["osei"] = "with"
+		s.flags["asare"] = "with"
+		s.flags["ronin"] = "camp"
+		s.flags["companion"] = "camp"
+	if n > ROAD.find("drivers_seat"):
+		Skills.grant(s, "p_touch")
+		s.oath_power = "golden_touch"
+	if Camp.instance:
+		Camp.instance._build(s.has_flag("camp"))
+	for id: String in Companion.all:
+		Companion.of(id)._sync()
 	while s.level < int(ch[3]):
 		s.add_xp(s.xp_for_next() - s.xp)
 	if s.count("potion") < 6:
 		s.add_item("potion", 6 - s.count("potion"), true)
 	s.changed.emit()
-	if Companion.instance and not Companion.with_you():
+	if Companion.instance and not Companion.with_you() and not s.has_flag("camp"):
 		Companion.instance.join(true)
 	q.start(quest, true)
 	q.tracked = quest
@@ -122,7 +144,7 @@ static func _flags(d: Dictionary) -> Array:
 		if step.has("set_flag"):
 			out.append(step.set_flag)
 		for g: Dictionary in step.get("goals", []):
-			if g.get("type", "") == "flag" and not g.get("optional", false) and g.flag != "honour":
+			if g.get("type", "") == "flag" and not g.get("optional", false) and not g.flag in ["honour", "pride"]:
 				out.append(g.flag)
 	return out
 
@@ -155,4 +177,16 @@ static func _spot(act: ActOne, quest: String) -> Array:
 			return [two.on_plan("ts", 22.0, -40.0), two.on_plan("ts", 22.0, -90.0)]
 		"nightfall":
 			return [two.out(1.0, 44.0), two.out(1.9, 50.4)]
+	var three := ActThree.instance
+	match quest:
+		"eleven_silver":
+			return [three.ground(752.0, 330.0), three.ground(724.0, 298.0)]
+		"dont_mention":
+			return [three.on_plan("fort", 1.0, 108.0), three.on_plan("fort", 0.0, 86.0)]
+		"barefoot_boy":
+			return [three.ground(735.0, -112.0), three.ground(741.0, -131.0)]
+		"drivers_seat", "the_auction":
+			return [three.on_plan("camp", 0.6, -3.4), three.on_plan("camp", 0.0, 0.0)]
+		"who_pays":
+			return [three.on_plan("court", 0.0, 6.0), three.on_plan("court", 0.0, 20.0)]
 	return [two.out(1.0, -51.0), two.out(0.0, -57.0)]

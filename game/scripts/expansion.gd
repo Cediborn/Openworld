@@ -35,6 +35,7 @@ var scars: Array[BlightScar] = []
 var muster: LastMuster
 var act_one: ActOne
 var act_two: ActTwo
+var act_three: ActThree
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -363,6 +364,9 @@ func wire(w: Node) -> void:
 			act_two = ActTwo.new()
 			add_child(act_two)
 			act_two.setup(w)
+			act_three = ActThree.new()
+			add_child(act_three)
+			act_three.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep

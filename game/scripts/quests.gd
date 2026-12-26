@@ -327,7 +327,7 @@ func reward_text(id: String) -> String:
 ## Shows narration as a conversation, or queues it if one is already open.
 func narrate(lines: Array, speaker := "") -> void:
 	if story.in_dialogue():
-		for l in lines:
+		for l in Story.pick(lines):
 			hud.show_notice(l)
 	else:
 		story.open({"speaker": speaker, "lines": lines})

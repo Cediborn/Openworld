@@ -9,6 +9,7 @@
  "barks": {
   "events": {
    "join": ["Right. I've got bandages, bread and Grandmother's notebook. Which way?", "Good. I packed this morning. I had a feeling."],
+   "camp": ["I'll have something hot ready. Come back in one piece, please.", "Good, I've got a coat to mend. It's yours."],
    "leave": ["I'll be at the cottage. Knock loudly, I may be up to my elbows in comfrey.", "All right. Eat something, will you?"],
    "back": ["You walk fast when you're thinking.", "There you are. Next time say 'left', and I'll go left.", "I went round. There's always a way round."],
    "fight": ["Behind me? No. Fine. Behind you.", "Mind its feet! It moves its feet first.", "I'm here. Look at it, not at me."],

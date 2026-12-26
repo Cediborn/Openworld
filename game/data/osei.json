@@ -1,0 +1,172 @@
+{
+ "_comment": "Osei on the road with you (scripts/osei.gd). gap = metres he keeps; sight = how far off he minds somebody who is after you; near, far = from how far he shoots; shot, big (Oathpiercer), butt = k: times your own blow, every: seconds between two, wait: seconds after a fight begins, charge: seconds it takes. barks and thoughts: as in companion.json.",
+ "gap": 2.8,
+ "sight": 26.0,
+ "bark_gap": 22.0,
+ "fight_distance": 9.0,
+ "near": 4.5,
+ "far": 17.0,
+ "shot": {
+  "k": 1.0,
+  "every": [
+   2.6,
+   3.8
+  ]
+ },
+ "big": {
+  "k": 1.9,
+  "every": 17.0,
+  "wait": 5.0,
+  "charge": 1.1,
+  "reach": 22.0
+ },
+ "butt": {
+  "k": 0.4
+ },
+ "barks": {
+  "events": {
+   "join": [
+    "Finally. I was about to go without you.",
+    "Good. Stay out of my line."
+   ],
+   "camp": [
+    "Fine. I'll clean the gun. Again.",
+    "Call me when there's something to hit."
+   ],
+   "leave": [
+    "Fine. I'll clean the gun. Again."
+   ],
+   "back": [
+    "You walk like a cow, you know that? I heard you from the river.",
+    "There you are. I had time for a nap."
+   ],
+   "fight": [
+    "Mine!",
+    "Don't stand there. There!",
+    "I see it. I saw it first."
+   ],
+   "won": [
+    "One shot. Did you count? One shot.",
+    "That's how it's done. Asare, did you see that?",
+    "Next time let me have the big one."
+   ],
+   "hurt": [
+    "Get down, will you!",
+    "Behind me!"
+   ],
+   "draw": [
+    "Cover your ears.",
+    "This one's from me.",
+    "Straight through."
+   ],
+   "died": [
+    "Hey. Hey! Get up. That's not funny."
+   ],
+   "rain": [
+    "Wonderful. Wet powder."
+   ],
+   "storm": [
+    "If the lightning takes my gun I'm fighting the sky."
+   ],
+   "snow": [
+    "What is this? It's on me. Get it off me."
+   ],
+   "night": [
+    "I shoot better in the dark. Everybody goes quiet."
+   ],
+   "swim": [
+    "You first. Hold my powder."
+   ]
+  },
+  "places": [
+   {
+    "id": "o_brickton",
+    "at": [
+     -232,
+     0
+    ],
+    "r": 70,
+    "say": "This is where you're from? It's got chickens. I like it."
+   },
+   {
+    "id": "o_hanakawa",
+    "at": [
+     -452,
+     452
+    ],
+    "r": 80,
+    "say": "Everybody bows here. I bowed back, and he bowed again. How does it end?"
+   },
+   {
+    "id": "o_kwaeso",
+    "at": [
+     470,
+     470
+    ],
+    "r": 90,
+    "say": "Home! Smell that? That's my aunt's groundnut soup. Don't tell her I was in the desert."
+   },
+   {
+    "id": "o_bazaar",
+    "at": [
+     675,
+     90
+    ],
+    "r": 24,
+    "say": "He wants nine for a knife I could make in my sleep. Nine!"
+   },
+   {
+    "id": "o_jharna",
+    "at": [
+     830,
+     -165
+    ],
+    "r": 44,
+    "flag": "boy_met",
+    "say": "I'm not going down there again. I'm only saying it so you know."
+   }
+  ]
+ },
+ "thoughts": [
+  {
+   "quest": "dont_mention",
+   "step": "",
+   "lines": [
+    "A king who hasn't blinked since spring, and I'm the one they stare at."
+   ]
+  },
+  {
+   "quest": "barefoot_boy",
+   "step": "",
+   "lines": [
+    "Whatever made those prints, nothing grows where it's been. You don't ask that a question. You shoot it."
+   ]
+  },
+  {
+   "quest": "drivers_seat",
+   "step": "",
+   "lines": [
+    "It's got a house on its back. I want to live in it."
+   ]
+  },
+  {
+   "quest": "the_auction",
+   "step": "",
+   "lines": [
+    "I'll take the left side. Asare always takes the left side, so I'll take it first."
+   ]
+  },
+  {
+   "flag": "boy_met",
+   "lines": [
+    "Everybody looks at it and then looks somewhere else. Just look at it. It's a scar.",
+    "I shot a child. I keep saying it wasn't one. I still shot."
+   ]
+  },
+  {
+   "lines": [
+    "They want me to lead the hunt, back home. All of them, looking at me. Asare would be better at it. Don't tell him."
+   ]
+  }
+ ]
+}

@@ -22,6 +22,8 @@ const STOPS := [
 	["ring", Vector2(-742, -304), Vector3(-790, 2.5, -320), 9.0],
 	["hanakawa", Vector2(-424.3, 424.3), Vector3(-408.7, 3.0, 408.7), 11.0],
 	["tsukimi", Vector2(-792.3, 799.4), Vector3(-780.0, 90.0, 822.4), 11.0],
+	["camp", Vector2(737.0, 74.0), Vector3(735.0, 5.0, 78.0), 18.5],
+	["scales", Vector2(603.0, 306.0), Vector3(592.0, 12.0, 336.0), 12.0],
 ]
 
 var world: Node

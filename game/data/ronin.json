@@ -7,6 +7,7 @@
  "barks": {
   "events": {
    "join": ["I'll walk behind. You make the noise."],
+   "camp": ["I'll watch the fire.", "Somebody should sit with his back to it."],
    "leave": ["You know where the tea is."],
    "back": ["You ride too fast.", "I was here."],
    "fight": ["Hm.", "On your left.", "I see them."],

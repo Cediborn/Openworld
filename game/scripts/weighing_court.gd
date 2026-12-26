@@ -30,6 +30,11 @@ var _near := {}               # row -> MeshInstance3D: the few next to you, in f
 var _mm: Array[MultiMeshInstance3D] = []
 var _look := 0.0
 var few := false
+var _tag_mm: MultiMeshInstance3D
+var _woken := false
+
+## Somebody has rubbed his hand for luck.
+signal rubbed
 
 
 static func make(under: Node, s: BlenderSite, p: Player, sounds: Node, mobile: bool) -> WeighingCourt:
@@ -217,6 +222,7 @@ func fill(full: bool) -> void:
 		return
 	hoard = Node3D.new()
 	add_child(hoard)
+	_woken = false
 	_rows.clear()
 	var g := RandomNumberGenerator.new()
 	g.seed = 300
@@ -274,6 +280,7 @@ func _tags() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 30.0
 	hoard.add_child(mi)
+	_tag_mm = mi
 
 
 static func tag_mesh() -> QuadMesh:
@@ -320,9 +327,75 @@ static func _paper() -> ImageTexture:
 	return _paper_tex
 
 
+## Who it was that paid is settled: every thread lets go of its tag, the gold goes out of them from the top down, and they
+## are three hundred people on some steps, wondering what they came in for.
+func wake() -> void:
+	if hoard == null or _woken:
+		return
+	_woken = true
+	var mats := {}
+	var all: Array = _near.values()
+	all.append_array(_mm)
+	for mi: GeometryInstance3D in all:
+		if not mats.has(mi.material_override):
+			mats[mi.material_override] = (mi.material_override as ShaderMaterial).duplicate()
+		mi.material_override = mats[mi.material_override]
+	var tw := hoard.create_tween()
+	tw.tween_interval(0.5)
+	tw.tween_method(func(k: float) -> void:
+		for m: ShaderMaterial in mats.values():
+			m.set_shader_parameter("alive", k), 0.0, 1.0, 2.0)
+	var from: Array[Transform3D] = []
+	var mm := _tag_mm.multimesh
+	for i in mm.instance_count:
+		from.append(mm.get_instance_transform(i))
+	var fall := hoard.create_tween()
+	fall.tween_method(func(q: float) -> void:
+		for i in from.size():
+			var k := clampf(q - 0.6 * fmod(i * 0.618, 1.0), 0.0, 1.0)
+			if k <= 0.0:
+				continue
+			var t: Transform3D = from[i]
+			var low: float = _rows[i][0].origin.y + 0.02
+			var o := t.origin
+			o.y = lerpf(o.y, low, k * k)
+			o += Vector3(sin(i * 2.0 + k * 9.0), 0, cos(i * 3.0 + k * 8.0)) * 0.07 * sin(PI * k)
+			mm.set_instance_transform(i, Transform3D(t.basis.slerp(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.BACK, i * 1.0), k * k).orthonormalized(), o)), 0.0, 1.7, 1.9)
+
+
+# ---------- The one who said "I do" and had it said for him ----------
+
+var _statue: Node3D
+
+## Jagat Soneri, for good, by the scales (if that is how it was settled).
+func statue(there: bool) -> void:
+	if there == (_statue != null):
+		return
+	if not there:
+		_statue.queue_free()
+		_statue = null
+		return
+	_statue = Node3D.new()
+	add_child(_statue)
+	_statue.position = Vector3(-1.7, 0.07, -3.4)
+	_statue.rotation.y = deg_to_rad(10.0)
+	var b := ExplorerBody.new()
+	b.outfit = ActThree.PATCHED.duplicate(true)
+	_statue.add_child(b)
+	b.play("Hands_Behind", 0.0)
+	b.anim.seek(0.5, true)
+	(func() -> void:
+		if is_instance_valid(b):
+			Gilded.turn(b)).call_deferred()
+	Structures.collider(_statue, Vector3(0.6, 1.8, 0.6), Vector3(0, 0.9, 0))
+	var ask := Interactable.new("Rub his hand", 2.0, func(_i: Interactable) -> void: rubbed.emit())
+	_statue.add_child(ask)
+	ask.position.y = 1.1
+
+
 ## The few next to you are drawn in full.
 func _closer() -> void:
-	if hoard == null or player == null:
+	if hoard == null or player == null or _woken:
 		return
 	var me := to_local(player.camera.global_position if player.camera else player.global_position)
 	var many := 4 if few else 10

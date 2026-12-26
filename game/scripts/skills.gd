@@ -4,7 +4,7 @@ extends RefCounted
 ## learned (GameState.skills), and the perks that come of it, added to the class's own.
 
 ## The stones of the First Oath, in the order they are found: each has a branch of its own in the file.
-const STONES := ["oath", "honour"]
+const STONES := ["oath", "honour", "pride"]
 
 static var _cfg: Dictionary = {}
 static var _index := {}          # skill id -> [skill, the one before it or "", branch, class]

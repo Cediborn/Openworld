@@ -62,7 +62,7 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 	var turn := Basis(Vector3.UP, rotation.y)
 	for f: Dictionary in site.floors:
 		var g := position + turn * Vector3(f.c[0], 0.0, f.c[1])
-		data.add_floor(Vector2(g.x, g.z), rotation.y + float(f.yaw), Vector2(f.s[0], f.s[1]), position.y + float(f.y))
+		data.add_floor(Vector2(g.x, g.z), rotation.y + float(f.yaw), Vector2(f.s[0], f.s[1]), position.y + float(f.y), true)
 	for l: Array in site.lights:
 		var o := Structures.flame_light(self, Vector3(l[0], l[1], l[2]), Color(str(l[4])) if l.size() > 4 else Color(1.0, 0.62, 0.32), 0.0, float(l[3]))
 		o.visible = false

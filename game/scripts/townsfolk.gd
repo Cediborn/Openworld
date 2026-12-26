@@ -69,6 +69,10 @@ func _spawn(ex: Expansion, p: Dictionary, at: Vector3, face: float, mode: String
 	var v := {"id": p.id, "name": p.name, "role": "guard" if p.kind == "guard" else "villager", "home": [at.x, at.z],
 		"mode": mode, "wander": 0.0, "outfit": p.outfit, "lines": p.get("lines", {}), "face": face, "streets": false}
 	v.merge(extra, true)
+	if p.has("sells"):
+		v["role"] = "merchant"
+		v["shop"] = p.sells
+		v["keeps_hours"] = true      # (and goes home at night like everybody else)
 	var vil: Villager = ex.world.story.spawn_villager(v, hash(p.id))
 	vil.town = null   # no Brickton street graph here: they walk their own town's ways
 	return vil

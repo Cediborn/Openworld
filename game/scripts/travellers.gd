@@ -114,7 +114,7 @@ func _spawn_caravan(j: Dictionary, at: Vector2) -> void:
 	var chance := float(cfg.ambush_chance)
 	if _camp_near(at, 350.0) != "":
 		chance = float(cfg.ambush_near_camp)
-	chance *= IronCrown.roads(world.state, _on_ground(at)) * ActTwo.roads(world.state, _on_ground(at))      # it depends on who has the west, and what is in the book in the east
+	chance *= IronCrown.roads(world.state, _on_ground(at)) * ActTwo.roads(world.state, _on_ground(at)) * ActThree.roads(world.state, _on_ground(at))      # it depends on who has the west, and what is in the book in the east
 	if rng.randf() < chance and not world.get("in_title"):
 		g["ambush_ready"] = true
 

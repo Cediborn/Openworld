@@ -9,8 +9,11 @@ extends Node3D
 ## is kept in the story flag "companion". A scene can borrow her: stand(), then let_go().
 
 static var instance: Companion
+## Everybody who can travel with you, by id: Elara, Kaizen (Ronin), Osei, Asare. Two at a time (Camp).
+static var all := {}
 
 const WHO := "elara"
+const MOST := 2
 const GREEN := Color(0.62, 0.95, 0.42)
 
 var world: Node
@@ -46,6 +49,7 @@ var _beside := Vector3.INF
 var _hand := 1.0
 var _still := 0.0
 var _stuck := 0.0
+var _nearest := INF
 var _last := Vector3.ZERO
 var _busy := 0.0              # a gesture is playing: she stands
 var _then: Callable
@@ -66,16 +70,47 @@ var rng := RandomNumberGenerator.new()
 
 func _enter_tree() -> void:
 	instance = self
+	all[WHO] = self
 
 
 func _exit_tree() -> void:
 	if instance == self:
 		instance = null
+	if all.get(WHO) == self:
+		all.erase(WHO)
 
 
 ## Is she travelling with you?
 static func with_you() -> bool:
 	return instance != null and instance.on
+
+
+static func of(id: String) -> Companion:
+	var c = all.get(id)
+	return c if is_instance_valid(c) else null
+
+
+## Whoever is on the road with you now.
+static func party() -> Array[Companion]:
+	var out: Array[Companion] = []
+	for id: String in all:
+		var c := of(id)
+		if c and c.on and is_instance_valid(c.v):
+			out.append(c)
+	return out
+
+
+## Who this is, and the story flag that says where: "with"/their name (you), "camp" (by the fire), or something else.
+func who_id() -> String:
+	return WHO
+
+
+func flag_name() -> String:
+	return "companion"
+
+
+func _with_word() -> String:
+	return WHO
 
 
 func setup(w: Node, who: Villager) -> void:
@@ -102,10 +137,13 @@ func setup(w: Node, who: Villager) -> void:
 ## Reads from the save whether she is with you (after a load, too).
 func _sync() -> void:
 	_epoch = RegionStore.epoch
-	var want: bool = str(state.flags.get("companion", "")) == WHO
-	if want and not on:
+	var where := str(state.flags.get("companion", ""))
+	if where == "camp":
+		if not at_camp:
+			settle(true)
+	elif where == WHO and not on:
 		join(true)
-	elif not want and on:
+	elif where != WHO and (on or at_camp):
 		leave(true)
 
 
@@ -115,6 +153,7 @@ func join(quiet := false) -> void:
 	if on or not is_instance_valid(v):
 		return
 	on = true
+	at_camp = false
 	state.flags["companion"] = WHO
 	state.changed.emit()
 	if v.hiding:
@@ -132,9 +171,13 @@ func join(quiet := false) -> void:
 
 
 func leave(quiet := false) -> void:
-	if not on:
+	if not on and not at_camp:
+		return
+	if not quiet and Camp.known(state):      # there is a fire where the others wait
+		settle()
 		return
 	on = false
+	at_camp = false
 	state.flags["companion"] = ""
 	state.changed.emit()
 	if behind:
@@ -147,6 +190,71 @@ func leave(quiet := false) -> void:
 		bark("leave", true)
 	if BricktonFarm.instance:
 		BricktonFarm.instance.reclaim(WHO)
+
+
+## By the fire of the camp while you are out with others: Camp says where, and gives them back to you.
+var at_camp := false
+
+func settle(quiet := false) -> void:
+	if not is_instance_valid(v):
+		return
+	if behind:
+		_get_down()
+	var came := on
+	on = false
+	at_camp = true
+	state.flags[flag_name()] = "camp"
+	state.changed.emit()
+	if v.hiding:
+		v.set_hiding(false)
+	v.path = []
+	v.walking = false
+	v.driver = _by_the_fire
+	v.talk_hook = _talk
+	v.quiet = false
+	v.local = true
+	post = Vector3.INF
+	_speed = 0.0
+	var spot := Camp.place_of(who_id())
+	if not spot.is_empty() and v.global_position.distance_to(spot.at) > 60.0 and not _seen():      # (from the other end of the world: there already)
+		v.global_position = spot.at
+		v.rotation.y = spot.yaw
+	if came and not quiet:
+		bark("camp", true)
+
+
+func _by_the_fire(delta: float) -> void:
+	v.timer = 9.0
+	var spot := Camp.place_of(who_id())
+	if spot.is_empty() or v.body == null:
+		return
+	var d: float = ((spot.at - v.global_position) * Vector3(1, 0, 1)).length()
+	if d > 14.0 and (not _seen() or d > 70.0) or v.body.is_asleep() and d > 1.0:
+		v.global_position = spot.at
+		d = 0.0
+	if v.body.is_asleep():
+		return
+	v.body.visible = true
+	if post != Vector3.INF:      # (a scene has them on their feet)
+		_at_post(delta)
+		return
+	if d > (0.25 if _speed > 0.1 else 0.7):
+		_stuck = 0.0 if d < _nearest - 0.05 else _stuck + delta      # (a log, a rope: over it, if there is no way round)
+		_nearest = minf(_nearest, d) if _stuck > 0.0 else d
+		if _stuck > 9.0:
+			v.global_position = spot.at
+		_step(spot.at, clampf(d, 0.9, 1.7), delta, _stuck < 2.5)
+		_ground(delta)
+		return
+	_speed = 0.0
+	_stuck = 0.0
+	_nearest = INF
+	v.rotation.y = lerp_angle(v.rotation.y, spot.yaw, 1.0 - exp(-5.0 * delta))
+	v.body.position.y = 0.0
+	v.body.foot_plant = false
+	v.body.play(spot.anim, 0.4)
+	v.global_position = v.global_position.lerp(spot.at, 1.0 - exp(-6.0 * delta))
+	v.cfg["talk_anim"] = {"Sit_Rest": "Sit_Rest", "Sit_Steps": "Sit_Steps_Up"}.get(spot.anim, "Idle_Talking")
 
 
 ## A scene needs her in one place; let_go() gives her back to the road.
@@ -163,11 +271,13 @@ func let_go() -> void:
 
 ## What she says when you speak to her and no quest has the word.
 func _talk() -> Dictionary:
+	if at_camp:
+		return _camp_talk()
 	if not (on or state.has_flag("companion_ready")):
 		return {}
 	var lines := [thought()] if on else ["You came. Is it time to go, or is it dinner?"]
 	return {"lines": lines[0] if lines[0] is Array else lines,
-		"choices": (["Go home for now. I'll come and find you.", "Let's keep going."] if on else ["Come with me.", "Not yet. I only wanted to see you."]),
+		"choices": ([("Wait at the camp. I'll come and find you." if Camp.known(state) else "Go home for now. I'll come and find you."), "Let's keep going."] if on else ["Come with me.", "Not yet. I only wanted to see you."]),
 		"on_choice": func(i: int) -> Dictionary:
 			if i == 0 and on:
 				_later(0.1, leave)
@@ -176,8 +286,23 @@ func _talk() -> Dictionary:
 			return {}}
 
 
+## Spoken to by the fire: whoever is asked along comes, if there is room; if not, you choose who stays (CampPanel).
+func _camp_talk() -> Dictionary:
+	return {"lines": thought(), "choices": ["Come with me.", "Stay by the fire."],
+		"on_choice": func(i: int) -> Dictionary:
+			if i == 0:
+				_later(0.15, func() -> void:
+					if party().size() < MOST:
+						join()
+					elif Camp.instance:
+						Camp.instance.choose(who_id()))
+			return {}}
+
+
 ## What she makes of where things stand.
 func thought() -> Array:
+	if silent():
+		return ["..."]
 	for t: Dictionary in cfg.thoughts:
 		if t.has("quest"):
 			if quests == null or not quests.is_active(t.quest) or (str(t.step) != "" and not quests.at_step(t.quest, [t.step])):
@@ -190,7 +315,14 @@ func thought() -> Array:
 
 # ---------- What she says on her own ----------
 
+## Not a word today (act 3: she thinks you had no right to say it).
+func silent() -> bool:
+	return who_id() == WHO and world.sky != null and int(state.flags.get("elara_silent", -1)) == int(world.sky.day)
+
+
 func say(text: String, secs := 0.0) -> void:
+	if silent():
+		return
 	hud.say(v.display_name, text, secs)
 	v.body.speak(text)
 	_bark_t = float(cfg.bark_gap)
@@ -445,6 +577,11 @@ func on_rest() -> void:
 
 # ---------- Walking ----------
 
+## The ground there, or the floor you are on (not the roof over it).
+func _floor(at: Vector3) -> float:
+	return data.height_under(at.x, at.z, maxf(player.global_position.y, v.global_position.y) + 1.6)
+
+
 func _face(at: Vector3) -> void:
 	var to := (at - v.global_position) * Vector3(1, 0, 1)
 	if to.length() > 0.1:
@@ -539,7 +676,7 @@ func _out_of_the_way(delta: float) -> void:
 		return
 	var way := off.normalized() if off.length() > 0.05 else Vector3(-line.z, 0, line.x).normalized() * _hand
 	var s := v.global_position + way * minf(delta * 2.6, 0.95 - off.length())
-	if absf(data.height(s.x, s.z) - v.global_position.y) < 0.6 and not v._deep_at(s) and v._in_sight(s + way * 0.3):
+	if absf(_floor(s) - v.global_position.y) < 0.6 and not v._deep_at(s) and v._in_sight(s + way * 0.3):
 		v.global_position = Vector3(s.x, v.global_position.y, s.z)
 
 
@@ -550,7 +687,7 @@ func _side_spot() -> Vector3:
 	var right := Vector3(-fwd.z, 0, fwd.x)
 	for h in [_hand, -_hand]:
 		var s: Vector3 = player.global_position + right * h * 1.35 - fwd * 0.75
-		var y: float = data.height(s.x, s.z)
+		var y: float = _floor(s)
 		if absf(y - player.global_position.y) > 1.0 or v._deep_at(s):
 			continue
 		var q := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP * 0.9, s + Vector3.UP * 0.9 + right * h * 0.35)
@@ -562,14 +699,14 @@ func _side_spot() -> Vector3:
 
 
 ## A step towards somewhere, round what is in the way.
-func _step(goal: Vector3, speed: float, delta: float) -> void:
+func _step(goal: Vector3, speed: float, delta: float, round_things := true) -> void:
 	var to := (goal - v.global_position) * Vector3(1, 0, 1)
 	var d := to.length()
 	_speed = move_toward(_speed, speed, delta * 11.0)
 	if d < 0.06:
 		return
 	var dir := to / d
-	if d > 0.5 and _speed < 7.0:
+	if d > 0.5 and _speed < 7.0 and round_things:
 		dir = v._steer(dir, delta)
 	if v._deep_at(v.global_position + dir * 0.9):
 		_speed = 0.0
@@ -606,7 +743,7 @@ func _in_a_fight(delta: float) -> void:
 	var spot := Vector3.INF
 	for a in [0.0, 0.6, -0.6, 1.2, -1.2]:
 		var s: Vector3 = p + away.rotated(Vector3.UP, a) * float(cfg.fight_distance)
-		s.y = data.height(s.x, s.z)
+		s.y = _floor(s)
 		if absf(s.y - p.y) < 2.0 and not v._deep_at(s):
 			spot = s
 			break
@@ -662,7 +799,7 @@ func _appear() -> bool:
 		for a: float in [0.55, -0.55, 0.9, -0.9, 0.3, -0.3, 0.0]:
 			var s := p + back.rotated(Vector3.UP, a) * r
 			var floor_y := v._surface(Vector3(s.x, p.y + 1.2, s.z), p.y - 2.5)
-			s.y = maxf(floor_y, data.height(s.x, s.z)) if absf(data.height(s.x, s.z) - p.y) < 3.0 else floor_y
+			s.y = maxf(floor_y, _floor(s)) if absf(_floor(s) - p.y) < 3.0 else floor_y
 			if s.y == -INF or absf(s.y - p.y) > 3.0 or v._deep_at(s):
 				continue
 			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, s + Vector3.UP * 1.0)
@@ -725,7 +862,7 @@ func _get_down() -> void:
 	var side := player.body.global_basis.x * Vector3(1, 0, 1)
 	for s in [1.3, -1.3]:
 		var at: Vector3 = player.global_position + side.normalized() * s - player.body.global_basis.z * 0.9
-		at.y = data.height(at.x, at.z)
+		at.y = _floor(at)
 		if absf(at.y - player.global_position.y) < 1.5 and not v._deep_at(at):
 			_place(at)
 			return

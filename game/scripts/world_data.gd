@@ -269,16 +269,34 @@ func height(x: float, z: float) -> float:
 	return g
 
 
+## The same for somebody who is at a height already: in a building that has floors over floors (add_floor, storeys) not
+## the one over their head (y: as high as it may be). height() alone puts everybody there on the roof. Other floors count
+## as they do in height(): under a terrace is no room to stand.
+func height_under(x: float, z: float, y: float) -> float:
+	var g := terrain_height(x, z)
+	if _floors.is_empty():
+		return g
+	var key := Vector2i(floori(x / FLOOR_CELL), floori(z / FLOOR_CELL))
+	for f: Array in _floors.get(key, []):
+		if f[4] and f[3] > y or f[3] <= g:
+			continue
+		var l := Vector3(x - f[0].x, 0, z - f[0].y).rotated(Vector3.UP, -f[1])
+		if absf(l.x) <= f[2].x and absf(l.z) <= f[2].y:
+			g = f[3]
+	return g
+
+
 ## Building floors (walk-in houses, the church): height() returns the floor
 ## inside their footprint, so people and things placed there stand on it.
 ## centre (x, z), yaw (radians), size (m), floor height.
-## Every floor added with add_floor, as [centre, yaw, half size, y].
+## Every floor added with add_floor, as [centre, yaw, half size, y, storeys].
 var floor_list: Array = []
 
 
-func add_floor(centre: Vector2, yaw: float, size: Vector2, y: float) -> void:
+## storeys: there may be room under it (BlenderSite).
+func add_floor(centre: Vector2, yaw: float, size: Vector2, y: float, storeys := false) -> void:
 	var r := size.length() * 0.5
-	var f := [centre, yaw, size * 0.5, y]
+	var f := [centre, yaw, size * 0.5, y, storeys]
 	floor_list.append(f)
 	for j in range(floori((centre.y - r) / FLOOR_CELL), floori((centre.y + r) / FLOOR_CELL) + 1):
 		for i in range(floori((centre.x - r) / FLOOR_CELL), floori((centre.x + r) / FLOOR_CELL) + 1):

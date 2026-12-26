@@ -773,7 +773,7 @@ func blow_mult(cr: Node3D) -> float:
 		m *= perk("beast")
 	if weapon_bane == "blight" and cr.get("blighted") == true:
 		m *= 1.25
-	return m * oath.after_step()
+	return m * oath.after_step() * oath.against(cr)
 
 
 ## A blow of yours landed: what the skills give back.

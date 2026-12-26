@@ -206,6 +206,8 @@ func _assemble() -> void:
 		skeleton.set_bone_pose_scale(skeleton.find_bone("Head"), Vector3.ONE * float(outfit.big_head))
 	if "sword" in outfit.get("accessories", []):
 		_add_sword()
+	if str(outfit.get("gun", "")) != "":
+		_add_rifle()
 	var model := _model
 	anim = AnimationPlayer.new()
 	add_child(anim)
@@ -214,6 +216,8 @@ func _assemble() -> void:
 	play("Idle")
 	if _mark_on:
 		set_mark(true)
+	if gold_hand:
+		set_gold_hand(true)
 	_plant = FootPlant.new()
 	skeleton.add_child(_plant)
 	_plant.body = self
@@ -412,6 +416,11 @@ func hold(kind: String) -> void:
 	var dark := _fabric(Color(0.12, 0.1, 0.08), 0.5)
 	held = Node3D.new()
 	match kind:
+		"paper":
+			_attach("LeftHand").add_child(held)
+			held.position = Vector3(0.0, 0.10, 0.035)
+			held.rotation = Vector3(-0.35, 0.2, 0.1)
+			_piece(held, WeighingCourt.tag_mesh(), WeighingCourt.tag_mat(), Vector3(0, 0.05, 0)).scale = Vector3.ONE * 1.25
 		"rod":
 			_attach("RightHand").add_child(held)
 			held.position = Vector3(-0.01, 0.08, 0.02)
@@ -532,6 +541,18 @@ static var _mark_mat: StandardMaterial3D
 
 
 ## The Oath's mark on the right forearm: five small lights round a sixth, gold.
+## The left hand has been paid with (act 3), and stays gold.
+var gold_hand := false
+
+func set_gold_hand(on: bool) -> void:
+	gold_hand = on
+	if skeleton == null:
+		return
+	Gilded.drop_hand(self)
+	if on:
+		Gilded.hand_of(self, 3.0)
+
+
 func set_mark(on: bool) -> void:
 	_mark_on = on
 	if skeleton == null:
@@ -874,6 +895,8 @@ func _add_own_head(id: String, hair: bool) -> void:
 		skeleton.add_child(mi)
 		mi.skeleton = NodePath("..")
 		mi.material_override = _own_material(id, what, outfit.get("shade", Vector3.ONE), outfit.get("hair_tint", Vector3.ONE))
+		if what == "head" and outfit.has("marked"):
+			mi.material_override = _marked_material(mi.material_override, str(outfit.marked))
 		if NEAR_ONLY.has(what):
 			mi.visibility_range_end = NEAR_ONLY[what]
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -969,6 +992,17 @@ static func _costume_material(id: String, dyes: Array = [], skin := Vector3.ONE)
 			for i in 3:
 				var c: Color = dyes[i].srgb_to_linear()
 				m.set_shader_parameter(["dye_a", "dye_b", "dye_c"][i], Vector3(c.r, c.g, c.b))
+		_mat_cache[key] = m
+	return _mat_cache[key]
+
+
+## The same face with something in it that wasn't there before (outfit "marked": a sheet of its own in heads/).
+static func _marked_material(was: ShaderMaterial, sheet: String) -> ShaderMaterial:
+	var key := "m:" + sheet
+	if not _mat_cache.has(key):
+		var m := was.duplicate() as ShaderMaterial
+		m.set_shader_parameter("look", load(HEADS_DIR + sheet + ".jpg"))
+		m.set_shader_parameter("bumps", load(HEADS_DIR + sheet + "_normal.png"))
 		_mat_cache[key] = m
 	return _mat_cache[key]
 
@@ -2160,6 +2194,72 @@ func _add_pistol(hand: BoneAttachment3D, _hips: BoneAttachment3D) -> void:
 	gun_hip.scale = Vector3.ONE * GUN_SCALE
 	gun_hip.position = Vector3(0.0, 0.02, -0.17)
 	gun_hip.rotation = Vector3(0.0, PI, -0.6)
+	_aim_mod = AimLean.new()
+	skeleton.add_child(_aim_mod)
+	_aim_mod.body = self
+	_grip_ik = ForeGripIK.new()
+	skeleton.add_child(_grip_ik)
+	_grip_ik.body = self
+	set_gun_drawn(false)
+
+
+## Osei's long gun, off his own back: how it lies there (the grip, the way it points, which side of it is up).
+const RIFLE_GRIP := Vector3(0.1286, 1.499, -0.2005)
+const RIFLE_ALONG := Vector3(-0.463, -0.886, 0.007)
+const RIFLE_UP := Vector3(0.882, -0.460, 0.105)
+static var _rifle: ArrayMesh
+
+func _add_rifle() -> void:
+	var worn := costume_part("rifle")
+	if worn == null:
+		return
+	if _rifle == null:
+		var along := RIFLE_ALONG.normalized()
+		var side := along.cross(RIFLE_UP).normalized()
+		var turn := Basis(side, along, side.cross(along)).transposed()
+		var a := worn.mesh.surface_get_arrays(0)
+		var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var pn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for i in pv.size():
+			pv[i] = turn * (pv[i] - RIFLE_GRIP)
+			pn[i] = turn * pn[i]
+		var out := []
+		out.resize(Mesh.ARRAY_MAX)
+		out[Mesh.ARRAY_VERTEX] = pv
+		out[Mesh.ARRAY_NORMAL] = pn
+		for k in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
+			out[k] = a[k]
+		if out[Mesh.ARRAY_TANGENT] != null:
+			var pt: PackedFloat32Array = out[Mesh.ARRAY_TANGENT]
+			for i in range(0, pt.size(), 4):
+				var q := turn * Vector3(pt[i], pt[i + 1], pt[i + 2])
+				pt[i] = q.x
+				pt[i + 1] = q.y
+				pt[i + 2] = q.z
+			out[Mesh.ARRAY_TANGENT] = pt
+		_rifle = ArrayMesh.new()
+		_rifle.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	var hand := _attach("RightHand")
+	gun_hand = Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _rifle
+	mi.material_override = worn.material_override
+	gun_hand.add_child(mi)
+	var pump := Node3D.new()
+	pump.name = "Pump"
+	gun_hand.add_child(pump)
+	var grip := Marker3D.new()
+	grip.name = "ForeGrip"
+	grip.position = Vector3(0, 0.34, -0.01)
+	pump.add_child(grip)
+	var tip := Marker3D.new()
+	tip.name = "Muzzle"
+	tip.position = Vector3(0, 0.90, 0.03)
+	gun_hand.add_child(tip)
+	gun_hand.position = Vector3(-0.01, 0.07, 0.02)
+	gun_hand.rotation = Vector3(0, 0, PI * 0.5)
+	hand.add_child(gun_hand)
+	gun_hip = worn
 	_aim_mod = AimLean.new()
 	skeleton.add_child(_aim_mod)
 	_aim_mod.body = self

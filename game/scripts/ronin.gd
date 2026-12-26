@@ -22,11 +22,36 @@ var _drawn := false
 
 func _enter_tree() -> void:
 	ronin = self
+	all[ID] = self
 
 
 func _exit_tree() -> void:
 	if ronin == self:
 		ronin = null
+	if all.get(ID) == self:
+		all.erase(ID)
+
+
+func who_id() -> String:
+	return ID
+
+
+func flag_name() -> String:
+	return "ronin"
+
+
+func _with_word() -> String:
+	return "with"
+
+
+## Where his numbers and words are.
+func _file() -> String:
+	return "res://data/ronin.json"
+
+
+## How he looks, his name, and the sword at his side.
+func _looks() -> Dictionary:
+	return {"name": "Kaizen", "cast": Cast.KAIZEN, "sword": "katana", "lines": ["Hm."], "seed": 7300, "walk": 1.5}
 
 
 ## Is he travelling with you?
@@ -45,7 +70,7 @@ func begin(w: Node) -> void:
 	rides = false
 	_hand = -1.0
 	rng.randomize()
-	cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/ronin.json"))
+	cfg = JSON.parse_string(FileAccess.get_file_as_string(_file()))
 	player.died.connect(func() -> void:
 		if on:
 			_later(4.4, func() -> void: bark("died", true)))
@@ -55,13 +80,18 @@ func begin(w: Node) -> void:
 ## Reads from the save whether he is with you (after a load, too).
 func _sync() -> void:
 	_epoch = RegionStore.epoch
-	var want: bool = str(state.flags.get("ronin", "")) == "with"
-	if on and not is_instance_valid(v):
+	var where := str(state.flags.get(flag_name(), ""))
+	if (on or at_camp) and not is_instance_valid(v):
 		on = false
-	if want and not on:
+		at_camp = false
+	if where == "camp":
+		if not at_camp:
+			_make()
+			settle(true)
+	elif where == "with" and not on:
 		_make()
 		join(true)
-	elif not want and on:
+	elif where != "with" and (on or at_camp):
 		leave(true)
 
 
@@ -71,14 +101,18 @@ func take(who: Villager) -> void:
 
 
 func _make() -> void:
-	if story.by_id.has(ID):
-		v = story.by_id[ID]
+	var id := who_id()
+	if story.by_id.has(id):
+		v = story.by_id[id]
 		return
-	var look: Dictionary = Cast.KAIZEN.duplicate(true)
-	look["accessories"] = ["sword"]
+	var l := _looks()
+	var look: Dictionary = (l.cast as Dictionary).duplicate(true)
+	if l.sword != "":
+		look["accessories"] = ["sword"]
 	var p := player.global_position
-	v = story.spawn_villager({"id": ID, "name": "Kaizen", "home": [p.x, p.z], "role": "story", "mode": "story", "keep": true, "outfit": look, "lines": {"default": ["Hm."]}, "walk_speed": 1.5, "talk_anim": "Idle_Talking"}, 7300)
-	v.body.set_sword_model("katana")
+	v = story.spawn_villager({"id": id, "name": l.name, "home": [p.x, p.z], "role": "story", "mode": "story", "keep": true, "outfit": look, "lines": {"default": l.lines}, "walk_speed": l.walk, "talk_anim": "Idle_Talking"}, int(l.seed))
+	if l.sword != "":
+		v.body.set_sword_model(l.sword)
 	v.global_position = p
 
 
@@ -86,7 +120,8 @@ func join(quiet := false) -> void:
 	if on or not is_instance_valid(v):
 		return
 	on = true
-	state.flags["ronin"] = "with"
+	at_camp = false
+	state.flags[flag_name()] = "with"
 	state.changed.emit()
 	if v.hiding:
 		v.set_hiding(false)
@@ -106,11 +141,15 @@ func join(quiet := false) -> void:
 
 ## He goes and waits at the tea house (ActTwo brings him there). quiet: another adventure, where he isn't with you.
 func leave(quiet := false) -> void:
-	if not on:
+	if not on and not at_camp:
+		return
+	if not quiet and Camp.known(state):
+		settle()
 		return
 	on = false
+	at_camp = false
 	if not quiet:
-		state.flags["ronin"] = "waits"
+		state.flags[flag_name()] = "waits"
 		state.changed.emit()
 		bark("leave", true)
 	if is_instance_valid(v):
@@ -118,14 +157,16 @@ func leave(quiet := false) -> void:
 		v.talk_hook = Callable()
 		v.quiet = false
 		if quiet:
-			story.remove_villager(ID)
-		elif ActTwo.instance:
+			story.remove_villager(who_id())
+		elif ActTwo.instance and who_id() == ID:
 			ActTwo.instance.has_left(v)
 	v = null
 
 
 func _talk() -> Dictionary:
-	return {"lines": thought(), "choices": ["Let's go on.", "Wait at the tea house. I'll come and find you."],
+	if at_camp:
+		return _camp_talk()
+	return {"lines": thought(), "choices": ["Let's go on.", "Wait at the camp. I'll come and find you." if Camp.known(state) else "Wait at the tea house. I'll come and find you."],
 		"on_choice": func(i: int) -> Dictionary:
 			if i == 1:
 				_later(0.1, leave)
@@ -166,12 +207,15 @@ func _sheathe() -> void:
 
 ## On the side where Elara isn't.
 func _side_spot() -> Vector3:
-	var hers := Companion.instance
-	if Companion.with_you() and hers.post == Vector3.INF:
-		_hand = -hers._hand
+	var other: Companion = null      # (whoever else is with you: she has her side, or the first of two men has his)
+	for c in party():
+		if c != self and (c is not Ronin or c.get_index() < get_index()):
+			other = c
+	if other and other.post == Vector3.INF:
+		_hand = -other._hand
 	var h := _hand
 	var s := super()
-	if _hand != h and Companion.with_you():      # that side is taken
+	if _hand != h and other:      # that side is taken
 		_hand = h
 		return Vector3.INF
 	return s
@@ -208,7 +252,7 @@ func _in_a_fight(delta: float) -> void:
 		_round = -signf(away.normalized().signed_angle_to(yours.normalized(), Vector3.UP) + 0.001)
 	var close: float = float(cfg.cut.reach) * 0.8 if _cut_t < 0.6 else float(cfg.fight_distance)
 	var spot: Vector3 = at + away.normalized().rotated(Vector3.UP, 0.35 * _round) * (close + _foe.hit_radius())
-	spot.y = data.height(spot.x, spot.z)
+	spot.y = _floor(spot)
 	if absf(spot.y - at.y) > 2.0 or v._deep_at(spot):
 		_round = -_round
 		_follow(delta)
@@ -285,7 +329,7 @@ func _lightning_draw() -> void:
 	var at := _foe.global_position
 	var way := ((at - v.global_position) * Vector3(1, 0, 1)).normalized()
 	var to: Vector3 = at + way * (1.5 + _foe.hit_radius())
-	to.y = data.height(to.x, to.z)
+	to.y = _floor(to)
 	if absf(to.y - at.y) > 1.6 or v._deep_at(to):
 		to = at - way * (1.2 + _foe.hit_radius())
 	_face(at)

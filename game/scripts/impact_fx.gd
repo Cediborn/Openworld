@@ -208,7 +208,7 @@ func _burst(kind: String, at: Vector3, dir: Vector3, c: Color) -> void:
 	p.restart()
 
 
-## What a target is made of, for the effect: "flesh", "stone", "spirit", "corrupt", "feather" or "shadow".
+## What a target is made of, for the effect: "flesh", "stone", "gold", "spirit", "corrupt", "feather" or "shadow".
 static func made_of(target: Node3D) -> String:
 	if target.has_meta("made_of"):
 		return target.get_meta("made_of")
@@ -237,6 +237,9 @@ func hit(at: Vector3, dir: Vector3, stuff: String, power: float, guarded := fals
 			_burst("spark", at, out, Color(1.0, 0.75, 0.4))
 			_burst("chip", at, out, Color(0.35, 0.33, 0.31))
 			_burst("dust", at, out, Color(0.55, 0.52, 0.48))
+		"gold":
+			_burst("spark", at, out, Color(1.0, 0.78, 0.30))
+			_burst("chip", at, out, Color(0.85, 0.52, 0.12))
 		"spirit":
 			_burst("wisp", at, out, Color(0.6, 0.85, 1.0))
 		"corrupt":

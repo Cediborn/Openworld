@@ -94,6 +94,7 @@ func spawn_villager(v: Dictionary, seed_value: int) -> Villager:
 	vil.player = player
 	vil.town = town
 	vil.height_at = func(x: float, z: float) -> float: return data.height(x, z)
+	vil.height_under = data.height_under
 	vil.global_position = Vector3(vil.home.x, data.height(vil.home.x, vil.home.z), vil.home.z)
 	if v.has("face"):
 		vil.rotation.y = deg_to_rad(float(v.face))
@@ -313,7 +314,7 @@ func _find_focus() -> void:
 		return
 	var best: float = npc_cfg.talk_distance
 	for v in villagers:
-		if not v.visible or v.deaf:
+		if not v.visible or v.deaf or v.get_meta("away", false):
 			continue
 		var d := v.global_position.distance_to(player.global_position)
 		if v.quiet and d < best and not _turned_to(v):
@@ -395,6 +396,11 @@ func open(c: Dictionary, with: Villager = null) -> void:
 		if c.has("on_end") and c.on_end.is_valid():
 			c.on_end.call()
 		return
+	c["lines"] = pick(c.lines)
+	if c.lines.is_empty():
+		if c.has("on_end") and c.on_end.is_valid():
+			c.on_end.call()
+		return
 	convo = c
 	line_i = 0
 	dialogue_with = with
@@ -409,6 +415,21 @@ func open(c: Dictionary, with: Villager = null) -> void:
 	if not touch:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE   # so choices can be clicked
 	_show_line()
+
+
+## A line may be a dictionary {who: words}: it is said by the first of those who is here with you, or left out.
+static func pick(lines: Array) -> Array:
+	var out := []
+	for l in lines:
+		if not l is Dictionary:
+			out.append(l)
+			continue
+		for id: String in l:
+			var c := Companion.of(id)
+			if c and is_instance_valid(c.v) and (c.on or c.at_camp and c.player.global_position.distance_to(c.v.global_position) < 15.0):
+				out.append("@%s %s" % [id, l[id]])
+				break
+	return out
 
 
 ## A line may begin with "@id ": then it is that person's (somebody else who stands there).

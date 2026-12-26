@@ -147,6 +147,34 @@
    "unlocks": {
     "15": "Hanakawa's shops 10% off"
    }
+  },
+  "kesargarh": {
+   "name": "Kesargarh",
+   "tiers": [
+    [
+     0,
+     "A price, more or less"
+    ],
+    [
+     4,
+     "Somebody who didn't mention it"
+    ],
+    [
+     15,
+     "A guest of the court"
+    ],
+    [
+     25,
+     "Not for sale"
+    ],
+    [
+     60,
+     "Family, says Ila"
+    ]
+   ],
+   "unlocks": {
+    "15": "Kesargarh's shops 10% off"
+   }
   }
  },
  "gains": {

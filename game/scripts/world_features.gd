@@ -969,6 +969,8 @@ func _boss_bar() -> void:
 	var told: Array = ActOne.instance.bar() if ActOne.instance else []
 	if told.is_empty() and ActTwo.instance:
 		told = ActTwo.instance.bar()
+	if told.is_empty() and ActThree.instance:
+		told = ActThree.instance.bar()
 	if not told.is_empty():      # the story has something to show there
 		hud.show_boss(told[0], told[1])
 		return

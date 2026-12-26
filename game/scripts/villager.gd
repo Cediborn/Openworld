@@ -49,6 +49,8 @@ var display_name := ""
 var role := ""
 var body: ExplorerBody
 var height_at: Callable = func(_x: float, _z: float) -> float: return 0.0
+## The same, but no higher than somebody can be who stands so high: (x, z, highest) -> y (WorldData.height_under).
+var height_under: Callable
 var player: Node3D
 var town: Town
 var home := Vector3.ZERO
@@ -458,7 +460,7 @@ func _find_seat() -> void:
 
 
 func _stick_to_ground() -> void:
-	var gy: float = height_at.call(global_position.x, global_position.z)
+	var gy: float = height_under.call(global_position.x, global_position.z, global_position.y + 1.4) if height_under.is_valid() else height_at.call(global_position.x, global_position.z)
 	if in_water:
 		var s := Player.surface_y(global_position)
 		if s != -INF and s - gy > 1.25:
@@ -929,7 +931,7 @@ func _go_indoors() -> void:
 
 ## What the clock asks of this person now ("" = their usual habit).
 func wanted_routine() -> String:
-	if role != "villager" or cfg.get("keep", false) or not (_base_mode in ["stroll", "wander"] or cfg.has("house")) \
+	if not (role == "villager" or cfg.get("keeps_hours", false)) or cfg.get("keep", false) or not (_base_mode in ["stroll", "wander"] or cfg.has("house")) \
 			or (marker and marker.visible) or _home_door_index() < 0:
 		return ""
 	var h := fposmod(hour + _shift, 24.0)
@@ -1196,6 +1198,7 @@ func _chat_lines(v: Villager) -> Array:
 		topics.append(["You owe me two coppers from last week.", "Do I? I don't remember that."])
 	topics.append_array(IronCrown.gossip(global_position))
 	topics.append_array(ActTwo.gossip(global_position))
+	topics.append_array(ActThree.gossip(global_position))
 	topics.append(["Morning. Or is it afternoon already?", "Feels like evening to my feet."])
 	return topics[absi(hash(id + v.id + str(int(hour)))) % topics.size()]
 

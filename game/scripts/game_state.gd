@@ -268,6 +268,8 @@ func apply_stats() -> void:
 		player.body.set_armour(armour_pieces())
 		player.body.set_sword_model(str(w.get("model", "hero_sword")))
 		player.body.set_mark(has_flag("oath_mark"))
+		if player.body.gold_hand != has_flag("gold_hand"):
+			player.body.set_gold_hand(has_flag("gold_hand"))
 		if glow is Array:
 			player.body.set_blade_glow(Color(glow[0], glow[1], glow[2]))
 		else:
@@ -281,6 +283,8 @@ func apply_stats() -> void:
 	var base: float = player.combat.get("max_health", 100.0)
 	var new_max := base + 10.0 * (level - 1) + (15.0 if count("magic_crystal") > 0 else 0.0) \
 			+ float(Skills.perks(self).get("health", 0.0))
+	if has_flag("gold_hand"):      # what it cost you (act 3)
+		new_max *= 0.94
 	if not is_equal_approx(new_max, player.max_health):
 		player.max_health = new_max
 		player.health = minf(player.health, new_max)

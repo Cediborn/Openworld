@@ -14,7 +14,10 @@
    "clips": {"idle": "Crow_Idle", "walk": "Crouch_Fwd", "jog": "Jog_Fwd"}, "drops": {"crow_feather": [4, 6], "blight_crystal": [1, 2]}, "coins": [60, 90]},
   "kaizen": {"name": "The ronin", "health": 640, "power": 0.95, "guard": 130, "speed": 1.16, "moves": ["cut", "back", "thrust", "away", "wind", "flash"], "xp": 0, "scale": 1.0, "captain": true, "watch": "Sword_Idle", "wake": 0, "leash": 60},
   "kage": {"name": "Kage", "health": 1250, "power": 1.12, "guard": 0, "speed": 1.18, "moves": ["cut", "back", "thrust", "cleave", "flash", "away"], "xp": 0, "scale": 1.02, "captain": true, "watch": "Hands_Behind", "wake": 0, "leash": 60},
-  "kage_copy": {"name": "A shadow", "health": 70, "power": 0.55, "guard": 0, "speed": 1.05, "moves": ["cut", "back", "thrust"], "xp": 0, "scale": 1.02, "watch": "Sword_Idle", "wake": 0, "leash": 60}
+  "kage_copy": {"name": "A shadow", "health": 70, "power": 0.55, "guard": 0, "speed": 1.05, "moves": ["cut", "back", "thrust"], "xp": 0, "scale": 1.02, "watch": "Sword_Idle", "wake": 0, "leash": 60},
+  "paid": {"name": "Paid", "health": 120, "power": 0.7, "guard": 0, "speed": 0.84, "moves": ["cut", "back", "thrust"], "xp": 20, "scale": 1.0, "watch": "Sword_Idle", "wake": 0, "leash": 400, "hard": 0.04},
+  "midas": {"name": "Jagat Soneri", "health": 1500, "power": 1.0, "guard": 0, "speed": 1.0, "moves": ["slap", "backhand", "stamp", "drop"], "xp": 0, "scale": 1.16, "captain": true, "watch": "Hands_Behind", "wake": 0, "leash": 60,
+   "clips": {"idle": "Fight_Idle"}}
  },
  "wake": 8.5, "leash": 34.0, "block": 0.12,
  "moves": {
@@ -30,6 +33,11 @@
   "swoop": {"anim": "Crow_Swoop", "pace": 0.95, "live": [0.50, 0.58], "aoe": 1.7, "step": 7.5, "damage": 22, "weight": 2.8, "min": 4.2, "max": 9.0, "tell": true, "rest": 0.9},
   "away": {"anim": "Sword_Backstep", "pace": 1.0, "live": [0.10, 0.60], "back": 3.8, "damage": 0, "weight": 0.7, "max": 2.2, "arc": 0, "rest": 0.1, "next": ["wind"], "then": 0.75},
   "wind": {"anim": "Sword_Slash3", "pace": 0.72, "live": [0.40, 0.52], "wave": {"speed": 13.5, "reach": 15.0, "width": 2.6}, "damage": 17, "weight": 1.7, "min": 3.8, "max": 13.0, "arc": 0, "tell": true, "rest": 0.7},
-  "flash": {"anim": "Flash_Cut", "pace": 0.72, "live": [0.34, 0.46], "dash": 7.5, "reach": 1.35, "arc": 360, "damage": 24, "weight": 1.5, "min": 3.4, "max": 7.5, "tell": true, "steady": true, "rest": 1.2}
+  "flash": {"anim": "Flash_Cut", "pace": 0.72, "live": [0.34, 0.46], "dash": 7.5, "reach": 1.35, "arc": 360, "damage": 24, "weight": 1.5, "min": 3.4, "max": 7.5, "tell": true, "steady": true, "rest": 1.2},
+  "leave": {"anim": "Sword_Backstep", "pace": 0.8, "live": [0.10, 0.62], "back": 6.0, "damage": 0, "weight": 0.0, "max": 0.0, "arc": 0, "rest": 0.05},
+  "slap": {"anim": "Punch_Hook", "pace": 0.62, "live": [0.34, 0.58], "reach": 2.3, "arc": 130, "step": 1.5, "damage": 17, "weight": 3.0, "max": 3.0, "rest": 0.5, "next": ["backhand", "stamp"], "then": 0.6},
+  "backhand": {"anim": "Punch_Cross", "pace": 0.60, "live": [0.32, 0.56], "reach": 2.4, "arc": 100, "step": 1.4, "damage": 19, "weight": 1.8, "max": 3.0, "rest": 0.6, "next": ["stamp"], "then": 0.4},
+  "stamp": {"anim": "Ground_Punch", "pace": 0.72, "live": [0.42, 0.52], "aoe": 3.2, "step": 0.9, "damage": 27, "weight": 1.3, "max": 3.6, "tell": true, "steady": true, "rest": 1.1},
+  "drop": {"anim": "Earthsplitter", "pace": 0.76, "live": [0.42, 0.52], "aoe": 3.1, "step": 7.0, "damage": 33, "weight": 2.0, "min": 5.0, "max": 10.0, "tell": true, "steady": true, "rest": 1.4}
  }
 }

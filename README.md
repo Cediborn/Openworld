@@ -94,12 +94,14 @@ driver's, a bit of carpet on its head, and it stops and kneels. (`Player.grab_ro
 cloth (brass, spices, cloth, carpets, fruit, flowers, clay), eight red houses with shops below and hanging balconies
 above, and lamps on ropes over it that are lit at night (`game/tools/blender/bazaar.py`). Eighteen people sell, haggle, talk and
 walk there by day and sleep behind the shops at night, in tunics, turbans, wide skirts and veils of their own
-(`tools/creatures/refmodel/costumes/kesar.py`, `Wardrobe`). The fort itself is as it was.
+(`tools/creatures/refmodel/costumes/kesar.py`, `Wardrobe`). Chandu
+sells fruit, bread and tea, Rukmini draughts and spices. The fort itself is as it was, and has people in it now: guards at
+its gate, a court, a small girl by the fountain, and a king on his throne.
 
 **The Weighing Court** lies behind the fort's rear gate: cloisters on two sides, a pair of brass scales as high as a house
 that move, eight fire baskets, and at the end the **treasury**, cut into a table mountain, with steps along its walls
-(`game/tools/blender/weighing_court.py`, `game/scripts/weighing_court.gd`). In act 3 some two hundred and fifty people stand on
-those steps, all of them gold, each with a small paper tag. **Zeenat's foundry**, across the street from the fort, has a
+(`game/tools/blender/weighing_court.py`, `game/scripts/weighing_court.gd`). Some two hundred and fifty people stand on
+those steps, all of them gold, each with a small paper tag, until you say who pays for them. **Zeenat's foundry**, across the street from the fort, has a
 furnace, a casting pit, a great bell and a cannon (`foundry.py`). Anybody can be turned to gold, from the feet up, and back
 (`game/scripts/gilded.gd`, `shaders/spatial_gold.gdshader`); the camels are sculpted by `tools/creatures/camel.py`.
 
@@ -109,13 +111,18 @@ sides, five storeys of pillared galleries with stairs behind them on the fourth,
 the rim. You can walk all of it, and most of the houses and roofs. Violet light glows in the cracks at the bottom. Nobody
 lives there (`game/tools/blender/jharna.py`; the hole is dug by `tools/world_generation/desert.py`).
 
-**Jagat Soneri**, the royal treasurer of Kesargarh, will be on its back in act 3. He is made from the owner's three
+**The camp by the dry river**, between the ring road and the fort: a fire, an awning, two tents and logs to sit on
+(`game/tools/blender/camp.py`, `game/scripts/camp.gd`). It is there once the twins have brought you to it; see
+[Who comes along](#who-comes-along).
+
+**Jagat Soneri** is the royal treasurer of Kesargarh. He is made from the owner's three
 sheets: the man in his brocade coat, and the same man turned to gold, in armour with fire in its cracks
 (`Cast.SONERI`, `Cast.SONERI_GOLD`; `tools/creatures/refmodel/costumes/soneri.py`, `soneri_gold.py`).
 
-**Osei and Asare**, twin hunters from Kwaeso, and **a barefoot boy** in a dark blue coat are the others act 3 brings.
+**Osei and Asare**, twin hunters from Kwaeso, and **a barefoot boy** in a dark blue coat are the others you meet in act 3.
 Osei wears locs, beads and a long gun on his back; Asare a patchwork cloth, a cord of teeth and no shoes. The boy stands
-1.2 m high with a child's bigger head (`Cast.OSEI`, `Cast.ASARE`, `Cast.BOY`; `costumes/osei.py`, `asare.py`, `vaelith.py`).
+1.2 m high with a child's bigger head (`Cast.OSEI`, `Cast.ASARE`, `Cast.BOY`; `costumes/osei.py`, `asare.py`, `vaelith.py`). From the well at Jharna on Osei has a
+scar across his face (`tools/creatures/refmodel/heads/scar.py`).
 
 **Behind Hanakawa** (the country there is called the Eastern Isles) a path leaves the ring road into a bamboo forest and
 climbs, in long bends, through the outer mountains. No map shows it. Over the saddle lies **Tsukimi's valley**: a still,
@@ -222,6 +229,14 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
   badly hurt, *Purification* (she takes blight out of a wound), and *Last Breath* (once in a while the blow that would
   kill you doesn't). She finds yarrow by the way and brews a draught from it when you rest, and says what she thinks of
   where you are. Stop and turn to her to talk, or to send her home. (`scripts/companion.gd`, `data/companion.json`)
+- <a id="who-comes-along"></a>**Who comes along**: four people can travel with you by the end of act 3, two at a time. The others wait at the
+  camp by the dry river, each in their own place by the fire; you choose there, or ask one of them to come. (Before the camp is
+  known, Elara goes home and Kaizen to the tea house.) By the fire you can also rest until morning, noon or evening.
+  (`scripts/camp.gd`, `scripts/camp_panel.gd`)
+  - **Kaizen** (`scripts/ronin.gd`): quick cuts, *Wind Blade*, and *Lightning Draw*, after which he is behind them.
+  - **Osei** (`scripts/osei.gd`) stays back and shoots; now and then a shot of his own soul goes through everybody in its way.
+  - **Asare** (`scripts/asare.gd`) turns into a black wolf when there is a fight: bites, leaps, a howl that makes foes flinch. He
+    runs beside your horse.
 - **Mira Vale**, the blonde lantern-maker with the red-tied braid, has a stall on Lantern Bay's shore (west of Old Pell's
   pier) and her own cottage. Fetch her lantern head from Heron Rock (by boat), give her things she likes, take her to the
   Lantern Festival and ask her out under the fireworks. There is a kiss, sunsets together that leave you Well Rested,
@@ -404,6 +419,14 @@ Act 2 adds a fifth branch, **Honour**. The first two are taught by the story:
 | Perfect Counter | said as the blow comes down: theirs doesn't land, and yours does |
 | Heaven's Judgement | lightning on everybody you have marked (by stepping through them, answering their blow, or three blows of your own) |
 
+Act 3 adds a sixth, **Pride**. Again the first two are given to you by the story:
+
+| Power of Pride | What it does |
+|---|---|
+| Golden Touch | your left hand is gold for a while, and whatever you strike turns brittle: no guard holds, no armour helps, and blows bite half as deep again. *Interest* makes it last longer |
+| Avarice | every foe you beat pays you: your wounds close, your blows grow heavier, and it lasts longer |
+| King's Dominion | your fist on the ground, and a ring of gold that throws down whoever it reaches and leaves them brittle |
+
 A power you have just learned is on the button at once; hold the button (I on a keyboard) to change it.
 
 All of it is in `game/data/skills.json` (`scripts/skills.gd`, `skills_page.gd`; the moves run in `scripts/player.gd`, the
@@ -505,7 +528,16 @@ fruit, tea and juice. Inns and camp fires let you rest until morning or night.
   face to face. *Nightfall*: midnight on the square, and **Kage**, who is only as solid as the lanterns are lit; then One Thousand
   Shadows without the moon; then his whole name. *One Line*: you say whose name goes in the clan's book. It shows afterwards: who has the
   keep, who carries water at Tsukimi, what Hanakawa's shops ask, how safe the eastern roads are, and whether there are
-  forty-eight lanterns on the lake. The story stops there for now.
+  forty-eight lanterns on the lake.
+- **Act 3: Pride** (six quests in the desert of Kesargarh; `scripts/act_three.gd`, words and numbers in `data/act_three.json`, design
+  in `design/narrative/act-3-pride.md`). *Eleven Silver*: a caravan of gold on the road, with a tag on every camel, and behind you two brothers
+  with a gun who think you did it. *Don't Mention the King*: a court that bows to a statue, tea with the treasurer who sees
+  what everything is worth, and a sparrow in a furnace. *The Barefoot Boy*: footprints in dead sand, a town round a dry well,
+  and somebody very small on the last step. *The Driver's Seat*: you climb the Bearer while it walks and find the right seat;
+  then Soneri sends his men, each half gold. *The Auction*: noon in the Weighing Court, guests from everywhere (who comes from the west
+  and the isles depends on what you chose), and Jagat Soneri in his gold. *Who Pays?*: nobody, he, or you. It shows afterwards: what the
+  bazaar asks, how safe the desert is, who stands by the scales, who digs at the bottom of the well, and what your left hand is made of.
+  The story stops there for now.
 
 - **The Island's Heart**: Elder Tobin's first request, the three heart-stones.
 - **The Shattered Island** (main story): *A Strange Silence*, *The Frozen Expedition*, *Beneath the Ashes*, *The Glowing
@@ -694,7 +726,9 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
 
 - Coins, experience and levels. Everything saves.
 - **Shops**: merchants, Tilly, travelling traders (starsteel, rare crystal), the hunter, the tavern, the keep's
-  quartermaster and kitchen, the boatman and the festival stalls. Merchants also buy your materials.
+  quartermaster and kitchen, the boatman and the festival stalls; in Hanakawa Genta (noodles) and Kihei (tea and draughts), in the
+  bazaar of Kesargarh Chandu (fruit, bread) and Rukmini (draughts, spices). Merchants also buy your materials. What you chose at the end of an
+  act shows in what its country's shops ask.
 - **Bram the blacksmith**: *Improve* takes anything you wear or carry up to level 5 (12% more damage a level for a
   weapon, 15% more of a blow stopped by armour) for coins and materials: iron and hides first, then crown steel, blight
   crystal, oath-gold and starsteel. *Forge* makes weapons, the bow and the armour sets. He also repairs.
@@ -708,6 +742,8 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
 | Brickton | the drinking contest (10), rumours of hidden places (25), 10% off (50) |
 | Lantern Bay | the fine rod (10), free boats (25), better fish prices (50) |
 | The Pit | grudge matches (20), the champion (35) |
+| Hanakawa | 10% off in its shops (15) |
+| Kesargarh | 10% off in its shops (15) |
 
 ## Wildlife, monsters and bosses
 
@@ -742,6 +778,11 @@ roads make it dearer for a few days. Sellers tell you what is dear and why. Save
   fairly; strike the one who waits and they both come. Then Last breaks it himself, and First gets up and fights beside you.
 - **Kage** (`scripts/kage.gd`, `scripts/nightfall.gd`): blows go through him like smoke until the four lanterns burn. He steps out of any
   dark place and goes round putting them out again; a blow stops his hand. Then he puts out the moon.
+- **The Paid** (`scripts/paid.gd`), Soneri's men, one half of each of them gold. A blade does nothing to them until Golden Touch has made the
+  gold brittle; then it cracks off, and he is a man in a red coat who wants to go home.
+- **Jagat Soneri** (`scripts/midas.gd`, `scripts/midas_fight.gd`): his gold turns every blade. He reaches for whatever is loose, you too; stand behind one of
+  the fire baskets and he pulls that onto himself instead, gets hot, and a piece of his armour cracks off. While he glows he can be
+  hurt. He shuts you in a cage (Golden Touch, or four good blows), and later he buys the floor, a patch at a time. Nobody dies of it.
 - **The Stone Hart**, the first guardian (`scripts/stone_hart.gd`, `scripts/hart_ring.gd`), nine metres to the tips of
   its antlers: it stamps, sweeps its antlers, kicks what stands behind it and charges. Get it to charge into one of the nine
   stones and it is stunned; break the crystals on its leg, shoulder and neck, and it kneels. Freed, it stays in its ring,
@@ -892,15 +933,17 @@ memory step by step while the world loads.
 ## Known limits
 
 - The admin panel is switched on in every build for now (`admin_panel` in `data/game_config.json`); switch it off before a public release.
-  Its Story tab (`scripts/story_jump.gd`) puts a game at the start of any chapter of act 1's second half or of act 2, with
+  Its Story tab (`scripts/story_jump.gd`) puts a game at the start of any chapter of act 1's second half or of acts 2 and 3, with
   everything before it done: the quick way to try a scene.
 
 - The December 2026 rebuild (buildings, grass, mountains, creatures) has not yet been tried on a real phone or Windows PC.
 - The barn, the wolves' den, the barrow and the Hart's Ring were designed without reference pictures. Heroes from Kesargarh, Kwaeso and (men) the Eastern Isles use painted faces, not photo ones.
 - The Stone Hart, the Oathless, the blighted beasts, Lord Odran and his soldiers have been fought by tests, not yet by a
   person: how hard they hit is a first guess. The sounds of act 1's second half were synthesized and measured, never heard.
-- The story ends with act 2 for now; what comes next is said in words only. Act 2 has been played by tests, start to finish and all three
-  endings, not yet by a person: how hard Kaizen, the lions and Kage hit is a first guess, and its sounds were never heard.
+- The story ends with act 3 for now; what comes next is said in words only. Acts 2 and 3 have been played by tests, start to finish and all
+  their endings, not yet by a person: how hard Kaizen, the lions, Kage and Soneri hit is a first guess, and their sounds were never heard.
+- Zeenat, the king, his daughter and the half-golden men have no reference pictures yet; they are made from heads and clothes the game has. The
+  jackals and scorpions planned for the desert wait for theirs.
 - Market stalls, tents and street lamps are still simple shapes.
 - Ground birds (hens, peacocks...) hop with both feet when running; only the songbirds, the eagle and carrion birds fly.
 - Phone memory is about 560 MB in the headless phone test (it was 780), and the Android app takes 603 to 685 MB in the
@@ -965,6 +1008,7 @@ memory step by step while the world loads.
 | 25 Dec, night | **You can climb the Bearer while it walks**: up a chain (on foot or from your horse), the steps, the porch, the room and the terrace; up there you go where it goes. The king's seat throws you off, the driver's makes it kneel. Its steps reach further out and its stairs turn a corner, so that a head passes everywhere. Its fore feet hung on its trunk instead of on its legs, and its knees stuck out: both put right, and so is a black patch phones showed on its ear. |
 | 26 Dec, early | **Osei, Asare and the boy** (act 3), from the owner's sheets: three new heads (short locs, a fade with a braid, a child's mop of hair) and their clothes, with Osei's long gun and beads, Asare's patchwork, and the boy's embroidered blue coat over bare feet. Some models had points that didn't know which way they face, which phones showed as black specks: eleven were mended, and `game/tools/fix_normals.py` finds such points. (You can't meet the three yet.) |
 | 26 Dec, early | **The Weighing Court, the treasury and the foundry** (act 3). Behind the palace there is now a court with scales as high as a house, and a treasury cut into the mountain; the king's treasurer keeps people in it, turned to gold, with a paper tag on each. Across from the bazaar, the foundry of the woman who casts the kingdom's bells. Also gold itself: a second skin that climbs up anybody and leaves every fold of their clothes to be seen, and three loaded camels in it. (The story comes next.) |
+| 26 Dec, morning | **Act 3, "Pride", from start to finish.** Its six quests from the golden caravan to who pays, with three endings. The camp by the dry river, where you choose who comes along: Osei with his long gun and Asare the wolf are companions now, like Elara and Kaizen, two at a time. Soneri's men, half gold; the fight with him among the fires at noon; the powers of Pride (Golden Touch, Avarice, King's Dominion), each with its button. Shops in Hanakawa and Kesargarh, so that what you chose shows in their prices. Eighteen new sounds. And three old faults: people inside buildings with floors over floors no longer turn up on the roof, somebody a scene has hidden can't be talked to, and closed menus stop listening for buttons (each one opened made the game a little slower). |
 
 ## Keeping this README current
 

@@ -162,7 +162,7 @@ func _named_place(_what: String) -> Vector3:
 
 ## Is anything being played, in any act?
 static func playing() -> bool:
-	return ActOne.instance != null and ActOne.instance.scene != "" or ActTwo.instance != null and ActTwo.instance.scene != ""
+	return ActOne.instance != null and ActOne.instance.scene != "" or ActTwo.instance != null and ActTwo.instance.scene != "" or ActThree.instance != null and ActThree.instance.scene != ""
 
 
 # ---------- Small things the scenes use ----------
@@ -225,7 +225,8 @@ func _busy(on_: bool) -> void:
 	for id in cast:
 		if is_instance_valid(cast[id].v):
 			cast[id].v.deaf = on_
-	for c: Companion in [Companion.instance, Ronin.ronin]:
+	for id: String in Companion.all:
+		var c := Companion.of(id)
 		if c and is_instance_valid(c.v):
 			c.hush = on_
 			c.v.deaf = on_
@@ -247,10 +248,10 @@ func _strike_set() -> void:
 	for id in cast:
 		cast[id].stage = {}
 	_busy(false)
-	if Companion.with_you():
-		Companion.instance.let_go()
-	if Ronin.with_us():
-		Ronin.ronin.let_go()
+	for id: String in Companion.all:
+		var c := Companion.of(id)
+		if c and (c.on or c.at_camp):
+			c.let_go()
 	player.oath.brief = 0.0
 	player.oath.wanted = false
 
@@ -324,12 +325,11 @@ func sound(name: String, at: Vector3, db := 0.0, reach := 80.0, pitch := 1.0) ->
 
 ## Puts somebody where a scene wants them. Those who travel with you too.
 func stage(id: String, at: Vector3, yaw: float, anim := "Idle", pace := 0.0) -> void:
-	if id == "elara":
-		if Companion.with_you():
-			Companion.instance.stand(at, yaw, anim)
+	var c := Companion.of(id)
+	if c and (c.on or c.at_camp):
+		c.stand(at, yaw, anim)
 		return
-	if id == "kaizen" and Ronin.with_us():
-		Ronin.ronin.stand(at, yaw, anim)
+	if id == "elara":
 		return
 	if cast.has(id):
 		cast[id].stage = {"at": at, "yaw": yaw, "anim": anim, "pace": pace}
@@ -346,6 +346,11 @@ static func yaw_to(from: Vector3, to: Vector3) -> float:
 
 func ground(x: float, z: float) -> Vector3:
 	return Vector3(x, data.height(x, z), z)
+
+
+## The floor somebody at this height would stand on there (not the roof over them).
+func level(at: Vector3) -> Vector3:
+	return Vector3(at.x, data.height_under(at.x, at.z, at.y + 1.6), at.z)
 
 
 ## Where the quests want somebody now ({} = nowhere).
@@ -498,6 +503,7 @@ func hide_person(id: String, on: bool) -> void:
 		var v: Villager = cast[id].v
 		if v._col:
 			v._col.set_deferred("disabled", on)
+		v.set_meta("away", on)
 		if v.body:
 			v.body.visible = not on
 
@@ -568,8 +574,8 @@ func _out_of_sight(at: Vector3) -> Vector3:
 	for r: float in [16.0, 24.0, 34.0]:
 		for k in 12:
 			var a := TAU * k / 12.0
-			var s := ground(at.x + cos(a) * r, at.z + sin(a) * r)
-			if absf(s.y - at.y) < 4.0 and not _seen(s) and not data.is_water(s.x, s.z):
+			var s := level(Vector3(at.x + cos(a) * r, at.y, at.z + sin(a) * r))
+			if absf(s.y - at.y) < (0.7 if at.y > data.terrain_height(at.x, at.z) + 0.3 else 4.0) and not _seen(s) and not data.is_water(s.x, s.z):      # (from the same floor, if it is one)
 				return s
 	return Vector3.INF
 
@@ -632,7 +638,7 @@ func _drive(delta: float, id: String) -> void:
 
 
 ## How somebody stands while they talk, by how they stood before.
-const TALKING := {"Staff_Idle": "Staff_Idle", "Falcon_Fist": "Falcon_Fist", "Yield": "Yield_Up", "Hands_Behind": "Hands_Behind", "Arms_Folded": "Arms_Folded", "Read_Roll": "Read_Roll", "Sit_Steps": "Sit_Steps_Up"}
+const TALKING := {"Staff_Idle": "Staff_Idle", "Falcon_Fist": "Falcon_Fist", "Yield": "Yield_Up", "Hands_Behind": "Hands_Behind", "Arms_Folded": "Arms_Folded", "Read_Roll": "Read_Roll", "Sit_Steps": "Sit_Steps_Up", "Sit_Steps_Up": "Sit_Steps_Up", "Kneel_Pray": "Kneel_Pray", "Interact": "Interact"}
 
 
 func _step(p: Person, goal: Vector3, pace: float, delta: float) -> void:
@@ -694,7 +700,7 @@ func drop_sword(b: ExplorerBody) -> void:
 	s.top_level = true
 	s.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	s.global_transform = from.orthonormalized()
-	var y := data.height(from.origin.x, from.origin.z) + 0.05
+	var y := data.height_under(from.origin.x, from.origin.z, from.origin.y + 0.5) + 0.05
 	var flat := Transform3D(Basis(Vector3.UP, from.basis.get_euler().y + 0.6) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(from.origin.x, y, from.origin.z))
 	var tw := s.create_tween()
 	tw.tween_method(func(k: float) -> void: s.global_transform = Transform3D(from.orthonormalized().basis.slerp(flat.basis, k), from.origin.lerp(flat.origin, k * k)), 0.0, 1.0, 0.34)
