@@ -12,7 +12,8 @@ TAIL={"female_lead":([(0,0,0),(0,0.004,-0.022),(0,-0.012,-0.042),(0,-0.055,-0.05
 KNOT={"iron_lotus":0.033}
 PLAIT={"kessa":([(0,0.010,0.006),(0,-0.040,-0.012),(0,-0.095,-0.022),(0,-0.170,-0.030),(0,-0.250,-0.030),(0,-0.330,-0.022)],0.0205)}
 SCARF={"villager_woman"}
-def has(n): return n in TAIL or n in KNOT or n in PLAIT or n in SCARF
+LOCS={"osei":84}             # short locs, so many
+def has(n): return n in TAIL or n in KNOT or n in PLAIT or n in SCARF or n in LOCS
 def band(n,pal,cloth=None):
     """the strip of strands (dark to light out of pal), of what ties them, and of cloth; sRGB 0..1"""
     g=np.random.default_rng(17); out=np.zeros((BAND,1024,3),np.float32)+pal[8]
@@ -56,7 +57,7 @@ def weights(P,ey):
 def make(n,r,rows0,Hpx):
     """r: bake2.bake's result; rows0: the band's first row in the sheet. Returns the tubes (P, N, UV, F) and the strips (V, N, UV, F, colours)"""
     from mathutils import Vector; from mathutils.bvhtree import BVHTree
-    g=np.random.default_rng(29); C=r["C"]; tree=BVHTree.FromPolygons([Vector(x) for x in r["Pd"]],r["F"].tolist()); to=np.array(hs.POLE[n][1])-C; to/=np.linalg.norm(to)
+    roots=[]; g=np.random.default_rng(29); C=r["C"]; tree=BVHTree.FromPolygons([Vector(x) for x in r["Pd"]],r["F"].tolist()); to=np.array(hs.POLE[n][1])-C; to/=np.linalg.norm(to)
     hit=tree.ray_cast(Vector(C+to*0.30),Vector(-to),0.4)[0]; B=np.array(hit) if hit is not None else np.array(hs.POLE[n][1]); b,s=Bits(),Strips(); pal=r["pal"]; lin=np.where(pal<=0.04045,pal/12.92,((pal+0.055)/1.055)**2.4); shade=lambda: lin[int(g.integers(9,21))]*g.uniform(0.85,1.1)
     def bundle(line,radii,locks=9,cards=46):
         P,Q,rr,A,Bn=tube(np.array(line)+B-to*0.004,np.array(radii)*0.86,10,18); b.add(P,HAIR,rows0,Hpx)
@@ -68,6 +69,16 @@ def make(n,r,rows0,Hpx):
             a=g.uniform(0,2*np.pi); t0=g.uniform(0.0,0.35); t1=min(1.12,t0+g.uniform(0.45,0.8)); T=np.linspace(t0,t1,5); idx=np.clip(T,0,1)*(len(Q)-1); at=lambda M: np.stack([np.interp(idx,np.arange(len(Q)),M[:,i]) for i in range(3)],1); R_=np.interp(idx,np.arange(len(Q)),rr); an=a+g.uniform(-0.2,0.2)*T; nr=at(A)*np.cos(an)[:,None]+at(Bn)*np.sin(an)[:,None]; q=at(Q)+nr*(R_*1.16+0.0025+0.004*np.sin(np.pi*(T-t0)/(t1-t0)))[:,None]
             if t1>1: q[-1]+=(q[-1]-q[-2])*(t1-1)*2.5
             s.add(q,nr,g.uniform(0.016,0.026),int(g.choice(st.CELLS["full"]+st.CELLS["thin"])),shade(),g.random()<0.5)
+    if n in LOCS:              # they come out all over the top, stand off a little and fall away from the crown
+        crown=np.array([0,math.sin(math.radians(72)),-math.cos(math.radians(72))]); m=LOCS[n]; made=0; k=0; near=r["Pd"]; hair=r["h"]
+        while made<m and k<150:
+            z=1-(k+0.5)/150*0.84; a=k*2.399963; k+=1; q=np.array([math.sqrt(max(0,1-z*z))*math.cos(a),z,math.sqrt(max(0,1-z*z))*math.sin(a)]); hit=tree.ray_cast(Vector(C+q*0.30),Vector(-q),0.4)[0]
+            if hit is None: continue
+            p=np.array(hit); i=int(np.argmin(np.linalg.norm(near-p,axis=1)))
+            if hair[i]<0.8 or q[1]<0.22+0.16*max(0,q[2]): continue
+            if any(np.linalg.norm(p-o)<0.0125 for o in roots): continue
+            roots.append(p); made+=1; e=q; t=e*(crown@e)-crown; t/=max(np.linalg.norm(t),1e-6); t=t+np.cross(e,t)*g.uniform(-0.45,0.45); down=np.array([0,-1.0,0]); L=g.uniform(0.85,1.18)*(0.052 if q[2]<0.55 else 0.040); up=g.uniform(0.010,0.018)
+            line=[p-e*0.003,p+e*up*0.8+t*L*0.16,p+e*up*1.15+t*L*0.48,p+e*up*0.80+t*L*0.80+down*0.004,p+e*up*0.25+t*L*1.0+down*0.013]; r0=g.uniform(0.0040,0.0050); rad=[r0*0.9]+[r0*(1.08 if j%2 else 0.90) for j in range(7)]+[r0*0.35]; b.add(tube(line,rad,5,9)[0],HAIR,rows0,Hpx,flip=g.random()<0.5,off=g.uniform(0,0.6))
     if n in TAIL:
         line,rad=TAIL[n]; bundle(line,rad); d=np.array(line[1])-np.array(line[0]); d/=np.linalg.norm(d); a=np.cross(d,[1,0,0]); q=np.linspace(0,2*np.pi,15); ring=np.array([B+d*0.004+(np.array([1,0,0])*np.cos(x)+a*np.sin(x))*0.0150 for x in q]); T=np.zeros((15,7,3))
         for i in range(15):

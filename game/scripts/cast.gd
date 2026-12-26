@@ -103,4 +103,25 @@ const SONERI_GOLD := {
 	"accessories": [],
 }
 
-const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD}
+## Osei of Kwaeso, who shoots first. (His rifle is a piece of its own: ExplorerBody.costume_part("rifle").)
+const OSEI := {
+	"model": "male", "costume": "osei", "kit": "ranger", "hair_style": "buzzed", "skin": 3, "face": 0, "photo_face": "osei",
+	"jacket": Color(0.42, 0.28, 0.20), "pants": Color(0.38, 0.30, 0.20), "boots": Color(0.24, 0.18, 0.14), "hair": Color(0.05, 0.04, 0.04),
+	"accessories": [],
+}
+
+## His twin Asare, who asks first. Barefoot: the wolf in him wants to feel the ground.
+const ASARE := {
+	"model": "male", "costume": "asare", "kit": "peasant", "hair_style": "buzzed", "skin": 3, "face": 0, "photo_face": "asare",
+	"jacket": Color(0.46, 0.36, 0.25), "pants": Color(0.30, 0.22, 0.17), "boots": Color(0.30, 0.18, 0.12), "hair": Color(0.05, 0.04, 0.04),
+	"accessories": [],
+}
+
+## A boy of eight in a velvet coat, barefoot. Whoever puts him in a scene makes him 0.68 as tall as a man ("scale").
+const BOY := {
+	"model": "male", "costume": "vaelith_child", "kit": "peasant", "hair_style": "parted", "skin": 0, "face": 0, "photo_face": "vaelith_child", "big_head": 1.27,
+	"jacket": Color(0.10, 0.12, 0.20), "pants": Color(0.12, 0.13, 0.18), "boots": Color(0.72, 0.52, 0.44), "hair": Color(0.10, 0.07, 0.05),
+	"accessories": [],
+}
+
+const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD, "osei": OSEI, "asare": ASARE, "boy": BOY}

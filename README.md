@@ -106,6 +106,10 @@ lives there (`game/tools/blender/jharna.py`; the hole is dug by `tools/world_gen
 sheets: the man in his brocade coat, and the same man turned to gold, in armour with fire in its cracks
 (`Cast.SONERI`, `Cast.SONERI_GOLD`; `tools/creatures/refmodel/costumes/soneri.py`, `soneri_gold.py`).
 
+**Osei and Asare Akwaah**, twin hunters from Kwaeso, and **a barefoot boy** in a dark blue coat are the others act 3 brings.
+Osei wears locs, beads and a long gun on his back; Asare a patchwork cloth, a cord of teeth and no shoes. The boy stands
+1.2 m high with a child's bigger head (`Cast.OSEI`, `Cast.ASARE`, `Cast.BOY`; `costumes/osei.py`, `asare.py`, `vaelith.py`).
+
 **Behind Hanakawa** (the country there is called the Eastern Isles) a path leaves the ring road into a bamboo forest and
 climbs, in long bends, through the outer mountains. No map shows it. Over the saddle lies **Tsukimi's valley**: a still,
 dark lake with two islands of golden willows, bamboo and red pines under the snow, wooded slopes and crags, and white
@@ -952,6 +956,7 @@ memory step by step while the world loads.
 | 25 Dec, night | **The bazaar before the gate of Kesargarh** (act 3), from the owner's picture: twenty stalls with their goods, eight houses with balconies, an arch at the desert's end, lamps over the street. All its cloth, spices and flowers share one material, so a phone draws them in a few pieces. (Its people come next.) |
 | 25 Dec, night | **The people of Kesargarh**: eighteen of them in the bazaar, each with a name, a place, a home and something to say. New clothes for everybody there, dyed in eight colours: a knee-long tunic with a sash, a waistcoat or a shawl, two kinds of turban, a wide skirt with its end over the shoulder, and a veil. |
 | 25 Dec, night | **You can climb the Bearer while it walks**: up a chain (on foot or from your horse), the steps, the porch, the room and the terrace; up there you go where it goes. The king's seat throws you off, the driver's makes it kneel. Its steps reach further out and its stairs turn a corner, so that a head passes everywhere. Its fore feet hung on its trunk instead of on its legs, and its knees stuck out: both put right, and so is a black patch phones showed on its ear. |
+| 26 Dec, early | **Osei, Asare and the boy** (act 3), from the owner's sheets: three new heads (short locs, a fade with a braid, a child's mop of hair) and their clothes, with Osei's long gun and beads, Asare's patchwork, and the boy's embroidered blue coat over bare feet. Some models had points that didn't know which way they face, which phones showed as black specks: eleven were mended, and `game/tools/fix_normals.py` finds such points. (You can't meet the three yet.) |
 
 ## Keeping this README current
 

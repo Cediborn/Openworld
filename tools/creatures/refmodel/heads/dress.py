@@ -6,6 +6,7 @@ import scipy.sparse.csgraph
 from scipy.spatial import cKDTree
 import fithead as fh, bakehead as bh, hairshell as hs
 step=bh.step
+SHORN={"osei","asare"}         # short all round: behind, everything above the nape is hair
 def earish(P0,ey,model):
     """1 on the ears (base head's own measures)"""
     c={"male":(-0.0125,-0.016),"female":(-0.027,-0.016)}[model]; q=((P0[:,2]-c[0])/0.0225)**2+((P0[:,1]-ey-c[1])/0.0375)**2
@@ -44,7 +45,7 @@ def dress(n,times=2,reach=0.024):
     nape_y=ey-(hs.NAPE[n]-off-w["mid"][1])*s
     def hairy(P,N,P0):
         a=look(hf,lin(P[:,:2])); b=look(hp,ls(P[:,2],P[:,1],np.abs(P[:,0]))); wa=step(0.15,0.6,N[:,2]); wb=step(0.15,0.6,np.abs(N[:,0])); back=(P[:,1]>nape_y).astype(float); wc=step(0.0,0.5,-N[:,2])+0.35*step(0.3,0.8,N[:,1])*(P[:,2]<0.05)+1e-3
-        h=(a*wa+b*wb*(1-0.6*wa)+back*wc*(1-wb*0.7))/(wa+wb*(1-0.6*wa)+wc*(1-wb*0.7)); h=np.maximum(h,back*step(-0.015,-0.045,P[:,2])) if n in hs.HAND else h; h[earish(P0,ey,model)]=0; h[(P0[:,2]>0.022)&(P0[:,1]<ey+0.012)&(np.abs(P0[:,0])<0.058)]=0; return h      # (no hair grows in an eye, a mouth or a nose, however dark it is there)
+        h=(a*wa+b*wb*(1-0.6*wa)+back*wc*(1-wb*0.7))/(wa+wb*(1-0.6*wa)+wc*(1-wb*0.7)); h=np.maximum(h,back*step(-0.015,-0.045,P[:,2])) if n in hs.HAND or n in SHORN else h; h[earish(P0,ey,model)]=0; h[(P0[:,2]>0.022)&(P0[:,1]<ey+0.012)&(np.abs(P0[:,0])<0.058)]=0; return h      # (no hair grows in an eye, a mouth or a nose, however dark it is there)
     h=hairy(Q,N,P0); which=(h[F0]>0.12).any(1)
     P1,F1,flag,uv0,hw,base,keyf=Q,F0,None,H["UV"],H["hw"],P0,None
     isl=bh.islands(F0,len(Q)).astype(float); extra=[H["UV"],H["hw"],P0,isl]
@@ -72,7 +73,7 @@ def dress(n,times=2,reach=0.024):
     rt=(np.abs(np.cos(az))**p_/a**p_+np.abs(np.sin(az))**p_/c**p_)**(-1/p_); top=np.interp(90,aS,rS); 
     # from the hairline up to its full depth
     bare=h<0.5; tr=cKDTree(P[bare]); D=tr.query(P)[0]*(h>=0.5); W=step(0.0,reach,D)
-    grow=np.maximum(rt-r0,0.0015*W)*W; grow=np.clip(grow,0,{"kaizen":0.030,"kage":0.027,"soneri":0.100}.get(n,0.06)); Pd=P+e*grow[:,None]
+    grow=np.maximum(rt-r0,0.0015*W)*W; grow=np.clip(grow,0,{"kaizen":0.030,"kage":0.027,"soneri":0.100,"osei":0.011}.get(n,0.06)); Pd=P+e*grow[:,None]
     print(n,"hair %.0f mm deep at most, %.0f in the middle"%(grow.max()*1000,np.median(grow[W>0.9])*1000),"tris",len(F),"under hair",(h[F]>=0.5).any(1).sum())
     return dict(w=w,isl=isl,P=P,Pd=Pd,F=F,uv0=uv,hw=hw,base=base,key=key,h=h,W=W,hf=hf,hp=hp,lin=lin,ls=ls,C=C,smoothN=smoothN,head=(Q,F0),el=el,az=az)
 if __name__=="__main__":

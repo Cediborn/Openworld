@@ -4,7 +4,7 @@ extends SceneTree
 ## godot --path game -s res://tools/place_shot.gd -- <outdir> [--mobile] [--leave-out="part,part"] name[,name...]
 ## (or name:x;height;z;look x;height;z;hour for a spot of your own)
 ## --flags=oath_mark,... sets story flags first; --wait=seconds before each picture (9);
-## --stand="kaizen;x;z;degrees;clip|kage;..." puts people of the cast there;
+## --stand="kaizen;x;z;degrees;clip[;size]|kage;..." puts people of the cast there;
 ## "@name:..." counts the heights from the sea instead of the ground.
 ## --bearer=metres puts the Bearer that far along its round for each picture;
 ## --sharp draws at full size with smooth edges, whatever the settings say (pictures to show people).
@@ -96,6 +96,8 @@ func _init() -> void:
 		w.add_child(b)
 		b.position = Vector3(float(q[1]), 0, float(q[2]))
 		b.rotation.y = deg_to_rad(float(q[3]))
+		if q.size() > 5:
+			b.scale = Vector3.ONE * float(q[5])
 		people.append([b, q[4]])
 	var cam := Camera3D.new()
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

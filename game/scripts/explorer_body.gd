@@ -201,6 +201,9 @@ func _assemble() -> void:
 	for mi in skeleton.find_children("*", "MeshInstance3D", false, false):
 		mi.free()
 	_build_outfit()
+	# (a child has a larger head for its body than the grown people whose bones it stands on)
+	if outfit.has("big_head"):
+		skeleton.set_bone_pose_scale(skeleton.find_bone("Head"), Vector3.ONE * float(outfit.big_head))
 	if "sword" in outfit.get("accessories", []):
 		_add_sword()
 	var model := _model

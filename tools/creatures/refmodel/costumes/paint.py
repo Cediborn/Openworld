@@ -148,6 +148,13 @@ def thin(V,N,U,F,W,ratio):
     for v in m2.vertices:
         for g in v.groups: W2[v.index,used[g.group]]=g.weight
     W2/=np.maximum(W2.sum(1,keepdims=True),1e-6); uv=np.array([d.uv[:] for d in m2.uv_layers[0].data]); tl=np.array([t.loops[:] for t in m2.loop_triangles]); lv=np.array([l.vertex_index for l in m2.loops]); q=np.concatenate([lv[:,None],np.round(uv*4096)],1); _,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); F2=inv[tl]; V2=P[lv[ix]]; U2=uv[ix]; W2=W2[lv[ix]]; N2=normals(V2,F2,weld(V2)); near=cKDTree(V).query(V2)[1]; bad=(N2*N[near]).sum(1)<-0.2; N2[bad]*=-1; ev.to_mesh_clear(); bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); return V2,N2,U2,F2,W2
+def upright(V,N,F):
+    """no normal of nothing (a phone paints black round it): such a point takes that of its largest face"""
+    n=np.linalg.norm(N,axis=1); bad=~(n>0.5)
+    if not bad.any(): return N
+    c=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); a=np.linalg.norm(c,axis=1); o=np.argsort(a); best=np.tile([0,1.0,0],(len(V),1))
+    for k in range(3): best[F[o,k]]=c[o]/np.maximum(a[o],1e-12)[:,None]
+    print("   %d points had no normal"%bad.sum()); return np.where(bad[:,None],best,N)
 def write(p,path,bare=True,slots=False,pictures=True):
     """the pieces stood up in the game's rest pose. bare: the skin that shows (forearms, hands), cut at p.sleeve"""
     b=p.b; M={}; groups={}
@@ -158,6 +165,7 @@ def write(p,path,bare=True,slots=False,pictures=True):
             w=c.W if c.W is not None else (rigid(p,len(c.P),**c.bones) if isinstance(getattr(c,"bones",None),dict) else carried(p,c.P,getattr(c,"bones",None),getattr(c,"near",6))); w=w/w.sum(1,keepdims=True); R,A=stand(p,c.P,w); m=np.linalg.solve(A,c.N[...,None])[...,0]; m/=np.maximum(np.linalg.norm(m,axis=1,keepdims=True),1e-9); V.append(R);N.append(m);U.append(c.at);F.append(c.F+n);W.append(w);n+=len(R)
         M[p.name+"_"+g]=tuple(np.concatenate(x) for x in(V,N,U,F,W))
         if getattr(p,"ratio",None): M[p.name+"_"+g]=thin(*M[p.name+"_"+g],p.ratio)
+        V_,N_,U_,F_,W_=M[p.name+"_"+g]; M[p.name+"_"+g]=(V_,upright(V_,N_,F_),U_,F_,W_)
     names=b.names; out={}
     for k,(V,N,U,F,W) in M.items():
         out[k]=(V,N,U,F,[{names[j]:float(x) for j,x in enumerate(r) if x>0.02} for r in W]); print("  ",k,len(V),"points",len(F),"triangles")
