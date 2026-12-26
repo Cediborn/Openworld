@@ -22,7 +22,7 @@ var day := 0
 signal time_skipped(hours: float)
 var day_minutes := 16.0         ## real minutes for a full day
 var env: Environment
-var sky_mat: PhysicalSkyMaterial
+var sky_mat: ShaderMaterial
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var aurora: MeshInstance3D
@@ -35,14 +35,22 @@ const NIGHT_AMBIENT := Color(0.42, 0.5, 0.72)
 const NIGHT_AMBIENT_ENERGY := 0.6
 ## Daytime ambient: high enough that walls and faces in shade stay readable.
 const DAY_AMBIENT_ENERGY := 1.55
+## How much of the sky's own colour falls on the world.
+const SKY_CAST := 0.42
 
 ## Set by Weather: 0 clear .. 1 dark storm sky; cloud amount; extra fog density; lightning 0..1.
 var overcast := 0.0
 var coverage := 0.3
 var weather_fog := 0.0
 var flash := 0.0
+## 0..1, by Weather: how far into Tsukimi's valley you are. A paler sky, and shade that the snow all round lights up.
+var winter := 0.0
+## 0..1, by Weather: how far into the desert of Kesargarh. The dust in the air takes the blue out of the sky.
+var dust := 0.0
 var clouds: MeshInstance3D
 var cloud_mat: ShaderMaterial
+const CLOUDS_AT := 650.0          ## metres above the sea
+var _clouds_to := 2900.0          # how far off they have faded out
 
 
 func setup(is_mobile: bool, config: Dictionary) -> void:
@@ -51,14 +59,9 @@ func setup(is_mobile: bool, config: Dictionary) -> void:
 	day_minutes = cfg.get("day_minutes", 16.0)
 	time_of_day = cfg.get("start_hour", 8.0)
 
-	sky_mat = PhysicalSkyMaterial.new()
-	sky_mat.rayleigh_coefficient = 2.2
-	sky_mat.mie_coefficient = 0.008
-	sky_mat.mie_eccentricity = 0.85
-	sky_mat.turbidity = 9.0
-	sky_mat.sun_disk_scale = 2.0
-	sky_mat.ground_color = Color(0.25, 0.27, 0.2)
-	sky_mat.night_sky = _stars()
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/sky_day_night.gdshader")
+	sky_mat.set_shader_parameter("stars", _stars())
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -83,7 +86,7 @@ func setup(is_mobile: bool, config: Dictionary) -> void:
 	env.fog_sky_affect = 0.2
 	env.adjustment_enabled = true
 	env.adjustment_saturation = SAT
-	env.adjustment_contrast = 1.1
+	env.adjustment_contrast = 1.05
 	# Film grade: cool shade, warm light,
 	# gently lifted blacks, so the world reads like a photograph, not a toy.
 	env.adjustment_color_correction = grade_lut(mobile)
@@ -201,14 +204,28 @@ func set_zone(weights: Array) -> void:
 		zone_w[i] = lerpf(zone_w[i], weights[i], 0.02)
 
 
+## The clock waits at this hour, once it gets there: the light a scene is played in (INF = it runs on).
+var hold_at := INF
+## How much of the moon there is to see by (somebody can put it out: Nightfall).
+var moon_left := 1.0
+
 func _process(delta: float) -> void:
 	var t := time_of_day + delta * 24.0 / (day_minutes * 60.0)
+	if hold_at != INF and t >= hold_at and t < hold_at + 0.5:
+		t = maxf(time_of_day, hold_at)
 	if t >= 24.0:
 		day += 1
 	time_of_day = fmod(t, 24.0)
 	var cam := get_viewport().get_camera_3d()
 	if cam:
-		clouds.global_position = Vector3(cam.global_position.x, 650.0, cam.global_position.z)
+		clouds.global_position = Vector3(cam.global_position.x, CLOUDS_AT, cam.global_position.z)
+		# Whatever the view distance: the clouds are gone before the camera stops seeing them.
+		var up := CLOUDS_AT - cam.global_position.y
+		var seen := minf(2900.0, sqrt(maxf(cam.far * cam.far - up * up, 1.0)) * 0.94)
+		if absf(seen - _clouds_to) > 20.0:
+			_clouds_to = seen
+			cloud_mat.set_shader_parameter("fade_start", seen * 0.48)
+			cloud_mat.set_shader_parameter("fade_end", seen)
 	_apply()
 
 
@@ -240,30 +257,31 @@ func _apply() -> void:
 	var day := clampf(smoothstep(-6.0, 10.0, elev), 0.0, 1.0)
 	var golden := clampf(1.0 - absf(elev - 8.0) / 22.0, 0.0, 1.0) * day
 	night = 1.0 - smoothstep(-10.0, 2.0, elev)
+	RenderingServer.global_shader_parameter_set("daylight", lerpf(0.16, 1.0, day) * (1.0 - overcast * 0.45))      # (what an eye has of the sky in it)
 
-	sun.light_energy = 1.7 * day * (1.0 - overcast * 0.6) + flash * 6.0
+	sun.light_energy = 1.7 * day * (1.0 - overcast * 0.6) * (1.0 - winter * 0.10) + flash * 6.0
 	sun.visible = day > 0.01 or flash > 0.01
 	sun.light_color = Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.68, 0.38), golden)
 	# Moonlight, and an ambient that keeps people and paths readable at night.
-	moon.light_energy = MOON_ENERGY * night * (1.0 + zone_w[1] * 0.35)
+	moon.light_energy = MOON_ENERGY * night * (1.0 + zone_w[1] * 0.35) * moon_left
 	moon.visible = night > 0.05
 	# Lava country glows at night; the hollow's plants and crystals too.
-	env.ambient_light_energy = lerpf(NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2, DAY_AMBIENT_ENERGY * (1.0 + overcast * 0.2), day) + flash * 2.0
+	env.ambient_light_energy = lerpf((NIGHT_AMBIENT_ENERGY + zone_w[2] * 0.6 + zone_w[3] * 0.2) * lerpf(0.72, 1.0, moon_left), DAY_AMBIENT_ENERGY * (1.0 + overcast * 0.2) * (1.0 + winter * 0.50), day) + flash * 2.0
 	# By day part of the ambient is a fixed warm-grey fill, so shade never goes black.
-	env.ambient_light_sky_contribution = lerpf(0.25, 0.7, day)
+	env.ambient_light_sky_contribution = lerpf(0.25, lerpf(0.7, 0.42, winter), day)
 	var amb := NIGHT_AMBIENT.lerp(Color(0.75, 0.85, 1.0), zone_w[1] * 0.6)
 	amb = amb.lerp(Color(0.95, 0.45, 0.22), zone_w[2] * 0.85).lerp(Color(0.5, 0.35, 0.8), zone_w[3] * 0.6)
-	env.ambient_light_color = amb.lerp(Color(0.78, 0.76, 0.72).lerp(Color(0.62, 0.66, 0.72), overcast), day)
-	env.background_energy_multiplier = lerpf(1.0, 1.0, day)
-	sky_mat.energy_multiplier = lerpf(0.5, 1.0, day) * (1.0 - overcast * 0.45)
-	# Overcast: a hazy, grey sky instead of deep blue.
-	sky_mat.mie_coefficient = lerpf(0.008, 0.06, overcast)
-	sky_mat.turbidity = lerpf(9.0, 30.0, overcast)
-	sky_mat.sun_disk_scale = lerpf(2.0, 0.0, overcast)
+	env.ambient_light_color = amb.lerp(Color(0.78, 0.76, 0.72).lerp(Color(0.62, 0.66, 0.72), overcast).lerp(Color(0.74, 0.78, 0.86), winter), day)
+	# The sky keeps its light a while after the land has lost the sun: afterglow, then the blue hour.
+	var sky_day := smoothstep(-13.0, 4.0, elev)
+	# Its fire is at its height as the sun touches the edge, and it comes and goes without a step.
+	var sky_gold := maxf(golden, smoothstep(26.0, 3.0, elev) * smoothstep(-14.0, -3.0, elev))
+	for k: Array in [["sun_dir", to_sun], ["moon_dir", to_moon], ["day", sky_day], ["golden", sky_gold], ["night", night], ["overcast", overcast], ["flash", flash], ["cast", SKY_CAST], ["winter", winter], ["dust", dust], ["moon_left", moon_left]]:
+		sky_mat.set_shader_parameter(k[0], k[1])
 
 	# Base fog for the time of day, then tinted by the zone the player is in.
 	var blue_hour := clampf(1.0 - absf(elev + 4.0) / 6.0, 0.0, 1.0)
-	var fog := Color(0.70, 0.78, 0.88).lerp(Color(0.95, 0.7, 0.5), golden).lerp(Color(0.32, 0.38, 0.6), blue_hour * 0.7).lerp(Color(0.08, 0.1, 0.17), night)
+	var fog := Color(0.70, 0.78, 0.88).lerp(Color(0.95, 0.7, 0.5), lerpf(golden, sky_gold, 0.5)).lerp(Color(0.32, 0.38, 0.6), blue_hour * 0.7).lerp(Color(0.08, 0.1, 0.17), night)
 	var density := 0.0006
 	var zone_fog := [Color(0, 0, 0, 0), Color(0.75, 0.85, 1.0), Color(0.55, 0.38, 0.3), Color(0.35, 0.2, 0.55), Color(0.8, 0.78, 0.72)]
 	var zone_density := [0.0, 0.0012, 0.0016, 0.0024, 0.0004]
@@ -275,6 +293,8 @@ func _apply() -> void:
 			zc = zc.lerp(Color(0.06, 0.08, 0.14), night)
 		fog = fog.lerp(zc, zone_w[i] * 0.85)
 		density += zone_density[i] * zone_w[i]
+	fog = fog.lerp(Color(0.90, 0.79, 0.64).lerp(Color(0.95, 0.66, 0.44), golden * 0.7).lerp(Color(0.10, 0.10, 0.14), night), dust * 0.8)
+	density += 0.0005 * dust
 	fog = fog.lerp(Color(0.55, 0.58, 0.62).lerp(Color(0.07, 0.08, 0.1), night), overcast * 0.7)
 	env.fog_light_color = fog
 	env.fog_density = density + weather_fog
@@ -313,13 +333,13 @@ static func grade_lut(small := false) -> ImageTexture3D:
 			for rx in n:
 				var c := Vector3(rx, gy, bz) / float(n - 1)
 				var l := c.dot(Vector3(0.2126, 0.7152, 0.0722))
-				var curve := l + 0.12 * l * (1.0 - l) * (2.0 * l - 1.0) * 2.0   # gentle S
+				var curve := l + 0.08 * l * (1.0 - l) * (2.0 * l - 1.0) * 2.0   # gentle S
 				var k := curve / maxf(l, 0.0001) if l > 0.0001 else 1.0
 				var o := c * k
 				var shade := pow(1.0 - l, 2.0)
 				var light := l * l
 				o += Vector3(-0.02, 0.01, 0.035) * shade + Vector3(0.03, 0.012, -0.025) * light
-				o = o * 0.97 + Vector3.ONE * 0.025
+				o = o * 0.968 + Vector3.ONE * 0.028
 				img.set_pixel(rx, gy, Color(clampf(o.x, 0, 1), clampf(o.y, 0, 1), clampf(o.z, 0, 1)))
 		imgs.append(img)
 	var t := ImageTexture3D.new()

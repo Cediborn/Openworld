@@ -18,6 +18,8 @@ uniform sampler2D path_map : filter_linear, repeat_disable;
 uniform sampler2D floor_mask : filter_linear, repeat_disable;   // 1 m cells under building floors
 uniform float world_size = 1024.0;
 uniform float texel = 2.0;
+uniform sampler2D raised : filter_linear, repeat_disable;       // a mound built on the land: metres above it
+uniform vec4 raised_at = vec4(0.0);                              // its corner (x, z) and its size (0: none)
 group_uniforms ring;
 uniform vec4 reach = vec4(0.0, 0.0, 14.0, 18.0);  // grows in between x and y metres, out between z and w
 uniform float blade_width = 0.01;        // half of it
@@ -28,6 +30,7 @@ uniform sampler2D variation : filter_linear_mipmap, repeat_enable;
 uniform float night = 0.0;             // 0 day .. 1 night, makes Glow Hollow grass shine
 uniform vec3 eye;                      // the camera GrassField laid the rings round
 uniform vec3 walker;                   // grass parts round the hero
+uniform vec4 scars[3];                 // sick ground (BlightScar): x, z, radius, how bad 0..1
 group_uniforms;
 
 global uniform float wind;
@@ -43,6 +46,11 @@ vec2 map_uv(vec2 xz) {
 	return (xz + world_size * 0.5) / texel / res + 0.5 / res;
 }
 
+float lift(vec2 xz) {
+	vec2 q = (xz - raised_at.xy) / max(raised_at.zw, vec2(0.01));
+	return raised_at.z > 0.0 && q == clamp(q, 0.0, 1.0) ? textureLod(raised, q, 0.0).r : 0.0;
+}
+
 void vertex() {
 	vec2 xz = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 1.0)).xz;
 	float r1 = fract(UV2.x + dot(floor(xz * 0.25), vec2(0.37, 0.71)));
@@ -56,14 +64,32 @@ void vertex() {
 	float h = texture(height_map, uv).r;
 	vec2 grade = vec2(texture(height_map, map_uv(xz + vec2(texel, 0.0))).r, texture(height_map, map_uv(xz + vec2(0.0, texel))).r) - h;
 	vec3 ground = normalize(vec3(-grade.x, texel, -grade.y));
-	float cover = grass_cover(b, texture(path_map, uv).rg, 1.0 - ground.y, h);
-	cover *= 1.0 - smoothstep(0.15, 0.6, texture(floor_mask, (xz + world_size * 0.5) / world_size).r);
+	float slope = 1.0 - ground.y;
+	float on = lift(xz);
+	if (on > 0.05) {
+		vec2 more = vec2(lift(xz + vec2(0.7, 0.0)), lift(xz + vec2(0.0, 0.7))) - on;
+		ground = normalize(vec3(-grade.x / texel - more.x / 0.7, 1.0, -grade.y / texel - more.y / 0.7));
+		slope = 0.0;
+		h += on;
+	}
+	float cover = grass_cover(b, texture(path_map, uv).rg, slope, h);
+	cover *= 1.0 - smoothstep(0.15, 0.6, texture(floor_mask, (xz + world_size * 0.5) / world_size).r) * (1.0 - step(0.3, on));
 	float broad = texture(variation, xz * 0.017).r;
 	float clump = texture(variation, xz * 0.085 + 0.31).r;
-	bool flower = CUSTOM0.w > 0.5;
+	vec3 desert = desert_at(xz);
+	float dry = desert_ground(desert, broad);
+	cover *= mix(1.0, straw_cover(desert, broad, clump), dry);
+	bool flower = CUSTOM0.w > 0.5 && dry < 0.5;
 	// Short at the edges of paths and floors, lower lawns round houses, taller drifts in the open.
 	float tall = blade_height * mix(0.72, 1.22, r1) * mix(0.75, 1.3, smoothstep(0.3, 0.7, broad * 0.6 + clump * 0.4)) * mix(1.0, 0.62, b.a);
 	tall *= grown * smoothstep(0.02, 0.75, cover - r2 * 0.12) * (1.0 - snow_cover * 0.55);
+	// Where the Breach has got into the ground it stands short, black and brittle.
+	float sick = 0.0;
+	for (int i = 0; i < 3; i++) {
+		sick = max(sick, scars[i].w * (1.0 - smoothstep(0.62, 0.98, distance(xz, scars[i].xy) / max(scars[i].z, 0.1) + (clump - 0.5) * 0.35)));
+	}
+	tall *= 1.0 - sick * mix(0.55, 0.95, smoothstep(0.25, 0.6, clump));
+	flower = flower && sick < 0.1;
 	// Flowers come in drifts.
 	tall *= flower ? 1.12 * smoothstep(0.50, 0.60, texture(variation, xz * 0.013 + 0.57).r + r2 * 0.12) * (1.0 - b.b) : 1.0;
 
@@ -98,7 +124,9 @@ void vertex() {
 
 	up = t;
 	tint = grass_colour(b, broad, clump * 0.6 + r1 * 0.4) * mix(0.80, 1.18, r2);
-	sheen = vec3(gust * smoothstep(0.3, 1.0, t), b.b, flower && length(CUSTOM0.xyz) > 0.001 ? 1.0 : 0.0);
+	tint = mix(tint, straw_colour(broad, r1) * mix(0.75, 1.2, r2), dry);
+	tint = mix(tint, vec3(0.050, 0.040, 0.052), sick * 0.93);
+	sheen = vec3(gust * smoothstep(0.3, 1.0, t) * (1.0 - sick * 0.8), b.b, flower && length(CUSTOM0.xyz) > 0.001 ? 1.0 : 0.0);
 	if (flower && t > 0.99) {
 		float pick = fract(texture(variation, xz * 0.006 + 0.11).r * 3.1 + r1 * 0.25);
 		tint = pick < 0.35 ? vec3(0.90, 0.88, 0.80) : (pick < 0.6 ? vec3(0.92, 0.66, 0.10) : (pick < 0.8 ? vec3(0.50, 0.32, 0.74) : vec3(0.80, 0.20, 0.16)));

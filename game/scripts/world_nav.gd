@@ -163,6 +163,11 @@ func _add_solids(src: NavigationMeshSourceGeometryData3D, origin: Vector2, lo: f
 	q.shape = box
 	q.transform = Transform3D(Basis(), Vector3(origin.x + TILE * 0.5, (lo + hi) * 0.5 + 1.0, origin.y + TILE * 0.5))
 	q.collision_mask = 1
+	# (The ground answers once for every one of its triangles, and left no room for the walls.)
+	var land: Array[RID] = []
+	for b: CollisionObject3D in get_tree().get_nodes_in_group("terrain"):
+		land.append(b.get_rid())
+	q.exclude = land
 	for hit in player.get_world_3d().direct_space_state.intersect_shape(q, 1024):
 		var body := hit.collider as StaticBody3D
 		if body == null or body.has_meta("walkable"):

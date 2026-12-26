@@ -38,6 +38,12 @@ var snow := 0.0
 ## 0..1 blend from the previous weather's look to this one's.
 var blend := 1.0
 var indoors := false
+## 0..1: in Tsukimi's valley, which has a winter of its own whatever the weather is elsewhere: a veiled
+## sky and a little snow in the air.
+var valley := 0.0
+## The same for the desert of Kesargarh: dust in the air, few clouds, and no rain in nine years.
+var desert := 0.0
+var _was_at := Vector3.INF      # (whoever is suddenly somewhere else finds the light as it is there)
 ## "rain", "snow" or "ash": what falls here (by zone).
 var precip_type := "rain"
 
@@ -127,8 +133,22 @@ func _process(delta: float) -> void:
 		set_weather(pick_next(zone))
 	blend = minf(blend + delta / BLEND_TIME, 1.0)
 	var w := current()
-	precip_type = "snow" if zone == 1 or kind == "snow" else ("ash" if zone == 2 else "rain")
-	var falling: float = w.precip
+	var here := 1.0 if Tsukimi.covers(cam.global_position.x, cam.global_position.z) else 0.0
+	valley = here if cam.global_position.distance_to(_was_at) > 80.0 else move_toward(valley, here, delta / 8.0)
+	var dry := 1.0 if Desert.sand(cam.global_position.x, cam.global_position.z) > 0.5 else 0.0
+	desert = dry if cam.global_position.distance_to(_was_at) > 80.0 else move_toward(desert, dry, delta / 10.0)
+	_was_at = cam.global_position
+	precip_type = "snow" if zone == 1 or kind == "snow" or valley > 0.5 else ("ash" if zone == 2 else "rain")
+	var falling: float = w.precip * (1.0 - desert)
+	if desert > 0.0:
+		w.overcast *= 1.0 - 0.8 * desert
+		w.coverage *= 1.0 - 0.5 * desert
+	sky.dust = desert
+	if valley > 0.0:
+		w.overcast = maxf(w.overcast, 0.24 * valley * (1.0 - sky.night))
+		w.coverage = maxf(w.coverage, 0.62 * valley)
+		w.fog = maxf(w.fog, 0.0006 * valley)
+	sky.winter = valley
 	# Ground: soaks while it rains, dries slowly; snow settles and melts.
 	if precip_type == "rain" and falling > 0.05:
 		wetness = minf(wetness + delta / WET_TIME * falling * 1.5, 1.0)
@@ -151,7 +171,7 @@ func _process(delta: float) -> void:
 	rain.global_position = at + Vector3(0, 14, 0)
 	snowfall.global_position = at + Vector3(0, 9, 0)
 	_set_amount(rain, falling if precip_type == "rain" else 0.0)
-	_set_amount(snowfall, falling if precip_type != "rain" else 0.0)
+	_set_amount(snowfall, maxf(falling, 0.20 * valley) if precip_type != "rain" else 0.0)
 	var pm: ParticleProcessMaterial = rain.process_material
 	pm.direction = Vector3(0.18 * w.wind, -1.0, 0.07 * w.wind).normalized()
 	var flake: StandardMaterial3D = (snowfall.draw_pass_1 as QuadMesh).material

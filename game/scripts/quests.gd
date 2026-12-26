@@ -10,7 +10,8 @@ extends Node3D
 ## afterwards, so a step can always be finished after loading a save.
 ##
 ## Goal types:
-##   talk {npc, lines}               speak to someone
+##   talk {npc, lines}               speak to someone (needs_any: [flags] - until one of them is
+##                                   set they only say "waiting")
 ##   talk_any {count, lines, hide}   speak to N different townsfolk
 ##   reach {pos, radius, label}      get to a place
 ##   inspect {pos, label, lines, model, give}   examine something there
@@ -28,6 +29,8 @@ extends Node3D
 ##   encounter {npc, pos, night}     meet someone who only appears there
 ##   choose {npc, flag, lines, options: [{id, text, lines, event}]}   a decision made in
 ##                                   conversation; the option's id is kept in the flag
+## A goal that is "optional" is worth doing but does not hold the step up. A line that begins
+## with "@id " is somebody else's who stands there (Story).
 ## A step may have an "id" (Quests.at_step), and "when": {flag, is}: it is only
 ## walked when that flag has that value, so a choice can lead different ways.
 ## States: locked (prerequisites missing), available, active, completed.
@@ -50,6 +53,8 @@ var sky: SkyCycle
 var features: Node                 # WorldFeatures (bosses, flags)
 var spawn_creature: Callable       # (species, pos, tag, overrides) -> Creature
 var entities := {}                 # goal key -> Array of nodes in the world
+## Where a "flag" goal has got to by now, if not at its "pos": flag -> Vector3 (ActOne's falcon).
+var moved := {}
 var _tick := 0.0
 var _observe := {}                 # goal key -> seconds watched
 
@@ -86,6 +91,9 @@ func prerequisites_met(id: String) -> bool:
 			return false
 	for f in d.get("requires_flags", []):
 		if not state.has_flag(f):
+			return false
+	for f in d.get("unless_flags", []):   # too late for this one
+		if state.has_flag(f):
 			return false
 	return true
 
@@ -136,13 +144,29 @@ func goal_done(id: String, gi: int) -> bool:
 func start(id: String, quiet := false) -> void:
 	if q.has(id) and q[id].state != "declined":   # a declined quest can still be taken up later
 		return
-	q[id] = {"state": "active", "step": 0, "prog": {}, "rewarded": false}
+	q[id] = {"state": "active", "step": 0, "prog": {}, "rewarded": false, "rev": int(defs[id].get("rev", 1))}
 	if tracked == "" or defs[id].get("type", "side") == "main":
 		tracked = id
 	if not quiet:
 		hud.show_banner(("New Quest: " if defs[id].get("type") != "main" else "Main Quest: ") + defs[id].title, defs[id].get("region", ""))
 		hud.toast("Quest accepted: " + defs[id].title, "quest")
 	_enter_step(id)
+	var first := current_step(id)
+	if not quiet and first.has("on_start_lines"):
+		narrate_soon(first.on_start_lines, first.get("speaker", ""))
+	quest_changed.emit()
+
+
+## Events have passed this quest by: it ends where it is, with no reward and no fuss.
+func overtaken(id: String) -> void:
+	if not is_active(id):
+		return
+	_leave_step(id)
+	q[id].state = "completed"
+	q[id].step = defs[id].steps.size()
+	q[id].rewarded = true
+	if tracked == id:
+		tracked = ""
 	quest_changed.emit()
 
 
@@ -184,7 +208,7 @@ func _check_step(id: String) -> void:
 		return
 	var step := current_step(id)
 	for gi in goals_of(step).size():
-		if not goal_done(id, gi):
+		if not goal_done(id, gi) and not goals_of(step)[gi].get("optional", false):
 			return
 	_leave_step(id)
 	q[id].step += 1
@@ -198,7 +222,7 @@ func _check_step(id: String) -> void:
 	hud.toast("Objective: " + step_text(nxt), "quest")
 	_enter_step(id)
 	if nxt.has("on_start_lines"):
-		narrate(nxt.on_start_lines, nxt.get("speaker", ""))
+		narrate_soon(nxt.on_start_lines, nxt.get("speaker", ""))
 
 
 ## Does this step belong to the way the player went? (its "when" flag)
@@ -223,7 +247,7 @@ func nudge() -> void:
 		var goals := goals_of(current_step(id))
 		for gi in goals.size():
 			var g: Dictionary = goals[gi]
-			if g.type == "choose" and state.flags.has(g.flag) and not goal_done(id, gi):
+			if (g.type == "choose" and state.flags.has(g.flag) or g.type == "flag" and state.has_flag(g.flag)) and not goal_done(id, gi):
 				_bump(id, gi)
 				break
 	quest_changed.emit()
@@ -264,16 +288,18 @@ func _give_rewards(id: String) -> void:
 		state.add_coins(int(r.coins))
 	if r.has("xp"):
 		state.add_xp(int(r.xp))
-	if r.has("rep"):
+	if r.has("rep") and r.has("rep_with"):      # (somebody else's good opinion than Brickton's)
+		if Reputation.instance:
+			Reputation.instance.add(str(r.rep_with), float(r.rep), str(defs[id].title))
+	elif r.has("rep"):
 		state.add_reputation(int(r.rep))
 	for it in r.get("items", {}):
 		state.add_item(it, int(r.items[it]))
 	for f in r.get("flags", []):
 		state.set_flag(f)
 	if r.has("smith"):
-		state.smith_level += int(r.smith)
-		state.apply_stats()
-		hud.toast("Sword upgraded (+%d%% damage)" % int(12 * int(r.smith)), "item")
+		state.raise_level(state.weapon, int(r.smith))
+		hud.toast("%s improved to level %d" % [state.item_name(state.weapon), state.level_of(state.weapon)], "item")
 
 
 func _reward_text(r: Dictionary) -> String:
@@ -286,7 +312,7 @@ func _reward_text(r: Dictionary) -> String:
 		var n := int(r.items[it])
 		parts.append(("%d× " % n if n > 1 else "") + state.item_name(it))
 	if r.has("rep"):
-		parts.append("+%d reputation" % int(r.rep))
+		parts.append("+%d reputation%s" % [int(r.rep), (" with " + str(Reputation.NAMES[r.rep_with])) if r.has("rep_with") else ""])
 	if r.has("smith"):
 		parts.append("sword upgrade")
 	if r.has("text"):
@@ -301,10 +327,20 @@ func reward_text(id: String) -> String:
 ## Shows narration as a conversation, or queues it if one is already open.
 func narrate(lines: Array, speaker := "") -> void:
 	if story.in_dialogue():
-		for l in lines:
+		for l in Story.pick(lines):
 			hud.show_notice(l)
 	else:
 		story.open({"speaker": speaker, "lines": lines})
+
+
+## The same, but it waits until nobody is talking (what somebody says as a quest begins).
+func narrate_soon(lines: Array, speaker := "") -> void:
+	_soon.append([lines, speaker])
+	_soon_t = 0.7
+
+
+var _soon: Array = []
+var _soon_t := 0.0
 
 
 # ---------- Text ----------
@@ -331,7 +367,7 @@ func tracker_text(id: String) -> String:
 		var g: Dictionary = goals[gi]
 		var need := _need(g)
 		var have := state.count(g.item) if g.type == "have" else progress(id, gi)
-		t += ("✔ " if goal_done(id, gi) else "○ ") + goal_text(g) + (" (%d/%d)" % [mini(have, need), need] if need > 1 else "") + "\n"
+		t += ("✔ " if goal_done(id, gi) else ("◇ " if g.get("optional", false) else "○ ")) + goal_text(g) + (" (%d/%d)" % [mini(have, need), need] if need > 1 else "") + "\n"
 	return t
 
 
@@ -392,15 +428,20 @@ func handle_talk(v: Villager) -> Dictionary:
 			if goal_done(id, gi) or g.get("npc", "") != v.id:
 				continue
 			if g.type == "talk":
+				if g.has("needs_any") and not g.needs_any.any(func(f: String) -> bool: return state.has_flag(f)):
+					return {"lines": g.get("waiting", ["Not yet."])}
 				var qid: String = id
 				var gidx: int = gi
 				var gift: Dictionary = g.get("give", {})
 				var sets: String = g.get("set_flag", "")
+				var event: String = g.get("event", "")
 				return {"lines": g.get("lines", ["..."]), "on_end": func() -> void:
 					for it in gift:
 						state.add_item(it, int(gift[it]))
 					if sets != "":
 						state.set_flag(sets)
+					if event != "":
+						quest_event.emit(event)
 					_bump(qid, gidx)}
 			if g.type == "choose":
 				return _choice(id, gi, g)
@@ -482,6 +523,8 @@ func _choice(id: String, gi: int, g: Dictionary) -> Dictionary:
 				return {"lines": o.get("lines", [])}   # not yet: think about it
 			var step_i: int = q[id].step
 			state.flags[g.flag] = o.id
+			if g.has("event"):
+				quest_event.emit(g.event)
 			if o.has("event"):
 				quest_event.emit(o.event)
 			if is_active(id) and q[id].step == step_i:
@@ -795,11 +838,14 @@ func objective_position() -> Vector3:
 	if not q.has(tracked) or q[tracked].state != "active":
 		return Vector3.INF
 	var best := Vector3.INF
+	_leads_to = -1
 	var goals := goals_of(current_step(tracked))
 	for gi in goals.size():
 		if goal_done(tracked, gi):
 			continue
 		var g: Dictionary = goals[gi]
+		if g.has("needs_any") and not g.needs_any.any(func(f: String) -> bool: return state.has_flag(f)):
+			continue      # there is something else to do first
 		var cands: Array = []
 		match g.type:
 			"talk", "deliver", "choose":
@@ -823,12 +869,41 @@ func objective_position() -> Vector3:
 				if g.has("pos"):
 					cands.append(_v3(g.pos))
 			_:
-				if g.has("pos"):
+				if moved.has(g.get("flag", "")):
+					cands.append(moved[g.flag])
+				elif g.has("pos"):
 					cands.append(_v3(g.pos))
 		for c in cands:
 			if best == Vector3.INF or c.distance_to(player.global_position) < best.distance_to(player.global_position):
 				best = c
+				_leads_to = gi
 	return best
+
+
+var _leads_to := -1      # which goal the marker shows
+
+
+## Who the marker leads to ("Maren"), or "" when it is a place.
+func objective_name() -> String:
+	if tracked == "" or tracked == "island_heart":
+		return "Elder Tobin" if story.stage in ["intro", "return"] else ("Bram" if story.stage == "forge" else "")
+	if not is_active(tracked):
+		return ""
+	var goals := goals_of(current_step(tracked))
+	if _leads_to < 0 or _leads_to >= goals.size():
+		return ""
+	var g: Dictionary = goals[_leads_to]
+	if g.type in ["talk", "deliver", "choose"] and story.by_id.has(g.get("npc", "")):
+		return short_name((story.by_id[g.npc] as Villager).display_name)
+	return str(g.get("place", ""))
+
+
+const TITLES := ["Gate", "Guard", "Farmer", "Pilgrim", "Archivist", "Father", "Mother", "Brother", "Sister", "Captain", "Lord", "Lady", "Dame", "Widow", "Steward", "Elder", "Old", "Young", "King", "Queen", "Prince", "Princess", "Master", "Mistress"]
+
+## "Maren", but "Captain Marr".
+static func short_name(full: String) -> String:
+	var first := full.get_slice(" ", 0)
+	return full if first in TITLES else first
 
 
 # ---------- Quests that start by themselves ----------
@@ -966,6 +1041,14 @@ func _process(delta: float) -> void:
 		return
 	_tick = 0.25
 	var dt := 0.25
+	if not _soon.is_empty():
+		if story.in_dialogue() or player.in_conversation or player.dead:
+			_soon_t = 0.7
+		else:
+			_soon_t -= dt
+			if _soon_t <= 0.0:
+				var next: Array = _soon.pop_front()
+				story.open({"speaker": next[1], "lines": next[0]})
 	_starters()
 	for id in active_ids():
 		var goals := goals_of(current_step(id))
@@ -1008,7 +1091,7 @@ func _process(delta: float) -> void:
 		if q.has(id) and q[id].state == "active":
 			_check_step(id)   # e.g. "have" goals satisfied by items found elsewhere
 	var pos := objective_position()
-	hud.set_objective(pos)
+	hud.set_objective(pos, objective_name())
 	refresh_tracker()
 
 
@@ -1105,6 +1188,7 @@ func load_state(s: Dictionary) -> void:
 			if is_instance_valid(n):
 				_despawn(n)
 	entities.clear()
+	_soon.clear()
 	for id in defs:
 		for nid in defs[id].get("npcs", {}):
 			story.remove_villager(nid)
@@ -1120,6 +1204,14 @@ func load_state(s: Dictionary) -> void:
 			q.erase(id)
 			continue
 		q[id].step = int(q[id].step)
+		# A quest that has gained a first step since this was saved ("rev" in its
+		# definition): whoever was already on it is past that one.
+		var rev := int(defs[id].get("rev", 1))
+		if int(q[id].get("rev", 1)) < rev:
+			if q[id].state == "active":
+				q[id].step += rev - int(q[id].get("rev", 1))
+				q[id].prog = {}
+			q[id]["rev"] = rev
 		q[id]["rewarded"] = q[id].get("rewarded", q[id].state == "completed")
 		# Waves that were spawned but not finished start again after a load.
 		for k in q[id].prog.keys():

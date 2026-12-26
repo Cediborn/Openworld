@@ -84,20 +84,47 @@ var _tail_vel := Vector2.ZERO
 var _last_yaw := 0.0
 var _last_speed := 0.0
 signal killed(c: Creature)
+## Touched by the Breach (species "blighted"): some blades bite deeper (Player.blow_mult).
+var blighted := false
+
+
+## The skins, held here: a body made later doesn't have the graphics card prepare them again.
+const FUR := preload("res://shaders/spatial_creature_fur.gdshader")
+const SPIRIT := preload("res://shaders/spatial_creature_spirit.gdshader")
+const OATH := preload("res://shaders/spatial_creature_oath.gdshader")
+var _tint := 1.0
+var _pulse := 0.0
 
 
 ## Builds the creature from its species config. seed_value varies size, tint and timing.
-func setup(species_cfg: Dictionary, seed_value: int) -> void:
+## with_body: off for those that get theirs when you come near (Wildlife, Stable: embody).
+func setup(species_cfg: Dictionary, seed_value: int, with_body := true) -> void:
 	cfg = species_cfg
 	rng.seed = seed_value
 	body = cfg.get("body", "quad")
 	temper = cfg.get("temper", "flee")
 	health = cfg.get("health", 60.0)
+	blighted = cfg.get("blighted", false)
 	add_to_group("creatures")
-	model = load(cfg.model).instantiate()
-	add_child(model)
 	var s: Array = cfg.get("scale", [1.0, 1.0])
 	size_scale = rng.randf_range(s[0], s[1])
+	_tint = rng.randf_range(0.9, 1.1)
+	_pulse = rng.randf() * TAU
+	phase = rng.randf()
+	call_timer = rng.randf_range(4.0, 20.0)
+	_choose_idle()
+	if with_body:
+		embody()
+
+
+## Makes its body: the model with its skeleton and skin. Two or three megabytes a kind and as much
+## again for a few of them, so an animal far off has none; where it stands, what it is doing and how
+## hurt it is stay with it all the same.
+func embody() -> void:
+	if model:
+		return
+	model = (Preloader.fetch(cfg.model) as PackedScene).instantiate()
+	add_child(model)
 	model.scale = Vector3.ONE * size_scale
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	var bounds := AABB()
@@ -108,14 +135,18 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 	model_size = Vector3(bounds.size.x, bounds.size.y, bounds.size.z)
 	var spirit: bool = cfg.get("shader", "") == "spirit"
 	mat = ShaderMaterial.new()
-	mat.shader = load("res://shaders/spatial_creature_spirit.gdshader" if spirit else "res://shaders/spatial_creature_fur.gdshader")
+	mat.shader = SPIRIT if spirit else (OATH if cfg.has("glow_map") else FUR)
+	if cfg.has("glow_map"):      # gold and violet light painted on the model (tools/creatures/crowns)
+		mat.set_shader_parameter("glow_tex", load(cfg.glow_map))
+		for k: String in cfg.get("shine", {}):
+			mat.set_shader_parameter(k, cfg.shine[k])
 	mat.set_shader_parameter("fur_noise", Props.noise())
-	mat.set_shader_parameter("tint", rng.randf_range(0.9, 1.1))
+	mat.set_shader_parameter("tint", _tint)
 	var gc: Array = cfg.get("glow_color", [1.0, 0.5, 0.1])
 	mat.set_shader_parameter("glow_color", Color(gc[0], gc[1], gc[2]))
 	mat.set_shader_parameter("glow_energy", float(cfg.get("glow_energy", 0.0)))
 	mat.set_shader_parameter("base_roughness", float(cfg.get("roughness", 0.85)))
-	mat.set_shader_parameter("pulse_offset", rng.randf() * TAU)
+	mat.set_shader_parameter("pulse_offset", _pulse)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		# Photo-textured models carry their texture in the model's own material.
 		var own := mi.mesh.surface_get_material(0) as BaseMaterial3D if mi.mesh and mi.mesh.get_surface_count() > 0 else null
@@ -132,13 +163,39 @@ func setup(species_cfg: Dictionary, seed_value: int) -> void:
 	for i in skeleton.get_bone_count():
 		bone[skeleton.get_bone_name(i)] = i
 	hips_rest = skeleton.get_bone_rest(bone["Hips"]).origin
-	phase = rng.randf()
-	call_timer = rng.randf_range(4.0, 20.0)
-	_choose_idle()
+	_last_yaw = rotation.y
+
+
+## For one that stays where it is (a horse left at a rail): a body while `eye` is within `reach` metres,
+## and none again well beyond. Its model comes off storage in the background; ask twice a second.
+func body_for(eye: Vector3, reach: float) -> void:
+	var d := global_position.distance_to(eye)
+	if model == null and d < reach:
+		Preloader.request(cfg.model)
+		if not Preloader.loading(cfg.model):
+			embody()
+	elif d > reach + 40.0:
+		disembody()
+
+
+## Puts the body away again (nobody is near enough to see it).
+func disembody() -> void:
+	if model == null:
+		return
+	model.queue_free()
+	model = null
+	skeleton = null
+	mat = null
+	bone.clear()
+	if telegraph:
+		telegraph.queue_free()
+		telegraph = null
 
 
 ## Held still for a moment by a blow (Player.hit_stop).
 var hold_t := 0.0
+## 1, or less while something slows it (OathPowers: the Edict of the First King).
+var slow := 1.0
 ## Ground still to be covered from being knocked back (eases out).
 var shove := Vector3.ZERO
 
@@ -149,6 +206,7 @@ func _process(delta: float) -> void:
 	if hold_t > 0.0:
 		hold_t -= delta
 		delta *= 0.05
+	delta *= slow
 	t += delta
 	if shove.length_squared() > 0.0001:
 		var go := shove * minf(1.0, delta * 14.0)
@@ -177,6 +235,11 @@ func alive() -> bool:
 	return state != State.DEAD
 
 
+## Is it after someone right now (the battle music listens)?
+func hunting() -> bool:
+	return state in [State.CHASE, State.ATTACK, State.ROAR]
+
+
 ## Monsters, and animals that fight back once provoked.
 func is_hostile_to_player() -> bool:
 	return not ally and (temper == "threaten" or cfg.get("fights_back", false))
@@ -191,7 +254,7 @@ func hit_radius() -> float:
 ## two-legged and floating creatures, nose to tail for the others.
 func body_axis() -> Array:
 	var h := model_size.y * size_scale
-	var base := global_position + model.position
+	var base := global_position + (model.position if model else Vector3.ZERO)
 	if body in ["biped", "float"]:
 		var lo := 0.25 if body == "biped" else float(cfg.get("hover", 0.4)) + 0.3
 		return [base + Vector3.UP * lo * size_scale, base + Vector3.UP * h * 0.85]
@@ -565,7 +628,12 @@ func _resolve_impact() -> void:
 			var arc := cos(deg_to_rad(float(atk.get("arc", 80.0)) * 0.5))
 			hit = vertical and d < reach and (d < hit_radius() + 0.3 or atk_dir.dot(to.normalized()) >= arc)
 		if hit:
-			threat.take_damage(float(cfg.get("damage", 10.0)) * float(atk.get("damage", 1.0)), global_position, false, cfg.get("element", ""))
+			threat.take_damage(float(cfg.get("damage", 10.0)) * float(atk.get("damage", 1.0)), global_position, false, cfg.get("element", "blight" if blighted else ""))
+	if atk.has("burst") and threat is Player and threat.fx:      # light and splinters flung out all round it
+		var at := _impact_point() + Vector3.UP * 0.15
+		at.y = height_at.call(at.x, at.z) + 0.15
+		threat.fx.wave(at, float(atk.get("aoe", 2.5)) * (0.75 + 0.25 * size_scale), 0.3, Color(atk.burst[0], atk.burst[1], atk.burst[2], 0.9))
+		threat.fx.hit(global_position + Vector3.UP * model_size.y * size_scale * 0.7, Vector3.UP, "corrupt", 0.7)
 	attack_landed.emit(hit, atk.get("name", ""))
 
 
@@ -592,6 +660,11 @@ func _threat_distance() -> float:
 	if threat == null:
 		return INF
 	return Vector2(threat.global_position.x - global_position.x, threat.global_position.z - global_position.z).length()
+
+
+## How well it notices who is near: less when they know how to walk softly (perk "quiet").
+func _notice() -> float:
+	return (threat as Player).perk("quiet") if threat is Player else 1.0
 
 
 # ---------- Brain ----------
@@ -621,7 +694,7 @@ func _think(delta: float) -> void:
 		return
 	if temper == "flee":
 		scared = maxf(0.0, scared - delta)
-		if (d < cfg.flee_radius or scared > 0.0) and state != State.FLEE:
+		if (d < float(cfg.flee_radius) * _notice() or scared > 0.0) and state != State.FLEE:
 			state = State.FLEE
 		if state == State.FLEE and threat:
 			var away := global_position - threat.global_position
@@ -634,7 +707,7 @@ func _think(delta: float) -> void:
 		var from_home := Vector2(global_position.x - home.x, global_position.z - home.z).length()
 		match state:
 			State.IDLE, State.GRAZE, State.WALK:
-				if d < cfg.get("aggro_radius", 0.0) and cooldown <= 0.0 and not (threat and threat.get("dead") == true):
+				if d < float(cfg.get("aggro_radius", 0.0)) * _notice() and cooldown <= 0.0 and not (threat and threat.get("dead") == true):
 					_start_roar()
 					return
 			State.ROAR:
@@ -924,6 +997,8 @@ func _rot(name: String, euler: Vector3) -> void:
 
 
 func _pose() -> void:
+	if skeleton == null:
+		return
 	atk_off.clear()
 	atk_hips = Vector3.ZERO
 	if state == State.ATTACK and not atk.is_empty():
@@ -1089,6 +1164,44 @@ func _attack_pose(move: String, ph: Vector3) -> void:
 			_add("Head", Vector3((0.4 * w - 0.3 * snap) * k, 0, 0))
 			_add("Tail", Vector3(-0.5 * snap * k, 0, 0))
 			atk_hips = Vector3(0, 0.25 * w * (1.0 - snap) * k, -0.2 * snap * k) * size_scale
+		"antler_sweep":
+			# Stag: the head goes down and to one side, then the whole crown rakes across.
+			var rake := lerpf(0.95 * w, -1.0, snap) * k
+			_add("Neck", Vector3(-0.85 * maxf(w, snap) * k, rake * 0.75, 0))
+			_add("Head", Vector3(-0.30 * w * k, rake * 0.45, rake * 0.35))
+			_add("Chest", Vector3(-0.08 * w * k, rake * 0.28, 0))
+			_add("Hips", Vector3(0, -rake * 0.12, 0))
+			for leg in ["F1_L", "F1_R"]:
+				_add(leg, Vector3(0.22 * w * k, 0, 0.12 * w * k * (1.0 if leg.ends_with("_L") else -1.0)))
+			atk_hips = Vector3(0, -0.05 * w * k, 0.05 * w * (1.0 - snap) * k) * size_scale
+		"rear_stamp":
+			# Up on the hind legs, and both forehooves come down together.
+			var up := w * (1.0 - snap)
+			_add("Hips", Vector3((0.62 * up - 0.12 * snap) * k, 0, 0))
+			_add("Neck", Vector3((-0.18 * up - 0.35 * snap) * k, 0, 0))
+			for leg in ["F1_L", "F1_R"]:
+				_add(leg, Vector3((0.85 * up + 0.15 * snap) * k, 0, 0))
+				_add(leg.replace("1", "3"), Vector3(-1.25 * up * k, 0, 0))
+			for leg in ["H1_L", "H1_R"]:
+				_add(leg, Vector3(-0.55 * up * k, 0, 0))
+			atk_hips = Vector3(0, (0.22 * up - 0.08 * snap) * k, 0.12 * up * k) * size_scale
+		"quill_burst":
+			# Thornback: it hunches, shakes itself harder and harder, and the thorns fly.
+			var rattle := sin(t * 52.0) * w * (1.0 - snap) * k
+			_add("Hips", Vector3((-0.12 * w + 0.3 * snap) * k, 0, 0.10 * rattle))
+			_add("Chest", Vector3(0, 0, -0.08 * rattle))
+			_add("Neck", Vector3((-0.45 * w + 0.7 * snap) * k, 0.10 * rattle, 0))
+			for leg in ["F1_L", "F1_R", "H1_L", "H1_R"]:
+				_add(leg, Vector3(0, 0, 0.16 * w * k * (1.0 if leg.ends_with("_L") else -1.0)))
+			atk_hips = Vector3(0.012 * rattle, (-0.12 * w * (1.0 - snap) + 0.05 * snap) * k, 0) * size_scale
+		"shriek":
+			# It throws its head up and lets out what is in it.
+			_add("Neck", Vector3((-0.35 * w * (1.0 - snap) + 0.75 * snap) * k, 0, 0))
+			_add("Head", Vector3((-0.2 * w * (1.0 - snap) + 0.45 * snap) * k, 0, 0))
+			_add("Chest", Vector3((-0.1 * w + 0.2 * snap) * k, 0, 0))
+			for leg in ["F1_L", "F1_R"]:
+				_add(leg, Vector3(0.25 * w * k, 0, 0))
+			atk_hips = Vector3(0, -0.07 * w * (1.0 - snap) * k, 0) * size_scale
 		"slam_quake":
 			_attack_pose("ground_pound", ph)
 		"spit":

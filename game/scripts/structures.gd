@@ -37,15 +37,35 @@ static func tex_mat_any(names: Array, tint := Color.WHITE, scale := 0.5, rough :
 	return tex_mat(str(names[-1]), tint, scale, rough)
 
 
+## Trodden earth whose edge runs out raggedly into the turf (spatial_worn_ground.gdshader).
+## The mesh says how worn it is in its colour's alpha, and has the meta "soft" so that the
+## grass map (tools/bake_grass_clear.gd) lets the grass come up to where the earth shows.
+static func earth(tint := Color(0.60, 0.575, 0.55), size := 0.4, pictures := ["rocky_trail", "dirt_floor", "forest_floor"]) -> ShaderMaterial:
+	var key := "earth|%s|%s|%s" % [tint, size, pictures[0]]
+	if _mats.has(key):
+		return _mats[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/spatial_worn_ground.gdshader")
+	for n: String in pictures:
+		if ResourceLoader.exists(TEX + n + "/albedo.jpg"):
+			m.set_shader_parameter("earth", load(TEX + n + "/albedo.jpg"))
+			m.set_shader_parameter("earth_normal", LightPictures.half(TEX + n + "/normal.jpg"))
+			break
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("size", size)
+	_mats[key] = m
+	return m
+
+
 ## Normal map, and on PC the packed AO/roughness/metal map (Poly Haven "arm":
 ## R = ambient occlusion, G = roughness), so stone, wood and tile catch the
 ## light as the real surface would. Phones skip the extra map (one sampler
-## fewer per pixel on triplanar materials).
+## fewer per pixel on triplanar materials) and have the bumps at half size.
 static func surface_maps(m: StandardMaterial3D, dir: String) -> void:
 	if ResourceLoader.exists(dir + "/normal.jpg"):
 		m.normal_enabled = true
-		m.normal_texture = load(dir + "/normal.jpg")
-	if not OS.has_feature("mobile") and ResourceLoader.exists(dir + "/arm.jpg"):
+		m.normal_texture = LightPictures.half(dir + "/normal.jpg")
+	if not LightPictures.on and ResourceLoader.exists(dir + "/arm.jpg"):
 		var arm: Texture2D = load(dir + "/arm.jpg")
 		m.roughness_texture = arm
 		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
@@ -192,6 +212,8 @@ static func rock(parent: Node3D, model: String, pos: Vector3, scl: float, yaw: f
 	var n: Node3D
 	if ResourceLoader.exists(path):
 		n = load(path).instantiate()
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			LightPictures.lighten(mi.mesh)
 	else:
 		n = Node3D.new()
 		sphere(n, 1.0, Vector3(0, 0.6, 0), old_stone(), Vector3(1.2, 0.8, 1.0))
@@ -213,6 +235,90 @@ static func flame_light(parent: Node3D, pos: Vector3, c := Color(1.0, 0.6, 0.25)
 	l.position = pos
 	parent.add_child(l)
 	return l
+
+
+const FIRE := [Color(1.0, 0.86, 0.52), Color(1.0, 0.30, 0.05)]
+const WITCHFIRE := [Color(0.86, 0.72, 1.0), Color(0.40, 0.10, 1.0)]
+const OATHFIRE := [Color(1.0, 0.94, 0.74), Color(1.0, 0.58, 0.12)]
+
+## The stuff of flames in a pair of colours (heart, edge); shared by all that burn alike.
+static func flame_mat(colors: Array) -> ShaderMaterial:
+	var key := "flame|%s|%s" % [colors[0], colors[1]]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/spatial_flame.gdshader")
+		m.set_shader_parameter("grain", Props.noise())
+		m.set_shader_parameter("core", colors[0])
+		m.set_shader_parameter("edge", colors[1])
+		m.render_priority = 2      # over the trodden earth it stands on, which is see-through at its edge
+		_mats[key] = m
+	return _mats[key]
+
+
+## A flame standing on pos, `size` metres high.
+static func flame(parent: Node3D, pos: Vector3, size := 0.7, colors := FIRE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.86, 1.0)
+	q.center_offset = Vector3(0, 0.5, 0)
+	mi.mesh = q
+	mi.material_override = flame_mat(colors)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-0.6, 0, -0.6), Vector3(1.2, 1.1, 1.2))
+	mi.position = pos
+	mi.scale = Vector3.ONE * size
+	parent.add_child(mi)
+	return mi
+
+
+
+static var _smoke_mesh: QuadMesh
+
+## Thin smoke curling up from a chimney, or out through thatch.
+static func chimney_smoke(root: Node3D, at: Vector3) -> CPUParticles3D:
+	if _smoke_mesh == null:
+		_smoke_mesh = QuadMesh.new()
+		_smoke_mesh.size = Vector2(0.9, 0.9)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		var grad := Gradient.new()
+		grad.set_color(0, Color(1, 1, 1, 0.55))
+		grad.set_color(1, Color(1, 1, 1, 0))
+		g.gradient = grad
+		m.albedo_texture = g
+		_smoke_mesh.material = m
+	var p := CPUParticles3D.new()
+	p.mesh = _smoke_mesh
+	p.amount = 10
+	p.lifetime = 5.0
+	p.preprocess = 5.0
+	p.position = at
+	p.direction = Vector3.UP
+	p.spread = 8.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 0.8
+	p.gravity = Vector3(0.25, 0.05, 0.1)
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.4
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.4))
+	curve.add_point(Vector2(1, 2.2))
+	p.scale_amount_curve = curve
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.75, 0.74, 0.72, 0.0))
+	ramp.add_point(0.15, Color(0.7, 0.7, 0.7, 0.5))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.8, 0.8, 0.8, 0.0))
+	p.color_ramp = ramp
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(p)
+	return p
 
 
 # ---------- Camps ----------
@@ -237,41 +343,43 @@ static func campfire(parent: Node3D, pos: Vector3, lit := true) -> Node3D:
 	var f := Node3D.new()
 	f.position = pos
 	parent.add_child(f)
-	for i in 8:
-		var a := TAU * i / 8.0
-		sphere(f, 0.16, Vector3(cos(a) * 0.55, 0.08, sin(a) * 0.55), old_stone(Color(0.5, 0.5, 0.5)), Vector3(1, 0.7, 1))
-	for i in 3:
-		cyl(f, 0.06, 0.06, 0.9, Vector3(0, 0.12, 0), wood(Color(0.3, 0.22, 0.15)), Vector3(PI * 0.5, TAU * i / 3.0, 0.2))
+	HouseKit.piece("Firepit", f, Transform3D(Basis(Vector3.UP, pos.x + pos.z * 0.7), Vector3.ZERO), 110.0)
 	if lit:
-		var flame := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = 0.25
-		cm.height = 0.6
-		flame.mesh = cm
-		flame.material_override = glow_mat(Color(1.0, 0.55, 0.15), 4.0)
-		flame.position = Vector3(0, 0.4, 0)
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		f.add_child(flame)
+		flame(f, Vector3(0, 0.10, 0), 1.05)
+		flame(f, Vector3(0.16, 0.08, 0.10), 0.62)
+		flame(f, Vector3(-0.15, 0.08, -0.12), 0.56)
 		flame_light(f, Vector3(0, 0.8, 0), Color(1.0, 0.6, 0.25), 1.8, 10.0)
-	else:
-		sphere(f, 0.35, Vector3(0, 0.02, 0), plain(Color(0.08, 0.07, 0.06), 1.0), Vector3(1, 0.15, 1))
 	return f
 
 
-static func crate(parent: Node3D, pos: Vector3, yaw := 0.0, s := 0.8, broken := false) -> MeshInstance3D:
-	var c := box(parent, Vector3(s, s * (0.55 if broken else 1.0), s), pos + Vector3(0, s * (0.27 if broken else 0.5), 0), wood(Color(0.6, 0.46, 0.3)), Vector3(0.15 if broken else 0.0, yaw, 0), true)
-	return c
+## How far off the small furniture of a place (barrels, crates, benches) is still drawn.
+const SMALL := 95.0
+
+static func crate(parent: Node3D, pos: Vector3, yaw := 0.0, s := 0.8, broken := false) -> Node3D:
+	collider(parent, Vector3(s, s * (0.55 if broken else 1.0), s), pos + Vector3(0, s * (0.27 if broken else 0.5), 0), Vector3(0, yaw, 0))
+	var turn := Basis(Vector3.UP, yaw)
+	if broken:      # stove in, and sunk on one side
+		return HouseKit.piece("Crate", parent, Transform3D(turn * Basis.from_euler(Vector3(0.24, 0, 0.32)).scaled(Vector3.ONE * s), pos + Vector3(0, -s * 0.28, 0)), SMALL)
+	return HouseKit.piece("Crate", parent, Transform3D(turn.scaled(Vector3.ONE * s), pos), SMALL)
 
 
-static func barrel(parent: Node3D, pos: Vector3, tipped := false) -> MeshInstance3D:
-	if tipped:
-		return cyl(parent, 0.35, 0.35, 0.9, pos + Vector3(0, 0.35, 0), wood(Color(0.5, 0.36, 0.22)), Vector3(PI * 0.5, 0, 0.3), true, 12)
-	return cyl(parent, 0.33, 0.37, 0.95, pos + Vector3(0, 0.47, 0), wood(Color(0.5, 0.36, 0.22)), Vector3.ZERO, true, 12)
+static func barrel(parent: Node3D, pos: Vector3, tipped := false) -> Node3D:
+	var lie := Basis.from_euler(Vector3(PI * 0.5, 0.3, 0)) if tipped else Basis(Vector3.UP, pos.x * 2.7 + pos.z)
+	var mid := pos + Vector3(0, 0.355 if tipped else 0.475, 0)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.36
+	shape.height = 0.95
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+	body.transform = Transform3D(lie, mid)
+	return HouseKit.piece("Barrel", parent, Transform3D(lie, mid - lie * Vector3(0, 0.475, 0)), SMALL)
 
 
 static func bedroll(parent: Node3D, pos: Vector3, yaw: float, c: Color) -> void:
-	box(parent, Vector3(0.7, 0.08, 1.8), pos + Vector3(0, 0.04, 0), plain(c, 1.0), Vector3(0, yaw, 0))
+	HouseKit.piece("Bedroll", parent, Transform3D(Basis(Vector3.UP, yaw), pos), SMALL, c * 1.5)
 
 
 ## Wagon with wheels; overturned lies on its side with cargo spilled.
@@ -282,22 +390,18 @@ static func wagon(parent: Node3D, pos: Vector3, yaw: float, overturned := false)
 	parent.add_child(w)
 	var body := Node3D.new()
 	w.add_child(body)
-	if overturned:
+	if overturned:      # on its side, one wheel off
 		body.rotation.z = PI * 0.5
-		body.position = Vector3(0.6, 0.0, 0)
-	box(body, Vector3(1.6, 0.12, 3.2), Vector3(0, 0.7, 0), wood())
-	for sx in [-1.0, 1.0]:
-		box(body, Vector3(0.08, 0.5, 3.2), Vector3(sx * 0.8, 0.98, 0), wood())
-	box(body, Vector3(1.6, 0.5, 0.08), Vector3(0, 0.98, 1.6), wood())
-	box(body, Vector3(1.6, 0.5, 0.08), Vector3(0, 0.98, -1.6), wood())
+		body.position = Vector3(0.75, 0.90, 0)
+	HouseKit.piece("Wagon", body, Transform3D(), 220.0)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			if overturned and sx > 0 and sz > 0:
-				continue   # one wheel came off
-			cyl(body, 0.45, 0.45, 0.1, Vector3(sx * 0.9, 0.45, sz * 1.1), wood(Color(0.35, 0.25, 0.15)), Vector3(0, 0, PI * 0.5), false, 14)
-	collider(w, Vector3(1.8, 1.4, 3.3), Vector3(0.3 if overturned else 0.0, 0.7, 0))
+				continue
+			HouseKit.piece("Wheel", body, Transform3D(Basis(Vector3.RIGHT, sx + sz * 0.7), Vector3(sx * 0.93, 0.48, sz * 1.1)), 160.0)
+	collider(w, Vector3(1.8, 1.8 if overturned else 1.4, 3.3), Vector3(0.1 if overturned else 0.0, 0.9 if overturned else 0.7, 0))
 	if overturned:
-		cyl(w, 0.45, 0.45, 0.1, Vector3(-1.6, 0.05, 2.2), wood(Color(0.35, 0.25, 0.15)), Vector3(0, 0, 0.0), false, 14)
+		HouseKit.piece("Wheel", w, Transform3D(Basis.from_euler(Vector3(0, 0.4, PI * 0.5 - 0.06)), Vector3(-1.6, 0.07, 2.2)), 120.0)
 		crate(w, Vector3(-1.4, 0, -1.0), 0.6, 0.6, true)
 		barrel(w, Vector3(-1.9, 0, 0.6), true)
 	return w
@@ -435,18 +539,21 @@ static func market_stall(parent: Node3D, pos: Vector3, yaw: float, awning: Color
 
 
 static func well(parent: Node3D, pos: Vector3) -> void:
-	cyl(parent, 1.1, 1.2, 0.9, pos + Vector3(0, 0.45, 0), stone(), Vector3.ZERO, true, 20)
-	cyl(parent, 0.95, 0.95, 0.05, pos + Vector3(0, 0.75, 0), plain(Color(0.1, 0.2, 0.25), 0.05, 0.2), Vector3.ZERO, false, 20)
-	for sx in [-1.0, 1.0]:
-		cyl(parent, 0.07, 0.07, 2.2, pos + Vector3(sx * 0.95, 1.5, 0), wood())
-	box(parent, Vector3(2.4, 0.1, 1.2), pos + Vector3(0, 2.65, 0), tex_mat("clay_roof_tiles_02", Color(0.8, 0.7, 0.65), 0.6), Vector3(0, 0, 0))
-	cyl(parent, 0.08, 0.08, 1.9, pos + Vector3(0, 2.1, 0), wood(), Vector3(0, 0, PI * 0.5))
+	HouseKit.piece("Well", parent, Transform3D(Basis(), pos), 260.0)
+	cyl(parent, 0.75, 0.75, 0.04, pos + Vector3(0, 0.12, 0), plain(Color(0.03, 0.07, 0.08), 0.05, 0.2), Vector3.ZERO, false, 18)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 1.16
+	shape.height = 1.0
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+	body.position = pos + Vector3(0, 0.38, 0)
 
 
 static func bench(parent: Node3D, pos: Vector3, yaw: float) -> void:
-	box(parent, Vector3(1.8, 0.08, 0.45), pos + Vector3(0, 0.45, 0), wood(Color(0.58, 0.45, 0.32)), Vector3(0, yaw, 0))
-	for sx in [-0.75, 0.75]:
-		box(parent, Vector3(0.1, 0.45, 0.4), pos + Basis(Vector3.UP, yaw) * Vector3(sx, 0.22, 0), wood(), Vector3(0, yaw, 0))
+	HouseKit.piece("Bench", parent, Transform3D(Basis(Vector3.UP, yaw), pos), SMALL)
 	collider(parent, Vector3(1.8, 0.5, 0.45), pos + Vector3(0, 0.25, 0), Vector3(0, yaw, 0))
 
 
@@ -489,8 +596,18 @@ static func fence(parent: Node3D, a: Vector3, b: Vector3, height_at: Callable) -
 				box(parent, Vector3(0.05, 0.08, d.length() / n), q + Vector3(0, hy, 0), wood(), Vector3(0, yaw, 0))
 
 
-static func hay(parent: Node3D, pos: Vector3, yaw: float) -> void:
-	cyl(parent, 0.55, 0.55, 1.1, pos + Vector3(0, 0.55, 0), plain(Color(0.78, 0.66, 0.35), 1.0), Vector3(PI * 0.5, yaw, 0), true, 14)
+## A heap of hay; kind: "Hay", or "Rick" (a big one round a pole) or "Stook" (sheaves).
+static func hay(parent: Node3D, pos: Vector3, yaw: float, kind := "Hay") -> void:
+	HouseKit.piece(kind, parent, Transform3D(Basis(Vector3.UP, yaw), pos), 0.0 if kind == "Rick" else 140.0)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = {"Hay": 0.55, "Rick": 1.3, "Stook": 0.6}[kind]
+	shape.height = {"Hay": 0.7, "Rick": 2.2, "Stook": 0.9}[kind]
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+	body.position = pos + Vector3(0, shape.height * 0.5, 0)
 
 
 ## The town's east gate: two stone towers joined by a timber arch, with a palisade.

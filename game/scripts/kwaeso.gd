@@ -73,6 +73,7 @@ func setup_village(world_data: WorldData, entry: Dictionary, v: Village) -> void
 	_paths()
 	_palms()
 	_commit()
+	SolidParts.join(self)
 
 
 ## Village-space point at bearing phi (degrees), radius r, height y above the ground.

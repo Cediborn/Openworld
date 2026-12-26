@@ -433,6 +433,9 @@ static func sound(tree: SceneTree, name: String, db := -8.0) -> void:
 
 ## Every Button added under `root` clicks when pressed (meta "silent" opts out).
 static func click_sounds(root: Node) -> void:
-	root.get_tree().node_added.connect(func(n: Node) -> void:
+	var tree := root.get_tree()
+	var hears := func(n: Node) -> void:
 		if n is BaseButton and not n.has_meta("silent") and root.is_ancestor_of(n):
-			n.pressed.connect(func() -> void: sound(n.get_tree(), "ui_click", -12.0)))
+			n.pressed.connect(func() -> void: sound(n.get_tree(), "ui_click", -12.0))
+	tree.node_added.connect(hears)
+	root.tree_exiting.connect(func() -> void: tree.node_added.disconnect(hears), CONNECT_ONE_SHOT)      # (or it goes on listening for good)

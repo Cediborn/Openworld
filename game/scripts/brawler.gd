@@ -75,6 +75,7 @@ func setup(fighter: Dictionary, fight_rules: Dictionary, foe, seed_value := 1) -
 	body = ExplorerBody.new()
 	body.outfit = outfit
 	add_child(body)
+	body.watching = player      # (nobody looks away in a fight)
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.3

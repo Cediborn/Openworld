@@ -56,6 +56,7 @@ func setup(world_data: WorldData, follow: Node3D, lite: bool) -> void:
 		m.set_shader_parameter("path_map", data.mask_texture())
 		m.set_shader_parameter("variation", Props.noise())
 		m.set_shader_parameter("floor_mask", floors)
+		Desert.tell(m)
 		m.set_shader_parameter("reach", def.reach)
 		m.set_shader_parameter("blade_height", HEIGHT * float(def.tall))
 		m.set_shader_parameter("facing", def.facing)
@@ -163,7 +164,48 @@ static func _blade(put: Callable, idx: PackedInt32Array, first: int, at: Vector3
 	idx.append_array([tip - 2, tip - 1, tip])
 
 
+## Ground where the grass is sick (BlightScar): owner -> (x, z, radius, how bad 0..1). The first three count.
+static var _scars := {}
+static var _scars_new := true
+
+
+static func mark_scar(owner_id: String, where: Vector4) -> void:
+	if where.w <= 0.0:
+		_scars.erase(owner_id)
+	else:
+		_scars[owner_id] = where
+	_scars_new = true
+
+
+## A mound somebody has built on the land (OldBarrow), so that the meadow grows over it:
+## how many metres it stands above the ground, over the patch `at` (x, z). One counts.
+static var _raised: ImageTexture
+static var _raised_at := Rect2()
+
+
+static func raise_ground(above: Image, at: Rect2) -> void:
+	_raised = ImageTexture.create_from_image(above)
+	_raised_at = at
+	_scars_new = true
+
+
+func _send_scars() -> void:
+	_scars_new = false
+	var list := PackedVector4Array()
+	for v: Vector4 in _scars.values().slice(0, 3):
+		list.append(v)
+	while list.size() < 3:
+		list.append(Vector4(0, 0, 1, 0))
+	for m in materials:
+		m.set_shader_parameter("scars", list)
+		if _raised:
+			m.set_shader_parameter("raised", _raised)
+			m.set_shader_parameter("raised_at", Vector4(_raised_at.position.x, _raised_at.position.y, _raised_at.size.x, _raised_at.size.y))
+
+
 func _process(_delta: float) -> void:
+	if _scars_new:
+		_send_scars()
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or data == null:
 		return
@@ -208,7 +250,7 @@ func _lay(cam: Camera3D, at := cam.global_transform) -> void:
 			if d - half > lim.y or d + half < lim.x:
 				continue
 			var p := Vector3(x, data.terrain_height(x, z), z) - eye
-			var r := half * 1.25 + 1.2 + d * TURN
+			var r := half * 1.25 + 1.2 + d * TURN + (6.0 if _raised_at.has_point(Vector2(x, z)) else 0.0)
 			if d > half and (right.dot(p) > r or left.dot(p) > r or foot.dot(p) > r or top.dot(p) > r):
 				continue
 			# A quarter turn or more, picked by the place: the same piece never repeats side by side.

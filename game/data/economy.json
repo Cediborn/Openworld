@@ -64,6 +64,8 @@
   "wild_herbs": "herbs",
   "mushroom": "grain"
  },
+ "_shop_town": "Shops in towns whose goods aren't counted: whose town it is, for what the story does to prices (Services).",
+ "shop_town": {"hanakawa_noodles": "hanakawa", "hanakawa_tea": "hanakawa", "kesargarh_fruit": "kesargarh", "kesargarh_spice": "kesargarh"},
  "shop_settlement": {
   "merchant": "brickton",
   "hunter": "brickton",
@@ -354,6 +356,10 @@
   }
  },
  "people": {
+  "kg_chandu": {"occupation": "villager"},
+  "kg_rukmini": {"occupation": "villager"},
+  "hk_genta": {"occupation": "villager"},
+  "hk_kihei": {"occupation": "villager"},
   "gus": {
    "occupation": "farmer",
    "traits": [

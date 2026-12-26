@@ -19,7 +19,7 @@ const STREAM_RADIUS := 340.0 ## metres: the full model loads within this
 
 var data: WorldData
 var info := {}
-## The site's JSON: colliders, floors, lights, spots, rooms.
+## The site's JSON: floors, lights, spots, rooms (its colliders are in the body of that name).
 var site := {}
 var model: Node3D
 ## The cheap stand-in shown while the full model is not loaded (null if none was made).
@@ -35,7 +35,8 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 	data = world_data
 	info = entry
 	name = str(entry.site)
-	position = Vector3(entry.x, data.terrain_height(entry.x, entry.z), entry.z)
+	# (ground: a place whose middle is a pit says how high it stands)
+	position = Vector3(entry.x, float(entry.ground) if entry.has("ground") else data.terrain_height(entry.x, entry.z), entry.z)
 	rotation.y = float(entry.rot)
 	site = JSON.parse_string(FileAccess.get_file_as_string("res://data/sites/%s.json" % entry.site))
 	_model_path = "res://assets/sites/%s.glb" % entry.site
@@ -48,32 +49,33 @@ func setup(world_data: WorldData, entry: Dictionary) -> void:
 		add_to_group(RegionStreamer.GROUP)
 	else:
 		_add_model(Preloader.fetch(_model_path))   # no far form made yet: always loaded, as before
-	# One static body for the whole site, a box shape per collider.
+	# One static body for the whole site, a box shape per collider (no nodes: SolidParts).
 	# The body joins the world only once all its shapes are in: adding thousands of
 	# shapes to a body already in the world rebuilt it every time (2 s per castle).
-	var body := StaticBody3D.new()
-	body.name = "Colliders"
+	var parts := []
 	for c: Dictionary in site.colliders:
-		var col := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(c.s[0], c.s[1], c.s[2])
-		col.shape = box
-		col.transform = Transform3D(Basis.from_euler(Vector3(c.r[0], c.r[1], 0.0)), Vector3(c.c[0], c.c[1], c.c[2]))
-		body.add_child(col)
+		parts.append([Vector3(c.s[0], c.s[1], c.s[2]), Transform3D(Basis.from_euler(Vector3(c.r[0], c.r[1], 0.0)), Vector3(c.c[0], c.c[1], c.c[2]))])
+	site.erase("colliders")      # (megabytes of numbers nobody asks for again)
+	var body := SolidParts.boxes(parts)
+	body.name = "Colliders"
 	add_child(body)
 	var turn := Basis(Vector3.UP, rotation.y)
 	for f: Dictionary in site.floors:
 		var g := position + turn * Vector3(f.c[0], 0.0, f.c[1])
-		data.add_floor(Vector2(g.x, g.z), rotation.y + float(f.yaw), Vector2(f.s[0], f.s[1]), position.y + float(f.y))
+		data.add_floor(Vector2(g.x, g.z), rotation.y + float(f.yaw), Vector2(f.s[0], f.s[1]), position.y + float(f.y), true)
 	for l: Array in site.lights:
-		var o := Structures.flame_light(self, Vector3(l[0], l[1], l[2]), Color(1.0, 0.62, 0.32), 0.0, float(l[3]))
+		var o := Structures.flame_light(self, Vector3(l[0], l[1], l[2]), Color(str(l[4])) if l.size() > 4 else Color(1.0, 0.62, 0.32), 0.0, float(l[3]))
 		o.visible = false
 		lights.append(o)
 
 
 func _add_model(scene: PackedScene) -> void:
 	model = scene.instantiate()
+	if site.get("dress", "") == "sandstone":
+		Sandstone.dress(model)
 	add_child(model)
+	for f: Array in site.get("flames", []):      # [x, y, z, how high]
+		Structures.flame(model, Vector3(f[0], f[1], f[2]), float(f[3]))
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.name.ends_with("_inside"):
 			mi.visibility_range_end = INSIDE_RANGE
@@ -136,4 +138,4 @@ func _process(delta: float) -> void:
 	var p := player.global_position if player else Vector3.ZERO
 	for l in lights:
 		l.visible = near and l.global_position.distance_squared_to(p) < LIGHT_RANGE * LIGHT_RANGE
-		l.light_energy = 1.4 * _night
+		l.light_energy = float(site.get("lamp", 1.4)) * _night

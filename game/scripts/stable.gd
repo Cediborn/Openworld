@@ -39,7 +39,7 @@ func setup(world_data: WorldData, p: Player) -> void:
 	for entry: Dictionary in cfg.horses:
 		var h := Horse.new()
 		add_child(h)
-		h.setup_horse(entry, cfg.gait, cfg.ride, 4242 + i * 31)
+		h.setup_horse(entry, cfg.gait, cfg.ride, 4242 + i * 31, false)
 		h.height_at = func(x: float, z: float) -> float: return data.height(x, z)
 		h.avoid_at = func(x: float, z: float) -> bool: return data.is_lava(x, z)
 		h.on_arrived = _arrived
@@ -91,19 +91,11 @@ func owned() -> Horse:
 	return horses[0] if not horses.is_empty() else null
 
 
-func _ensure_nav() -> void:
+func ensure_nav() -> void:
 	if nav == null:
 		nav = HorseNav.new(data)
 	if not nav.built:
 		nav.build(get_parent())
-
-
-## The same at boot, a few rows per frame (await it).
-func ensure_nav_paced() -> void:
-	if nav == null:
-		nav = HorseNav.new(data)
-	if not nav.built:
-		await nav.build(get_parent(), get_tree())
 
 
 ## Answers the player's whistle. Returns what happened: "coming", "here",
@@ -125,7 +117,7 @@ func whistle() -> String:
 	if me.distance_to(at) > whistle_range:
 		_say("Your %s is too far away to hear you (%d m). Find it on the map." % [h.horse_name, int(me.distance_to(at))])
 		return "too_far"
-	_ensure_nav()
+	ensure_nav()
 	var route := nav.path(at, me)
 	var stuck := route.size() < 2
 	if stuck:
@@ -154,7 +146,7 @@ func _arrived(h: Horse) -> void:
 ## Leads a horse standing in lava (or anywhere it can't stand) out to the
 ## nearest open ground. Keeps the same horse: name, owner and everything else.
 func lead_out(h: Horse) -> Vector2:
-	_ensure_nav()
+	ensure_nav()
 	var at := Vector2(h.global_position.x, h.global_position.z)
 	var safe := nav.nearest_open(at)
 	# Only accept ground that connects back to the meadow (not an island in the crater).
@@ -172,17 +164,44 @@ func unsafe(h: Horse) -> String:
 		return "the lava"
 	if Water.depth_at(Vector3(x, data.height(x, z), z)) > 1.0:
 		return "deep water"
-	if nav and nav.built and nav.grid.is_in_boundsv(nav.cell_of(Vector2(x, z))) and nav.grid.is_point_solid(nav.cell_of(Vector2(x, z))) \
+	if nav and nav.built and not nav.is_open(x, z) \
 			and nav.nearest_open(Vector2(x, z)).distance_to(Vector2(x, z)) > 3.0:
 		return "a wall"
 	return ""
 
 
 var _check_t := 0.0
+var _look_t := 0.0
+## From how far a horse is seen (m).
+const SEEN := 160.0
+
+
+## A horse far off has no body (Creature.body_for) and just stands there, unless you whistled for it.
+func _bodies() -> void:
+	for h in horses:
+		if h.rider == null:
+			h.body_for(player.global_position, SEEN)
+		h.process_mode = Node.PROCESS_MODE_INHERIT if h.model or h.is_coming() else Node.PROCESS_MODE_DISABLED
+
+
+## While the world loads: those near you get their bodies there and then (see Wildlife.settle).
+func settle() -> void:
+	set_process(false)
+	for h in horses:
+		if h.global_position.distance_to(player.global_position) < SEEN:
+			Preloader.request(h.cfg.model)
+			await Preloader.wait_for(get_tree(), h.cfg.model)
+			h.embody()
+	set_process(true)
+
 
 ## Every few seconds: a horse left standing somewhere it can't be (dismounted
 ## mid-river, wandered or pushed into a wall) is led out to open ground.
 func _process(delta: float) -> void:
+	_look_t -= delta
+	if _look_t <= 0.0:
+		_look_t = 0.5
+		_bodies()
 	_check_t -= delta
 	if _check_t > 0.0:
 		return

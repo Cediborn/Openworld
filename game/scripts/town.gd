@@ -30,6 +30,7 @@ func setup(world_data: WorldData, v: Village) -> void:
 	Structures.gate(self, _ground(-196, 2.3), 0.0, data.height, lit)
 	# A lantern-lit welcome at the gate.
 	lights.append(Structures.flame_light(self, _ground(-196, 2.3) + Vector3(-2.0, 3.0, 0), Color(1.0, 0.7, 0.4), 1.3, 14.0))
+	SolidParts.join(self, true)
 
 
 func _ground(x: float, z: float) -> Vector3:
