@@ -1314,6 +1314,7 @@ func _make_map() -> Texture2D:
 			for k in 5:
 				c += cols[k] * float(w[k])
 			c = c.lerp(Color(0.86, 0.70, 0.48), Desert.sand(x, z))
+			c = c.lerp(Color(0.84, 0.72, 0.42).lerp(Color(0.52, 0.56, 0.36), Savanna.forest(x, z)), Savanna.here(x, z) * 0.9)
 			var h: float = high.call(x, z)
 			c = c * clampf(0.92 + (h - float(high.call(x - step, z - step))) * 0.06, 0.62, 1.15)
 			if h > 70.0:

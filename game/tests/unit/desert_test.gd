@@ -42,7 +42,7 @@ func _init() -> void:
 	for x in range(544, 956, 2):
 		for z in range(-416, 436, 2):
 			# (But for the last bit of the way to the gate: the bazaar's level ground was cut through a hump there.)
-			if was.on_path(x, z) > 0.6 and not Rect2(660, 52, 28, 60).has_point(Vector2(x, z)):
+			if was.on_path(x, z) > 0.6 and Savanna.here(x, z) == 0.0 and not Rect2(660, 52, 28, 60).has_point(Vector2(x, z)):
 				steps += 1
 				road = maxf(road, absf(land.height(x, z) - was.height(x, z)))
 				lost += 0 if land.on_path(x, z) > 0.55 else 1
@@ -51,7 +51,8 @@ func _init() -> void:
 	for t in 200:
 		var f := t / 200.0
 		for p: Vector2 in [Vector2(540, lerpf(-420, 440, f)), Vector2(960, lerpf(-420, 440, f)), Vector2(lerpf(540, 960, f), -420), Vector2(lerpf(540, 960, f), 440)]:
-			edge = maxf(edge, absf(land.height(p.x, p.y) - was.height(p.x, p.y)))
+			if Savanna.here(p.x, p.y) == 0.0:      # (its southern end lies under the savanna: savanna_test)
+				edge = maxf(edge, absf(land.height(p.x, p.y) - was.height(p.x, p.y)))
 	check(edge < 0.02, "no step where the new land meets the old (%.3f m)" % edge)
 
 	# What grows there.

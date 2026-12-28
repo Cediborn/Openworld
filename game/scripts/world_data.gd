@@ -75,6 +75,7 @@ func load_data() -> bool:
 	level_ground()
 	raised = Terraces.raise(self)
 	Desert.lay(self)
+	Savanna.lay(self)
 	_clear_racecourse()
 	return true
 
@@ -83,6 +84,8 @@ func load_data() -> bool:
 var raised := PackedInt32Array()
 ## And what lay where the desert is now (Desert.lay).
 var under_sand := []
+## And where the savanna is (Savanna.lay), which lies on top of it.
+var under_savanna := []
 
 
 ## This land with some of its cells as they once were: whole numbers, four to a cell (which cell,
@@ -98,6 +101,7 @@ func as_before(cells: PackedInt32Array) -> WorldData:
 		was.heights[k] = cells[i + 1] / 1000.0
 		was.biome[k * 4] = cells[i + 2]
 		was.mask[k * 2] = cells[i + 3]
+	Savanna.lift(was, under_savanna)
 	Desert.lift(was, under_sand)
 	return was
 
@@ -172,7 +176,13 @@ func carve_water() -> void:
 		if h.has("moat"):
 			water.lakes.append(h.moat)
 	water.lakes.append(Tsukimi.lake())
+	if not Savanna.config().is_empty():
+		water.rivers.append(Savanna.river())
+		water.lakes.append(Savanna.lake())
+		water.falls.append(Savanna.config().fall)
 	for r in water.get("rivers", []):
+		if r.get("laid", false):
+			continue      # (its bed comes with the land it is in: Savanna.lay)
 		var pts: Array = r.points
 		var half: float = r.width * 0.5
 		var reach := half + 4.0
@@ -200,6 +210,8 @@ func carve_water() -> void:
 						_mark_wet(idx)
 	var basins := []
 	for l in water.get("lakes", []):
+		if l.get("laid", false):
+			continue
 		basins.append(l)
 		# A lake of several basins (Vermilion Lake): each lobe is dug like a lake of its own.
 		for b in l.get("lobes", []):
@@ -345,6 +357,8 @@ func place_name(x: float, z: float) -> String:
 		return "Jharna"
 	if Desert.sand(x, z) > 0.5:
 		return "The Desert of Kesargarh"
+	if Savanna.here(x, z) > 0.5 and dominant_zone(x, z) == 0:
+		return "The Forest of Kwaeso" if Savanna.forest(x, z) > 0.7 else "The Savanna of Kwaeso"
 	var i := dominant_zone(x, z)
 	if i == 0 and x < CROWNS_FROM and z < 300.0:
 		return "The Western Crowns"

@@ -1,0 +1,24 @@
+{
+ "_comment": "The country round Kwaeso (act 4): dry grass with baobabs, a slow brown river, the dark forest and the old town in it. tools/world_generation/savanna.py makes the land from this (run it after desert.py, then tools/bake_horse_ground.gd); scripts/savanna.gd lays it over the baked world, on top of the desert.",
+ "patch": [100, 330, 880, 970],
+ "ground": [96, -480, 1024, 1024],
+ "_sector": "Degrees from east, south being plus: where the dry grass begins and ends.",
+ "sector": [[31, 37], [75, 83]],
+ "village": {"at": [470.23, 470.23], "r": 62},
+ "river": {
+  "_": "Its middle line, from the cleft in the outer mountains to the reed lake. top: the height of the water at both ends.",
+  "line": [[770, 618], [752, 606], [728, 590], [704, 578], [676, 572], [640, 572], [604, 572], [572, 588], [545, 608], [520, 622], [497, 640], [468, 654], [440, 664], [408, 680], [386, 706], [362, 724], [330, 730], [298, 742], [268, 764], [240, 784]],
+  "wide": 17, "deep": 2.1, "top": [2.2, 0.9]
+ },
+ "fall": {"name": "The Old Mother's Leap", "top": [781.7, 27.6, 625.8], "bottom": [774.6, 1.9, 621.1], "width": 6.8, "lip": 2.0, "_": "where the river comes out of the mountains"},
+ "lake": {"at": [214, 802], "r": 40, "deep": 2.4},
+ "ford": {"at": [503.5, 635.0], "r": 9, "deep": 0.32},
+ "sandbanks": [{"at": [548, 595], "size": [23, 7.5], "turn": 0.62}, {"at": [404, 698], "size": [20, 7], "turn": 0.9}, {"at": [322, 740], "size": [20, 6], "turn": 0.2}],
+ "forest": {"_": "Beyond the river, up to the mountains.", "from": 41, "to": 71},
+ "tree": {"at": [520, 717], "_": "the great silk-cotton tree of the old town"},
+ "level": [{"at": [511, 703], "r": 31, "out": 16, "y": 7.0, "_": "the old town"}],
+ "ways": [
+  {"line": [[455, 581], [468, 597], [487, 616], [503, 635], [512, 652], [503, 668], [500, 682], [505, 693]], "wide": 3.0},
+  {"line": [[560, 502], [588, 521], [610, 544], [617, 563]], "wide": 2.4}
+ ]
+}

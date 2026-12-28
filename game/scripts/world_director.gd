@@ -131,7 +131,7 @@ func spot_fits(e: Dictionary, p: Vector3) -> bool:
 	return true
 
 
-## What is around a spot, as tags: zones within 25 m ("desert" for the meadow's part that is one, "lava" if any of the
+## What is around a spot, as tags: zones within 25 m ("desert", "savanna", "deep_forest" for the meadow's parts that are one, "lava" if any of the
 ## Ember Wastes is that close, not only where it is most of the ground),
 ## "water", "road", "farm" (the fields and gardens of data/world_events.json
 ## "farmland"), "settlement", "ruin", "shrine", "cave", "camp" (the island's
@@ -144,7 +144,8 @@ func context_at(p: Vector3) -> Dictionary:
 		var w := data.zone(q.x, q.z)
 		for zi in 5:
 			if float(w[zi]) > 0.2:
-				tags["desert" if zi == 0 and Desert.sand(q.x, q.z) > 0.5 else ZONES[zi]] = true
+				var made := Desert.read(q.x, q.z) if zi == 0 else Color(0, 0, 0, 0)
+				tags["desert" if made.r > 0.5 else (("deep_forest" if made.b > 0.6 else "savanna") if made.a > 0.5 else ZONES[zi])] = true
 		if data.is_lava(q.x, q.z):
 			tags["lava"] = true
 		if data.is_water(q.x, q.z) or Water.depth_at(Vector3(q.x, data.height(q.x, q.z), q.z)) > 0.2:

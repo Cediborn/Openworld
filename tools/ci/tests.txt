@@ -143,6 +143,7 @@
 # Act 3, "Pride": the desert, the stone elephant and climbing it; its six quests from start to finish; then who comes along,
 # falling, walking out and loading in it, the powers of Pride, and the other two answers
 1 | 6 | unit/desert_test.gd
+1 | 6 | unit/savanna_test.gd
 1 | 6 | unit/bearer_test.gd
 1 | 8 | integration/bearer_ride_test.gd
 1 | 12 | integration/act_three_test.gd -- from=silver to=boy

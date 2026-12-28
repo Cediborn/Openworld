@@ -2380,10 +2380,10 @@
    "species": "crocodile",
    "count": 2,
    "center": [
-    505,
-    415
+    404,
+    698
    ],
-   "radius": 15
+   "radius": 14
   },
   {
    "species": "snow_monkey",

@@ -94,6 +94,12 @@ func _parts_for(item: Dictionary) -> Dictionary:
 			return {"woods": Trees.THORN}
 		"palm":
 			return {"woods": Trees.PALM}
+		"baobab":
+			return {"woods": Trees.BAOBAB}
+		"kapok":
+			return {"woods": Trees.KAPOK}
+		"broad":
+			return {"woods": Trees.BROAD}
 		"model":
 			var like: String = LIGHT + str(item.get("like", item.id))
 			var light: String = like + "_lite.tres"
@@ -248,7 +254,7 @@ func _scatter_ring(item: Dictionary, scale_mul: float) -> Array:
 			continue
 		var s := ring_rng.randf_range(item.scale[0], item.scale[1])
 		var turn := ring_rng.randf() * TAU
-		if not Tsukimi.on_its_road(x, z) and not Terraces.on(x, z) and Desert.sand(x, z) < 0.35:
+		if not Tsukimi.on_its_road(x, z) and not Terraces.on(x, z) and Desert.sand(x, z) < 0.35 and Savanna.here(x, z) < 0.35:
 			out.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(x, data.height(x, z) - 0.1 * s, z)))
 	return out
 
@@ -262,14 +268,15 @@ func _as_it_was() -> WorldData:
 
 
 ## Trees, bushes and stones that somebody has set one by one: x, z, turn, size. Phones leave some of
-## them out. (planted.json: tools/world_generation/plant_tsukimi.py; planted_desert.json: desert.py)
+## them out. (planted.json: tools/world_generation/plant_tsukimi.py; planted_desert.json: desert.py;
+## planted_savanna.json: savanna.py)
 func _planted(item: Dictionary) -> Array:
 	if _by_hand.is_empty():
-		for file: String in ["planted", "planted_desert"]:
+		for file: String in ["planted", "planted_desert", "planted_savanna"]:
 			var page: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file))
 			for kind: String in page.kinds:
 				var all: Array = page.kinds[kind]
-				_by_hand[kind] = all.slice(0, int(all.size() * (float(page.phones) if mobile else 1.0)))
+				(_by_hand.get_or_add(kind, []) as Array).append_array(all.slice(0, int(all.size() * (float(page.phones) if mobile else 1.0))))
 	var out := []
 	for r: Array in _by_hand.get(item.id, []):
 		# (A small bare tree is a bush: its bole is under the snow.)
@@ -362,7 +369,7 @@ func _emit(item: Dictionary, parts: Dictionary, xforms: Array, ring := false) ->
 
 
 static func _solid(item: Dictionary) -> bool:
-	return item.kind == "mushroom" or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal", "snow_rock", "snow_boulder", "desert_rock", "desert_boulder", "way_stone"]
+	return item.kind == "mushroom" or item.id in ["dead_tree", "quiver_tree", "rock_mid", "boulder", "basalt_a", "basalt_b", "crystal", "snow_rock", "snow_boulder", "desert_rock", "desert_boulder", "way_stone", "termite_a", "termite_b"]
 
 
 ## Plants and pebbles: only those round you are drawn. They thin out towards the edge of what you
@@ -476,10 +483,10 @@ func _add_colliders(key: Vector2i, list: Array, item: Dictionary, store := bodie
 	var body: StaticBody3D = store[key]
 	for xf: Transform3D in list:
 		var s := xf.basis.get_scale().x
-		if item.kind in ["bamboo", "thorn"] or (item.kind == "bare_tree" and s < 0.4):
+		if item.kind in ["bamboo", "thorn", "broad"] or (item.kind == "bare_tree" and s < 0.4):
 			continue      # (you push through between the culms, and through a bush)
-		if item.kind in ["oak", "pine", "red_pine", "bare_tree", "acacia", "palm", "mushroom"] or item.id in ["dead_tree", "quiver_tree"]:
-			var r := float({"mushroom": 0.95, "oak": 0.48, "pine": 0.26, "red_pine": 0.26, "bare_tree": 0.18, "acacia": 0.36, "palm": 0.24}.get(item.kind, 0.4)) * s
+		if item.kind in ["oak", "pine", "red_pine", "bare_tree", "acacia", "palm", "baobab", "kapok", "mushroom"] or item.id in ["dead_tree", "quiver_tree", "termite_a", "termite_b"]:
+			var r := float({"mushroom": 0.95, "oak": 0.48, "pine": 0.26, "red_pine": 0.26, "bare_tree": 0.18, "acacia": 0.36, "palm": 0.24, "baobab": 1.6, "kapok": 0.75}.get(item.kind, 0.4)) * s
 			SolidParts.add(body, _round(r, 4.0), Transform3D(Basis(), xf.origin + Vector3(0, 2.0, 0)))
 		else:
 			SolidParts.add(body, _round(0.55 * s), Transform3D(Basis(), xf.origin + Vector3(0, 0.2 * s, 0)))

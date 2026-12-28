@@ -781,7 +781,7 @@ def export(names, glb, surfaces, squares):
     print("wrote %s: %.2f MB" % (glb, os.path.getsize(OUT + glb) / 1e6))
 
 
-def preview(names, file="/tmp/east_trees.png", gap=9.0, lens=45, snow=False):
+def preview(names, file="/tmp/east_trees.png", gap=9.0, lens=45, snow=False, eye=6.0):
     """Some of them in the sun, near and lite, for looking at while working."""
     sc, cam = fresh()
     sc.render.film_transparent = False
@@ -819,7 +819,7 @@ def preview(names, file="/tmp/east_trees.png", gap=9.0, lens=45, snow=False):
     cam.data.type = "PERSP"
     cam.data.lens = lens
     d = (x + 4) * lens / 36 * 1.0
-    cam.location = (x / 2 - gap / 2, -d, 6.0)
+    cam.location = (x / 2 - gap / 2, -d, eye)
     cam.rotation_euler = (math.radians(90), 0, 0)
     sc.cycles.transparent_max_bounces = 24
     render(sc, file, 1800, 760, 20)

@@ -137,7 +137,11 @@ void fragment() {
 	col *= mix(0.82, 1.12, macro);   // large-scale colour variation
 
 	float slope = 1.0 - world_nrm.y;
-	vec3 desert = desert_at(xz);
+	vec4 desert = desert_at(xz);
+	float sweep = texture(macro_noise, xz * 0.017).r;
+	float dry_land = desert_ground(desert, sweep);
+	float golden = savanna_ground(desert, sweep) * (1.0 - dry_land);      // (the savanna and its forest)
+	float woods = smoothstep(0.35, 0.75, desert.b) * golden;
 	// (sand does not lie on anything steeper than thirty-odd degrees)
 	float bare = smoothstep(0.2, 0.7, desert.g) * 0.12;
 	float cliff = smoothstep(0.30 - bare, 0.45 - bare, slope + (micro - 0.5) * 0.1);
@@ -147,15 +151,31 @@ void fragment() {
 	float snow_cap = smoothstep(line - 15.0, line + 15.0, world_pos.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.55, slope + (micro - 0.5) * 0.15));   // snow lies on ledges, sheer faces show rock
 	snow_cap *= 1.0 - trail * smoothstep(0.75, 1.0, w[1]);      // (feet keep the ways open)
 
+	vec3 red_earth = vec3(0.0);
+	if (golden > 0.01) {
+		// Red earth, and under the forest the brown of what has fallen from it.
+		vec3 clay = layer_albedo(5, xz * 0.8);
+		float grey = dot(clay, vec3(0.3, 0.59, 0.11));
+		red_earth = vec3(0.80, 0.350, 0.180) * grey * 1.75 * mix(0.82, 1.12, macro);
+		vec3 litter = mix(vec3(0.255, 0.168, 0.090), vec3(0.130, 0.135, 0.058), smoothstep(0.35, 0.65, micro)) * (0.55 + grey * 2.1);
+		vec3 floor_c = mix(mix(red_earth, vec3(0.50, 0.36, 0.17) * (0.5 + grey * 1.6), 0.35 * smoothstep(0.4, 0.7, micro)), litter, woods);
+		col = mix(col, floor_c, golden);
+		nrm = use_normal_maps ? mix(nrm, layer_normal(5, xz * 0.8), golden) : nrm;
+	}
+
 	if (grass_reach > 0.0) {
 		float turf = clamp(1.0 - b.r * 2.6 - b.g * 3.0, 0.0, 1.0);
 		if (turf > 0.01) {
 			float cover = grass_cover(b, pm, slope, world_pos.y) * (1.0 - texture(floor_mask, (xz + world_size * 0.5) / world_size).r);
-			float broad = texture(macro_noise, xz * 0.017).r;
+			float broad = sweep;
 			float clump = texture(macro_noise, xz * 0.085 + 0.31).r;
 			vec3 blades = grass_colour(b, broad, clump);
+			if (golden > 0.01) {
+				blades = mix(blades, savanna_colour(desert, broad, clump), golden);
+				cover *= mix(1.0, savanna_cover(desert, broad, clump), golden);
+			}
 			// Where the blades thin out, at paths and walls: trodden turf of the same green.
-			col = mix(col, blades * mix(0.42, 0.72, micro), turf * 0.8);
+			col = mix(col, blades * mix(0.42, 0.72, micro), turf * 0.8 * (1.0 - golden * 0.92));
 			float away = smoothstep(grass_reach * 0.42, grass_reach * 0.95, distance(world_pos, CAMERA_POSITION_WORLD));
 			float crest = grass_gust(macro_noise, xz, TIME, wind);
 			vec3 meadow = blades * (0.70 + 0.46 * crest) * mix(0.82, 1.12, micro);
@@ -165,7 +185,6 @@ void fragment() {
 	}
 
 	// The desert: gravel and hard sand on the plain, rippled sand in the dunes and the dry river.
-	float dry_land = desert_ground(desert, texture(macro_noise, xz * 0.017).r);
 	if (dry_land > 0.01) {
 		vec3 loose = zone_albedo(8, xz, tile_mix);
 		vec3 hard = layer_albedo(5, xz * 0.8);
@@ -177,7 +196,7 @@ void fragment() {
 		sand = mix(sand, hard * vec3(1.12, 0.78, 0.62), foot * mix(0.55, 1.0, stony));
 		sand = mix(sand, sand * vec3(0.98, 0.84, 0.72), smoothstep(0.45, 0.8, texture(macro_noise, xz * 0.0043 + 0.2).r) * 0.6);
 		if (grass_reach > 0.0) {      // straw, as far as its blades are not drawn
-			float broad = texture(macro_noise, xz * 0.017).r;
+			float broad = sweep;
 			float clump = texture(macro_noise, xz * 0.085 + 0.31).r;
 			float tufts = straw_cover(desert, broad, clump) * grass_cover(b, pm, slope, world_pos.y);
 			float away = smoothstep(grass_reach * 0.42, grass_reach * 0.95, distance(world_pos, CAMERA_POSITION_WORLD));
@@ -193,6 +212,7 @@ void fragment() {
 	vec3 slush = mix(mud, layer_albedo(1, xz) * 0.80, smoothstep(0.38, 0.60, micro * 0.7 + macro * 0.3));
 	vec3 trail_c = mix(dirt, slush, smoothstep(0.3, 0.7, w[1]));
 	trail_c = mix(trail_c, layer_albedo(8, xz * 0.7) * mix(vec3(0.92, 0.84, 0.77), vec3(1.10, 1.05, 0.98), micro), dry_land);
+	trail_c = mix(trail_c, mix(red_earth, vec3(0.42, 0.250, 0.150) * dot(red_earth, vec3(1.1)), woods) * mix(1.02, 0.80, micro), golden);
 	col = mix(col, trail_c, trail);
 	col = mix(col, layer_albedo(6, xz), road);
 	vec3 bw = tri_weights(world_nrm);

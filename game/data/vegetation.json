@@ -603,6 +603,11 @@
   {"id": "desert_rock", "kind": "model", "like": "rock_mid", "dye": [1.18, 0.78, 0.58], "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.9, 3.2], "max_slope": 0.7, "path_clear": 2, "near": 75, "far": 0},
   {"id": "desert_stones", "kind": "model", "like": "rock_small", "dye": [1.18, 0.80, 0.60], "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.5, 1.7], "max_slope": 0.7, "path_clear": 1, "near": 50, "far": 0},
   {"id": "desert_boulder", "kind": "model", "like": "boulder", "dye": [1.15, 0.74, 0.54], "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.8, 2.6], "max_slope": 0.7, "path_clear": 3, "near": 320, "far": 0},
-  {"id": "way_stone", "kind": "model", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.85, 1.2], "max_slope": 0.7, "path_clear": 1, "near": 100, "far": 0}
+  {"id": "way_stone", "kind": "model", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.85, 1.2], "max_slope": 0.7, "path_clear": 1, "near": 100, "far": 0},
+  {"id": "baobab", "kind": "baobab", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.8, 1.1], "max_slope": 0.4, "path_clear": 9, "far": 1000},
+  {"id": "kapok", "kind": "kapok", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.6, 1.2], "max_slope": 0.6, "path_clear": 5, "far": 1000},
+  {"id": "broad", "kind": "broad", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.7, 1.35], "max_slope": 0.8, "path_clear": 2, "far": 220},
+  {"id": "termite_a", "kind": "model", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.7, 1.35], "max_slope": 0.5, "path_clear": 4, "near": 260, "far": 0},
+  {"id": "termite_b", "kind": "model", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.7, 1.35], "max_slope": 0.5, "path_clear": 4, "near": 260, "far": 0}
  ]
 }

@@ -15,6 +15,7 @@ uniform vec4 deep_color : source_color = vec4(0.05, 0.16, 0.20, 1.0);
 uniform vec4 foam_color : source_color = vec4(0.92, 0.95, 0.95, 1.0);
 uniform float flow_speed = 0.6;          // metres per second along UV.y (0 for still water)
 uniform float murk = 0.0;                // 0 clear .. 1 muddy river water
+uniform vec3 silt : source_color = vec3(0.635, 0.585, 0.484);   // the colour of that mud
 uniform float clarity = 1.5;             // metres of depth before the colour is fully deep
 uniform float ripple_scale = 0.12;
 uniform bool frozen = false;             // ice: no flow, pale, cracked
@@ -56,7 +57,7 @@ void fragment() {
 
 	float depth_t = clamp(v_depth / max(clarity, 0.01), 0.0, 1.0);
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, depth_t);
-	col = mix(col, vec3(0.36, 0.30, 0.20), murk * 0.7);
+	col = mix(col, silt, murk * 0.7);
 
 	// Foam: along the shore, in rapids, and all over a falling sheet.
 	float shore = 1.0 - smoothstep(0.0, 0.25, v_depth);

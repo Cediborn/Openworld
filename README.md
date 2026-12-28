@@ -82,6 +82,15 @@ river bed that has been dry for nine years, thorn trees, date palms, and marker 
 sand covers it. The air is dusty, and it does not rain there (`scripts/desert.gd`; made by
 `tools/world_generation/desert.py` from `game/data/desert.json`; the trees by `game/tools/blender/desert_trees.py`).
 
+**Round Kwaeso** lies dry golden grass on red earth, with baobabs, thorn trees and termite hills as high as a man. A slow
+brown river, the Old Mother, comes out of the mountains over a fall, runs along the edge of the savanna and ends in a lake
+of palms. You can swim in it, or wade it at one ford, where a footpath leads from the ring road into the **forest**:
+silk-cotton trees with roots like walls, ferns and broad leaves under them, and level ground in the middle where an old
+town stood. The village and the line of the ring road are where they always were (`scripts/savanna.gd`; made by
+`tools/world_generation/savanna.py` from `game/data/savanna.json`; the trees by `game/tools/blender/south_trees.py`, the
+termite hills by `game/tools/make_termite_hills.gd`). The desert and the savanna share one picture of what their ground is
+made of, `data/dry_ground.png`: after `desert.py` run `savanna.py` too.
+
 **The Bearer** walks its round through that desert, 825 m, without ever lying down: an elephant of red sandstone, 22 m to
 the point of the little palace on its back. Every foot is set down on the ground and stays there until it is lifted; the
 steps, the porch and the palace can be stood on while it walks (`scripts/bearer.gd`; the elephant is made by
@@ -154,7 +163,7 @@ and the ground under them).
 - **Three islands** in the bay: Heron Rock (the rare fishing spot), Smugglers' Islet (an abandoned shack and a hidden
   cache) and the Lantern Grotto (a shrine and a red glass lantern).
 - **Ponds, brooks and falls**: Meadow Pond, the Millpond, Glimmer Pool, Glow Hollow Pool, three Frost Peaks tarns,
-  Hanakawa's two ponds, the Meadow Brook, Mill Brook and Hana River, and two waterfalls.
+  Hanakawa's two ponds, the Meadow Brook, Mill Brook, Hana River and the Old Mother with its lake, and three waterfalls.
 - **Tsukimi's lake**, 68 m up in the south-western mountains, calm as a mirror.
 - A secret: somewhere under the Deep Water lies a drowned hall. Nothing marks it on the map.
 
@@ -1017,6 +1026,7 @@ memory step by step while the world loads.
 | 28 Dec, morning | **Boadu, who keeps the stool** (act 4, not in the world yet), from the owner's sheets: his face with the short grey hair, and the big mourning cloth wound round him and thrown over his left shoulder, old beads and leather sandals. The cloth is made in `tools/creatures/refmodel/costumes/ntoma.py`, for whoever else in Kwaeso wears one. |
 | 28 Dec, morning | **The people of Kwaeso in their own clothes** (act 4), from the owner's sheets. The twelve who live there wear long skirts and tops of kente with a headcloth of the same, or striped smocks and a cloth over one shoulder, everybody in colours of their own; western shirts are gone from the village. Also made, not in the world yet: Serwaa in white and pale blue, the twins' grandfather Nana Asare with his charms, and the Uninvited, whose masks glow violet in the cracks. (`tools/creatures/refmodel/costumes/kwaeso.py` and `uninvited.py`; `Wardrobe._south` hands the clothes out.) |
 | 28 Dec, morning | **Act 4's animals**, from the owner's sheets (not in the world yet). The Weaver, a spider as big as a hut with a body beaded like kente, who sets down each of his eight feet himself (`scripts/weaver.gd`, `tools/creatures/weaver`), and his double made of gold thread. The leopard, with its bead collar; coats with a pattern no longer blur along the back. The sasabonsam with iron hooks for feet and burning eyes, whose wings hang round him like a cloak until he throws them open. And hyenas the Breach has got into. `tools/creatures/refmodel/sheet_order.py` takes the owner's newer sheets. |
+| 28 Dec, morning | **The country round Kwaeso** (act 4), from the owner's picture: golden grass as high as your knee on red earth, baobabs, termite hills, a slow brown river with palms on its banks, one ford and a waterfall where it leaves the mountains, a lake, and beyond the river a dark forest of silk-cotton trees with level ground for the old town. Kwaeso itself and the ring road have not moved. The crocodiles have moved to the river |
 
 ## Keeping this README current
 
