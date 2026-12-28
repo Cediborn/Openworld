@@ -355,6 +355,7 @@ func _init() -> void:
 	for i in 8:
 		said_g += dir.react(guard) + "|"
 	check(said_g.contains("garrison") or said_g.contains("the lads"), "guards greet a friend of the garrison")
+	st.flags["memory_gift_day"] = dir.day()      # (now and then somebody has a present for you instead: not now)
 	check(kid != null and dir.react(kid).contains("the Duelist"), "children shout your title")
 	mem.add("stole", 2)
 	check(mem.notoriety() >= 3 and dir.eligible(dir.events.bounty_hunters, ["anywhere"]), "the notorious attract bounty hunters")

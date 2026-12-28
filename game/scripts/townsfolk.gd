@@ -1,6 +1,6 @@
 class_name Townsfolk
 extends Node
-## The people of Hanakawa, Kwaeso, Lantern Bay and the two castles,
+## The people of Hanakawa, Kwaeso, Kesargarh's bazaar, Lantern Bay and the two castles,
 ## Swanmere and Valcourt (data/townsfolk.json):
 ## shopkeepers behind their counters, neighbours talking in the street,
 ## people walking the main street, a watchman, fisherfolk on the shore. Each
@@ -13,7 +13,7 @@ extends Node
 ## Placement is computed from the towns' own layouts (Hanakawa.buildings,
 ## Kwaeso.stalls / houses), so it follows them if they change.
 
-## Spawned people by town ("hanakawa", "kwaeso", "lantern_bay", "swanmere", "valcourt").
+## Spawned people by town ("hanakawa", "kwaeso", "kesargarh", "lantern_bay", "swanmere", "valcourt").
 var people := {}
 ## Lantern Bay's fishers' cottages.
 var cottages: Array[Cottage] = []
@@ -24,10 +24,16 @@ var _bay_props: Node3D
 ## Brickton's doors are registered and Mira's cottage stands.
 func populate(ex: Expansion) -> void:
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/townsfolk.json"))
+	for town: String in FROM:
+		for p: Dictionary in cfg.get(town, []):
+			p.outfit["from"] = FROM[town]
 	if ex.hanakawa:
 		people.hanakawa = _hanakawa(ex, cfg.get("hanakawa", []))
 	if ex.kwaeso:
 		people.kwaeso = _kwaeso(ex, cfg.get("kwaeso", []))
+	for s: BlenderSite in ex.sites:
+		if str(s.info.site) == "bazaar":
+			people.kesargarh = _bazaar(ex, s, cfg.get("kesargarh", []))
 	if ex.mira:
 		people.lantern_bay = _lantern_bay(ex, cfg.get("lantern_bay", []))
 	if ex.chateau:
@@ -55,10 +61,18 @@ static func face_along(dir: Vector3) -> float:
 	return rad_to_deg(atan2(-dir.x, -dir.z))
 
 
+## Which faces belong to a town (Wardrobe).
+const FROM := {"hanakawa": "east", "kwaeso": "south", "kesargarh": "desert"}
+
+
 func _spawn(ex: Expansion, p: Dictionary, at: Vector3, face: float, mode: String, extra := {}) -> Villager:
 	var v := {"id": p.id, "name": p.name, "role": "guard" if p.kind == "guard" else "villager", "home": [at.x, at.z],
 		"mode": mode, "wander": 0.0, "outfit": p.outfit, "lines": p.get("lines", {}), "face": face, "streets": false}
 	v.merge(extra, true)
+	if p.has("sells"):
+		v["role"] = "merchant"
+		v["shop"] = p.sells
+		v["keeps_hours"] = true      # (and goes home at night like everybody else)
 	var vil: Villager = ex.world.story.spawn_villager(v, hash(p.id))
 	vil.town = null   # no Brickton street graph here: they walk their own town's ways
 	return vil
@@ -174,6 +188,45 @@ func _kwaeso(ex: Expansion, list: Array) -> Array:
 					var at: Vector3 = w.call(k.at(bearing + side * 2.2, 19.0)) if pk > 0 else w.call(k.at(45.0, 17.5))
 					var other: Vector3 = w.call(k.at(bearing - side * 2.2, 19.0)) if pk > 0 else w.call(k.at(45.0, 10.0))
 					out.append(_spawn(ex, p, at, face_along(other - at), "chat", {"house": di}))
+	return out
+
+
+# ---------- The bazaar of Kesargarh ----------
+
+## Sellers behind their tables, buyers before them, neighbours in the middle of the street and people walking it from
+## the old arch to the fort. The places are the model's own (tools/blender/bazaar.py: "stall_e_-7", "buyer_e_-7",
+## "home_e1_0" with its "inside_e1_0"). They live behind the shops.
+func _bazaar(ex: Expansion, s: BlenderSite, list: Array) -> Array:
+	var out: Array = []
+	var homes: Array = s.site.spots.keys().filter(func(k: String) -> bool: return k.begins_with("home_"))
+	var middle := s.spot("middle")
+	var along: Vector3 = (s.spot("fort_end") - s.spot("gate_out")).normalized()
+	var across := along.cross(Vector3.UP)
+	for i in list.size():
+		var p: Dictionary = list[i]
+		var h: String = homes[i % homes.size()]
+		var door := s.spot(h)
+		var street: Vector3 = middle + along * (door - middle).dot(along)
+		var home := add_home(door, s.spot(h.replace("home_", "inside_")), [street, door])
+		match str(p.kind):
+			"shop":
+				var at := s.spot("stall_" + str(p.stall))
+				out.append(_spawn(ex, p, at, face_along(s.spot("buyer_" + str(p.stall)) - at), "work", {"idle_anim": "Idle", "house": home}))
+			"buyer":
+				var at := s.spot("buyer_" + str(p.stall))
+				out.append(_spawn(ex, p, at, face_along(s.spot("stall_" + str(p.stall)) - at), "work", {"idle_anim": "Idle", "house": home}))
+			"street":
+				# Two and two, face to face.
+				var c: Vector3 = middle + along * float(p.along) + across * float(p.get("across", 0.0))
+				var side := 0.62 if int(p.get("side", 0)) == 0 else -0.62
+				out.append(_spawn(ex, p, c + along * side, face_along(-along * side), "chat", {"house": home}))
+			"stroll":
+				var off := across * float(p.get("across", 0.0))
+				var route := []
+				for q: float in [-22.0, -8.0, 6.0, 22.0]:
+					var g: Vector3 = middle + along * q + off
+					route.append([g.x, g.z])
+				out.append(_spawn(ex, p, middle + along * float(p.get("along", 0.0)) + off, 0.0, "patrol", {"route": route, "house": home}))
 	return out
 
 

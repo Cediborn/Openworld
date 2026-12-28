@@ -1,0 +1,169 @@
+{
+ "_comment": "Asare on the road with you (scripts/asare.gd). gap = metres he keeps; sight = how far off he minds somebody who is after you; bite, leap = k: times your own blow, every: seconds between two; howl = everybody within reach loses their footing, wait: seconds after a fight begins. barks and thoughts: as in companion.json.",
+ "gap": 2.5,
+ "sight": 20.0,
+ "bark_gap": 28.0,
+ "fight_distance": 3.4,
+ "bite": {
+  "k": 0.5,
+  "every": [
+   1.5,
+   2.4
+  ],
+  "reach": 2.0
+ },
+ "leap": {
+  "k": 1.3,
+  "every": 7.0,
+  "from": 2.6,
+  "to": 8.0
+ },
+ "howl": {
+  "every": 24.0,
+  "wait": 7.0,
+  "reach": 7.5
+ },
+ "barks": {
+  "events": {
+   "join": [
+    "I heard you get up. Let's go.",
+    "I'm ready. I was only listening."
+   ],
+   "camp": [
+    "I'll keep the fire. Somebody should.",
+    "Go well. Look back now and then."
+   ],
+   "leave": [
+    "I'll keep the fire. Somebody should."
+   ],
+   "back": [
+    "I followed your smell. No offence.",
+    "You turned left at the dead tree. You always turn left."
+   ],
+   "fight": [
+    "Slowly. Let them come.",
+    "The one at the back leads. Watch that one.",
+    "There are more than you can see."
+   ],
+   "won": [
+    "It's done. Leave it now.",
+    "Listen. ...No, nothing else is coming.",
+    "My teeth hurt. It's nothing."
+   ],
+   "hurt": [
+    "Back. I'm in front of you.",
+    "You're bleeding. They can smell it."
+   ],
+   "draw": [
+    "..."
+   ],
+   "died": [
+    "Breathe. I can hear your heart. It's only thinking about it."
+   ],
+   "rain": [
+    "Rain. The ground will tell us more tomorrow."
+   ],
+   "storm": [
+    "The one who took me was a storm like this. It's all right. I know it."
+   ],
+   "snow": [
+    "Everything that walks here writes its name down."
+   ],
+   "night": [
+    "It isn't dark. You're only looking with your eyes."
+   ],
+   "swim": [
+    "I'll go round. The wolf hates it, and I have to listen to him."
+   ]
+  },
+  "places": [
+   {
+    "id": "a_brickton",
+    "at": [
+     -232,
+     0
+    ],
+    "r": 70,
+    "say": "The dogs here like you. That's worth knowing about somebody."
+   },
+   {
+    "id": "a_ring",
+    "at": [
+     -790,
+     -320
+    ],
+    "r": 34,
+    "say": "I'd like to stay here a while. ...I know. Another time."
+   },
+   {
+    "id": "a_kwaeso",
+    "at": [
+     470,
+     470
+    ],
+    "r": 90,
+    "say": "Some of them won't meet my eye. That's all right. They're frightened of the wolf, and so was I."
+   },
+   {
+    "id": "a_bazaar",
+    "at": [
+     675,
+     90
+    ],
+    "r": 24,
+    "say": "Too many smells. Cumin, brass, camel, somebody afraid. ...Several people afraid."
+   },
+   {
+    "id": "a_jharna",
+    "at": [
+     830,
+     -165
+    ],
+    "r": 44,
+    "say": "No birds. No beetles. Even the wind walks round it."
+   }
+  ]
+ },
+ "thoughts": [
+  {
+   "quest": "dont_mention",
+   "step": "",
+   "lines": [
+    "Everyone in there smells of fear, and there's one man who smells of cardamom."
+   ]
+  },
+  {
+   "quest": "barefoot_boy",
+   "step": "",
+   "lines": [
+    "The feet are a child's. But look how deep they go in. A child doesn't weigh that much."
+   ]
+  },
+  {
+   "quest": "drivers_seat",
+   "step": "",
+   "lines": [
+    "It isn't guarding anything any more. It's looking for it."
+   ]
+  },
+  {
+   "quest": "the_auction",
+   "step": "",
+   "lines": [
+    "A man who puts a price on everything has been given one himself. I'd ask him about that. Gently."
+   ]
+  },
+  {
+   "flag": "boy_met",
+   "lines": [
+    "He could have dodged. He was a step away from me, and I looked at the boy instead of at my brother.",
+    "It doesn't heal. I've tried everything our grandmother taught me."
+   ]
+  },
+  {
+   "lines": [
+    "I was six when the storm took me. When they found me I'd forgotten how to use a spoon. Osei taught me. He was six as well."
+   ]
+  }
+ ]
+}

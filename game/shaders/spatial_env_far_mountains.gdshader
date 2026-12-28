@@ -37,7 +37,9 @@ vec3 tri(vec3 p, vec3 bw, float s) {
 void fragment() {
 	float n = texture(macro_noise, wpos.xz * 0.003).r;
 	float flat_ground = smoothstep(0.55, 0.8, wnrm.y);
-	float line = snow_height - snow_cover * SNOW_DROP;
+	// The mountains behind Tsukimi, in the south-west, are white right down.
+	float high_country = smoothstep(0.72, 0.92, dot(normalize(wpos.xz), vec2(-0.7071, 0.7071)));
+	float line = snow_height - max(snow_cover * SNOW_DROP, high_country * 330.0);
 	float snow = smoothstep(line - 80.0, line + 40.0, wpos.y + n * 120.0) * mix(0.35, 1.0, flat_ground);
 	vec3 bw = pow(abs(wnrm), vec3(4.0));
 	bw /= bw.x + bw.y + bw.z;
@@ -47,7 +49,10 @@ void fragment() {
 	vec3 rock = (use_tex ? photo : rock_color) * stone * 1.15;
 	float steep = 1.0 - smoothstep(0.35, 0.75, wnrm.y);
 	snow *= mix(1.0, smoothstep(0.35, 0.8, stone.g), steep);       // bare ribs stand out of the snow
-	ALBEDO = mix(rock, snow_color, snow);
+	// Their lower slopes are wooded: a dark, broken cover that thins out as they go up.
+	float woods = high_country * smoothstep(0.42, 0.62, texture(macro_noise, wpos.xz * 0.0065).r + (0.5 - stone.g) * 0.3) * (1.0 - smoothstep(230.0, 380.0, wpos.y + n * 90.0));
+	vec3 white = mix(snow_color, snow_color * vec3(0.70, 0.735, 0.80), high_country);
+	ALBEDO = mix(mix(rock, white, snow), vec3(0.085, 0.115, 0.115), woods * 0.72);
 	vec3 cut = crag_normal(macro_noise, wpos, wnrm, bw, 3.2, n);
 	NORMAL = normalize((VIEW_MATRIX * vec4(mix(cut, wnrm, snow * 0.6), 0.0)).xyz);
 	ROUGHNESS = 0.9 - snow * 0.2;

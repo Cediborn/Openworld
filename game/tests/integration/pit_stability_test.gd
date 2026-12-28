@@ -88,7 +88,10 @@ func _init() -> void:
 	# The PC run (twice the villagers, full grass, every tree) has more headroom: the 2 km
 	# world's maps and ground collision added ~45 MB there (~20 MB with phone settings).
 	var phone := "--mobile" in OS.get_cmdline_user_args()
-	var limit := 800.0 if phone else 900.0
+	# 24 Dec 2026: 560 MB on a phone, 675 on a PC (it was 780 and 865). The limit is kept just above
+	# that, so that what is added is noticed; raise it on purpose for a new realm, never past 800.
+	# 26 Dec 2026: 641 and 782 with the realm of act 3 (its trees 10, the Bearer 15, the rest shared out).
+	var limit := 660.0 if phone else 800.0
 	check(boot.mem_mb < limit, "the world fits in %s memory (%.0f MB, limit %.0f)" % ["phone" if phone else "PC", boot.mem_mb, limit])
 	# Graphics presets: a preset sets its values, never the sound volume ("effects").
 	var low := Quality.resolve_preset({"graphics_preset": "low", "effects": 0.9, "shadows": "high"}, true, true)

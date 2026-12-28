@@ -1,12 +1,20 @@
 name: Build game
 
-# Builds the Windows game and the Android APK on every push.
-# Download them from the run's "Artifacts" section on GitHub.
+# Checks the game, builds it for Windows and Android, and puts both on the "latest" release.
+#   tests    every test in tools/ci/tests.txt, in six groups side by side
+#   build    the Windows game and the Android APK, at the same time
+#   publish  only when all of that has worked
+# (One after the other this took 75 minutes; the tests alone were 66 of them.)
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Put it on the "latest" release when everything has passed (off = only check a branch)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -15,222 +23,32 @@ env:
   GODOT_VERSION: 4.5.1
 
 jobs:
-  build:
+  tests:
+    name: Tests, group ${{ matrix.group }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
-
-      - name: Get downloaded assets (assets branch)
-        run: |
-          git fetch --depth 1 origin assets
-          mkdir -p /tmp/assets && git archive FETCH_HEAD | tar -x -C /tmp/assets
-          mkdir -p game/assets/vendor
-          cp -r /tmp/assets/polyhaven game/assets/vendor/
-          # Only the leaf textures of this tree are used; its mesh is film-quality.
-          rm -f game/assets/vendor/polyhaven/models/jacaranda_tree/*.gltf
-          du -sh game/assets/vendor
-
-      - uses: actions/setup-java@v4
+      - uses: ./.github/actions/setup-game
         with:
-          distribution: temurin
-          java-version: "17"
+          godot-version: ${{ env.GODOT_VERSION }}
+      - name: Run the tests of group ${{ matrix.group }}
+        run: tools/ci/run_tests.sh ${{ matrix.group }}
 
-      - name: Cache Godot and export templates
-        id: cache-godot
-        uses: actions/cache@v4
+  build:
+    name: Windows and Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-game
         with:
-          path: |
-            ~/godot
-            ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}
-
-      - name: Install Godot
-        if: steps.cache-godot.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          cd ~/godot
-          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
-          curl -sL -o g.zip $base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
-          unzip -q g.zip && mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot && rm g.zip
-          curl -sL -o t.tpz $base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
-          unzip -q t.tpz && mv templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/ && rm -rf t.tpz templates
-
-      - name: Point Godot at the Android SDK
-        run: |
-          mkdir -p ~/.config/godot
-          cat > ~/.config/godot/editor_settings-4.5.tres <<EOF
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          EOF
-          # Same signing key every build, so a new APK installs over the old one.
-          cp tools/android/debug.keystore $HOME/debug.keystore
-
-      - name: Import project
-        working-directory: game
-        run: |
-          ~/godot/godot --headless --import --path . || true
-          ~/godot/godot --headless --import --path . || true
-
-      - name: Run world data tests
-        working-directory: game
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/unit/world/world_data_test.gd
-          ~/godot/godot --headless --path . -s res://tests/unit/world/terrain_lod_test.gd
-          ~/godot/godot --headless --path . -s res://tests/unit/world/outer_lands_test.gd
-
-      - name: Run identity test (the name everywhere, saves and app id untouched by it, loading, intro, credits)
-        working-directory: game
-        run: ~/godot/godot --headless --path . -s res://tests/integration/brand_test.gd
-      - name: Admin panel test (travel, spawn, events, time, weather, player cheats)
-        working-directory: game
-        run: ~/godot/godot --headless --path . -s res://tests/integration/admin_panel_test.gd
-      - name: Loading never freezes (longest frame gap while the world loads)
-        working-directory: game
-        run: ~/godot/godot --headless --path . -s res://tests/integration/boot_freeze_test.gd
-      - name: Region streaming (castles load near you, free their memory when you leave)
-        working-directory: game
-        run: ~/godot/godot --headless --path . -s res://tests/integration/region_streaming_test.gd
-      - name: Townsfolk bodies only near you; paths round walls; saves split by realm
-        working-directory: game
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/integration/simulation_lod_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/world_nav_test.gd
-      - name: The Brickton slice, both ways (farm, raid, den, choice, barrow, mending, save and load)
-        working-directory: game
-        run: ~/godot/godot --headless --path . -s res://tests/integration/brickton_slice_test.gd
-      - name: Combat feel (weapon families, hit-stop, parry and riposte, packs that take turns)
-        working-directory: game
-        run: ~/godot/godot --headless --path . -s res://tests/integration/combat_feel_test.gd
-
-      - name: Run on-screen controls test (real touches in every situation, the Pit, nothing overlapping or stuck; PC keys)
-        working-directory: game
-        run: ~/godot/godot --headless --path . -s res://tests/integration/touch_controls_test.gd -- --mobile
-
-      - name: Run combat tests (every species attacks for real, sword hits only where the blade connects)
-        working-directory: game
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/integration/combat_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/sword_test.gd
-
-      - name: Run character and dialogue tests (faces, outfits, the white coat, Accept / Later / Deny)
-        working-directory: game
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/integration/characters_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/dialogue_choices_test.gd
-
-      - name: Run expansion tests (ground contact, horse whistle and lava rescue, shotgun, buildings, church, phone mode)
-        working-directory: game
-        timeout-minutes: 30
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/integration/ground_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/horse_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/routine_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/save_slots_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/green_valley_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/expansion_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/expansion_test.gd -- --mobile
-          ~/godot/godot --headless --path . -s res://tests/integration/world_water_test.gd
-
-      - name: Run weather, interiors and Vermilion Keep tests (rain, snow, storms, indoors; sitting, beds, books, searching; the Pit's fights; Hanakawa, upper floors, the old mill)
-        working-directory: game
-        timeout-minutes: 70
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/integration/weather_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/interiors_test.gd
-          ~/godot/godot --headless --path . -s res://tests/unit/fortress_test.gd
-          ~/godot/godot --headless --path . -s res://tests/unit/chateau_test.gd
-          ~/godot/godot --headless --path . -s res://tests/unit/grass_test.gd
-          ~/godot/godot --headless --path . -s res://tests/unit/creature_models_test.gd
-          ~/godot/godot --headless --path . -s res://tests/unit/house_kit_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/chateau_walk_test.gd
-          ~/godot/godot --headless --path . -s res://tests/unit/palace_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/palace_walk_test.gd
-          ~/godot/godot --headless --path . -s res://tests/unit/hanakawa_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/hanakawa_walk_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/house_upstairs_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/mill_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/fight_club_test.gd
-
-      - name: Run Kwaeso tests (the palm-forest village from Blender models; on foot into the round hall, every stall and every round house)
-        working-directory: game
-        timeout-minutes: 20
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/unit/kwaeso_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/kwaeso_walk_test.gd
-
-      - name: Run Kesargarh and Whitecrest Castle tests (Blender-built sites; every room holds you, on foot through gates, gardens, ramps and up stairs)
-        working-directory: game
-        timeout-minutes: 20
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/unit/blender_sites_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/sites_walk_test.gd
-
-      - name: Run riding tests (animated mounting and dismounting from every side; Whitecrest Downs horse racing, three races with events)
-        working-directory: game
-        timeout-minutes: 25
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/integration/mount_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/horse_race_test.gd
-
-      - name: Run world expansion tests (sitting and sleeping, Pit combat, the siege of the keep, fishing and boats, fast travel, the Lantern Festival, gear, reputation, road encounters, sparring, the tavern, horse recovery)
-        working-directory: game
-        timeout-minutes: 25
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/integration/rest_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/fight_club_combat_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/siege_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/fishing_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/travel_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/festival_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/activities_test.gd
-
-      - name: Run Living World tests (sword combo trees, sliding, swimming and diving, Vermilion Lake and the drowned grotto, world events and memory, Mira Vale, saves)
-        working-directory: game
-        timeout-minutes: 25
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/integration/combo_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/movement_water_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/living_world_test.gd
-
-      - name: Run living world 2 tests (walls, natures and trades, the economy, road folk and bandits, events in context, sites, birds and pickups)
-        working-directory: game
-        timeout-minutes: 60
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/unit/economy_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/npc_physics_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/npc_life_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/wilderness_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/event_context_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/ancient_sites_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/birds_pickups_test.gd
-
-      - name: Run townsfolk tests (Hanakawa, Kwaeso and Lantern Bay's people, at home at night)
-        working-directory: game
-        timeout-minutes: 20
-        run: ~/godot/godot --headless --path . -s res://tests/integration/townsfolk_test.gd
-
-      - name: Run physical world event tests (the broken fence, the hunt, the stolen buckle, the hen, a call for help, zones, saves)
-        working-directory: game
-        timeout-minutes: 20
-        run: ~/godot/godot --headless --path . -s res://tests/integration/world_events_physical_test.gd
-
-      - name: Run stability, climbing and map tests (the Pit crash path and memory, rock climbing and no slide-back, map search, labels, waypoint, Mira at Lantern Bay)
-        working-directory: game
-        timeout-minutes: 20
-        run: |
-          ~/godot/godot --headless --path . -s res://tests/integration/pit_stability_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/pit_stability_test.gd -- --mobile
-          ~/godot/godot --headless --path . -s res://tests/integration/climb_test.gd
-          ~/godot/godot --headless --path . -s res://tests/integration/world_map_test.gd
-
-      - name: Play every quest, shrine, treasure and event start to finish
-        working-directory: game
-        timeout-minutes: 35
-        run: ~/godot/godot --headless --path . -s res://tests/integration/playthrough_test.gd
+          godot-version: ${{ env.GODOT_VERSION }}
+          android: "true"
 
       - name: Stamp the build (a new build retries loading steps skipped after an old crash)
         working-directory: game
@@ -297,6 +115,23 @@ jobs:
         with:
           name: NAMAROTH-Windows
           path: build/windows/
+
+  publish:
+    name: Put it on the latest release
+    needs: [tests, build]
+    if: ${{ github.event_name == 'push' || inputs.publish }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: NAMAROTH-Android-APK
+          path: build/android
+      - uses: actions/download-artifact@v4
+        with:
+          name: NAMAROTH-Windows
+          path: build/windows
 
       - name: Publish APK and Windows zip as the "latest" release (direct download, no unzip on phone)
         env:

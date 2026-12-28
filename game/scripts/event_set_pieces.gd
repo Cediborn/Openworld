@@ -264,6 +264,10 @@ class TapContest:
 		if balance >= 1.0 or balance <= 0.0 or t > 20.0:
 			_end(balance >= 1.0)
 
+	## You are gone from the table (Player.let_go): nobody has won.
+	func give_up() -> void:
+		queue_free()
+
 	func _end(won: bool) -> void:
 		var p := pieces.d().player
 		p.controller = null
@@ -351,15 +355,10 @@ func _b_abandoned_camp() -> bool:
 
 func _b_falling_tree() -> bool:
 	var at := ev.spot([4, 8])
-	var arr := Props.make_tree(d().rng, 10.0)
 	var tree := Node3D.new()
 	_add(tree)
 	tree.global_position = at
-	for m in arr:
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		mi.material_override = Props.bark_material() if m == arr[0] else Props.leaf_material(Color(0.2, 0.35, 0.12), Color(0.4, 0.55, 0.2))
-		tree.add_child(mi)
+	Trees.stand(tree, Trees.OAK + 1, Vector3.ZERO, d().rng.randf() * TAU, 10.5)
 	tree.rotation.y = ev.facing.get_euler().y + PI * 0.5
 	var tw := tree.create_tween()
 	tw.tween_interval(1.5)

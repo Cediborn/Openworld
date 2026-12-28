@@ -817,12 +817,13 @@ def occlusion(tree, v, n, reach=1.5, rays=14):
     return out
 
 
-def finish(out, weather, grounds, shade={}, origins={}):
+def finish(out, weather, grounds, shade={}, origins={}, uv_slots=()):
     """Winds, weathers, shades and exports everything in the store: the near set to the
     .glb `out`, the far set (and the Kerb pieces) to <out>_far.glb, so that the game can
     keep the far one always and bring in the near one when you come close.
     weather(chunk, slot, v, n, c) returns the colours; grounds: level faces that are the
     game's own, [(x0, z0, x1, z1, y)], which only cast shade. shade: {slot: how dark its deepest corners get}.
+    uv_slots: slots besides the slates that are laid by hand (their uvs are kept).
     origins: {chunk: (x, y, z)}: a kit's pieces stand apart while they are made, and come out
     at their own origins."""
     arrays, tv, tf = {}, [], []
@@ -866,7 +867,7 @@ def finish(out, weather, grounds, shade={}, origins={}):
         me.from_pydata([(p[0], -p[2], p[1]) for p in v], [], faces)
         col = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
         col.data.foreach_set("color", np.concatenate([np.clip(c, 0, 1), np.ones((len(c), 1))], 1).ravel())
-        if slot == "slate":
+        if slot == "slate" or slot in uv_slots:
             lay = me.uv_layers.new(name="UV")
             idx = np.empty(len(me.loops), np.int32)
             me.loops.foreach_get("vertex_index", idx)

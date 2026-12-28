@@ -81,11 +81,11 @@ func _init() -> void:
 	var pale: Array = cfg["kwaeso"].filter(func(k): return int(k.outfit.get("skin", 0)) < 3 \
 		or not ExplorerBody._photo_face(String(k.outfit.get("model", "male")), k.outfit, rng).is_empty()).map(func(k): return k.name)
 	check(pale.is_empty(), "Kwaeso's people have dark skin, never a pale photo face %s" % [pale])
-	for town in ["hanakawa", "kwaeso", "lantern_bay", "swanmere", "valcourt"]:
+	for town in ["hanakawa", "kwaeso", "kesargarh", "lantern_bay", "swanmere", "valcourt"]:
 		check(tf.people.get(town, []).size() == cfg[town].size(), "%s has its %d people (%d)" % [town, cfg[town].size(), tf.people.get(town, []).size()])
 
 	# Everyone stands somewhere clear, and the shopkeepers are in their shops.
-	for town in ["hanakawa", "kwaeso", "lantern_bay", "swanmere", "valcourt"]:
+	for town in ["hanakawa", "kwaeso", "kesargarh", "lantern_bay", "swanmere", "valcourt"]:
 		var centre: Vector3 = tf.people[town][0].global_position
 		put(centre)
 		await wait(1.0)
@@ -123,7 +123,7 @@ func _init() -> void:
 		check(not world.data.is_water(c.global_position.x, c.global_position.z), "and stand on dry land")
 
 	# Night: home through their own doors, and they're there.
-	for town in ["hanakawa", "kwaeso", "lantern_bay"]:
+	for town in ["hanakawa", "kwaeso", "kesargarh", "lantern_bay"]:
 		var people: Array = tf.people[town]
 		var res: Array = await night_in(people, people[0].global_position, 120.0)
 		var out: Array = res.filter(func(v: Villager) -> bool: return not v.indoors).map(func(v: Villager) -> String: return v.display_name)

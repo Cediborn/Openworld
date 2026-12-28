@@ -62,6 +62,7 @@ func setup_palace(world_data: WorldData, entry: Dictionary, v: Village) -> void:
 	_arcade()
 	_grounds()
 	_commit()
+	SolidParts.join(self)
 
 
 func _palace_materials() -> void:

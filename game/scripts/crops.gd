@@ -183,28 +183,33 @@ class Field extends Node3D:
 	func plants() -> int:
 		return _base.reduce(func(n: int, l: Array) -> int: return n + l.size(), 0)
 
-	## Tilled earth following the ground, ridged along the rows.
+	## Tilled earth following the ground, ridged along the rows, running out into the turf
+	## over a metre all round.
 	func _soil(r: Array, data: WorldData, row: float) -> void:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var nx := int((r[2] - r[0]) / 2.0)
 		var nz := int((r[3] - r[1]) / (row * 0.5))
-		for j in nz + 1:
-			for i in nx + 1:
-				var x: float = lerpf(r[0], r[2], float(i) / nx)
-				var z: float = lerpf(r[1], r[3], float(j) / nz)
+		var out := ceili(1.0 / (row * 0.5))       # rows of it beyond the last furrow
+		for j in range(-out, nz + out + 1):
+			for i in range(-1, nx + 2):
+				var x: float = lerpf(r[0], r[2], float(i) / nx) if i >= 0 and i <= nx else (r[0] - 1.0 if i < 0 else r[2] + 1.0)
+				var z: float = r[1] + (r[3] - r[1]) * float(j) / nz
 				var edge := minf(minf(x - r[0], r[2] - x), minf(z - r[1], r[3] - z))
-				var y := data.terrain_height(x, z) + lerpf(-0.12, 0.03 + (0.06 if j % 2 == 1 else 0.0), clampf(edge / 0.4, 0.0, 1.0))
+				var y := data.terrain_height(x, z) + 0.03 + (0.06 if posmod(j, 2) == 1 else 0.0) * clampf(edge / 0.4, 0.0, 1.0)
 				st.set_uv(Vector2(x, z) * 0.3)
+				st.set_color(Color(1, 1, 1, smoothstep(-1.0, 0.3, edge)))
 				st.add_vertex(Vector3(x, y, z))
-		for j in nz:
-			for i in nx:
-				var a := j * (nx + 1) + i
-				for k in [a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1]:
+		var w := nx + 3
+		for j in nz + 2 * out:
+			for i in w - 1:
+				var a := j * w + i
+				for k in [a, a + 1, a + w, a + 1, a + w + 1, a + w]:
 					st.add_index(k)
 		st.generate_normals()
 		st.generate_tangents()
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
-		mi.material_override = Structures.tex_mat_any(["dirt_floor", "forest_floor", "rocky_trail"], Color(0.5, 0.38, 0.28), 0.5)
+		mi.set_meta("soft", true)
+		mi.material_override = Structures.earth(Color(0.52, 0.47, 0.43), 0.5, ["dirt_floor", "forest_floor", "rocky_trail"])
 		add_child(mi)

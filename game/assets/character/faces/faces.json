@@ -234,17 +234,17 @@
   ]
  },
  "kaizen": {
-  "model": "male",
   "skin_tint": [
-   0.893,
-   0.912,
-   0.952
+   1,
+   1,
+   1
   ],
   "hair": [
-   0.263,
-   0.267,
-   0.263
-  ]
+   0.1,
+   0.1,
+   0.1
+  ],
+  "model": "male"
  },
  "asare": {
   "model": "male",
@@ -297,5 +297,83 @@
    0.212,
    0.194
   ]
+ },
+ "odran_valcourt": {
+  "skin_tint": [
+   1,
+   1,
+   1
+  ],
+  "hair": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "model": "male"
+ },
+ "maelis_caldor": {
+  "skin_tint": [
+   1,
+   1,
+   1
+  ],
+  "hair": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "model": "female"
+ },
+ "kage": {
+  "skin_tint": [
+   1,
+   1,
+   1
+  ],
+  "hair": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "model": "male"
+ },
+ "isolde": {
+  "skin_tint": [
+   1,
+   1,
+   1
+  ],
+  "hair": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "model": "female"
+ },
+ "hisato": {
+  "skin_tint": [
+   1,
+   1,
+   1
+  ],
+  "hair": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "model": "male"
+ },
+ "shiori": {
+  "skin_tint": [
+   1,
+   1,
+   1
+  ],
+  "hair": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "model": "female"
  }
 }

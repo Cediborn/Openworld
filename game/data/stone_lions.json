@@ -1,0 +1,17 @@
+{
+  "_comment": "First and Last, the second guardian (scripts/stone_lion.gd, scripts/lion_gate.gd). Metres, seconds, radians. hard / open: how much of a blow counts on stone, and when he is open (after his own heavy blows, or while his brother has him). attacks: windup (the warning), strike, recover; reach and arc, or aoe; when = metres at which it is used; open = seconds he is open afterwards. brother: what a blow of one does to the other, times its damage. yields: the share of his health at which First says it is enough. phase2, when Last has broken the rule: seconds until First gets up for you at the latest; how often Last turns on his brother; how long First holds him by the neck, and after how many blows.",
+  "walk": 2.2, "run": 8.0, "turn": 1.7, "stride": 2.5, "gallop": 5.0,
+  "hard": 0.55, "open": 1.35, "reel": 1.6, "brother": 2.6, "yields": 0.40,
+  "first": {"name": "First", "health": 1150, "moves": ["paw", "bite", "slam", "pounce", "word"], "rest": [0.7, 1.5]},
+  "last": {"name": "Last", "health": 1500, "moves": ["paw", "bite", "slam", "pounce", "hush"], "rest": [0.4, 1.0]},
+  "attacks": {
+    "paw": {"windup": 0.62, "strike": 0.24, "recover": 0.55, "reach": 3.3, "arc": 130, "damage": 20, "when": [0.0, 3.6], "weight": 1.6, "open": 0.5},
+    "bite": {"windup": 0.70, "strike": 0.30, "recover": 0.75, "reach": 2.9, "arc": 80, "step": 2.2, "damage": 25, "when": [1.8, 5.2], "weight": 1.2, "open": 0.8, "breaks": true},
+    "slam": {"windup": 1.00, "strike": 0.24, "recover": 1.25, "aoe": 3.2, "ahead": 1.7, "damage": 28, "when": [0.0, 4.4], "weight": 1.0, "open": 1.5},
+    "pounce": {"windup": 0.95, "strike": 0.62, "recover": 1.15, "aoe": 2.7, "damage": 30, "when": [4.6, 18.0], "weight": 1.5, "open": 1.5},
+    "word": {"windup": 1.25, "strike": 0.40, "recover": 1.00, "aoe": 6.0, "damage": 8, "shove": 13.0, "when": [0.0, 7.0], "weight": 0.7, "open": 0.9, "ahead_of": -1.0},
+    "hush": {"windup": 1.25, "strike": 0.40, "recover": 1.00, "aoe": 5.5, "damage": 12, "when": [0.0, 6.5], "weight": 0.8, "open": 1.1, "ahead_of": -1.0}
+  },
+  "phase2": {"first_after": 9.0, "minds_brother": 0.35, "hold": 3.6, "hold_every": 3},
+  "xp": 1100, "coins": 260, "items": {"oath_gold": 3, "elixir": 1}
+}

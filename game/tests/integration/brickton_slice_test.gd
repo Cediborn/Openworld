@@ -93,7 +93,11 @@ func to_the_choice() -> void:
 	check(farm.fields.size() == 3 and farm.fields[0].plants() > 500, "the wheat stands in its field (%d plants)" % farm.fields[0].plants())
 	check(farm.stage() == "well" and q.status("empty_pen") == "locked", "nothing is wrong yet, and nobody says so")
 	var maren: Villager = farm.people.maren
-	check(farm.place_of.maren == "pen" or farm.place_of.maren == "hens", "Maren is with the animals in the morning (%s)" % farm.place_of.maren)
+	check(q.is_active("last_quiet_day") and farm.place_of.maren == "yard", "Maren waits in the yard for you, that first day (%s)" % farm.place_of.maren)
+	# (opening_test.gd plays that day.) With it behind you she goes about her own.
+	q.overtaken("last_quiet_day")
+	await wait(1.4)
+	check(farm.place_of.maren == "pen" or farm.place_of.maren == "hens", "then she is with the animals in the morning (%s)" % farm.place_of.maren)
 	world.sky.time_of_day = 14.0
 	await wait(1.4)
 	check(farm.place_of.maren == "cabbage2", "and in the cabbages after noon (%s)" % farm.place_of.maren)
@@ -113,9 +117,13 @@ func to_the_choice() -> void:
 	check(farm._signs != null, "there are tracks and torn wool")
 	check(float(farm.get_v("trampled", 0.0)) > 0.0, "the wheat is trampled")
 	check(farm.place_of.maren == "gap", "Maren stands at the gap (%s)" % farm.place_of.maren)
-	check(q.marker_for(farm.people.maren) == "!", "and has something to ask of you")
-	await talk_to("maren", 0)
+	check(q.marker_for(farm.people.maren) in ["!", "?"], "and has something to ask of you")
+	if not q.is_active("empty_pen"):       # (word of it usually reaches you first, and the quest starts by itself)
+		await talk_to("maren", 0)
 	check(q.is_active("empty_pen"), "you take it on")
+	check(q.at_step("empty_pen", ["hear"]), "she is the first to see")
+	await talk_to("maren")
+	check(q.at_step("empty_pen", ["fence"]), "she tells you what she heard")
 	await use_goal("empty_pen", 0)
 	await use_goal("empty_pen", 1)
 	await go(-397, 143)

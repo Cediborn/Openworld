@@ -119,6 +119,62 @@
     "20": "Grudge matches (double purse)",
     "35": "A shot at the champion, the Iron Lotus"
    }
+  },
+  "hanakawa": {
+   "name": "Hanakawa",
+   "tiers": [
+    [
+     0,
+     "Nobody they know"
+    ],
+    [
+     4,
+     "The one who asks"
+    ],
+    [
+     15,
+     "A guest"
+    ],
+    [
+     25,
+     "A name people say"
+    ],
+    [
+     60,
+     "One of Hanakawa's own"
+    ]
+   ],
+   "unlocks": {
+    "15": "Hanakawa's shops 10% off"
+   }
+  },
+  "kesargarh": {
+   "name": "Kesargarh",
+   "tiers": [
+    [
+     0,
+     "A price, more or less"
+    ],
+    [
+     4,
+     "Somebody who didn't mention it"
+    ],
+    [
+     15,
+     "A guest of the court"
+    ],
+    [
+     25,
+     "Not for sale"
+    ],
+    [
+     60,
+     "Family, says Ila"
+    ]
+   ],
+   "unlocks": {
+    "15": "Kesargarh's shops 10% off"
+   }
   }
  },
  "gains": {

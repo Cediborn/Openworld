@@ -41,6 +41,7 @@ func setup(path: String, mats: Dictionary, tint: Color) -> void:
 	_near_path = path
 	_mats = mats
 	_tint = tint
+	_mats["model_baked"] = _painted(path.trim_suffix(".glb"))
 	_dress((Preloader.fetch(path.replace(".glb", "_far.glb")) as PackedScene).instantiate())
 	_show_far(false)
 
@@ -74,6 +75,26 @@ func _dress(model: Node3D) -> void:
 				parts[part[0]].append(shade)
 			mi.layers = OUTSIDE
 			_far.append(mi)
+
+
+## The plain version's one material: the stonework painted on (tools/blender/bake_far.py).
+static func _painted(base: String) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.roughness = 0.9
+	if ResourceLoader.exists(base + "_far_albedo.png"):
+		mat.albedo_texture = load(base + "_far_albedo.png")
+		mat.albedo_color = Color(0.93, 0.925, 0.92)   # (the painting has no small shadows of its own)
+		mat.emission_enabled = true
+		mat.emission_texture = load(base + "_far_glow.png")
+		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		mat.emission = Color(1.0, 0.72, 0.4)
+		mat.emission_energy_multiplier = 0.0
+	return mat
+
+
+## Lights the windows of the plain version (0 day, 1 night).
+func set_night(amount: float) -> void:
+	(_mats.model_baked as StandardMaterial3D).emission_energy_multiplier = 1.7 * amount
 
 
 static func near_range() -> float:

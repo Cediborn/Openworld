@@ -83,6 +83,18 @@ func _process(delta: float) -> void:
 		elif d > FAR and _built.has(i):
 			_built[i].queue_free()
 			_built.erase(i)
+		if _built.has(i):
+			_built[i].visible = seen_into(i)
+
+
+## Is there anything to be seen of its inside? The windows are dark glass: only through an open
+## door, or when you are in there (or at the stair behind the house).
+func seen_into(i: int) -> bool:
+	var b: Dictionary = village.buildings[i]
+	if b.get("open", false) or Time.get_ticks_msec() < int(b.get("shut_at", 0)):
+		return true
+	var at := (b.root as Node3D).to_local(player.global_position)
+	return absf(at.x) < float(b.w) * 0.5 + 3.5 and absf(at.z) < float(b.d) * 0.5 + 3.5
 
 
 # ---------- Doors ----------
@@ -102,6 +114,9 @@ func toggle_door(i: int, quiet := false) -> bool:
 	var hinge: Node3D = b.door
 	var open := not bool(b.get("open", false))
 	b["open"] = open
+	b["shut_at"] = 0 if open else Time.get_ticks_msec() + 800      # (until it has swung to)
+	if open and _built.has(i):
+		_built[i].visible = true
 	var tw := create_tween()
 	tw.tween_property(hinge, "rotation:y", deg_to_rad(100.0) if open else 0.0, 0.6).set_trans(Tween.TRANS_SINE)
 	(b.prompt as Interactable).label = "Close the door" if open else "Open the door"

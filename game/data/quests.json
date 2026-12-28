@@ -13,6 +13,117 @@
     "text": "Heartforged Sword"
    }
   },
+  "last_quiet_day": {
+   "title": "The Last Quiet Day",
+   "type": "main",
+   "chapter": 1,
+   "region": "Hollow Farm",
+   "auto": true,
+   "unless_flags": [
+    "farm_raided"
+   ],
+   "description": "The harvest is close and Hollow Farm is two hands short. Maren Holloway is expecting you, as she does every year. The farm lies on Brickton's western edge, down the lane from your own door.",
+   "steps": [
+    {
+     "id": "maren",
+     "type": "talk",
+     "text": "Go to Hollow Farm and speak with Maren",
+     "npc": "maren",
+     "lines": [
+      "There you are. I'd started to think you'd found honest work.",
+      "Garrick wants to cut the wheat in four days and we're two hands short. So it's the usual: coin, bread, and his opinions for free.",
+      "Goats first. Draw a bucket from the well, would you, and fill their trough. They've been odd this morning. Off their feed."
+     ]
+    },
+    {
+     "id": "well",
+     "type": "inspect",
+     "text": "Draw a bucket of water from the well",
+     "pos": [
+      -367.8,
+      100.6
+     ],
+     "model": "",
+     "label": "Draw water",
+     "range": 3.2,
+     "lines": [
+      "The rope is cold and the bucket comes up full. For a moment the water in it trembles, ring inside ring, as if something very far down had turned over in its sleep."
+     ]
+    },
+    {
+     "id": "trough",
+     "type": "inspect",
+     "text": "Fill the goats' trough",
+     "pos": [
+      -390.5,
+      85.2
+     ],
+     "model": "",
+     "label": "Fill the trough",
+     "range": 3.2,
+     "lines": [
+      "Button shoves the others aside to drink. Then all six of them lift their heads at once, and stare at the wood."
+     ]
+    },
+    {
+     "id": "boar",
+     "type": "kill",
+     "text": "Drive the boar out of the cabbages",
+     "spawn": {
+      "species": "boar",
+      "count": 1,
+      "pos": [
+       -351,
+       126
+      ],
+      "radius": 1.5
+     },
+     "speaker": "Tansy",
+     "on_start_lines": [
+      "Boar! There's a boar in the cabbages! It's eating the good ones!"
+     ]
+    },
+    {
+     "id": "elara",
+     "type": "talk",
+     "text": "Take a loaf to Elara, at her cottage by the trees",
+     "npc": "elara",
+     "set_flag": "knows_elara",
+     "give": {
+      "potion": 2
+     },
+     "speaker": "Maren",
+     "on_start_lines": [
+      "That's the third this week, and in broad daylight. They've never come out of the wood by day.",
+      "You've earned your bread. Take a loaf up to Elara as well, would you? The cottage by the trees, south of the field. She'll tell you she's eaten. She hasn't."
+     ],
+     "lines": [
+      "You've got straw in your hair. No, leave it. It suits you.",
+      "Maren sends bread because she thinks I forget to eat. ...What day is it?",
+      "It's six weeks since Grandmother walked into that wood with her notebook and her good lantern. You searched with me, you know how far we got. Everyone else has stopped asking.",
+      "And now the deer are coming out of it, and boars by daylight, and last night the wolves were singing all wrong. That isn't hunger. I know how it sounds.",
+      "Here, two draughts, for when you do something foolish. You always do. Go home before dark, will you? Promise me."
+     ]
+    },
+    {
+     "id": "sleep",
+     "type": "flag",
+     "flag": "farm_raided",
+     "text": "Go home, and sleep in your own bed",
+     "pos": [
+      -238.2,
+      90.8
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 15,
+    "xp": 40,
+    "items": {
+     "bread": 1
+    }
+   }
+  },
   "empty_pen": {
    "title": "The Empty Pen",
    "type": "main",
@@ -34,7 +145,20 @@
    "progress_lines": [
     "The trail goes south, into the wood. Please be careful."
    ],
+   "rev": 2,
    "steps": [
+    {
+     "id": "hear",
+     "type": "talk",
+     "text": "Speak with Maren at the broken pen",
+     "npc": "maren",
+     "lines": [
+      "They came straight through the fence. I heard the rail go and thought it was thunder.",
+      "Four goats gone. Two dead by the look of it, and two dragged off alive, God help them.",
+      "Wolves don't do this. Not in autumn, not with the wood full of deer. Garrick wants to take a torch to the lot of them. I'd rather know why first. Will you look?",
+      "Start with the fence. And if you go into those trees, go while there's light."
+     ]
+    },
     {
      "id": "fence",
      "text": "Look over the broken pen",
@@ -396,6 +520,2098 @@
    },
    "on_complete_flags": [
     "act1_begun"
+   ]
+  },
+  "empty_watch": {
+   "title": "The Empty Watch",
+   "type": "main",
+   "chapter": 1,
+   "region": "The West Road",
+   "auto": true,
+   "requires": [
+    "under_the_hill"
+   ],
+   "description": "Since the seal under the hill cracked, armour has been standing watch by the western roads at night, with nobody in it. Bram in Brickton has a gauntlet that one of them lost.",
+   "steps": [
+    {
+     "id": "bram",
+     "type": "talk",
+     "text": "Speak with Bram the Blacksmith in Brickton",
+     "npc": "smith",
+     "speaker": "Elara",
+     "on_start_lines": [
+      "Before we go looking for the other locks: Bram sent word. A drover brought him a gauntlet off the west road, and he won't have it in the shop overnight.",
+      "He's not a man who frightens. Go and see him, would you?"
+     ],
+     "lines": [
+      "Look at this. A drover found it lying on the west road. Go on. Touch the palm.",
+      "There. It closed. There's nobody in it, and it closed.",
+      "That's crown steel. Nobody's worked that since the old king's day. Thirty years at this fire, and I couldn't tell you how it was done.",
+      "There's more of them. They stand by the road at night with both hands on their swords, and people walk round. They come from a camp north of Valcourt, off the road to Whitecrest. Bring me what they're made of, and I'll learn it."
+     ]
+    },
+    {
+     "id": "camp",
+     "type": "reach",
+     "text": "Find the old camp north of Valcourt",
+     "pos": [
+      -615,
+      -335
+     ],
+     "radius": 24,
+     "lines": [
+      "Tents gone to rags, round a fire nobody has lit in two hundred years. And over it, both hands on their swords: the king's guard. All of it but the men."
+     ]
+    },
+    {
+     "id": "watch",
+     "type": "flag",
+     "flag": "muster_broken",
+     "text": "End the watch at the Last Muster",
+     "pos": [
+      -615,
+      -335
+     ]
+    },
+    {
+     "id": "roll",
+     "type": "flag",
+     "flag": "muster_roll",
+     "text": "Open the muster chest",
+     "pos": [
+      -617.5,
+      -329.6
+     ]
+    },
+    {
+     "id": "steel",
+     "type": "deliver",
+     "text": "Bring Bram two pieces of crown steel",
+     "npc": "smith",
+     "item": "crown_steel",
+     "count": 2,
+     "waiting": "I need two good pieces of it. The ones by the road will have some, if the camp's run out.",
+     "lines": [
+      "Give it here. ...It's been lying in wet grass and it's warm.",
+      "I had it wrong. It isn't folded. It's sworn. Somebody gave the metal their word, and it's been keeping it ever since. I know how that sounds.",
+      "But I can work it. Whatever you carry, I can make it better than it was: bring me the makings, tell me which, and we'll go at it four or five times over.",
+      "Take the pair. I've opened the fingers. They'll only close for you now."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 120,
+    "xp": 240,
+    "rep": 6,
+    "items": {
+     "crown_gauntlets": 1
+    }
+   }
+  },
+  "stone_hart": {
+   "title": "The Stone Hart",
+   "type": "main",
+   "chapter": 1,
+   "region": "The Hart's Ring",
+   "giver": "elara",
+   "requires": [
+    "empty_watch"
+   ],
+   "description": "Isolde's notebook has a drawing of nine stones in a ring, west of the road between Valcourt and Whitecrest, and of what lies asleep in the middle. 'The Hart keeps the Law,' she wrote. And under it, in another ink: 'Somebody has hurt it.'",
+   "offer": [
+    "I've been through Grandmother's notebook again. There's a drawing. Nine stones in a ring, and something lying down in the middle with its legs folded, like a deer in long grass.",
+    "Only there's a man beside it, for size, and he comes up to its knee.",
+    "'The Hart keeps the Law.' Then under that, in different ink: 'It is sick. Somebody has hurt it.' If that's the second lock, I want to see it. Will you come?"
+   ],
+   "accept": [
+    "West of the road, between Valcourt and Whitecrest. There's an avenue of small stones; I'll wait for you at the end of it. And we're only going to look."
+   ],
+   "progress_lines": [
+    "It's in pain. You can see it is. Get those crystals off it, and don't stand under it."
+   ],
+   "steps": [
+    {
+     "id": "ring",
+     "type": "reach",
+     "text": "Follow the avenue of stones to the Hart's Ring",
+     "pos": [
+      -768,
+      -315
+     ],
+     "radius": 9,
+     "lines": [
+      "Nine stones, each taller than a house door. One of them is lying in pieces, and the break is clean and new. Something very heavy ran straight into it.",
+      "In the middle of the ring, something breathes."
+     ]
+    },
+    {
+     "id": "hart",
+     "type": "flag",
+     "flag": "hart_free",
+     "text": "Break the crystals that are hurting the Stone Hart",
+     "pos": [
+      -790,
+      -320
+     ]
+    },
+    {
+     "id": "floor",
+     "type": "inspect",
+     "text": "Look at the empty place in the floor",
+     "pos": [
+      -790,
+      -320
+     ],
+     "model": "",
+     "label": "Look at the floor",
+     "range": 3.4,
+     "lines": [
+      "Five hollows in a ring round a sixth, the size of two hands. The stone at its edge is bright. Whatever was set here was cut out, neatly, by somebody with the right tools and plenty of time.",
+      "On the rope between the Hart's antlers hang four stones, each with its sign: blade, coin, drum, wave. The fifth cord has been cut as well. The crown is gone.",
+      "The Law was here. Now somebody has it."
+     ]
+    },
+    {
+     "id": "elara",
+     "type": "talk",
+     "text": "Show Elara the shard",
+     "npc": "elara",
+     "lines": [
+      "You pulled that out of it? With your hands? ...Of course you did.",
+      "Look at this end. It's flat. That's from a hammer. Somebody stood on that poor creature's head while it slept, and drove this in.",
+      "So the seal didn't only crack. Somebody took the Law out of its lock, and made sure the one thing that could have stopped them couldn't.",
+      "And there's a maker's mark. A crown, with a stroke through it. That isn't old. I've seen it on the tax chests, when they come through from Valcourt."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 150,
+    "xp": 320,
+    "rep": 8,
+    "items": {
+     "elixir": 3
+    }
+   },
+   "on_complete_flags": [
+    "law_missing"
+   ]
+  },
+  "where_it_comes_up": {
+   "title": "Where It Comes Up",
+   "type": "side",
+   "region": "The Western Meadows",
+   "giver": "elara",
+   "requires": [
+    "under_the_hill"
+   ],
+   "description": "The sickness under the barrow has found other ways out. In two places in the western meadows the ground has gone black, and beasts that drink there don't stay beasts for long.",
+   "offer": [
+    "It isn't only the barrow. The ground's gone black in two places out west, below the ring road. I went as near as I dared.",
+    "There's a crystal in the middle of each, as tall as you are, and it hums. I think it feeds them. The wolves there have it growing out of their backs.",
+    "If you broke it, I think the ground would heal by itself. Will you try?"
+   ],
+   "accept": [
+    "See to the beasts first: it drinks from them. And when the light runs out along the ground, jump."
+   ],
+   "progress_lines": [
+    "Break the big crystal in the middle, and the rest should let go."
+   ],
+   "steps": [
+    {
+     "id": "scars",
+     "text": "Heal the sick ground in the western meadows",
+     "goals": [
+      {
+       "type": "flag",
+       "flag": "healed:weeping_field",
+       "text": "Break the heart of the Weeping Field",
+       "pos": [
+        -640,
+        70
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "healed:thornhollow",
+       "text": "Break the heart of Thornhollow",
+       "pos": [
+        -663,
+        250
+       ]
+      }
+     ]
+    },
+    {
+     "id": "elara",
+     "type": "talk",
+     "text": "Tell Elara the ground is healing",
+     "npc": "elara",
+     "lines": [
+      "I felt it. I was cutting yarrow, and the wind changed, and it smelled of rain again.",
+      "It'll come back. Not this week, but it will, for as long as whatever is underneath stays sick. You don't cure a fever by wiping somebody's forehead.",
+      "But you do still wipe it. Here. Thank you."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 140,
+    "xp": 260,
+    "rep": 6,
+    "items": {
+     "elixir": 2
+    }
+   }
+  },
+  "the_mark": {
+   "title": "The Mark",
+   "type": "main",
+   "chapter": 1,
+   "region": "Brickton",
+   "auto": true,
+   "requires": [
+    "stone_hart"
+   ],
+   "description": "The shard that was driven into the Hart carries Valcourt's mark. Bram knows every smith this side of the mountains. And somebody at his forge knows what the mark on your arm is.",
+   "steps": [
+    {
+     "id": "bram",
+     "type": "talk",
+     "text": "Show Bram the shard",
+     "npc": "smith",
+     "speaker": "",
+     "on_start_lines": [
+      "@elara Bram will know that mark for certain. He can tell a smith by the hammer, the way I can tell a cook by the soup.",
+      "@elara And I'm coming with you. Not to the next hill. All the way. I've packed.",
+      "@elara Don't look at me like that. You pull spikes out of giants with your bare hands. Somebody has to carry bandages."
+     ],
+     "lines": [
+      "Give it here. ...Crown steel, drawn thin, and cooled in something it didn't like. It's violet right through.",
+      "And that's Valcourt's mark. The old king's crown with a stroke across it.",
+      "Lord Odran had it cut the year he stopped looking for an heir. You'll find it on every tax chest in the west.",
+      "One smith there could have made this. But he'd need telling where to stand, and on what, and when it was asleep.",
+      "@scholar Now that is a very good question. Who told him?"
+     ]
+    },
+    {
+     "id": "aldric",
+     "type": "talk",
+     "text": "Speak with the stranger by the forge",
+     "npc": "scholar",
+     "set_flag": "met_aldric",
+     "lines": [
+      "You should put a glove on that hand. Some people would know what it is, and not all of them would ask politely.",
+      "My name is Aldric. I have spent my life on one question, and you seem to be wearing the answer.",
+      "It's a seal. The one that lay under your barrow. When it broke, it looked for somewhere else to be, and there you stood.",
+      "@elara My grandmother wrote about it. Here. She thought there were five.",
+      "May I? ...She presses hard, your grandmother. One can read it from the back of the page. I never had the pleasure.",
+      "She's quite right. Five, one to each realm. The Law was yours. If it has been taken, I should like to see the lock.",
+      "Would you show me the Hart? I'll go on ahead. I walk slowly, and I enjoy it."
+     ]
+    },
+    {
+     "id": "ring",
+     "type": "flag",
+     "flag": "hart_turned",
+     "text": "Meet Aldric at the Hart's Ring",
+     "pos": [
+      -771,
+      -315
+     ]
+    },
+    {
+     "id": "lesson",
+     "type": "flag",
+     "flag": "oathguard_learned",
+     "text": "Learn to hold the oath",
+     "pos": [
+      -790,
+      -320
+     ]
+    },
+    {
+     "id": "after",
+     "type": "talk",
+     "text": "Speak with Aldric",
+     "npc": "scholar",
+     "event": "aldric_leaves",
+     "lines": [
+      "Oathguard. It was the first one anybody learned. A ploughman thought of it, I believe. It's usually a ploughman.",
+      "Now listen, because I won't be here tomorrow. Whoever has the Law can make an oath that does not end.",
+      "You have met the king's guard. They won't stop for a sword. They swore to a crown, and it never let them go.",
+      "Only the crown's own blood can do that.",
+      "@elara There isn't any. The old king's house died out in the plague winter. Everybody knows that.",
+      "Everybody does. It's a strange thing, everybody. Ask your priest what he wrote down that week. They write it all down.",
+      "I'm taking the long way round. But we'll meet again. I am quite sure of it."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 80,
+    "xp": 260,
+    "rep": 4,
+    "items": {
+     "potion": 2
+    }
+   }
+  },
+  "the_falconer": {
+   "title": "The King's Falconer",
+   "type": "main",
+   "chapter": 1,
+   "region": "Whitecrest Hills",
+   "auto": true,
+   "requires": [
+    "the_mark"
+   ],
+   "description": "Only the crown's own blood can let the king's guard go, and everybody knows the old king's house is dead. But the priest who wrote it down has had twenty-one years to think about it.",
+   "steps": [
+    {
+     "id": "ambrose",
+     "type": "talk",
+     "text": "Ask Father Ambrose about the old king's house",
+     "npc": "aldric",
+     "lines": [
+      "The royal house? That was the plague winter. I was the youngest here, so I held the candle while my master wrote.",
+      "The king died on a Monday, his son on the Thursday. We buried them at night, so that nobody would stand close together.",
+      "And a little girl, four years old. It's in the register, at the back of the library. The page with wax on it.",
+      "I never liked that page. Go on. You look like somebody who puts things back where they found them."
+     ]
+    },
+    {
+     "id": "register",
+     "type": "inspect",
+     "text": "Find the page with wax on it",
+     "pos": [
+      -296.6,
+      164.4
+     ],
+     "model": "",
+     "label": "Open the old register",
+     "range": 2.0,
+     "lines": [
+      "Small, quick writing. 'Edmund, king. Aurel, his son.' And under them: 'Maelis, the son's daughter, aged four.'",
+      "The line about the child has been crossed out. One careful stroke, the way you put right a mistake.",
+      "In the margin, a falcon as small as a fingernail, and: 'The falconer took her. Mender forgive me, I wrote dead.'",
+      "@elara The king's falconers had their hides in the hills above Whitecrest. Grandmother used to buy feathers there.",
+      "@elara She'd be twenty-five. Think of it. She'd be older than me."
+     ]
+    },
+    {
+     "id": "falcon",
+     "type": "flag",
+     "flag": "mews_found",
+     "text": "Look for falcons in the hills above Whitecrest",
+     "pos": [
+      -516,
+      -606
+     ]
+    },
+    {
+     "id": "riders",
+     "type": "flag",
+     "flag": "riders_beaten",
+     "text": "Stop Lord Odran's soldiers",
+     "pos": [
+      -630,
+      -690
+     ]
+    },
+    {
+     "id": "perrin",
+     "type": "talk",
+     "text": "Speak with the last of the soldiers",
+     "npc": "perrin",
+     "event": "gauntlet",
+     "lines": [
+      "Don't. Please. I'm Perrin. I'm from Brickton, I'm nobody. My mother sells eggs.",
+      "I'd put it down if I could. It won't open. We swore in spring, with his hand on our heads, and it hasn't opened since.",
+      "I sleep with it. I eat with the other one.",
+      "@elara Let me see. ...There's no lock on it. There's nothing holding it. It's only shut.",
+      "@maelis Oh, for pity's sake. Let the boy go."
+     ]
+    },
+    {
+     "id": "freed",
+     "type": "choose",
+     "text": "Tell Perrin where to go",
+     "npc": "perrin",
+     "flag": "perrin",
+     "lines": [
+      "...It opened. How did you do that?",
+      "@maelis I didn't do anything. I only said it.",
+      "@elara You said it, and it let go. Nobody can do that. Nobody but...",
+      "@maelis Don't. I have gone twenty-one years without anybody saying it out loud.",
+      "@perrin What do I do now? I've still got the coat on."
+     ],
+     "options": [
+      {
+       "id": "home",
+       "event": "perrin_goes",
+       "text": "Go home, Perrin.",
+       "lines": [
+        "Home. Yes. ...The yellow house, by the well. Is it still yellow?"
+       ]
+      },
+      {
+       "id": "tell",
+       "event": "perrin_goes",
+       "text": "Go back, and tell the others it can be undone.",
+       "lines": [
+        "They won't believe me. ...Some of them will. Dunstan's lot will. All right. All right."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "maelis",
+     "type": "choose",
+     "text": "Speak with the falconer",
+     "npc": "maelis",
+     "flag": "maelis_promise",
+     "event": "met_maelis",
+     "lines": [
+      "Sit down. Not there, that's the bird's.",
+      "I was four. I remember a red carpet, and a cold hand, and then a very long time under a cloak with a falcon.",
+      "He called me Mae. When I was twelve he told me the rest. Then he said: now you know it, so now you can forget it.",
+      "I know what you want. Forty men are standing in a field, and I could let them go. And then there'd be something else.",
+      "So before I pick up my coat. Nobody puts a crown on my head unless I say so. Can you promise me that?"
+     ],
+     "options": [
+      {
+       "id": "given",
+       "event": "promise",
+       "text": "Nobody crowns you unless you say so. You have my word.",
+       "lines": [
+        "...People don't usually say it as if it weighed anything. All right.",
+        "After dark, then, when they're up. I'll meet you at their camp. Bring the list you took out of the chest."
+       ]
+      },
+      {
+       "id": "refused",
+       "event": "promise",
+       "text": "I can't promise what other people will do.",
+       "lines": [
+        "That's honest. I'd have liked the other answer.",
+        "I'm coming anyway. Not for you. For them. After dark, at their camp. Bring the list you took out of the chest."
+       ]
+      },
+      {
+       "id": "",
+       "text": "Let me think.",
+       "lines": [
+        "Think. I'll feed him. He gets short with people when he's hungry, and so do I."
+       ]
+      }
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 120,
+    "xp": 340,
+    "rep": 4,
+    "items": {
+     "elixir": 1
+    }
+   },
+   "on_complete_flags": [
+    "met_maelis"
+   ]
+  },
+  "word_from_the_crown": {
+   "title": "Word from the Crown",
+   "type": "main",
+   "chapter": 1,
+   "region": "The Last Muster",
+   "auto": true,
+   "requires": [
+    "the_falconer"
+   ],
+   "description": "Forty of the old king's guard swore to stand by their fire until word came. No word came. Maelis Caldor has a list of their names, and the only voice that can end it.",
+   "steps": [
+    {
+     "id": "night",
+     "type": "flag",
+     "flag": "roll_begun",
+     "text": "Meet Maelis at the Last Muster after dark",
+     "pos": [
+      -615,
+      -335
+     ]
+    },
+    {
+     "id": "roll",
+     "type": "flag",
+     "flag": "roll_called",
+     "text": "Keep them off Maelis until she has read every name",
+     "pos": [
+      -615,
+      -335
+     ]
+    },
+    {
+     "id": "maelis",
+     "type": "talk",
+     "text": "Speak with Maelis",
+     "npc": "maelis",
+     "set_flag": "the_word",
+     "lines": [
+      "That's all of them. ...That's all of them.",
+      "He made a mark for every night. The captain. Eleven years of them, in rows of seven, very neat.",
+      "And the oath is on the first page. It's in a Caldor hand. My own family wrote it, and then nobody sent word.",
+      "@elara You aren't him. That was two hundred years ago.",
+      "@maelis No. But there's nobody else left to be ashamed of it, so I'll have to do it properly.",
+      "@maelis If you meet any more of them on the roads, you have my word. I mean that. You have it. Use it."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 100,
+    "xp": 420,
+    "rep": 8,
+    "items": {
+     "oath_gold": 2
+    }
+   }
+  },
+  "house_of_valcourt": {
+   "title": "The House of Valcourt",
+   "type": "main",
+   "chapter": 1,
+   "region": "Valcourt",
+   "auto": true,
+   "requires": [
+    "word_from_the_crown"
+   ],
+   "description": "Lord Odran is only as strong as the people who stand behind him. There is a book their oaths are written in, a chest of pay they haven't seen, and a captain who has started counting.",
+   "steps": [
+    {
+     "id": "plan",
+     "type": "talk",
+     "text": "Make a plan with Maelis",
+     "npc": "maelis",
+     "lines": [
+      "He'll know by now. Somebody will have told him there's a woman with a bird who opens hands.",
+      "@elara Then we go to him before he comes to us.",
+      "@maelis The three of us. Through the front gate. Past all those people who can't put their swords down.",
+      "@maelis So, fewer people. There's a book. They write their names in it when they swear. It's in his study, upstairs.",
+      "@maelis There's a wagon of tax money on the west road, every day. Half his guard haven't been paid since summer.",
+      "@maelis And there's his captain, Thessaly Marr, at the post on the west road. She counts things. I think she's frightened.",
+      "@maelis Any one of those would help. All three would help more. Come and find me here when you're ready."
+     ]
+    },
+    {
+     "id": "ways",
+     "text": "Do one of these, or all three",
+     "goals": [
+      {
+       "type": "flag",
+       "flag": "valcourt_book",
+       "optional": true,
+       "text": "The Book: the servants' door, at night",
+       "place": "The Book",
+       "pos": [
+        -583,
+        -92
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "tax_pay",
+       "optional": true,
+       "text": "The Pay: the wagon on the road, by day",
+       "place": "The Pay",
+       "pos": [
+        -704,
+        -3
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "marr_turned",
+       "optional": true,
+       "text": "The Captain: the west road post",
+       "place": "The Captain",
+       "pos": [
+        -715,
+        -210
+       ]
+      },
+      {
+       "type": "talk",
+       "text": "Tell Maelis you are ready",
+       "npc": "maelis",
+       "needs_any": [
+        "valcourt_book",
+        "tax_pay",
+        "marr_turned"
+       ],
+       "waiting": [
+        "Not yet. We'd be three people walking into a wall. The book, the money or the captain. Start with one."
+       ],
+       "lines": [
+        "Is that enough? No, don't answer. You'd say yes, and I'd believe you.",
+        "@elara He has his supper at dusk. He'll hate it.",
+        "@maelis Then dusk. At his front gate, like guests."
+       ]
+      }
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 160,
+    "xp": 420,
+    "rep": 6,
+    "items": {
+     "elixir": 2
+    }
+   }
+  },
+  "the_iron_crown": {
+   "title": "The Iron Crown",
+   "type": "main",
+   "chapter": 1,
+   "region": "Valcourt",
+   "auto": true,
+   "requires": [
+    "house_of_valcourt"
+   ],
+   "description": "At dusk, at the front gate, like guests. Lord Odran has the Law on his arm and an iron crown on his head, and he believes that he is the only thing holding the roof up.",
+   "steps": [
+    {
+     "id": "gate",
+     "type": "flag",
+     "flag": "court_entered",
+     "text": "Walk in at Valcourt's front gate at dusk",
+     "pos": [
+      -700,
+      -112
+     ]
+    },
+    {
+     "id": "fight",
+     "type": "flag",
+     "flag": "odran_beaten",
+     "text": "Defeat Lord Odran",
+     "pos": [
+      -662,
+      -112
+     ]
+    },
+    {
+     "id": "stone",
+     "type": "flag",
+     "flag": "law_taken",
+     "text": "Take back the Law",
+     "pos": [
+      -645,
+      -112
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 300,
+    "xp": 700,
+    "rep": 10,
+    "items": {
+     "oath_gold": 3,
+     "elixir": 2
+    }
+   }
+  },
+  "who_wears_it": {
+   "title": "Who Wears It",
+   "type": "main",
+   "chapter": 1,
+   "region": "Valcourt",
+   "auto": true,
+   "requires": [
+    "the_iron_crown"
+   ],
+   "description": "The iron crown is lying on the steps of Valcourt, and everybody is looking at you.",
+   "steps": [
+    {
+     "id": "hear",
+     "text": "Decide who has the crown of the west",
+     "goals": [
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "Hear Maelis",
+       "npc": "maelis",
+       "lines": [
+        "I've been watching the kitchen windows. Somebody lit a lamp up there, and nobody told them to.",
+        "I don't know what a queen does. I know what a falconer does. You feed them, and you open your hand.",
+        "I read forty names out loud. I'd do a good deal never to have to do that again.",
+        "So ask me. If you want to know, ask me. Don't hand it to me like a plate."
+       ]
+      },
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "Hear Lord Odran",
+       "npc": "odran",
+       "set_flag": "odran_heard",
+       "lines": [
+        "I know every drain in this country, and every debt. She knows birds. I don't say that to be unkind.",
+        "Give me the stone for one moment more. Not on my arm. Under my hand.",
+        "Let me swear on it, in front of all of them. To the Law this time, and not to me.",
+        "Then I could not break it if I wanted to. That is what it's for, isn't it? I had it the wrong way round."
+       ]
+      },
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "Hear Captain Marr",
+       "npc": "marr",
+       "lines": [
+        "You're asking me? I've got nineteen people standing on a lawn, looking at their own fingers.",
+        "It gets decided at four tables anyway. Brickton, Swanmere, Whitecrest, here. They just never sit at the same one.",
+        "Put them in one room. Let them shout. I'd sleep better, listening to people shout."
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "crown",
+       "text": "Take up the iron crown, and decide",
+       "pos": [
+        -648.5,
+        -112
+       ]
+      }
+     ]
+    },
+    {
+     "id": "nell",
+     "type": "talk",
+     "text": "Speak with Nell, the maid",
+     "npc": "vc_maid",
+     "event": "act_ends",
+     "on_start_lines": [
+      "@elara Wait. That girl by the door has been trying to catch my eye for an hour."
+     ],
+     "lines": [
+      "It's you, miss. You smell of thyme. There was an old lady here in the autumn, and she smelled just the same.",
+      "@elara What old lady?",
+      "@vc_maid Small. Quick hands. She wanted to warn his lordship about something under a hill. He had her shown out. Politely.",
+      "@vc_maid There was a gentleman waiting for her at the gate, with a lantern. In the middle of the day, miss!",
+      "@vc_maid They took the east road. She didn't look back. I thought: she looks like someone who's being very careful.",
+      "@elara ...East. She's alive. She walked out of that hill, and she's alive, and she went east.",
+      "@elara Who carries a lantern in the middle of the day?"
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 200,
+    "xp": 600,
+    "rep": 12,
+    "items": {
+     "oath_gold": 2
+    }
+   },
+   "on_complete_flags": [
+    "act1_done"
+   ]
+  },
+  "no_such_person": {
+   "title": "No Such Person",
+   "type": "main",
+   "chapter": 2,
+   "region": "Hanakawa",
+   "auto": true,
+   "requires": [
+    "who_wears_it"
+   ],
+   "description": "Elara's grandmother went east. On the way there, at the Vermilion Keep, Captain Rhen has a bag of letters that came back from Hanakawa, for people nobody there has ever heard of.",
+   "steps": [
+    {
+     "id": "rhen",
+     "type": "talk",
+     "text": "Speak with Captain Rhen at the Vermilion Keep",
+     "npc": "keep_captain",
+     "give": {
+      "returned_letters": 1
+     },
+     "on_start_lines": [
+      "@elara East. The Vermilion Keep is on the way, and Captain Rhen hears about everybody who uses that road."
+     ],
+     "lines": [
+      "An old woman with quick hands, and a man with a lantern? In the daytime? No. But sit down. I've something odder.",
+      "Nineteen letters. Every one of them went to Hanakawa this year, and every one came back. 'No such person.'",
+      "This one's from my sister, to her boy. Tatsuo. He makes pots there. Eleven years. I've drunk out of them.",
+      "The carrier says nobody in the town has heard of him. Not his neighbours. Not the man who sold him his clay.",
+      "@elara Nineteen people don't all move away on the quiet.",
+      "@keep_captain And here's what keeps me up. Last week I had to read the envelope to remember his name. My own nephew.",
+      "Take the bag. Ask at the bridge, ask next door. And write down what they say before you sleep on it."
+     ]
+    },
+    {
+     "id": "sato",
+     "type": "talk",
+     "text": "Ask the watchman on Hanakawa's bridge about the letters",
+     "npc": "hk_guard",
+     "lines": [
+      "Letters for whom? Kanta, cooper. Old Mother Ine. Tatsuo, potter. No. No. And no.",
+      "I stand here every night of the year. I know this town by its coughs. There are no such people.",
+      "There's a Takeya Pottery, up the street on the left. It's empty. It has always been empty.",
+      "@elara Who paints a sign for a shop that has always been empty?",
+      "@hk_guard ...It's a good sign, too. You know, nobody has ever asked me that."
+     ]
+    },
+    {
+     "id": "pottery",
+     "text": "Look round Takeya Pottery",
+     "goals": [
+      {
+       "type": "inspect",
+       "text": "The kettle",
+       "place": "Takeya Pottery",
+       "pos": [
+        -472.77,
+        455.24
+       ],
+       "model": "",
+       "label": "Touch the kettle",
+       "range": 2.0,
+       "pickup_anim": false,
+       "event": "kettle",
+       "lines": [
+        "It hangs over a dead fire, and the iron is still warm. Somebody meant to be back before it boiled.",
+        "@elara One cup. He's put the leaves in already."
+       ]
+      },
+      {
+       "type": "inspect",
+       "text": "The plates on the shelf",
+       "place": "Takeya Pottery",
+       "pos": [
+        -474.19,
+        449.3
+       ],
+       "model": "",
+       "label": "Turn over a plate",
+       "range": 2.2,
+       "event": "plate",
+       "lines": [
+        "A row of plates, all made by one hand. Under the foot of each there is a scratch, the sort a careless potter leaves.",
+        "Your arm goes warm. And it isn't a scratch any more. It says TATSUO.",
+        "@elara There's nothing there. It's only a... oh. Oh, how did I not see that?",
+        "@elara It's the mark. You touched it, and then I could read it. Do that again. Do the next one."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "osen",
+     "type": "talk",
+     "text": "Ask his neighbour Osen, in the street",
+     "npc": "hk_osen",
+     "lines": [
+      "Takeya? It's been empty as long as I can remember.",
+      "Somebody used to leave plates on my step at New Year. Beautiful plates. I never found out who.",
+      "@elara They're signed. Look. Here.",
+      "@hk_osen Are they? ...Where? ...That's silly. I've got something in my eye. I don't know why I should cry about a plate.",
+      "Ask Kihei, at the tea house. Everybody who comes through here sits down there first."
+     ]
+    },
+    {
+     "id": "kihei",
+     "type": "talk",
+     "text": "Ask Kihei at the Kikuya Teahouse",
+     "npc": "hk_kihei",
+     "lines": [
+      "A man with a lantern. Yes. In spring. He asked for a table by the wall, and he never touched his tea.",
+      "And lately there's a ronin. Straw hat. He's outside a different house every few nights. In the morning that house is...",
+      "Well, it's empty. They're always empty, those houses. It's a funny place for a man to stand.",
+      "Last night he was across from Umeya, the cloth shop. He only comes at dusk. He pays for his tea and says nothing.",
+      "@elara ...Kihei. Who is that? Out there, with the broom?"
+     ]
+    },
+    {
+     "id": "isolde",
+     "type": "flag",
+     "flag": "isolde_found",
+     "text": "Go with Elara to the woman with the broom",
+     "pos": [
+      -438.55,
+      429.22
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 150,
+    "xp": 480,
+    "rep": 4,
+    "rep_with": "hanakawa",
+    "items": {
+     "elixir": 1
+    }
+   }
+  },
+  "straw_hat": {
+   "title": "The Man in the Straw Hat",
+   "type": "main",
+   "chapter": 2,
+   "region": "Hanakawa",
+   "auto": true,
+   "requires": [
+    "no_such_person"
+   ],
+   "description": "A ronin in a straw hat stands outside a house in Hanakawa, and in the morning nobody has ever lived there. Last night he was across the street from Ume, who sells cloth.",
+   "steps": [
+    {
+     "id": "dusk",
+     "type": "flag",
+     "flag": "ronin_met",
+     "text": "Wait for the ronin across from Umeya at dusk",
+     "pos": [
+      -445.62,
+      453.54
+     ]
+    },
+    {
+     "id": "duel",
+     "type": "flag",
+     "flag": "ronin_fought",
+     "text": "Hold your own against the ronin",
+     "pos": [
+      -450.43,
+      450.43
+     ]
+    },
+    {
+     "id": "kaizen",
+     "type": "choose",
+     "text": "Speak with the ronin",
+     "npc": "kaizen",
+     "flag": "kaizen_asked",
+     "event": "kaizen_joins",
+     "lines": [
+      "You can still say her name. ...Say it again.",
+      "@elara Whose? ...There was a woman. She sold me a ribbon this morning. There was a woman, wasn't there?",
+      "@kaizen Ume. By tomorrow it will be an empty shop, and people will say it always was. That's how he does it.",
+      "Kaizen. That's what I'm called. I had more of a name than that. He taught me to hold a sword when I was six.",
+      "Ten years ago the clan gave us both the same order. There was a village, up behind those mountains. I said no.",
+      "They took my house for it, and my name, and my father's grave. He said yes. And in the morning they wrote in the book",
+      "that he had done it by himself, for no reason, and then they cut his name out of it.",
+      "@elara Out of a book. How do you make people forget a man by cutting up a book?",
+      "@kaizen You don't. For ten years he was only a man nobody talked to. This spring somebody gave him a stone.",
+      "What you call a thing, in front of that stone, it is. And they had called him a shadow.",
+      "Now he goes to the people who signed the order. One a night. He takes their names, and there's an empty house.",
+      "I've been late to every one of them. I'd like to be on time once."
+     ],
+     "options": [
+      {
+       "id": "together",
+       "text": "Then don't go alone.",
+       "lines": [
+        "I walk by myself.",
+        "@elara So do we. We could do it next to each other.",
+        "@kaizen ...Hm. You talk a lot. All right."
+       ]
+      },
+      {
+       "id": "useful",
+       "text": "You fight well. That will do.",
+       "lines": [
+        "That's what they said the last time.",
+        "@elara We're nicer than they were.",
+        "@kaizen We'll see. All right."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "shiori",
+     "type": "talk",
+     "text": "Speak with the young woman at the foot of Kasumi Keep",
+     "npc": "shiori",
+     "set_flag": "pass_open",
+     "give": {
+      "kasumi_seal": 1
+     },
+     "event": "shiori_goes",
+     "lines": [
+      "You're the ones who go round asking about people. Good. Nobody does. Shiori Kasumi. That's my grandfather's keep.",
+      "He hasn't come down for a month. He has a hundred lamps up there, and he counts them. So I read the book instead.",
+      "This is the clan's register. Everybody who ever served us. Look at this page. It isn't torn. It was cut.",
+      "With a very good knife, along a ruler. You don't do that in a temper. So whose name was it?",
+      "That's the first question. The second one is what he had done, that somebody needed a knife.",
+      "@kaizen ...It's there. Between those two lines. I used to be able to read it.",
+      "@shiori There's a road behind the town that goes nowhere, with a guard on it. He says he's there so nobody gets lost.",
+      "Here's Grandfather's seal. They'll let you by. And come back and tell me. Everybody else tells me about the weather."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 180,
+    "xp": 560,
+    "rep": 5,
+    "rep_with": "hanakawa",
+    "items": {
+     "elixir": 1
+    }
+   }
+  },
+  "off_the_map": {
+   "title": "The Road Off the Map",
+   "type": "main",
+   "chapter": 2,
+   "region": "The Old Pass",
+   "auto": true,
+   "requires": [
+    "straw_hat"
+   ],
+   "description": "Behind Hanakawa a road goes up into the mountains, and it is on no map. Shiori Kasumi has given you her grandfather's seal, and one more question than you came with.",
+   "steps": [
+    {
+     "id": "guard",
+     "type": "talk",
+     "text": "Show the seal to the guard on the mountain road",
+     "npc": "pass_guard",
+     "event": "guard_steps_aside",
+     "lines": [
+      "Road's closed. It doesn't go anywhere. I'm here so that people don't get lost on it.",
+      "@elara How long have you been standing here?",
+      "@pass_guard Nine winters. ...Is that the lord's seal? Then I didn't see you. That's easy, round here.",
+      "If you find out where it goes, I'd like to know. I've had a lot of time to wonder."
+     ]
+    },
+    {
+     "id": "monkeys",
+     "type": "flag",
+     "flag": "pass_clear",
+     "text": "Climb the pass",
+     "pos": [
+      -659.03,
+      647.71
+     ]
+    },
+    {
+     "id": "over",
+     "type": "flag",
+     "flag": "tsukimi_seen",
+     "text": "Go on over the pass",
+     "pos": [
+      -742.47,
+      746.71
+     ]
+    },
+    {
+     "id": "natsu",
+     "type": "talk",
+     "text": "Speak with the old woman by the hearth",
+     "npc": "natsu",
+     "set_flag": "natsu_met",
+     "lines": [
+      "You came over the pass, in all that snow, on foot. You're either lost or you're honest. Sit. There's soup. It's radish.",
+      "Natsu. That's Goro on the roof, and Hana telling him how. Riku is behind the woodpile. He's never seen a stranger.",
+      "And Sayo has the boat. That's the whole of Tsukimi. There used to be a hundred and forty of us.",
+      "@kaizen I know.",
+      "@natsu I know you know. You stood up there by the shrine that evening with your hat in your hands. I saw you.",
+      "You wouldn't do it. And you didn't come down and tell us, either. That's two things, not one. ...Eat something.",
+      "Once a year everybody here set a lantern on the lake and said out loud the worst thing they had done.",
+      "And after that nobody ever spoke of it again. It was a good custom. You'd be surprised what people carry about.",
+      "That year we had starved, with the lord's storehouse full. And he'd written in his book that he shared the rice.",
+      "My husband was going to say so, out there, in front of everybody. The clan got to hear of it.",
+      "@elara They burned a whole village, so that one man wouldn't say one sentence?",
+      "@natsu Yes, dear. That is what they did.",
+      "The one who lit it had learned the sword here, in the temple. His name hung over the door with the others.",
+      "The crow-men had it down the winter after. They like a thing with gold in it. Four pieces, four nests, round the lake."
+     ]
+    },
+    {
+     "id": "scraps",
+     "text": "Take the four pieces of the name board out of the crow-men's nests",
+     "goals": [
+      {
+       "type": "flag",
+       "flag": "scrap_1",
+       "text": "The burnt house by the east path",
+       "place": "A nest",
+       "pos": [
+        -816.01,
+        782.06
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "scrap_2",
+       "text": "The ruin on the west shore",
+       "place": "A nest",
+       "pos": [
+        -773.58,
+        866.92
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "scrap_3",
+       "text": "Under the willow on the east shore",
+       "place": "A nest",
+       "pos": [
+        -885.3,
+        803.28
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "scrap_4",
+       "text": "The old one, at the far end of the lake",
+       "place": "A nest",
+       "pos": [
+        -835.8,
+        882.47
+       ]
+      }
+     ]
+    },
+    {
+     "id": "read",
+     "type": "talk",
+     "text": "Bring the pieces to Natsu",
+     "npc": "natsu",
+     "set_flag": "name_read",
+     "lines": [
+      "Let me see. They've chewed that one. ...T. E. R. U. 'Teru.' That's an old word. It means a light.",
+      "And what's left of him calls itself Kage, and that's a shadow. So that was the whole of it. A light, and what it throws.",
+      "What a thing to call a baby. Somebody must have been very happy that day.",
+      "@kaizen Te... ...No. I can hear it. It won't stay in my mouth.",
+      "@natsu It won't stay in anybody's. It was cut out, in front of that stone. It'd have to be put back where he can see it.",
+      "Go up and ask the lions. First and Last. They hear every name that goes up those stairs. And be polite. They mind that."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 220,
+    "xp": 760,
+    "rep": 6,
+    "rep_with": "hanakawa",
+    "items": {
+     "elixir": 2
+    }
+   }
+  },
+  "first_and_last": {
+   "title": "First and Last",
+   "type": "main",
+   "chapter": 2,
+   "region": "Tsukimi",
+   "auto": true,
+   "requires": [
+    "off_the_map"
+   ],
+   "description": "Two temple lions of old stone sit at the gate above Tsukimi. One has his mouth open, to say the first word. The other keeps his shut, to hold the last. They fight by a rule: one at a time, face to face, and the other waits.",
+   "steps": [
+    {
+     "id": "stair",
+     "type": "flag",
+     "flag": "lions_greeted",
+     "text": "Climb the stair to the temple",
+     "pos": [
+      -917.83,
+      886.72
+     ]
+    },
+    {
+     "id": "lions",
+     "type": "flag",
+     "flag": "lions_free",
+     "text": "Meet First as the rule asks: one at a time, face to face",
+     "pos": [
+      -917.83,
+      886.72
+     ]
+    },
+    {
+     "id": "hollow",
+     "type": "inspect",
+     "text": "Look inside the temple hall",
+     "place": "The hall",
+     "pos": [
+      -927.37,
+      896.26
+     ],
+     "model": "",
+     "label": "Look into the hollow",
+     "range": 2.4,
+     "pickup_anim": false,
+     "lines": [
+      "Behind the altar there is a hollow in the rock, the size of two fists. Something lay in it for a very long time.",
+      "On the floor in front of it is a ring of lamp black, quite round. A lantern stood there, burning, for hours.",
+      "@elara He didn't break in. Look, there isn't a scratch. He just stood here with his light and talked to them.",
+      "@kaizen It was the spring festival. Nobody had put a lantern on that lake for ten years. And then one night somebody did.",
+      "@elara A man with a lantern. Again. ...He talked to my grandmother. He talked to your teacher. What does he say to people?"
+     ]
+    },
+    {
+     "id": "step",
+     "type": "flag",
+     "flag": "phantom_learned",
+     "text": "Go back to First",
+     "pos": [
+      -917.83,
+      886.72
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 200,
+    "xp": 900,
+    "rep": 6,
+    "rep_with": "hanakawa",
+    "items": {
+     "oath_gold": 2
+    }
+   }
+  },
+  "nightfall": {
+   "title": "Nightfall",
+   "type": "main",
+   "chapter": 2,
+   "region": "Hanakawa",
+   "auto": true,
+   "requires": [
+    "first_and_last"
+   ],
+   "description": "There are two names left on the order. One is a blank line, where Kaizen wouldn't sign. The other is the old lord's, and he is sitting up there in the keep with a hundred lamps.",
+   "steps": [
+    {
+     "id": "shiori",
+     "type": "talk",
+     "text": "Tell Shiori what you found",
+     "npc": "shiori",
+     "on_start_lines": [
+      "@kaizen That's the bell of the keep. Down in the town. ...Nobody has rung that since I was a boy."
+     ],
+     "lines": [
+      "You came back. I rang the bell. I didn't know what else to do that was loud.",
+      "@elara There was a village. It's called Tsukimi. A hundred and forty people.",
+      "@shiori ...'Shared with all, the winter rice.' I've read that line so often. I thought: how kind of us.",
+      "He knows somebody is coming. He's started talking to the corners. I think it's tonight.",
+      "Now, my idea. This man only comes where it's dark. And there are four stone lanterns on the square that won't stay lit.",
+      "Since spring. I've tried new wicks. I've tried asking nicely. What do you have that belongs in four places?",
+      "@kaizen ...Four pieces of a name.",
+      "@shiori Then I'm right. I'd rather not be. Will you go up and see him first? He ought to be asked. To his face."
+     ]
+    },
+    {
+     "id": "hisato",
+     "type": "talk",
+     "text": "Speak with Lord Hisato at the top of the keep",
+     "npc": "hisato",
+     "set_flag": "hisato_heard",
+     "lines": [
+      "Stand in the light, please. Both feet. ...Yes. You have one, each of you. Good. One has to look.",
+      "Lamp oil was nine silver the jar in autumn. It's fourteen now. I have burned four hundred jars.",
+      "@shiori Grandfather. They've been to Tsukimi.",
+      "@hisato There is no such place. I took it off the map myself. ...The rice stood at forty that winter. Nobody remembers that.",
+      "I had the good name of a whole clan in one hand, and a hundred and forty people in the other. A lord has to choose.",
+      "@kaizen You had a storehouse.",
+      "@hisato ...Yes. It was full. We sold it in the spring, at sixty.",
+      "He was the best of them. He said: my lord, is this truly your order? And I said yes. And in the morning I said no.",
+      "I have thought about that. It was only two words. He'll come by the corner with the bad lamp. I've moved my bed twice."
+     ]
+    },
+    {
+     "id": "midnight",
+     "type": "flag",
+     "flag": "nightfall_begun",
+     "text": "Wait on the square until midnight",
+     "pos": [
+      -412.95,
+      412.95
+     ]
+    },
+    {
+     "id": "kage",
+     "type": "flag",
+     "flag": "kage_beaten",
+     "text": "Put the four pieces in the four lanterns, and stop Kage",
+     "pos": [
+      -412.95,
+      412.95
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 350,
+    "xp": 1200,
+    "rep": 10,
+    "rep_with": "hanakawa",
+    "items": {
+     "oath_gold": 3,
+     "elixir": 2
+    }
+   }
+  },
+  "one_line": {
+   "title": "One Line",
+   "type": "main",
+   "chapter": 2,
+   "region": "Hanakawa",
+   "auto": true,
+   "requires": [
+    "nightfall"
+   ],
+   "description": "Shiori has brought the clan's book down to the square, and it is open at the empty line. The stone lies next to it. Whatever is written there will have been true.",
+   "steps": [
+    {
+     "id": "hear",
+     "text": "Decide whose name goes in the book",
+     "goals": [
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "Hear Kage",
+       "npc": "kage",
+       "set_flag": "kage_heard",
+       "lines": [
+        "Good evening. You've been very patient with me. I'm told I was a difficult guest.",
+        "I asked him if it was truly his order. He said yes. I've gone over it a great many times, and I still find that I went.",
+        "There were lanterns on the lake. We lit the roofs from them. You may as well know that. Somebody ought to.",
+        "And then nobody did. That was the part I couldn't stand. I hadn't even done it. There was no one there who had.",
+        "@elara Who gave you the stone?",
+        "@kage A pleasant man with a lantern. He asked what I would like to be called. Nobody had asked me that in ten years.",
+        "I'll tell you something about him, since you were civil. I know shadows. He hadn't got one."
+       ]
+      },
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "Hear Kaizen",
+       "npc": "kaizen",
+       "lines": [
+        "You want to know if I want it back.",
+        "My mother scrubs floors in another town, under another name. She used to grow plums. ...Yes. I want it back.",
+        "And I keep seeing what that old woman said. Two things, not one. I didn't light it. I went home.",
+        "Don't ask me to choose. I'd choose wrong, and I'd be very sure about it."
+       ]
+      },
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "Hear Natsu",
+       "npc": "natsu",
+       "lines": [
+        "I walked. It's only a pass. I wanted to see what the lights looked like from this side.",
+        "There's no name on that lake I couldn't tell you. A hundred and forty. I say them in the evenings, washing up.",
+        "When I'm gone, that's Riku's job. He's seven. ...I'd like it if it didn't have to be somebody's job.",
+        "@shiori There's only room for one line.",
+        "@natsu There always is, dear."
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "honour",
+       "text": "Take up the brush, and write",
+       "pos": [
+        -413.38,
+        413.38
+       ]
+      }
+     ]
+    },
+    {
+     "id": "isolde",
+     "type": "flag",
+     "flag": "isolde_home",
+     "text": "Go with Elara to the tea house",
+     "pos": [
+      -438.55,
+      429.22
+     ]
+    },
+    {
+     "id": "genta",
+     "type": "talk",
+     "text": "Hear what Genta at the noodle shop wants to tell you",
+     "npc": "hk_genta",
+     "event": "act_two_ends",
+     "lines": [
+      "You're the ones who ask about odd people? I've got one. A boy. No shoes on. Nine bowls. I counted.",
+      "He asked who was king these days. I said, which king? And he laughed until he fell off the bench.",
+      "@elara How old was he?",
+      "@hk_genta Ten? But he talked like my grandfather. He said he hadn't had a noodle in two thousand years.",
+      "He paid with this. It isn't money, is it? It's a stone. It's warm.",
+      "@elara ...Where did he go?",
+      "@hk_genta South. The desert road. He asked if it was still hot there. I said, it's a desert. He seemed so pleased."
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 260,
+    "xp": 900,
+    "rep": 12,
+    "rep_with": "hanakawa",
+    "items": {
+     "oath_gold": 2,
+     "elixir": 1
+    }
+   },
+   "on_complete_flags": [
+    "act2_done"
+   ]
+  },
+  "eleven_silver": {
+   "title": "Eleven Silver",
+   "type": "main",
+   "chapter": 3,
+   "region": "The Desert Road",
+   "auto": true,
+   "requires": [
+    "one_line"
+   ],
+   "description": "A boy with no shoes on asked who was king these days, and took the south road into the desert. He seemed so pleased that it would still be hot there.",
+   "steps": [
+    {
+     "id": "road",
+     "type": "flag",
+     "flag": "caravan_seen",
+     "text": "Take the desert road, past Kwaeso, towards Kesargarh",
+     "pos": [
+      724,
+      298
+     ],
+     "on_start_lines": [
+      "@elara South, then. After a boy who pays for noodles with a warm stone and laughs until he falls off the bench.",
+      {
+       "kaizen": "We are following a child. ...Good. I was afraid it would be something simple."
+      },
+      "@elara Bring water. No, more than that."
+     ]
+    },
+    {
+     "id": "tags",
+     "text": "Look at the caravan",
+     "goals": [
+      {
+       "type": "inspect",
+       "text": "The camel in front",
+       "place": "The caravan",
+       "pos": [
+        725.3,
+        294.6
+       ],
+       "model": "",
+       "label": "Read the tag",
+       "range": 2.6,
+       "pickup_anim": false,
+       "event": "tag",
+       "lines": [
+        "Gold, all the way through, down to the flies in the corner of its eye. A small paper hangs from the halter, on a thread.",
+        "'Camel, female, six years, sound. Four gold, forty silver.' And under it, in the same neat hand: 'Paid.'"
+       ]
+      },
+      {
+       "type": "inspect",
+       "text": "The driver",
+       "place": "The caravan",
+       "pos": [
+        722.9,
+        300.4
+       ],
+       "model": "",
+       "label": "Read the tag",
+       "range": 2.4,
+       "pickup_anim": false,
+       "event": "tag",
+       "lines": [
+        "He had just turned round to say something. You can see that it was going to be funny.",
+        "'Driver, one, honest. Two gold, eleven silver. Paid.'",
+        "@elara That's a person. Somebody has written a receipt for a *person*."
+       ]
+      },
+      {
+       "type": "inspect",
+       "text": "The dog",
+       "place": "The caravan",
+       "pos": [
+        719.9,
+        303.0
+       ],
+       "model": "",
+       "label": "Read the tag",
+       "range": 2.2,
+       "pickup_anim": false,
+       "event": "tag",
+       "lines": [
+        "In the middle of a bark, all four feet off the ground. It has been made to stand on its tail.",
+        "'Dog. Two copper.' That has been crossed out, and next to it: 'Good dog. Five copper. Paid.'",
+        {
+         "kaizen": "...He went back and corrected it.",
+         "elara": "He went back and changed it. Who does this, and then goes back for the dog?"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "twins",
+     "type": "flag",
+     "flag": "twins_met",
+     "text": "Somebody is behind you",
+     "pos": [
+      724,
+      298
+     ]
+    },
+    {
+     "id": "camp",
+     "type": "flag",
+     "flag": "camp_sat",
+     "text": "Go with the twins to their camp by the dry river",
+     "pos": [
+      735.65,
+      76.53
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 180,
+    "xp": 900,
+    "items": {
+     "elixir": 1
+    }
+   }
+  },
+  "dont_mention": {
+   "title": "Don't Mention the King",
+   "type": "main",
+   "chapter": 3,
+   "region": "Kesargarh",
+   "auto": true,
+   "requires": [
+    "eleven_silver"
+   ],
+   "description": "In the bazaar of Kesargarh everybody pays with coins that are a little too new, and if you ask how the king slept, he slept very well. The palace is open to visitors. It is only polite to go and bow.",
+   "steps": [
+    {
+     "id": "gate",
+     "type": "talk",
+     "text": "Ask at the gate of Kesargarh to see the king",
+     "npc": "kg_havildar",
+     "on_start_lines": [
+      {
+       "osei": "I'll say what everybody's thinking. Gold people. One palace full of gold. Shall we knock?",
+       "elara": "Somebody in that palace can count. Let's go and be polite at him."
+      }
+     ],
+     "lines": [
+      "Visitors! Good. Wipe your feet. Straight on through both gardens, up the steps, and His Majesty is at the end.",
+      "You bow when the others bow. You ask how he slept. He slept very well.",
+      "And you don't mention it.",
+      {
+       "osei": "Mention what?",
+       "asare": "Mention what?",
+       "elara": "Mention what?",
+       "kaizen": "Mention what."
+      },
+      "@kg_havildar ...That's it. Just like that. You'll do very well in there."
+     ]
+    },
+    {
+     "id": "court",
+     "type": "flag",
+     "flag": "court_seen",
+     "text": "Go to the throne hall in the Rang Mahal, and bow",
+     "pos": [
+      630.98,
+      219.73
+     ]
+    },
+    {
+     "id": "tea",
+     "type": "flag",
+     "flag": "tea_had",
+     "text": "Take tea with the royal treasurer, in the garden's west gallery",
+     "pos": [
+      684.74,
+      185.68
+     ]
+    },
+    {
+     "id": "ila",
+     "type": "talk",
+     "text": "Speak with the girl who has got hold of your sleeve",
+     "npc": "ila",
+     "set_flag": "ila_met",
+     "lines": [
+      "Papa is a statue.",
+      "They all say he's thinking. He's had a fly on his nose since Tuesday, and he hasn't done anything about it.",
+      "I'm Ila. I'm nine. He laughed at Uncle Jagat, in the spring. He said, go on then, what am *I* worth?",
+      "And Uncle Jagat looked so pleased that somebody had asked. And he told him. And then Papa was a statue.",
+      {
+       "asare": "Did you tell anybody?",
+       "elara": "Oh, love. Did you tell anybody?",
+       "osei": "Did you tell anybody?",
+       "kaizen": "Who did you tell?"
+      },
+      "@ila Everybody. They say 'yes, Highness', and then they go away quickly. You're the first ones who said 'yes' and stayed.",
+      "Zeenat believes me. She makes the bells. She says things about gold when she thinks nobody's listening."
+     ]
+    },
+    {
+     "id": "zeenat",
+     "type": "talk",
+     "text": "Speak with Zeenat at the foundry, across from the bazaar",
+     "npc": "zeenat",
+     "pos": [
+      635.09,
+      92.55
+     ],
+     "lines": [
+      "If it's about the bell for the west gate, it's cracked. If it's about anything else, so am I. What.",
+      "...Ila sent you. Sit down. Not there, that's hot. That's also hot.",
+      "I've poured gold for thirty years. Real gold is lazy. You put it in the fire and it sighs and lies down.",
+      "In the summer a sparrow came in, solid gold, a price on its foot. My boy put it in the furnace, to see.",
+      "He ran straight up to the palace to tell them what he'd seen. He's nineteen. He's on the second shelf on the left.",
+      {
+       "elara": "...What did he see?",
+       "asare": "What did he see?",
+       "osei": "What did he see?",
+       "kaizen": "What did he see."
+      },
+      "@zeenat I've got another one here. Third this month. I haven't had the heart. You do it."
+     ]
+    },
+    {
+     "id": "sparrow",
+     "type": "flag",
+     "flag": "sparrow_free",
+     "text": "Put the golden sparrow into the furnace",
+     "pos": [
+      635.09,
+      92.55
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 220,
+    "xp": 1000,
+    "rep": 5,
+    "rep_with": "kesargarh",
+    "items": {
+     "elixir": 1
+    }
+   }
+  },
+  "barefoot_boy": {
+   "title": "The Barefoot Boy",
+   "type": "main",
+   "chapter": 3,
+   "region": "Jharna",
+   "auto": true,
+   "requires": [
+    "dont_mention"
+   ],
+   "description": "The twins have followed a child's bare footprints for three weeks. Nothing grows in them. North of the bazaar they leave the ring road and turn off towards Jharna, where the well went dry in one night.",
+   "steps": [
+    {
+     "id": "prints",
+     "type": "inspect",
+     "text": "Find the footprints north of the crossing, with the twins",
+     "place": "The ring road",
+     "pos": [
+      735,
+      -127
+     ],
+     "model": "",
+     "label": "Look at the prints",
+     "range": 3.2,
+     "pickup_anim": false,
+     "on_start_lines": [
+      "@osei The treasurer isn't going anywhere, he's got an auction. The prints are getting old. This one's ours. Both of us."
+     ],
+     "lines": [
+      "Small bare feet, going along as if it were a beach. In each of them the ground has turned black.",
+      "@asare They're a child's. But look how deep. That's not what a child weighs.",
+      "@osei He skipped here. Look. He was *skipping*."
+     ]
+    },
+    {
+     "id": "rim",
+     "type": "flag",
+     "flag": "rim_seen",
+     "text": "Follow them to Jharna",
+     "pos": [
+      808.77,
+      -161.23
+     ]
+    },
+    {
+     "id": "boy",
+     "type": "flag",
+     "flag": "boy_met",
+     "text": "Go down into the well",
+     "pos": [
+      825.16,
+      -163.76
+     ]
+    },
+    {
+     "id": "camp",
+     "type": "flag",
+     "flag": "scar_told",
+     "text": "Take Osei back to the camp",
+     "pos": [
+      735.65,
+      76.53
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 150,
+    "xp": 1100,
+    "items": {
+     "elixir": 2
+    }
+   }
+  },
+  "drivers_seat": {
+   "title": "The Driver's Seat",
+   "type": "main",
+   "chapter": 3,
+   "region": "The Desert of Kesargarh",
+   "auto": true,
+   "requires": [
+    "barefoot_boy"
+   ],
+   "description": "The stone that lets Soneri say what things are worth was carried through this desert for a thousand years, on the back of an elephant of red rock. Since somebody took it, the elephant has not lain down once.",
+   "steps": [
+    {
+     "id": "ila",
+     "type": "talk",
+     "text": "Ask Ila by the palace fountain what she knows about the stone",
+     "npc": "ila",
+     "on_start_lines": [
+      {
+       "asare": "He priced a king with that stone. If we go in there with only knives he'll price us too. Who knows about stones?",
+       "elara": "We can't walk into that auction with nothing. Ila reads. Ila reads everything. Let's ask her."
+      }
+     ],
+     "lines": [
+      "Papa read me that one! It's called the Bearer. It's got a house on its back, for the king to sit in.",
+      "It carried the stone round and round so that nobody could keep it. You can't sell a thing if it won't stand still.",
+      "And everybody who climbs up there sits down in the king's seat, because it's gold, and gets thrown off.",
+      "Papa always stopped there and said: so where would *you* sit, Ila? And I said, where can I see from?",
+      "He laughed so much. ...He's got a very good laugh. You'll see."
+     ]
+    },
+    {
+     "id": "climb",
+     "type": "flag",
+     "flag": "bearer_top",
+     "text": "Climb the Bearer while it walks",
+     "pos": [
+      800,
+      100
+     ]
+    },
+    {
+     "id": "seat",
+     "type": "flag",
+     "flag": "bearer_down",
+     "text": "Find the right seat",
+     "pos": [
+      800,
+      100
+     ]
+    },
+    {
+     "id": "touch",
+     "type": "flag",
+     "flag": "touch_learned",
+     "text": "Listen to the Bearer",
+     "pos": [
+      800,
+      100
+     ]
+    },
+    {
+     "id": "paid",
+     "type": "flag",
+     "flag": "paid_beaten",
+     "text": "Soneri has sent his men. Use Golden Touch on them",
+     "pos": [
+      800,
+      100
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 260,
+    "xp": 1300,
+    "rep": 4,
+    "rep_with": "kesargarh",
+    "items": {
+     "oath_gold": 2
+    }
+   }
+  },
+  "the_auction": {
+   "title": "The Auction",
+   "type": "main",
+   "chapter": 3,
+   "region": "The Weighing Court",
+   "auto": true,
+   "requires": [
+    "drivers_seat"
+   ],
+   "description": "Behind the palace, at noon, Jagat Soneri will sell the one thing he has never been able to use on himself. Everybody who could possibly want it has come.",
+   "steps": [
+    {
+     "id": "zeenat",
+     "type": "talk",
+     "text": "Tell Zeenat what you mean to do",
+     "npc": "zeenat",
+     "lines": [
+      "So. He turns gold himself when he's angry, does he? All over? I thought he might. A man like that would.",
+      "Then listen. It isn't gold. It's what he says it is. And it's brittle, and it can't bear to be hot.",
+      "I supply the fire baskets for the court. Eight. It's noon in the desert, nobody needs a fire. Nobody has asked me why.",
+      "He can't leave a thing alone if it's loose. He pulls. He always has, he does it with cups. So stand behind a fire.",
+      "And when it cracks, hit it where it's cracked. You'd be surprised how many people hit the shiny part."
+     ]
+    },
+    {
+     "id": "guests",
+     "text": "Go to the Weighing Court",
+     "goals": [
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "The guest from the west",
+       "npc": "bid_west",
+       "lines": [
+        "..."
+       ]
+      },
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "The guest from the isles",
+       "npc": "bid_east",
+       "lines": [
+        "..."
+       ]
+      },
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "The sea captain",
+       "npc": "bid_sea",
+       "lines": [
+        "Don't stand so close, you'll get salt on you. I'm bidding for somebody who doesn't come ashore.",
+        "What we're offering? A city. It's got towers, a harbour, nine hundred houses. All of it in excellent order.",
+        "It's under forty fathoms of water. I did mention that. He wrote it down as 'sea view'."
+       ]
+      },
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "The old man from Kwaeso",
+       "npc": "bid_south",
+       "lines": [
+        "Good day, my child. Forgive me if I don't get up. It's a long road, and I walked it.",
+        "Badu. I carve. I've brought everything I have. The house, the tools, my name-stool. It's in that cloth.",
+        "I don't want the stone for long. One evening. She was cooking, and I said I'd be a moment. I was more than a moment.",
+        {
+         "osei": "Opanyin Badu? You carved my cradle! What are you... Go home. Please. This isn't a good place.",
+         "asare": "Opanyin Badu. You carved our cradle. It isn't for sale, what you want. You know that.",
+         "elara": "I'm so sorry. What was her name?",
+         "kaizen": "...One evening."
+        },
+        "@bid_south Adwoa. ...You're kind to ask. But I've come all this way. I'd like to hear him say the price."
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "auction_begun",
+       "text": "Take your place at noon",
+       "pos": [
+        602.12,
+        308.57
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "type": "flag",
+     "flag": "soneri_beaten",
+     "text": "Stop Soneri",
+     "pos": [
+      602.12,
+      308.57
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 380,
+    "xp": 1700,
+    "rep": 10,
+    "rep_with": "kesargarh",
+    "items": {
+     "oath_gold": 3,
+     "elixir": 2
+    }
+   }
+  },
+  "who_pays": {
+   "title": "Who Pays?",
+   "type": "main",
+   "chapter": 3,
+   "region": "The Treasury",
+   "auto": true,
+   "requires": [
+    "the_auction"
+   ],
+   "description": "Nearly three hundred people stand on the steps of the treasury, and a king sits on his throne with a fly on his nose. The stone will let them all go. It only wants to hear one last price.",
+   "steps": [
+    {
+     "id": "hall",
+     "type": "flag",
+     "flag": "hall_seen",
+     "text": "Go into the treasury",
+     "pos": [
+      593.28,
+      335.77
+     ]
+    },
+    {
+     "id": "decide",
+     "text": "Decide who pays",
+     "goals": [
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "Hear Soneri",
+       "npc": "soneri",
+       "set_flag": "soneri_heard",
+       "lines": [
+        "Eleven silver. There was a drought. My father counted it twice, and then he gave one back, because it was clipped.",
+        "I don't blame him. It was a fair price for a boy of seven that year. I looked it up.",
+        "So I thought: I'll be fair. All my life. Every man paid what he's worth, to the coin, on the day. And I was!",
+        "And this stone will tell me the worth of a king, or a mountain, or a dog. And for me it says eleven silver.",
+        "Every morning. I ask it every morning. ...Would you mind asking it for me? It might be my voice.",
+        {
+         "elara": "Who gave it to you?",
+         "asare": "Who gave you the stone?",
+         "osei": "Who gave it to you?",
+         "kaizen": "Who gave it to you."
+        },
+        "@soneri A pleasant man with a lantern. He didn't ask for anything. That's how I knew it was worth everything."
+       ]
+      },
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "Hear Ila",
+       "npc": "ila",
+       "lines": [
+        "That boy was here. The one with no shoes. He laughed at Papa. Then he said sorry.",
+        "He said it wasn't Papa he was laughing at. He looked at all of them, on the steps, and he said:",
+        "'They always end up putting a price on each other. I never even have to help.'",
+        "...Is it going to cost a lot? I've got four gold and a shell."
+       ]
+      },
+      {
+       "type": "talk",
+       "optional": true,
+       "text": "Hear Zeenat",
+       "npc": "zeenat",
+       "lines": [
+        "That's him. Second shelf, on the left. He's got his hand up. He always had his hand up. 'Mother, look.'",
+        "Don't ask me what's fair. I'd melt the whole palace for him. That's why it shouldn't be me who says it."
+       ]
+      },
+      {
+       "type": "flag",
+       "flag": "pride",
+       "text": "Step up to the scales, and say who pays",
+       "pos": [
+        602.12,
+        308.57
+       ]
+      }
+     ]
+    },
+    {
+     "id": "king",
+     "type": "talk",
+     "text": "Speak with the king",
+     "npc": "veer",
+     "when": {
+      "flag": "pride",
+      "is": "nobody"
+     },
+     "lines": [
+      "Good morning. I had the longest dream. I was asked how I'd slept four hundred times, and I couldn't get a word in.",
+      "My daughter has told me what I owe you. She has also told me that there is no money. At all. Not a coin.",
+      "It *was* them, you see. We've been buying bread with people. I would like never to have known that.",
+      "@ila He laughed when I told him about the fly.",
+      "@veer I did. ...It'll be a hard year. The shops will be bare, and I can't pay the guard. Mind the road at night.",
+      "But I've been down there and shaken every hand. Two hundred and ninety-four. That's a king's job. I'd forgotten."
+     ]
+    },
+    {
+     "id": "king",
+     "type": "talk",
+     "text": "Speak with the king",
+     "npc": "veer",
+     "when": {
+      "flag": "pride",
+      "is": "soneri"
+     },
+     "lines": [
+      "Good morning. Forgive me, I'm told I've kept the court waiting since spring.",
+      "The treasury's full. Honest gold, this time, he'd saved it for thirty years. The guard is paid. Bread is cheap.",
+      "And he's standing out there by the scales. People rub his hand for luck. I've asked them not to.",
+      "@ila He used to bring me oranges. He peeled them in one piece.",
+      "@veer ...Yes. He was the best treasurer we ever had. He taught me to count.",
+      "You'll have done what you thought was fair. I walk round the other way in the mornings. That's all."
+     ]
+    },
+    {
+     "id": "king",
+     "type": "talk",
+     "text": "Speak with the king",
+     "npc": "veer",
+     "when": {
+      "flag": "pride",
+      "is": "you"
+     },
+     "lines": [
+      "Don't get up. No, I mean it, *I'll* get up. It's a pleasure. My knees are like two bags of coins.",
+      "Show me the hand. ...Does it hurt?",
+      "@ila Can I knock on it?",
+      "@veer Ila. ...Can she knock on it?",
+      "Two hundred and ninety-four people went home to supper yesterday. And you paid, and you don't come from here.",
+      "Jagat has gone to Jharna with a spade. He says he'll dig until there's water. I sent him a hat."
+     ]
+    },
+    {
+     "id": "letter",
+     "type": "flag",
+     "flag": "act3_letter",
+     "text": "Go back to the camp by the river",
+     "pos": [
+      735.65,
+      76.53
+     ]
+    }
+   ],
+   "rewards": {
+    "coins": 300,
+    "xp": 1400,
+    "rep": 14,
+    "rep_with": "kesargarh",
+    "items": {
+     "oath_gold": 2,
+     "elixir": 1
+    }
+   },
+   "on_complete_flags": [
+    "act3_done"
    ]
   },
   "strange_silence": {
@@ -3443,7 +5659,7 @@
    "requires": [
     "strange_silence"
    ],
-   "description": "Father Aldric has found references in the church chronicle to an event before the Mending: the Shattering. The pages that explain it are missing.",
+   "description": "Father Ambrose has found references in the church chronicle to an event before the Mending: the Shattering. The pages that explain it are missing.",
    "offer": [
     "Brother Anselm found something while copying the chronicle. References to 'the Shattering', before the Mending.",
     "The pages that should explain it were torn out. Long ago. One of them might still be in this church.",
@@ -3545,7 +5761,7 @@
     },
     {
      "type": "talk",
-     "text": "Bring the scriptures to Father Aldric",
+     "text": "Bring the scriptures to Father Ambrose",
      "npc": "aldric",
      "lines": [
       "'Mended, not healed.' So the Mending did not end it. The light still sleeps beneath the island.",
@@ -3568,7 +5784,7 @@
    "type": "side",
    "region": "Brickton",
    "giver": "aldric",
-   "description": "The Reliquary of the Mender has vanished from the church altar. Father Aldric needs it found before the feast of the Mending.",
+   "description": "The Reliquary of the Mender has vanished from the church altar. Father Ambrose needs it found before the feast of the Mending.",
    "offer": [
     "Traveller. Forgive me, I am not myself. The Reliquary of the Mender is gone from the altar.",
     "It holds a stone the Mender herself is said to have carried. Without it the feast of the Mending is... a hollow thing.",
@@ -3690,7 +5906,7 @@
     },
     {
      "type": "talk",
-     "text": "Tell Father Aldric",
+     "text": "Tell Father Ambrose",
      "npc": "aldric",
      "lines": [
       "It's back. You found it. The thief abandoned it to the wolves? Then perhaps he learned something.",
@@ -3847,7 +6063,7 @@
     },
     {
      "type": "talk",
-     "text": "Tell Father Aldric she is safe",
+     "text": "Tell Father Ambrose she is safe",
      "npc": "aldric",
      "lines": [
       "Wren is looking after her? Thank heaven. And thank you.",
@@ -3872,7 +6088,7 @@
    "requires": [
     "missing_relic"
    ],
-   "description": "Strange creatures have been seen around the church at night. Sister Maud is frightened, and Father Aldric pretends not to be.",
+   "description": "Strange creatures have been seen around the church at night. Sister Maud is frightened, and Father Ambrose pretends not to be.",
    "offer": [
     "You found the relic. Perhaps you'll believe me, then. Something comes to the church at night.",
     "Scratching at the windows by the graveyard. Shapes between the stones. Brother Cuthbert saw eyes. Violet eyes."

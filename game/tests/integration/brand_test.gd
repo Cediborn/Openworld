@@ -94,7 +94,17 @@ func _init() -> void:
 	check(w.menu.credits_box.visible and not w.menu.title_box.visible, "credits open")
 	_press(KEY_ESCAPE)
 	await process_frame
-	check(w.menu.title_box.visible and not w.menu.credits_box.visible, "Esc goes back to the title")
+	check(w.menu.title_box.visible and w.menu.credits_box == null, "Esc goes back to the title, and the credits are put away")
+	w.menu._open_settings("title")
+	check(w.menu.settings_box.visible and w.menu.settings_box.get_index() < w.menu.confirm_box.get_index() and w.menu.apply_btn.disabled, "the settings open, under any question they may ask")
+	_press(KEY_ESCAPE)
+	await process_frame
+	check(w.menu.title_box.visible and w.menu.settings_box == null and w.menu.title_logo.get_child(1).texture != null, "and are put away when you go back")
+	w.menu._open_settings("title")
+	w.menu.draft["reduced_motion"] = not w.menu.draft["reduced_motion"]
+	w.menu._sync()
+	check(not w.menu.apply_btn.disabled, "opened again they work as before")
+	w.menu._cancel_settings()
 
 	# Starting a game during the intro ends it.
 	w.opening = Opening.new()
@@ -104,6 +114,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	check(not is_instance_valid(w.opening) and not paused and w.hud.visible, "starting a game ends the intro")
+	check(w.menu.title_logo.get_child(1).texture == null and w.menu.settings_box == null and w.menu.credits_box == null, "and the title's pictures don't stay in memory")
 	check(w.state.items_cfg["book_oath"].pages.size() == 4, "The First Oath can be read")
 	_clean()
 	print("DONE fails=%d" % fails)

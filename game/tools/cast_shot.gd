@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of people: godot --path game -s res://tools/cast_shot.gd -- out.png cast|classes|weapons [anim] [face]
+## Pictures of people: godot --path game -s res://tools/cast_shot.gd -- out.png cast|classes|weapons|who:<id,id> [anim] [face]
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var r := Node3D.new(); root.add_child(r)
@@ -28,6 +28,17 @@ func _init() -> void:
 				for sex in ["male", "female"]:
 					var h := {"origin": org, "class": ["knight", "duelist", "hunter", "brawler"][list.size() % 4], "sex": sex}
 					list.append([Hero.look(h), Hero.weapon_model(h), Hero.shield(h), 0.3])
+	if a[1].begins_with("town:"):     # town:hanakawa : its people, side by side, as they are dressed
+		for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/townsfolk.json"))[a[1].substr(5)]:
+			var o := {"seed": hash(p.id)}
+			for k: String in p.outfit:
+				var c = p.outfit[k]
+				o[k] = Color(c[0], c[1], c[2]) if c is Array and c.size() == 3 and c[0] is float else c
+			list.append([o, "", {}, [0.0, 0.5, PI, -0.6][list.size() % 4]])
+	if a[1].begins_with("who:"):      # who:kaizen,kage : somebody of the cast from every side
+		for id: String in a[1].substr(4).split(","):
+			for y in [0.0, 0.7, PI * 0.5, PI, -PI * 0.5]:
+				list.append([Cast.ALL[id], "", {}, y])
 	var face := a.has("face")
 	var anim: String = a[2] if a.size() > 2 and a[2] != "face" else "Idle"
 	var gap := 1.05 if not face else 0.55
@@ -45,6 +56,7 @@ func _init() -> void:
 	var cam := Camera3D.new(); r.add_child(cam); cam.current = true
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 2.2 if not face else 0.6
+	cam.near = 0.05
 	if list.size() * gap > cam.size * 16.0 / 9.0:
 		cam.size = list.size() * gap * 9.0 / 16.0
 	cam.position = Vector3(0, 0.95 if not face else 1.58, 6)

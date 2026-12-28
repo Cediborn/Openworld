@@ -13,6 +13,8 @@ const RING_OUTER := 930.0            ## where the outer mountain wall starts
 const LAVA_LEVEL := 1.0              ## height of the molten lava surface
 const VILLAGE_CENTER := Vector2(-300, 0)
 const ZONE_NAMES := ["Hub Meadow", "Frost Peaks", "Ember Wastes", "Glow Hollow", "Brickton"]
+## Green country beyond Brickton is the old kingdom's: from here on it goes by its own name.
+const CROWNS_FROM := -380.0
 ## Sector direction (x, z) of each outer zone: north, east, south, west.
 const ZONE_DIRS := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 
@@ -70,8 +72,54 @@ func load_data() -> bool:
 	if heights.size() != RES * RES:
 		return false
 	carve_water()
+	level_ground()
+	raised = Terraces.raise(self)
+	Desert.lay(self)
 	_clear_racecourse()
 	return true
+
+
+## The cells under Hanakawa's terraced hill as they were before it (for as_before).
+var raised := PackedInt32Array()
+## And what lay where the desert is now (Desert.lay).
+var under_sand := []
+
+
+## This land with some of its cells as they once were: whole numbers, four to a cell (which cell,
+## its height in mm, its snow, its trail). Everything else is shared with it.
+func as_before(cells: PackedInt32Array) -> WorldData:
+	var was := WorldData.new()
+	was.heights = heights.duplicate()      # (plain "=" would be the same array, and change this land too)
+	was.biome = biome.duplicate()
+	was.mask = mask.duplicate()
+	was._floors = _floors
+	for i in range(0, cells.size(), 4):
+		var k := cells[i]
+		was.heights[k] = cells[i + 1] / 1000.0
+		was.biome[k * 4] = cells[i + 2]
+		was.mask[k * 2] = cells[i + 3]
+	Desert.lift(was, under_sand)
+	return was
+
+
+## The few places where somebody has dug the ground level by hand (data/groundworks.json).
+func level_ground() -> void:
+	if not FileAccess.file_exists("res://data/groundworks.json"):
+		return
+	for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/groundworks.json")).pads:
+		var out: Array = p.blend
+		var lo := _cell(float(p.x[0]) - float(out[0]), float(p.z[0]) - float(out[2]))
+		var hi := _cell(float(p.x[1]) + float(out[1]), float(p.z[1]) + float(out[3]))
+		for j in range(ceili(lo.y), floori(hi.y) + 1):
+			for i in range(ceili(lo.x), floori(hi.x) + 1):
+				var x := -SIZE * 0.5 + i * STEP
+				var z := -SIZE * 0.5 + j * STEP
+				# How far outside the level part, as a share of the way it runs out on that side.
+				var ox := maxf((float(p.x[0]) - x) / maxf(float(out[0]), 0.001), (x - float(p.x[1])) / maxf(float(out[1]), 0.001))
+				var oz := maxf((float(p.z[0]) - z) / maxf(float(out[2]), 0.001), (z - float(p.z[1])) / maxf(float(out[3]), 0.001))
+				var far := Vector2(maxf(ox, 0.0), maxf(oz, 0.0)).length()
+				if far < 1.0:
+					heights[j * RES + i] = lerpf(float(p.y), heights[j * RES + i], smoothstep(0.0, 1.0, far))
 
 
 ## Keeps trees and grass off the Whitecrest Downs track (data/horse_race.json):
@@ -123,6 +171,7 @@ func carve_water() -> void:
 			water.lakes.append(h.bay)
 		if h.has("moat"):
 			water.lakes.append(h.moat)
+	water.lakes.append(Tsukimi.lake())
 	for r in water.get("rivers", []):
 		var pts: Array = r.points
 		var half: float = r.width * 0.5
@@ -156,7 +205,8 @@ func carve_water() -> void:
 		for b in l.get("lobes", []):
 			var e: Dictionary = b.duplicate()
 			e["level"] = l.level
-			e["carve"] = {"floor": b.floor}
+			if b.has("floor"):
+				e["carve"] = {"floor": b.floor}
 			basins.append(e)
 	for l in basins:
 		var c := Vector2(l.center[0], l.center[1])
@@ -219,16 +269,34 @@ func height(x: float, z: float) -> float:
 	return g
 
 
+## The same for somebody who is at a height already: in a building that has floors over floors (add_floor, storeys) not
+## the one over their head (y: as high as it may be). height() alone puts everybody there on the roof. Other floors count
+## as they do in height(): under a terrace is no room to stand.
+func height_under(x: float, z: float, y: float) -> float:
+	var g := terrain_height(x, z)
+	if _floors.is_empty():
+		return g
+	var key := Vector2i(floori(x / FLOOR_CELL), floori(z / FLOOR_CELL))
+	for f: Array in _floors.get(key, []):
+		if f[4] and f[3] > y or f[3] <= g:
+			continue
+		var l := Vector3(x - f[0].x, 0, z - f[0].y).rotated(Vector3.UP, -f[1])
+		if absf(l.x) <= f[2].x and absf(l.z) <= f[2].y:
+			g = f[3]
+	return g
+
+
 ## Building floors (walk-in houses, the church): height() returns the floor
 ## inside their footprint, so people and things placed there stand on it.
 ## centre (x, z), yaw (radians), size (m), floor height.
-## Every floor added with add_floor, as [centre, yaw, half size, y].
+## Every floor added with add_floor, as [centre, yaw, half size, y, storeys].
 var floor_list: Array = []
 
 
-func add_floor(centre: Vector2, yaw: float, size: Vector2, y: float) -> void:
+## storeys: there may be room under it (BlenderSite).
+func add_floor(centre: Vector2, yaw: float, size: Vector2, y: float, storeys := false) -> void:
 	var r := size.length() * 0.5
-	var f := [centre, yaw, size * 0.5, y]
+	var f := [centre, yaw, size * 0.5, y, storeys]
 	floor_list.append(f)
 	for j in range(floori((centre.y - r) / FLOOR_CELL), floori((centre.y + r) / FLOOR_CELL) + 1):
 		for i in range(floori((centre.x - r) / FLOOR_CELL), floori((centre.x + r) / FLOOR_CELL) + 1):
@@ -266,6 +334,24 @@ func zone(x: float, z: float) -> Array:
 	var g := biome[k + 2] / 255.0
 	var v := biome[k + 3] / 255.0
 	return [maxf(0.0, 1.0 - s - l - g - v), s, l, g, v]
+
+
+## What people call the country here.
+func place_name(x: float, z: float) -> String:
+	var hidden := Tsukimi.called(x, z)
+	if hidden != "":
+		return hidden
+	if Desert.in_town(x, z):
+		return "Jharna"
+	if Desert.sand(x, z) > 0.5:
+		return "The Desert of Kesargarh"
+	var i := dominant_zone(x, z)
+	if i == 0 and x < CROWNS_FROM and z < 300.0:
+		return "The Western Crowns"
+	# The country round Hanakawa, beyond the old wall.
+	if i == 0 and x < -240.0 and z > 240.0 and Vector2(x, z).length() > RING_INNER:
+		return "The Eastern Isles"
+	return ZONE_NAMES[i]
 
 
 func dominant_zone(x: float, z: float) -> int:

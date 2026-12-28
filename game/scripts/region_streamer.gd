@@ -24,6 +24,12 @@ static var instance: RegionStreamer
 var player: Node3D
 var _check := 0.0
 var _busy := false
+var _since := 0          ## when the place now loading began (ms)
+var _loading: Node       ## that place
+var _gave_up := {}       ## place -> when to try it again (ms)
+
+## Milliseconds a place may take before the others stop waiting for it.
+const TOO_LONG := 40000
 
 
 func _enter_tree() -> void:
@@ -37,6 +43,13 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_check -= delta
+	if _busy and _loading and Time.get_ticks_msec() - _since > TOO_LONG:
+		# It has failed part-way (its coroutine will never finish): without this, no
+		# other place would ever load again.
+		push_warning("%s did not finish loading" % (_loading.name if is_instance_valid(_loading) else "A place"))
+		_gave_up[_loading] = Time.get_ticks_msec() + 60000
+		_loading = null
+		_busy = false
 	if _check > 0.0 or _busy or player == null:
 		return
 	_check = CHECK_EVERY
@@ -56,13 +69,17 @@ func update_now() -> void:
 		if n.is_streamed_in():
 			if d > r + UNLOAD_MARGIN:
 				n.stream_out()
-		elif d < r and d < nearest_d:
+		elif d < r and d < nearest_d and int(_gave_up.get(n, 0)) <= Time.get_ticks_msec():
 			nearest = n
 			nearest_d = d
 	if nearest:
 		_busy = true
+		_loading = nearest
+		_since = Time.get_ticks_msec()
 		await nearest.stream_in()
-		_busy = false
+		if _loading == nearest:   # (not if it took so long that the others went ahead)
+			_loading = null
+			_busy = false
 
 
 ## Loads every place in reach of `at` before returning (await it), e.g. after a

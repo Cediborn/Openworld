@@ -1,5 +1,5 @@
 {
- "_comment": "People out in the island beyond the towns (Travellers). Merchants come from the economy (Economy.journeys) and are made real near you; the rest are local: each kind says where it fits (on a road, off it in open country), which zones it avoids, what it is doing and what it says. 'weight' is how common it is; roads that are trade routes get more traffic. Limits: how many groups are out near you at once (phones fewer). spawn_every: seconds between tries while you are out of town.",
+ "_comment": "People out in the island beyond the towns (Travellers). Merchants come from the economy (Economy.journeys) and are made real near you; the rest are local: each kind says where it fits (on a road, off it in open country), which zones it avoids, what it is doing and what it says. 'weight' is how common it is; roads that are trade routes get more traffic. crown: only while that one has the crown of the west (IronCrown.ruler). Limits: how many groups are out near you at once (phones fewer). spawn_every: seconds between tries while you are out of town.",
  "limit": 3,
  "limit_mobile": 2,
  "spawn_every": [18.0, 35.0],
@@ -23,6 +23,11 @@
   "patrol": {"weight": 2, "where": "road", "dest": "town", "near_towns": ["keep", "brickton", "swanmere"], "speed": 1.2, "anim": "Walk", "pair": true, "guard": true,
    "names": ["Guard Osk", "Guard Mirra", "Guard Fen", "Guard Ruta"],
    "lines": ["Keep's road patrol, bound for %s. All quiet so far.", "Bandits were seen off the west road. Keep your blade handy."]},
+  "valcourt_patrol": {"weight": 5, "where": "road", "dest": "town", "crown": "odran", "near_towns": ["brickton", "valcourt", "swanmere"], "speed": 1.2, "anim": "Walk", "pair": true, "guard": true,
+   "names": ["Guardsman Wat", "Guardswoman Hilde", "Guardsman Corby", "Guardswoman Jenna"],
+   "outfit": {"model": "male", "costume": "valcourt_guard", "kit": "ranger", "hair_style": "buzzed", "jacket": [0.3, 0.06, 0.06], "pants": [0.16, 0.16, 0.17], "boots": [0.2, 0.15, 0.12], "hair": [0.25, 0.18, 0.12], "accessories": ["sword"]},
+   "armour": [{"set": "watch", "slot": "head", "level": 1, "wear": 0.2}],
+   "lines": ["Evening. The road's clear. It's very clear.", "I get to put it down at night now. The sword. I put it on a chair and look at it.", "His lordship walks this road himself on Tuesdays. He measures the ditches."]},
   "hunter": {"weight": 2, "where": "wild", "zones": [0], "speed": 0.8, "anim": "Walk", "idle": "Crouch_Idle",
    "names": ["Hunter Garth", "Hunter Sefa", "Old Trapper Bo"],
    "outfit": {"model": "male", "kit": "ranger", "jacket": [0.3, 0.32, 0.2], "pants": [0.25, 0.22, 0.15], "boots": [0.15, 0.11, 0.07], "accessories": ["hood"]},

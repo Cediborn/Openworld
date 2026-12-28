@@ -198,6 +198,8 @@ func say(actor_id: String, text: String) -> void:
 	var who: String = v.display_name if v else ""
 	if v and v.global_position.distance_to(director.player.global_position) > 30.0:
 		return   # too far away to hear
+	if v and v.body:
+		v.body.speak(text)
 	director.hud.toast(("%s: %s" % [who, text]) if who != "" else text, "")
 
 

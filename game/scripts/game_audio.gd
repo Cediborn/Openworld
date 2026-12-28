@@ -150,9 +150,8 @@ func _music(delta: float) -> void:
 		_danger_check = 0.5
 		in_danger = false
 		var p := player.global_position
-		for c in get_tree().get_nodes_in_group("creatures"):
-			if c.visible and c.state in [Creature.State.CHASE, Creature.State.ATTACK, Creature.State.ROAR] \
-					and c.global_position.distance_to(p) < cfg.music.danger_distance:
+		for c in get_tree().get_nodes_in_group("creatures") + get_tree().get_nodes_in_group("oathless"):
+			if c.visible and c.hunting() and c.global_position.distance_to(p) < cfg.music.danger_distance:
 				in_danger = true
 				break
 	battle_mix = move_toward(battle_mix, 1.0 if in_danger else 0.0, delta / float(cfg.music.fade))
@@ -254,6 +253,36 @@ func sfx_at(name: String, at: Vector3, db := 0.0, pitch := 1.0) -> void:
 	_far_voice.volume_db = db
 	_far_voice.pitch_scale = pitch
 	_far_voice.play()
+
+
+var _near_voices: Array[AudioStreamPlayer3D] = []
+
+## A short effect at a place, heard as far as `reach` metres (up to eight at once).
+func play_at(name: String, at: Vector3, db := 0.0, pitch := 1.0, reach := 60.0) -> void:
+	var s := _creature_stream(name)
+	if s == null or player == null or player.global_position.distance_to(at) > reach:
+		return
+	var v: AudioStreamPlayer3D = null
+	for q in _near_voices:
+		if not q.playing:
+			v = q
+			break
+	if v == null:
+		if _near_voices.size() >= 8:
+			v = _near_voices.pop_front()      # the oldest makes room
+			_near_voices.append(v)
+		else:
+			v = AudioStreamPlayer3D.new()
+			v.bus = "Effects"
+			v.unit_size = 9.0
+			add_child(v)
+			_near_voices.append(v)
+	v.max_distance = reach
+	v.global_position = at
+	v.stream = s
+	v.volume_db = db
+	v.pitch_scale = pitch
+	v.play()
 
 
 ## Plays a short effect from assets/audio/sfx (several can overlap).

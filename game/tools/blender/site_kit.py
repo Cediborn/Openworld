@@ -594,7 +594,8 @@ class Site:
 
     def wall(self, material, a, b, z0, z1, t, openings=(), collide=True, arch="pointed", trim=None):
         """A wall from a to b with openings: dicts {at (m from a to the centre), w, h (opening height), sill (0 = door),
-        arch (kind), block (collider fills a window)}."""
+        arch (kind), block (collider fills a window), head (how high the way through is under the arch: from h, where
+        the arch springs, unless this says higher)}."""
         dx, dy = b[0] - a[0], b[1] - a[1]
         L = math.hypot(dx, dy)
         ux, uy = dx / L, dy / L
@@ -613,7 +614,8 @@ class Site:
             if top < z1:
                 self.arch_panel(material, P(o["at"]), yaw, o["w"], t, top, z1, kind)
                 if collide:
-                    self.collide((*P(o["at"]), (top + z1) / 2), (o["w"], t, z1 - top), yaw)
+                    low = max(top, z0 + o.get("head", 0.0))
+                    self.collide((*P(o["at"]), (low + z1) / 2), (o["w"], t, z1 - low), yaw)
             if collide and sill > 0 and o.get("block", True):
                 self.collide((*P(o["at"]), z0 + sill + o["h"] / 2), (o["w"], t * 0.5, o["h"]), yaw)
             # reveal faces (jambs) are covered by the neighbouring segments' ends
@@ -754,15 +756,33 @@ def build_objects(site):
     return obs
 
 
-def export(site, glb_path, json_path, extra=None):
+def weld_smooth(ob):
+    """Joins the points of the faces that are meant to look round (each face is written with points of its own)."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    round_ = {v for f in bm.faces if f.smooth for v in f.verts}
+    bmesh.ops.remove_doubles(bm, verts=list(round_), dist=1e-4)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def export(site, glb_path, json_path, extra=None, weld=False, after=None):
+    """after: something to do to the finished objects first (their list), such as shading them."""
     clear()
     obs = build_objects(site)
+    if after:
+        after(obs)
+    if weld:
+        for ob in obs:
+            weld_smooth(ob)
     for ob in obs:
         ob.select_set(True)
     bpy.context.view_layer.objects.active = obs[0]
     os.makedirs(os.path.dirname(glb_path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", use_selection=True, export_apply=True,
-        export_yup=True, export_image_format="JPEG", export_jpeg_quality=88, export_animations=False, export_lights=False, export_cameras=False)
+        export_yup=True, export_image_format="JPEG", export_jpeg_quality=88, export_animations=False, export_lights=False, export_cameras=False,
+        **({"export_vertex_color": "ACTIVE"} if after else {}))
     data = {"_comment": "Written by tools/blender/%s.py with the .glb beside it. Game coordinates relative to the site's origin (its root): colliders c centre, s size, r [pitch, yaw]; floors c [x, z], s [w, d], yaw, y; lights [x, y, z, range]." % site.name,
             "colliders": site.colliders, "floors": site.floors, "lights": site.lights, "spots": site.spots, "rooms": site.rooms}
     if extra:

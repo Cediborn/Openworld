@@ -38,3 +38,26 @@ float grass_gust(sampler2D noise, vec2 xz, float t, float strength) {
 	float c = texture(noise, q * 0.031 - vec2(t * 0.105 * speed, 0.2)).r;
 	return smoothstep(0.34, 0.74, a * 0.72 + c * 0.28);
 }
+
+// ---- The desert of Kesargarh (scripts/desert.gd) ----
+uniform sampler2D desert_map : filter_linear, repeat_disable;   // red: sand, green: red rock, blue: loose sand
+uniform vec4 desert_box = vec4(0.0);                             // its corner (x, z) and its size (0: no desert)
+
+vec3 desert_at(vec2 xz) {
+	vec2 q = (xz - desert_box.xy) / max(desert_box.zw, vec2(0.01));
+	return desert_box.z > 0.0 && q == clamp(q, 0.0, 1.0) ? textureLod(desert_map, q, 0.0).rgb : vec3(0.0);
+}
+
+// How the sand's edge runs: in tongues, not along a line.
+float desert_ground(vec3 desert, float broad) {
+	return smoothstep(0.36, 0.64, desert.r + (broad - 0.5) * 0.55 * step(0.004, desert.r));
+}
+
+// Straw grows there in tufts, none on the dunes.
+float straw_cover(vec3 desert, float broad, float fine) {
+	return smoothstep(0.52, 0.70, fine * 0.72 + broad * 0.28) * (1.0 - smoothstep(0.1, 0.5, desert.b)) * 0.62;
+}
+
+vec3 straw_colour(float broad, float fine) {
+	return mix(vec3(0.60, 0.44, 0.20), vec3(0.40, 0.32, 0.135), smoothstep(0.35, 0.75, broad * 0.6 + fine * 0.4));
+}

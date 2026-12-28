@@ -324,6 +324,11 @@ func _land() -> void:
 	_show_float(false)
 
 
+## You are gone from the water's edge (Player.let_go).
+func give_up() -> void:
+	stop()
+
+
 ## Ends the cast (message shown if not empty) and puts the rod away.
 func stop(msg := "") -> void:
 	if msg != "":
@@ -678,6 +683,7 @@ class Boat:
 	var hull: Node3D
 	var speed := 0.0
 	var anchored := false
+	var _mooring := Transform3D.IDENTITY
 	var _t := 0.0
 	var _board: Interactable
 	var _stroke := 0.0
@@ -715,6 +721,17 @@ class Boat:
 		global_position = Vector3(p.x, fishing.bay_level, p.z)
 		rotation.y = yaw
 		speed = 0.0
+		_mooring = global_transform
+
+	## You are gone from it (Player.let_go): it lies where it is moored again, for whoever comes next.
+	func give_up() -> void:
+		if fishing.phase != "":
+			fishing.stop()
+		anchored = false
+		speed = 0.0
+		body.collision_layer = 1
+		_board.enabled = true
+		global_transform = _mooring
 
 	func labels() -> Dictionary:
 		return {"attack": "FISH", "dodge": "GET OUT", "sprint": "ROW HARD"}

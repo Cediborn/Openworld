@@ -1,0 +1,43 @@
+{
+ "_comment": "Kaizen on the road with you (scripts/ronin.gd). gap = metres he keeps; sight = how far off he minds somebody who is after you; cut, wind, draw = what he does in a fight: k = times your own blow, every = seconds between two, wait = seconds after a fight begins. barks: things he says by himself, and the places he has something to say about (hk/ts coordinates are in the world).",
+ "gap": 2.6, "sight": 18.0, "bark_gap": 24.0, "fight_distance": 3.2,
+ "cut": {"k": 0.55, "every": [2.2, 3.6], "reach": 2.4},
+ "wind": {"k": 0.9, "every": 7.5, "wait": 2.0, "reach": 11.0, "wave": {"speed": 15.0, "reach": 12.0, "width": 2.6}},
+ "draw": {"k": 2.0, "every": 15.0, "wait": 5.0, "from": 2.6, "to": 8.5},
+ "barks": {
+  "events": {
+   "join": ["I'll walk behind. You make the noise."],
+   "camp": ["I'll watch the fire.", "Somebody should sit with his back to it."],
+   "leave": ["You know where the tea is."],
+   "back": ["You ride too fast.", "I was here."],
+   "fight": ["Hm.", "On your left.", "I see them."],
+   "won": ["Your elbow.", "That'll do.", "Wipe the blade."],
+   "hurt": ["Get back a step.", "Breathe."],
+   "draw": ["Now.", "Stand still."],
+   "died": ["Get up. ...Get up."],
+   "rain": ["Rain. Good. It covers the footsteps."],
+   "storm": ["Not under the tree."],
+   "snow": ["Snow keeps whatever walks on it."],
+   "night": ["Watch the corners now. Not the middle."],
+   "swim": ["No."]
+  },
+  "places": [
+   {"id": "k_brickton", "at": [-232, 0], "r": 70, "say": "So many doors, and nobody locks one."},
+   {"id": "k_ring", "at": [-790, -320], "r": 34, "say": "It looked at me. ...I think I passed."},
+   {"id": "k_keep", "at": [0, 336], "r": 60, "say": "Good walls. They've got the lamps in the wrong place."},
+   {"id": "k_square", "at": [-412.95, 412.95], "r": 16, "say": "We used to be lined up here on New Year's morning. My feet are still cold."},
+   {"id": "k_plum", "at": [-474.0, 474.0], "r": 14, "say": "There was a plum tree by that wall. ...It's only a wall now."},
+   {"id": "k_lake", "at": [-834, 834], "r": 60, "say": "I learnt to fall on that ice."}
+  ]
+ },
+ "thoughts": [
+  {"quest": "off_the_map", "step": "over", "lines": ["It's not far now. That's the trouble with it."]},
+  {"quest": "off_the_map", "step": "scraps", "lines": ["Four nests. The big one will be at the end. It always is."]},
+  {"quest": "off_the_map", "step": "", "lines": ["I've not been back. I've thought about it most days."]},
+  {"quest": "first_and_last", "step": "", "lines": ["From the front. Whatever else you do."]},
+  {"quest": "nightfall", "step": "", "lines": ["He taught me everything I know. He didn't teach me everything he knows."]},
+  {"quest": "one_line", "step": "", "lines": ["I'm not going to help you with that one."]},
+  {"flag": "act2_done", "lines": ["Quiet, isn't it. I keep listening for him."]},
+  {"lines": ["You hold it like a rake. It's a good way to hold a rake."]}
+ ]
+}

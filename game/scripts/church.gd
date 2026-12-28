@@ -91,6 +91,7 @@ func setup(world_data: WorldData, entry: Dictionary, village: Village) -> void:
 	bell_player.position = Vector3(-w * 0.5 + 2.5, FLOOR + 22.0, d * 0.5 - 2.5)
 	add_child(bell_player)
 	_set_lights(false)
+	SolidParts.join(self, true)
 
 
 ## World position of a point given in church space.
@@ -124,6 +125,7 @@ func ring(extra := 0) -> void:
 func set_night(amount: float) -> void:
 	_mats.stain.set_shader_parameter("glow", lerpf(0.10, 1.3, amount))
 	_mats.stainin.set_shader_parameter("glow", lerpf(1.0, 0.05, amount))
+	model.set_night(amount)
 	for l in outside_lights:
 		l.visible = amount > 0.3
 		l.light_energy = 1.5 * amount
@@ -309,7 +311,7 @@ func _side_rooms() -> void:
 			var pb := Furniture.bed(self, Vector3(cx - 0.4, FLOOR, z0 + 1.2), 0.0, Color(0.35, 0.3, 0.28), oak, 0.85, "private")
 			for it in pb.get_children():
 				if it is Interactable:
-					it.set_meta("private_line", "Father Aldric's own bed. You're welcome in the church, not in his blankets.")
+					it.set_meta("private_line", "Father Ambrose's own bed. You're welcome in the church, not in his blankets.")
 			Furniture.table(self, Vector3(cx + 0.3, FLOOR, z0 + 4.4), 0.0, oak, 1)
 			Furniture.chest(self, Vector3(cx + 0.9, FLOOR, z0 + 0.6), 0.0, oak)
 			Furniture.candles(self, Vector3(cx - 1.0, FLOOR, z0 + 4.8), 1)

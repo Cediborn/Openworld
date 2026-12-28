@@ -405,7 +405,11 @@
   "_comment_phase2": "hit_stop / hit_stop_heavy: seconds a light / the heaviest blow holds both fighters still. parry_window: seconds after raising the guard in which it parries (classes set their own). riposte_window: seconds after a parry in which the next attack is the riposte. Style extras: gap (metres it is best fought at), hits (2: a second cut follows each), stagger (heavies stagger), knock (metres added), variants with a limb are punches and kicks.",
   "player_stagger_time": 0.5
   },
-  "firearm": {
+  "bow": {
+  "_comment": "The bow (scripts/bow.gd). damage: hit points of a full draw at level 1 (a third of it at none); draw_time seconds to full draw; least: how far a tap draws it; again: seconds before the next arrow; slow / fast: m/s with no draw and a full one; power: times the damage for the Power Shot.",
+  "damage": 52.0, "draw_time": 0.8, "least": 0.35, "again": 0.35, "slow": 24.0, "fast": 60.0, "power": 2.6
+ },
+ "firearm": {
     "_comment": "Pump-action shotgun. Each shot fires `pellets` pellets; damage = hit points per pellet up close, falling to falloff_min of that by falloff_end metres; range = how far a pellet flies. capacity = shells in the tube; reload_time = seconds per shell loaded; pump_time = seconds to rack the next shell after a shot. spread = radians of scatter per pellet (aimed / from the hip). startle_radius: shy animals bolt; alert_radius: monsters come for you. recoil = camera kick (radians). start_shells = shells in a new game.",
     "pellets": 8,
     "damage": 14.0,

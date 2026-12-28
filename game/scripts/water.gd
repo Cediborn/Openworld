@@ -281,8 +281,11 @@ func _add_lobed_lake(l: Dictionary, mobile: bool) -> void:
 				st.set_uv(q[1])
 				st.set_normal(Vector3.UP)
 				st.add_vertex(q[0])
-	var mi := _mesh(st, {"flow_speed": 0.0, "murk": l.get("murk", 0.0), "clarity": l.get("clarity", 2.5), "glow": l.get("glow", 0.0)})
-	add_child(mi)
+	var look := {"flow_speed": 0.0, "murk": l.get("murk", 0.0), "clarity": l.get("clarity", 2.5), "glow": l.get("glow", 0.0), "calm": l.get("calm", 0.0)}
+	for k in ["shallow_color", "deep_color"]:
+		if l.has(k):
+			look[k] = l[k]
+	add_child(_mesh(st, look))
 	bodies.append({"node": self, "kind": "lake", "lobes": circles, "level": level})
 
 

@@ -67,6 +67,7 @@ func setup(world_data: WorldData, entry: Dictionary, paced := false) -> void:
 		if paced:
 			await get_tree().process_frame
 	_commit()
+	SolidParts.join(self)
 
 
 func set_night(amount: float) -> void:
@@ -415,7 +416,7 @@ func _roof(c: Vector3, w: float, d: float, rise: float, yaw := 0.0) -> void:
 			var out: Vector3 = surf.call(u, sgn * (hd - 0.06)) if side < 2 else surf.call(sgn * (hw - 0.06), u)
 			var inn: Vector3 = surf.call(u, sgn * (hd - 1.3)) if side < 2 else surf.call(sgn * (hw - 1.3), u)
 			var b := Basis.looking_at((out - inn).normalized(), Vector3.UP) * Basis.from_scale(Vector3(0.11, 0.11, out.distance_to(inn)))
-			_piece("Beam", xf * Transform3D(b, (out + inn) * 0.5 - Vector3(0, 0.38, 0)), rafter_tint)
+			_piece("Stick", xf * Transform3D(b, (out + inn) * 0.5 - Vector3(0, 0.38, 0)), rafter_tint)
 	# Hip ridges follow the curve from the ridge ends out to the swept corners.
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -957,28 +958,17 @@ func _training_yard() -> void:
 
 
 func _maple(p: Vector3, s := 1.0) -> void:
-	_tree(p, 7.0 * s, Color(2.1, 0.34, 0.14) if int(p.x) % 2 == 0 else Color(2.5, 0.72, 0.16))
+	_tree(p, 7.0 * s, Color(1.90, 0.66, 0.85) if int(p.x) % 2 == 0 else Color(2.10, 1.22, 1.0))
 
 
 func _pine(p: Vector3, s := 1.0) -> void:
-	_tree(p, 8.5 * s, Color(0.55, 0.8, 0.5), true)
+	_tree(p, 8.5 * s, Color(1.15, 1.2, 1.0), true)
 
 
-## A real tree (Trees: bark and photographed leaves), `tint` over the leaves' green.
+## A real tree (Trees), `tint` over the green of its leaves.
 func _tree(p: Vector3, height: float, tint: Color, fir := false) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(Vector2(p.x, p.z))
-	var cards := 240 if not OS.has_feature("mobile") else 130
-	var meshes: Array = Trees.conifer(rng, height, cards / 2) if fir else Trees.broadleaf(rng, height, cards)
-	var key := "leaf%s" % tint
-	if not m.has(key):
-		m[key] = Trees.leaf_material(Trees.LEAF_TEX, tint) if Trees.has_photo_leaves() else Structures.plain(Color(0.36, 0.5, 0.18) * tint, 0.9)
-	for k in 2:
-		var mi := MeshInstance3D.new()
-		mi.mesh = meshes[k]
-		mi.material_override = Trees.bark_material() if k == 0 else m[key]
-		mi.position = p
-		add_child(mi)
+	var which := Trees.SPRUCE + 2 if fir else Trees.OAK + 1 + posmod(int(p.z), 2)
+	Trees.stand(self, which, p, fposmod(p.x * 1.7 + p.z, TAU), height, tint, OS.has_feature("mobile"))
 
 
 func _garden() -> void:

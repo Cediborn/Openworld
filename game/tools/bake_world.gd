@@ -52,6 +52,7 @@ func _init() -> void:
 			mask[k * 2 + 1] = int((1.0 - smoothstep(2.0, 3.4, road_d[k])) * 255.0)
 	_flatten_pads(heights)
 	_flatten_houses(heights, houses)
+	_tsukimi(heights, biome, mask)
 	_write("res://data/height.bin", heights.to_byte_array())
 	_write("res://data/biome.bin", biome)
 	_write("res://data/mask.bin", mask)
@@ -364,6 +365,172 @@ func _flatten_rect(heights: PackedFloat32Array, c: Vector2, half: Vector2, blend
 			var t := 1.0 - smoothstep(0.0, blend, Vector2(dx, dz).length())
 			var k := j * RES + i
 			heights[k] = lerpf(heights[k], base, t)
+
+
+## Tsukimi (data/tsukimi.json): a valley carved into the south-west mountains, with its lake, and the
+## pass that climbs to it from the ring road.
+func _tsukimi(heights: PackedFloat32Array, biome: PackedByteArray, mask: PackedByteArray) -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tsukimi.json"))
+	var before := PackedInt32Array()
+	var outcrop := FastNoiseLite.new()
+	outcrop.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	outcrop.seed = 21; outcrop.frequency = 0.0085; outcrop.fractal_octaves = 2
+	var c := Vector2(d.center[0], d.center[1])
+	var ax := Vector2(cos(d.yaw), -sin(d.yaw))      # its own x and z, in the world
+	var az := Vector2(sin(d.yaw), cos(d.yaw))
+	var road := []                                  # [a, b, height at a, height at b], the part that shapes the land
+	var all := []
+	var up_road := _graded(_rounded(d.pass))
+	for k in up_road.size() - 1:
+		var a: Array = up_road[k]
+		var b: Array = up_road[k + 1]
+		all.append([Vector2(a[0], a[1]), Vector2(b[0], b[1])])
+		if a[2] != null and b[2] != null:
+			road.append([Vector2(a[0], a[1]), Vector2(b[0], b[1]), float(a[2]), float(b[2])])
+	for line: Array in d.paths:
+		var soft := _rounded(line)
+		for k in soft.size() - 1:
+			all.append([Vector2(soft[k][0], soft[k][1]), Vector2(soft[k + 1][0], soft[k + 1][1])])
+	var fc := Vector2(d.floor.c[0], d.floor.c[1])
+	var fh := Vector2(d.floor.half[0], d.floor.half[1])
+	var ga := Vector2(d.gap.a[0], d.gap.a[1])
+	var gb := Vector2(d.gap.b[0], d.gap.b[1])
+	var water: float = d.level
+	var stair_a := Vector2(d.stair.foot[0], d.stair.foot[1])
+	var stair_b := Vector2(d.stair.top[0], d.stair.top[1])
+	for j in range(int((560.0 + SIZE * 0.5) / STEP), RES):
+		for i in range(0, int((-430.0 + SIZE * 0.5) / STEP)):
+			var w := Vector2(-SIZE * 0.5 + i * STEP, -SIZE * 0.5 + j * STEP)
+			var p := Vector2((w - c).dot(ax), (w - c).dot(az))
+			if p.y > 440.0 or absf(p.x) > 290.0:
+				continue
+			var k := j * RES + i
+			var rough := detail.get_noise_2d(w.x, w.y)
+			var broad := hills.get_noise_2d(w.x * 3.0, w.y * 3.0)
+			# Outcrops: here and there the slope breaks off in a step of bare rock.
+			var step := smoothstep(0.16, 0.25, outcrop.get_noise_2d(w.x, w.y) + rough * 0.06)
+			var step2 := smoothstep(0.30, 0.38, outcrop.get_noise_2d(w.x * 2.2 + 500.0, w.y * 2.2) + rough * 0.05)
+			# The valley: a level floor, wooded slopes, crags over them. The right-hand side is the steeper.
+			var e := (p - fc) / fh
+			var out := maxf(e.length() - 1.0, 0.0) * minf(fh.x, fh.y)
+			var right := smoothstep(-0.35, 0.75, e.normalized().x)
+			var bowl: float = float(d.floor.y) + _roll(w) + out * lerpf(0.40, 0.56, right) * (1.0 + broad * 0.7) + out * out * lerpf(0.0016, 0.0048, right)
+			# (Towards the saddle it climbs gently and has no crags: nothing stands in the first view.)
+			var view := smoothstep(88.0, 40.0, absf(p.x - 6.0)) * smoothstep(30.0, 60.0, p.y)
+			bowl = lerpf(bowl, float(d.floor.y) + _roll(w) + out * 0.33, view)
+			bowl += (step * 15.0 + step2 * 8.0) * smoothstep(14.0, 40.0, out) * (1.0 - view) + rough * smoothstep(4.0, 30.0, out) * 2.0
+			# Its far end stays open: a high side valley, up and away to the left.
+			var g := Geometry2D.get_closest_point_to_segment(p, ga, gb + (gb - ga))
+			var along := (g - ga).length() / ga.distance_to(gb)
+			var wide := maxf(p.distance_to(g) - float(d.gap.half) - along * 9.0, 0.0)
+			var far_end: float = lerpf(d.gap.a[2], d.gap.b[2], along) + _roll(w) * 2.0 + rough * 1.6 + wide * 0.46 * (1.0 + broad * 0.6) + wide * wide * 0.004 + step * smoothstep(8.0, 22.0, wide) * 9.0
+			var h := _soft_min(heights[k], _soft_min(bowl, far_end, 7.0), 9.0)
+			# The road lies on its own slope from the plain to the saddle and down to the floor: cut in where
+			# the mountain stands higher, on a fan of scree where it is lower.
+			var near := INF
+			var sum := 0.0
+			var weights := 0.0
+			for r: Array in road:
+				var q := Geometry2D.get_closest_point_to_segment(p, r[0], r[1])
+				var t := q.distance_to(r[0]) / (r[1] as Vector2).distance_to(r[0])
+				var off := p.distance_to(q)
+				near = minf(near, off)
+				var m := 1.0 / pow(maxf(off, 0.6), 3.0)
+				sum += lerpf(r[2], r[3], t) * m
+				weights += m
+			var lies := sum / weights
+			var side := maxf(near - 3.4, 0.0)
+			var over := lies + side * 0.42 * (1.0 + broad * 0.5) + side * side * 0.028 + (step * 7.0 + step2 * 6.0) * smoothstep(7.0, 18.0, side) + rough * smoothstep(1.0, 8.0, side) * 1.5
+			var under := lies - side * 0.50 - side * side * 0.005 + rough * smoothstep(1.0, 8.0, side) * 1.2
+			h = maxf(_soft_min(h, over, 5.0), under)
+			# The lake and its islands.
+			var bed := INF
+			for l: Array in d.lake:
+				var far := p.distance_to(Vector2(l[0], l[1])) / float(l[2])
+				var ashore := (far - 1.0) * float(l[2])
+				bed = minf(bed, water + 0.9 - (float(l[3]) + 0.9) * (1.0 - far * far) if far < 1.0 else water + 0.9 + ashore * 0.12 + ashore * ashore * 0.02)
+			h = _soft_min(h, bed, 0.5)
+			for l: Array in d.isles:
+				var far := p.distance_to(Vector2(l[0], l[1])) / float(l[2])
+				if far < 1.6:
+					h = maxf(h, water + float(l[3]) - (float(l[3]) + 2.2) * pow(maxf(far - 0.25, 0.0) / 1.1, 2.0) + rough * 0.2)
+			# The temple's hill, and its stair.
+			var on := Geometry2D.get_closest_point_to_segment(p, stair_a, stair_b)
+			var up := on.distance_to(stair_a) / stair_b.distance_to(stair_a)
+			h = lerpf(h, lerpf(d.stair.foot[2], d.stair.top[2], up) - 0.35, 1.0 - smoothstep(float(d.stair.half) + 1.0, float(d.stair.half) + 13.0, p.distance_to(on)))
+			for f: Array in d.pads:
+				var q := (p - Vector2(f[0], f[1])).rotated(float(f[6]))
+				var past := Vector2(maxf(absf(q.x) - float(f[2]) - 1.5, 0.0), maxf(absf(q.y) - float(f[3]) - 1.5, 0.0)).length()
+				h = lerpf(h, float(f[4]), 1.0 - smoothstep(0.0, float(f[5]), past))
+			h = lerpf(h, heights[k], smoothstep(240.0, 288.0, absf(p.x)))
+			# Snow from the foot of the pass up, and all round the valley.
+			var white := smoothstep(908.0, 948.0, w.length() + rough * 14.0) * (1.0 - smoothstep(210.0, 280.0, absf(p.x) + rough * 20.0))
+			var path := INF
+			for l: Array in all:
+				path = minf(path, p.distance_to(Geometry2D.get_closest_point_to_segment(p, l[0], l[1])))
+			var snow := maxi(biome[k * 4], int(white * 255.0))
+			var trodden := maxi(mask[k * 2], int((1.0 - smoothstep(1.3, 2.6, path)) * 255.0))
+			if w.length() < BEFORE_OUT and (absf(h - heights[k]) > 0.001 or snow != biome[k * 4] or trodden != mask[k * 2]):
+				before.append_array([k, int(heights[k] * 1000.0), biome[k * 4], mask[k * 2]])
+			heights[k] = h
+			biome[k * 4] = snow
+			mask[k * 2] = trodden
+	_write("res://data/before_tsukimi.bin", before.to_byte_array())
+
+
+## A little unevenness for the valley floor.
+func _roll(w: Vector2) -> float:
+	return hills.get_noise_2d(w.x * 2.0, w.y * 2.0) * 1.6 + detail.get_noise_2d(w.x, w.y) * 0.25
+
+
+## The same road, climbing evenly along its length from its foot to its highest point, and down again.
+static func _graded(line: Array) -> Array:
+	var first := 0
+	while line[first][2] == null:
+		first += 1
+	var top := first
+	for k in range(first, line.size()):
+		if line[k][2] > line[top][2]:
+			top = k
+	for part: Array in [[first, top], [top, line.size() - 1]]:
+		var walked := [0.0]
+		for k in range(part[0], part[1]):
+			walked.append(walked[-1] + Vector2(line[k][0], line[k][1]).distance_to(Vector2(line[k + 1][0], line[k + 1][1])))
+		var from: float = line[part[0]][2]
+		var to: float = line[part[1]][2]
+		for k in range(part[0], part[1] + 1):
+			line[k][2] = lerpf(from, to, walked[k - part[0]] / walked[-1])
+	return line
+
+
+## The lower of two heights, with the crease between them rounded off over k metres.
+static func _soft_min(a: float, b: float, k: float) -> float:
+	var t := clampf(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+	return lerpf(b, a, t) - k * t * (1.0 - t)
+
+
+## The outer lands' trees are thrown by one long run of dice that asks the land about every one of
+## them. So that no tree anywhere else moves, what the land was before the pass came is kept (cell,
+## height in mm, snow, trail: four whole numbers each) as far out as they are thrown.
+const BEFORE_OUT := WorldData.RING_OUTER + 6.0
+
+
+## A road's corners, walked round instead of turned on the spot: each is cut off three times over.
+## Points are [x, z] or [x, z, height]; where one has no height, what is made of it has none.
+static func _rounded(line: Array) -> Array:
+	for pass_ in 3:
+		var out := [line[0]]
+		for k in line.size() - 1:
+			for t: float in [0.25, 0.75]:
+				if (k == 0 and t < 0.5) or (k == line.size() - 2 and t > 0.5):
+					continue
+				var q := [lerpf(line[k][0], line[k + 1][0], t), lerpf(line[k][1], line[k + 1][1], t)]
+				if line[k].size() > 2:
+					q.append(null if line[k][2] == null or line[k + 1][2] == null else lerpf(line[k][2], line[k + 1][2], t))
+				out.append(q)
+		out.append(line[-1])
+		line = out
+	return line
 
 
 func _village_roads(houses: Array) -> Array:

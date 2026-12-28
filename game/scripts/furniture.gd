@@ -10,7 +10,8 @@ extends RefCounted
 ## faces the way you'd sit or lie. Interiors sets the handler.
 
 ## Measured from the baked poses: hip joint height and depth (body space).
-const SIT_POSE := {"Sit_Rest": {"hip_y": 0.54, "hip_z": -0.13}, "Sit_Bed": {"hip_y": 0.71, "hip_z": -0.13}}
+const SIT_POSE := {"Sit_Rest": {"hip_y": 0.54, "hip_z": -0.13}, "Sit_Bed": {"hip_y": 0.71, "hip_z": -0.13},
+	"Sit_Throne": {"hip_y": 0.62, "hip_z": -0.13}, "Sit_Neck": {"hip_y": 0.14, "hip_z": -0.12}}
 const THIGH_R := 0.07       ## back of the thigh below the hip joint
 const SEAT_BACK := 0.13     ## back of the pelvis behind the hip joint
 

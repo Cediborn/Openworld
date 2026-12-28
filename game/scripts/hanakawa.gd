@@ -102,6 +102,7 @@ func setup_town(world_data: WorldData, entry: Dictionary, v: Village, paced := f
 		await get_tree().process_frame
 	_trees()
 	_commit()
+	SolidParts.join(self)
 
 
 func _edo_materials() -> void:
@@ -462,7 +463,7 @@ func _dress(b: Dictionary, bx: Transform3D, wall: Material, shop: bool, kura: bo
 		_lay_tiles(eave, func(u: float, t: float) -> Vector3: return Vector3(u, h + t * rise / span + 0.09 / cos(pitch), span - t), func(_t: float) -> float: return hw + 0.42, span, tint, shingles)
 		for k in int(f / 0.55) + 1:
 			var x := -hw + k * f / int(f / 0.55)
-			_piece("Beam", eave * Transform3D(Basis(Vector3.RIGHT, pitch) * Basis.from_scale(Vector3(0.08, 0.1, 1.15)), Vector3(x, h + rise * 0.5 / span - 0.22, span - 0.5)), dark)
+			_piece("Stick", eave * Transform3D(Basis(Vector3.RIGHT, pitch) * Basis.from_scale(Vector3(0.08, 0.1, 1.15)), Vector3(x, h + rise * 0.5 / span - 0.22, span - 0.5)), dark)
 	var r0 := bx * Vector3(-hw - 0.5, h + rise - 0.05, 0)
 	var r1 := bx * Vector3(hw + 0.5, h + rise - 0.05, 0)
 	if shingles:
@@ -486,10 +487,10 @@ func _dress(b: Dictionary, bx: Transform3D, wall: Material, shop: bool, kura: bo
 			var x := -half + k * half * 2.0 / n
 			var corner: bool = k == 0 or k == n
 			if side > 0 and (corner or not kura):
-				_piece("Beam", bx * Transform3D(turn * Basis.from_scale(Vector3(0.2 if corner else 0.06, h, 0.1 if corner else 0.05)), turn * Vector3(x, h * 0.5, out)), dark)
+				_piece("Beam" if corner else "Stick", bx * Transform3D(turn * Basis.from_scale(Vector3(0.2 if corner else 0.06, h, 0.1 if corner else 0.05)), turn * Vector3(x, h * 0.5, out)), dark)
 		if side > 0:
 			for y in ([0.35, float(b.h1) * 0.55, float(b.h1), h - 0.12] if not kura else [h - 0.12]):
-				_piece("Beam", bx * Transform3D(turn * Basis.from_scale(Vector3(half * 2.0, 0.13, 0.09)), turn * Vector3(0, y, out + 0.01)), dark)
+				_piece("Stick", bx * Transform3D(turn * Basis.from_scale(Vector3(half * 2.0, 0.13, 0.09)), turn * Vector3(0, y, out + 0.01)), dark)
 		# The footing, and a storehouse's plaster lattice over it (clear of the door).
 		var runs := [[-half, half]] if side > 0 else [[-half, d0 - 0.12], [d1 + 0.12, half]]
 		for run in runs:
@@ -803,12 +804,17 @@ func _trees() -> void:
 	for x in [-50.0, -38.0, -26.0, 26.0, 38.0, 50.0]:
 		for s in [-1.0, 1.0]:
 			var p := _q(x, 0, RIVER_Z + s * (RIVER_HALF + 2.0))
-			_tree(p, 5.6, Color(0.95, 1.12, 0.5))
+			_tree(p, 5.6, Color(1.31, 1.24, 1.2))
 			Structures.collider(self, Vector3(0.5, 3.0, 0.5), p + Vector3(0, 1.5, 0))
 	for c in [Vector2(-14, 8), Vector2(14, 8), Vector2(-14, -8), Vector2(14, -8)]:
 		var g := _k(c.x, 0, c.y)
-		_tree(g, 6.2, Color(3.1, 1.75, 3.6))
+		_tree(g, 6.2, Color(2.56, 1.63, 3.4))
 		Structures.collider(self, Vector3(0.6, 2.6, 0.6), g + Vector3(0, 1.3, 0))
+	# And one by itself on top of the terraces.
+	var hill := Terraces.out(Vector2(Terraces.config().top[0], Terraces.config().top[1]))
+	var up := to_local(Vector3(hill.x, data.terrain_height(hill.x, hill.y), hill.y))
+	_tree(up, 7.4, Color(2.56, 1.63, 3.4))
+	Structures.collider(self, Vector3(0.7, 2.8, 0.7), up + Vector3(0, 1.4, 0))
 
 
 # ---------- Furnishing ----------
@@ -825,6 +831,12 @@ func _process(delta: float) -> void:
 		var d := (b.root as Node3D).global_position.distance_to(player.global_position)
 		if d < NEAR and b.interior == null:
 			b.interior = _furnish(b)
+			# Its hundreds of books, jars and boards become a handful of things to draw, small ones only from
+			# near by. One house at a time: the next in a moment.
+			Quality.merge_static(b.interior)
+			Quality.limit_draw_distance(b.interior, "--mobile" in OS.get_cmdline_user_args() or OS.has_feature("mobile"))
+			_check_t = 0.05
+			break
 		elif d > NEAR + 15.0 and b.interior != null:
 			(b.interior as Node3D).queue_free()
 			b.interior = null

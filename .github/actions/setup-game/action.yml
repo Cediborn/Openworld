@@ -1,0 +1,73 @@
+name: Get the game ready
+description: The downloaded pictures and models, Godot with its export templates, and the project imported once.
+inputs:
+  godot-version:
+    required: true
+  android:
+    description: "true: also Java, the Android SDK's place and the signing key"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Get downloaded assets (assets branch)
+      shell: bash
+      run: |
+        git fetch --depth 1 origin assets
+        mkdir -p /tmp/assets && git archive FETCH_HEAD | tar -x -C /tmp/assets
+        mkdir -p game/assets/vendor
+        cp -r /tmp/assets/polyhaven game/assets/vendor/
+        # Only the leaf textures of this tree are used; its mesh is film-quality.
+        rm -f game/assets/vendor/polyhaven/models/jacaranda_tree/*.gltf
+        rm -rf /tmp/assets
+        du -sh game/assets/vendor
+
+    - uses: actions/setup-java@v4
+      if: inputs.android == 'true'
+      with:
+        distribution: temurin
+        java-version: "17"
+
+    - name: Cache Godot and export templates
+      id: cache-godot
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/godot
+          ~/.local/share/godot/export_templates
+        key: godot-${{ inputs.godot-version }}
+
+    - name: Install Godot
+      if: steps.cache-godot.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GODOT_VERSION: ${{ inputs.godot-version }}
+      run: |
+        mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+        cd ~/godot
+        base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+        curl -sL -o g.zip $base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+        unzip -q g.zip && mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot && rm g.zip
+        curl -sL -o t.tpz $base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+        unzip -q t.tpz && mv templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/ && rm -rf t.tpz templates
+
+    - name: Point Godot at the Android SDK
+      if: inputs.android == 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/.config/godot
+        cat > ~/.config/godot/editor_settings-4.5.tres <<EOF
+        [gd_resource type="EditorSettings" format=3]
+
+        [resource]
+        export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+        export/android/java_sdk_path = "$JAVA_HOME"
+        EOF
+        # Same signing key every build, so a new APK installs over the old one.
+        cp tools/android/debug.keystore $HOME/debug.keystore
+
+    - name: Import project
+      shell: bash
+      working-directory: game
+      run: |
+        ~/godot/godot --headless --import --path . || true
+        ~/godot/godot --headless --import --path . || true

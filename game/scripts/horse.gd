@@ -25,7 +25,7 @@ var _best := INF
 
 
 ## Builds the horse. entry: one item of horses.json "horses"; gait/ride: shared tuning.
-func setup_horse(entry: Dictionary, gait: Dictionary, ride: Dictionary, seed_value: int) -> void:
+func setup_horse(entry: Dictionary, gait: Dictionary, ride: Dictionary, seed_value: int, with_body := true) -> void:
 	var c := gait.duplicate()
 	c.model = entry.model
 	c.temper = "tame"
@@ -33,7 +33,7 @@ func setup_horse(entry: Dictionary, gait: Dictionary, ride: Dictionary, seed_val
 	ride_cfg = ride
 	id = entry.id
 	horse_name = entry.get("name", "horse")
-	setup(c, seed_value)
+	setup(c, seed_value, with_body)
 	# Not a creature the sword can hit or monsters can be confused with.
 	remove_from_group("creatures")
 	add_to_group("horses")
@@ -58,6 +58,8 @@ func saddle_bob() -> float:
 ## Called when the rider gets on (true) or off (false).
 func set_ridden(by: Node3D) -> void:
 	rider = by
+	if by:
+		embody()
 	state = State.IDLE
 	graze_mix = 0.0
 	if by == null:
@@ -70,8 +72,6 @@ func set_ridden(by: Node3D) -> void:
 
 
 func _process(delta: float) -> void:
-	if skeleton == null:
-		return
 	t += delta
 	if rider != null:
 		# The rider moves us; keep the legs in step with the real speed.
@@ -92,6 +92,7 @@ func _process(delta: float) -> void:
 
 ## Answers a whistle: trot, then gallop along `waypoints` towards `who`.
 func summon(waypoints: PackedVector2Array, who: Node3D) -> void:
+	process_mode = Node.PROCESS_MODE_INHERIT      # (far from you it just stands there: Stable)
 	route = waypoints
 	route_i = 1 if waypoints.size() > 1 else 0
 	caller = who

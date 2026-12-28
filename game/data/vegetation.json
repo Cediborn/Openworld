@@ -1,10 +1,14 @@
 {
- "_comment": "What grows where. zones: weight per zone [meadow, snow, lava, glow, village]. per_ha = instances per hectare at full zone weight (phones use mobile_scale of it). kind: oak, pine, model (Poly Haven gltf), mushroom, crystal. near/far = view distances in metres (far 0 = no far version). mobile=false: left out on phones (heavy scanned meshes).",
+ "_comment": "What grows where. zones: weight per zone [meadow, snow, lava, glow, village]. per_ha = instances per hectare at full zone weight (phones use mobile_scale of it). kind: oak, pine, red_pine, bamboo, bare_tree, model (Poly Haven gltf), mushroom, crystal. The Eastern trees are set one by one (data/planted.json) or in groves, never scattered. near/far = view distances in metres (far 0 = no far version); phones see 0.7 of it. Up to 110 m they are drawn by the near field (scripts/near_field.gd), only round you. Models are light versions of the scanned ones: tools/make_scatter_models.gd. mobile=false: left out on phones.",
  "mobile_scale": 0.45,
  "_comment_places": "clearings: kept free of trees, plants and rocks: [x0, z0, x1, z1] or [x, z, radius]. groves: woods, extra items per hectare in a round patch.",
- "clearings": [[-416, 76, -328, 143], [-337, 160, 9], [-330, 167, 6], [-379, 213, 10], [-342, 228, -302, 300], [-325, 240, 9], [-397, 146, 2.5], [-392, 172, 2.5], [-388, 194, 2.5]],
+ "clearings": [[-416, 76, -328, 143], [-337, 160, 9], [-330, 167, 6], [-379, 213, 10], [-343, 228, -301, 309], [-325, 240, 9], [-397, 146, 2.5], [-392, 172, 2.5], [-388, 194, 2.5],
+  [-790, -320, 36], [-748, -311, 8], [-736, -309, 8], [-724, -306, 8], [-712, -304, 8], [-701, -301, 7],
+  [-644, -712, -614, -686], [-621, -682, 5], [-612, -676, 5], [-516, -606, 5], [-548, -640, 5], [-582, -668, 5]],
  "groves": [{"id": "brickton_wood", "center": [-356, 212], "radius": 50, "items": {"oak": 62, "pine": 34, "fern": 260, "rock_small": 14, "shrub_a": 60, "shrub_b": 60, "mossy_rocks": 6}},
-  {"id": "barrow_ring", "center": [-322, 270], "radius": 46, "items": {"oak": 26, "pine": 20, "fern": 120}}],
+  {"id": "barrow_ring", "center": [-322, 270], "radius": 46, "items": {"oak": 26, "pine": 20, "fern": 120}},
+  {"id": "hart_wood", "center": [-790, -320], "radius": 74, "items": {"oak": 30, "pine": 22, "fern": 110, "shrub_a": 26, "mossy_rocks": 5}},
+  {"id": "mews_wood", "center": [-634, -716], "radius": 46, "items": {"oak": 22, "pine": 46, "fern": 150, "shrub_a": 30, "mossy_rocks": 9, "rock_small": 12}}],
  "items": [
   {
    "id": "oak",
@@ -23,8 +27,7 @@
    ],
    "max_slope": 0.35,
    "path_clear": 7,
-   "near": 90,
-   "far": 600
+   "far": 1000
   },
   {
    "id": "pine",
@@ -43,8 +46,67 @@
    ],
    "max_slope": 0.5,
    "path_clear": 5,
-   "near": 90,
-   "far": 650
+   "far": 1000
+  },
+  {
+   "id": "red_pine",
+   "kind": "red_pine",
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "max_slope": 0.5,
+   "path_clear": 4,
+   "gap": 3.4,
+   "far": 1000
+  },
+  {
+   "id": "bamboo",
+   "kind": "bamboo",
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.85,
+    1.2
+   ],
+   "max_slope": 0.5,
+   "path_clear": 4,
+   "gap": 2.5,
+   "far": 800
+  },
+  {
+   "id": "bare_tree",
+   "kind": "bare_tree",
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.2
+   ],
+   "max_slope": 0.5,
+   "path_clear": 4,
+   "gap": 3.0,
+   "far": 800
   },
   {
    "id": "dead_tree",
@@ -90,7 +152,7 @@
    ],
    "max_slope": 0.3,
    "path_clear": 3,
-   "near": 120,
+   "near": 100,
    "far": 0
   },
   {
@@ -111,7 +173,7 @@
    ],
    "max_slope": 0.6,
    "path_clear": 2,
-   "near": 140,
+   "near": 45,
    "far": 0
   },
   {
@@ -132,7 +194,7 @@
    ],
    "max_slope": 0.7,
    "path_clear": 4,
-   "near": 300,
+   "near": 50,
    "far": 0
   },
   {
@@ -174,9 +236,75 @@
    ],
    "max_slope": 0.5,
    "path_clear": 3,
-   "near": 140,
+   "near": 110,
    "far": 0,
    "mobile": false
+  },
+  {
+   "id": "snow_rock",
+   "kind": "model",
+   "like": "rock_mid",
+   "snow": 1.0,
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.6
+   ],
+   "max_slope": 0.7,
+   "path_clear": 2,
+   "near": 75,
+   "far": 0
+  },
+  {
+   "id": "snow_stones",
+   "kind": "model",
+   "like": "rock_small",
+   "snow": 0.9,
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.6
+   ],
+   "max_slope": 0.7,
+   "path_clear": 2,
+   "near": 50,
+   "far": 0
+  },
+  {
+   "id": "snow_boulder",
+   "kind": "model",
+   "like": "boulder",
+   "snow": 1.0,
+   "zones": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "per_ha": 0,
+   "scale": [
+    0.8,
+    1.6
+   ],
+   "max_slope": 0.7,
+   "path_clear": 2,
+   "near": 320,
+   "far": 0
   },
   {
    "id": "basalt_a",
@@ -196,7 +324,7 @@
    ],
    "max_slope": 0.7,
    "path_clear": 3,
-   "near": 250,
+   "near": 65,
    "far": 0,
    "tint": [
     0.32,
@@ -222,7 +350,7 @@
    ],
    "max_slope": 0.7,
    "path_clear": 3,
-   "near": 250,
+   "near": 50,
    "far": 0,
    "tint": [
     0.3,
@@ -269,7 +397,7 @@
    ],
    "max_slope": 0.4,
    "path_clear": 2.5,
-   "near": 70,
+   "near": 45,
    "far": 0
   },
   {
@@ -468,6 +596,13 @@
     0.18,
     0.16
    ]
-  }
+  },
+  {"id": "acacia", "kind": "acacia", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.7, 1.25], "max_slope": 0.4, "path_clear": 5, "far": 1000},
+  {"id": "thorn", "kind": "thorn", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.6, 1.25], "max_slope": 0.6, "path_clear": 3, "far": 420},
+  {"id": "palm", "kind": "palm", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.8, 1.15], "max_slope": 0.4, "path_clear": 4, "far": 1000},
+  {"id": "desert_rock", "kind": "model", "like": "rock_mid", "dye": [1.18, 0.78, 0.58], "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.9, 3.2], "max_slope": 0.7, "path_clear": 2, "near": 75, "far": 0},
+  {"id": "desert_stones", "kind": "model", "like": "rock_small", "dye": [1.18, 0.80, 0.60], "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.5, 1.7], "max_slope": 0.7, "path_clear": 1, "near": 50, "far": 0},
+  {"id": "desert_boulder", "kind": "model", "like": "boulder", "dye": [1.15, 0.74, 0.54], "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.8, 2.6], "max_slope": 0.7, "path_clear": 3, "near": 320, "far": 0},
+  {"id": "way_stone", "kind": "model", "zones": [0.0, 0.0, 0.0, 0.0, 0.0], "per_ha": 0, "scale": [0.85, 1.2], "max_slope": 0.7, "path_clear": 1, "near": 100, "far": 0}
  ]
 }

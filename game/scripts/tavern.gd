@@ -1,6 +1,6 @@
 class_name Tavern
 extends Node
-## The Brickton tavern beyond food and drink: Rowan's rumours point to hidden
+## The Brickton tavern beyond food and drink: Corwin's rumours point to hidden
 ## places (once Brickton knows you, a rumour marks one of the island's hidden
 ## discoveries on your map), and the drinking contest against the regulars
 ## (once you're a familiar face): mug after mug, drink only while you're
@@ -340,6 +340,14 @@ void fragment() {
 			foe.play_once("Taunt" if foe_mugs % 2 == 0 else "Cheer", 0.1)
 		elif mood == "behind":
 			foe.play_once("Hit_Head", 0.1)
+
+	## You are gone from the table (Player.let_go): nobody has won.
+	func give_up() -> void:
+		_done = true
+		tavern.player.camera.rotation.z = 0.0
+		if is_instance_valid(foe):
+			foe.queue_free()
+		queue_free()
 
 	func _end(won: bool, msg: String) -> void:
 		_done = true

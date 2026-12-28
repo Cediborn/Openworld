@@ -60,6 +60,11 @@ func _init() -> void:
 	p.global_position = Vector3(-100, world.data.height(-100, 145) + 1.0, 145)
 	await wait(1.5)
 	check(place(f, "The Vermilion Keep")[2], "visiting the keep marks it on the map")
+	# There is something to read about a place you find: first that, then the road.
+	check(world.story.in_dialogue() and ex.travel_block() != "", "with words on the screen you can't travel (%s)" % ex.travel_block())
+	while world.story.in_dialogue():
+		world.story._advance()
+		await process_frame
 	var brick := place(f, "Brickton Market Square")
 	if not brick[2]:
 		f.discovered["d_market"] = true

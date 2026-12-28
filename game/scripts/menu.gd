@@ -18,6 +18,8 @@ signal settings_changed(settings: Dictionary)
 ## Pause menu: open the journal on a section ("quests", "inventory", "map").
 signal open_journal(section: String)
 signal quit_game
+## Load everything again on the next launch (after parts were left out).
+signal bring_back
 ## A slot was renamed on the Load screen (the world updates the name it saves under).
 signal slot_renamed(id: String, slot_name: String)
 
@@ -25,7 +27,8 @@ var settings: Dictionary
 var root: Control
 var title_box: Control
 var title_logo: Control
-var title_note: Label
+## Gives the text of the phone report (Settings, Help).
+var report := Callable()
 var pause_box: Control
 var settings_box: Control
 var confirm_box: Control
@@ -71,9 +74,7 @@ func _ready() -> void:
 	add_child(root)
 	_build_title()
 	_build_pause()
-	_build_settings()
 	_build_slots()
-	_build_credits()
 	_build_confirm()
 	visible = false
 
@@ -130,16 +131,16 @@ func _build_title() -> void:
 	row.add_child(_menu_button("Credits", "lore", func() -> void: _show("credits"), 223))
 	row.add_child(_menu_button("Quit", "quit", func() -> void: quit_game.emit(), 223))
 	col.add_child(row)
-	title_note = UiTheme.label("", 20, UiTheme.CREAM)
-	title_note.position = Vector2(40, 24)
-	title_box.add_child(title_note)
 
 
-## A short message in the title screen's corner (what went wrong last time), gone after a while.
-func show_note(text: String) -> void:
-	title_note.text = text
-	if text != "":
-		get_tree().create_timer(12.0).timeout.connect(func() -> void: title_note.text = "")
+## Says plainly that places are missing from this launch, and how to get them back.
+func show_missing(parts: Array) -> void:
+	var names := PackedStringArray()
+	for p in parts:
+		names.append(str(p))
+	_dialog("Not everything loaded",
+		"The game closed twice while loading: %s.\nIt was left out this time, so that you can play.\n\nTo get it back, close your other apps and tap \"Load it all\". The game will close; then open it again." % ", ".join(names),
+		"Load it all", func() -> void: bring_back.emit(), null, "Play without it")
 
 
 ## The hero being made (null when the screen is closed).
@@ -237,9 +238,8 @@ func _tile(text: String, icon_name: String, cb: Callable) -> Button:
 # ---------- Settings ----------
 
 func _build_settings() -> void:
-	settings_box = Control.new()
-	settings_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(settings_box)
+	_sync_fns.clear()
+	settings_box = _under_dialogs()
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.01, 0.015, 0.018, 0.6)
@@ -302,6 +302,9 @@ func _build_settings() -> void:
 	p = _page("Accessibility", "access")
 	_slider(p, "Text size", "text_size", 0.85, 1.3, "Size of menu, journal and HUD text.", true)
 	_toggle(p, "Reduced motion", "reduced_motion", "No fades or sliding in menus; the title camera holds still.")
+
+	p = _page("Help", "lore")
+	_help(p)
 
 	var bar := HBoxContainer.new()
 	bar.alignment = BoxContainer.ALIGNMENT_END
@@ -476,6 +479,25 @@ func _touch_reference(parent: Container) -> void:
 		parent.add_child(_spacer(12))
 
 
+## When something looks wrong: what to try, and a report to copy.
+func _help(parent: Container) -> void:
+	for e in [["If a place looks empty or unfinished", "Give it a few seconds: the fine stonework of the big buildings loads as you come near. If it stays that way, copy the report below."],
+			["If the game closes by itself", "It is most often the phone running out of memory. Close your other apps first, and pick the Low preset under Graphics. Your adventure is saved every half minute."]]:
+		parent.add_child(UiTheme.label(e[0], 26, UiTheme.GOLD_BRIGHT, UiTheme.title_font()))
+		var l := UiTheme.label(e[1], 22, UiTheme.CREAM)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		parent.add_child(l)
+		parent.add_child(_spacer(14))
+	var said := UiTheme.label("", 20, UiTheme.GOOD, UiTheme.italic_font())
+	var copy := UiTheme.button("Copy report", "", func() -> void:
+		if report.is_valid():
+			DisplayServer.clipboard_set(report.call())
+			said.text = "Copied. Paste it into your chat."
+			UiTheme.reveal(said), Vector2(260, 60))
+	_row(parent, "Report", "Copies a short text about this phone and how the game runs on it: model, memory, loading times. Nothing personal, and nothing is sent.", copy)
+	parent.add_child(said)
+
+
 ## Picking a preset fills in its settings; changing one of them by hand makes it Custom.
 func _preset_touched(key: String) -> void:
 	if key == "graphics_preset" and Quality.PRESETS.has(draft[key]):
@@ -629,10 +651,8 @@ const CREDITS := [
 
 
 func _build_credits() -> void:
-	credits_box = Control.new()
-	credits_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(credits_box)
-	var art := Brand.picture(load(Opening.ART))
+	credits_box = _under_dialogs()
+	var art := Brand.picture_while_seen(Opening.ART)
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	credits_box.add_child(art)
 	var dim := ColorRect.new()
@@ -718,7 +738,8 @@ func _ask_name(title: String, text: String, start: String, ok: String, on_ok: Ca
 	edit.call_deferred("grab_focus")
 
 
-func _dialog(title: String, text: String, yes: String, on_yes: Callable, extra: Control) -> void:
+## no: the other button; anything but "Cancel" makes this a plain choice, not a warning in red.
+func _dialog(title: String, text: String, yes: String, on_yes: Callable, extra: Control, no := "Cancel") -> void:
 	for c in confirm_box.get_children().slice(1):
 		c.queue_free()
 	var panel := PanelContainer.new()
@@ -741,12 +762,12 @@ func _dialog(title: String, text: String, yes: String, on_yes: Callable, extra: 
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	col.add_child(row)
-	row.add_child(UiTheme.button("Cancel", "", func() -> void: confirm_box.visible = false, Vector2(220, 62)))
+	row.add_child(UiTheme.button(no, "", func() -> void: confirm_box.visible = false, Vector2(220 if no == "Cancel" else 260, 62)))
 	var y := UiTheme.button(yes, "", func() -> void:
 		if extra == null:
 			confirm_box.visible = false
 		on_yes.call(), Vector2(220, 62))
-	if extra == null:   # yes/no questions here are destructive: red
+	if extra == null and no == "Cancel":   # yes/no questions here are destructive: red
 		y.add_theme_color_override("font_color", Color(1.0, 0.65, 0.55))
 		y.add_theme_stylebox_override("normal", UiTheme.flat(Color(0.3, 0.08, 0.06, 0.92), Color(UiTheme.DANGER, 0.9), 1))
 	row.add_child(y)
@@ -785,24 +806,49 @@ func hide_menu() -> void:
 	visible = false
 	showing = ""
 	confirm_box.visible = false
+	_put_away()
 	_stop_drift()
 
 
 func _open_settings(from: String) -> void:
 	back_to = from
 	draft = settings.duplicate()
+	if settings_box == null:
+		_build_settings()
 	_sync()
 	_show("settings")
+
+
+## The settings and the credits are made when they are opened and gone when they are closed
+## (ten megabytes that would otherwise wait the whole game for somebody to read them).
+func _put_away() -> void:
+	if settings_box and showing != "settings":
+		settings_box.queue_free()
+		settings_box = null
+		_sync_fns.clear()
+	if credits_box and showing != "credits":
+		credits_box.queue_free()
+		credits_box = null
+
+
+## A new page of the menu, behind any question it asks.
+func _under_dialogs() -> Control:
+	var page := Control.new()
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(page)
+	root.move_child(page, confirm_box.get_index())
+	return page
 
 
 func _show(which: String) -> void:
 	visible = true
 	showing = which
+	_put_away()
+	if which == "credits" and credits_box == null:
+		_build_credits()
 	title_box.visible = which == "title"
 	pause_box.visible = which == "pause"
-	settings_box.visible = which == "settings"
 	slots_box.visible = which == "slots"
-	credits_box.visible = which == "credits"
 	var shown: Control = {"title": title_box, "pause": pause_box, "settings": settings_box, "slots": slots_box, "credits": credits_box}.get(which)
 	UiTheme.reveal(shown, 0.3 if which == "title" else 0.18)
 

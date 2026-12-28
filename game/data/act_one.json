@@ -1,0 +1,259 @@
+{
+ "_comment": "The second half of Act 1 (scripts/act_one.gd): who is in it, where they stand at each step of the six quests (tools/content/act1_law.py), and what is said in the scenes between the steps. people: outfit = a look of Cast's, or a villager's outfit. posts: quest/step -> {person: [x, z, degrees they face, clip]}; the first that fits wins, and whoever is not named is not there. A line that begins with '@id ' is that person's, '@-' nobody's. No line longer than 120 characters.",
+ "people": {
+  "scholar": {"name": "Aldric", "cast": "ALDRIC", "staff": true, "talk_side": 1, "walk_speed": 1.1, "idle_anim": "Staff_Idle",
+   "lines": ["I'm only looking. It's what I do. You'd be surprised how much of it there is to do."]},
+  "maelis": {"name": "Maelis", "cast": "MAELIS", "walk_speed": 1.4, "idle_anim": "Idle",
+   "lines": ["He used to say a falcon doesn't come back because she loves you. She comes back because you're where she left you."]},
+  "perrin": {"name": "Perrin", "cast": "GUARD", "skin": 0, "seed": 77, "sword": "iron_sword", "walk_speed": 1.5, "idle_anim": "Yield",
+   "lines": ["My mother won't stop feeding me. I keep opening and closing my hand under the table."]},
+  "marr": {"name": "Captain Marr", "walk_speed": 1.4, "idle_anim": "Arms_Folded",
+   "outfit": {"model": "female", "costume": "valcourt_guard", "kit": "ranger", "jacket": [0.26, 0.05, 0.05], "pants": [0.13, 0.13, 0.14], "boots": [0.12, 0.09, 0.07], "hair": [0.20, 0.18, 0.17], "skin": 3, "face": 1, "photo_face": "", "hair_style": "buzzed_f", "accessories": ["sword"]},
+   "lines": ["Nineteen this morning. All nineteen with their gloves off. I counted twice, because I liked it."]},
+  "odran": {"name": "Lord Odran", "cast": "ODRAN", "walk_speed": 1.2, "idle_anim": "Hands_Behind",
+   "lines": ["You'll want to look at the north drain before the frost. Nobody ever looks at the north drain."]}
+ },
+ "_comment_lesson": "Aldric's lesson at the Hart's Ring: hold = seconds a dome stands while you learn, again = seconds until you can say it again, speed (m/s) and reach (m) of a stone's light, call = metres at which the button calls to you, hurt = health it costs, rounds = how many waves each time, gap = seconds between.",
+ "lesson": {"hold": 1.5, "again": 0.8, "speed": 9.0, "reach": 34.0, "call": 7.5, "hurt": 6, "rounds": [1, 1, 2], "gap": 1.3},
+ "_comment_riders": "Lord Odran's men at the mews: from = where they come up the path, home = where those who gave up go.",
+ "riders": {"from": [-617, -676], "home": [-560, -590], "who": ["sergeant", "soldier", "soldier"]},
+ "_comment_roll_call": "The night at the Last Muster (scripts/roll_call.gd). hours = when it is dark enough, dark = the hour you wait for; stand, camp, captain: spots in the camp [x, z]; first = metres from the fire to the first rank, gap = between men and between ranks, across = men in a rank; pace = seconds a name takes; every = seconds between one stepping out and the next, at the beginning and at the end; most = how many come at once; health = what they have left.",
+ "roll_call": {"title": "The roll of the king's guard", "over": "The word has come", "hours": [20.3, 4.6], "dark": 20.8, "stand": [0.0, 4.4], "camp": [-1.9, 3.0], "captain": [0.0, -3.2],
+  "first": 13.0, "gap": [2.7, 3.0], "across": 10, "pace": 2.15, "every": [6.5, 4.2], "most": 3, "health": 150},
+ "_comment_ways": "The three ways of The House of Valcourt (scripts/valcourt_ways.gd). book: hours of the night, dark = the hour you wait for; night, day: the men who watch: up = on the upper storey, beat = where they walk (x, z in Valcourt), face = which way one stands who doesn't walk. pay: hours, at = where to look for the wagon, route (x, z), speed (m/s), halt = metres at which they stop and call out, near = at which they fight. post: the captain's post by the west road.",
+ "ways": {
+  "book": {"hours": [21.4, 5.0], "dark": 22.3,
+   "night": [{"up": false, "beat": [[20.0, -34.0], [20.0, -12.0], [13.0, -6.5], [12.0, 0.0], [5.0, 0.5], [0.0, 5.0], [-6.0, 2.0]]},
+    {"up": true, "beat": [[-6.2, 5.6], [-6.2, 0.0], [-6.2, 5.6], [6.4, 5.6], [6.4, -2.0]]},
+    {"up": true, "beat": [[11.0, 0.4], [22.0, 0.4], [26.0, 0.4], [26.0, -5.2], [31.2, -5.2]]}],
+   "day": [{"up": true, "beat": [[-1.4, 2.6]], "face": [0.3, -1]}, {"up": true, "beat": [[1.6, 2.8]], "face": [-0.3, -1]}]},
+  "pay": {"hours": [6.5, 18.6], "at": [-704, -3], "route": [[-556, 6.7], [-576, 4.7], [-596, 0.8], [-616, -1.2], [-636, -2.4], [-660, -3.2], [-726, -3.2], [-744, -1.6], [-754, -3], [-758.6, -9], [-757.2, -16], [-754.2, -32], [-751.2, -48], [-747.2, -64], [-743.2, -80], [-739.2, -96], [-736.6, -105], [-731, -110.6], [-722, -111.6], [-698, -112]], "speed": 1.6, "halt": 17.0, "near": 9.5, "who": ["sergeant", "soldier", "soldier"]},
+  "post": {"at": [-716, -209]}},
+ "_comment_court": "The end of the act on the steps of Valcourt (scripts/iron_crown.gd, scripts/odran.gd). hours: when he comes out; dusk: the hour you wait for; light: the hour at which the clock waits while it is played. guards = how many of his guard there are if you have done nothing, less = how many fewer for each thing you did (pay: the chest given to them, farms: taken back), fewest = at least so many. decree: every (s), time (s), reach (m). name: seconds between two names Maelis calls out, without and with the book. order, his Binding Order: every [from, to] seconds, reach = from how far (m), ring = its size (m), follow = seconds it follows you, shut = when it closes, hold = seconds you are held, dark = seconds his stone is out when you break it, dark_missed = when you got out of it; iron, open = how much of a blow counts with the stone lit and dark. tyranny: at = the share of his health at which he calls the dead, how many, their health, seconds between names.",
+ "court": {"hours": [16.4, 17.7], "dusk": 16.85, "light": 17.05, "guards": 8, "fewest": 2, "less": {"book": 2, "pay": 3, "farms": 1, "captain": 2, "perrin": 1},
+  "decree": {"every": 13.0, "time": 5.5, "reach": 26.0}, "name": {"every": 7.0, "book": 5.0},
+  "order": {"every": [12.0, 16.0], "reach": 16.0, "ring": 2.2, "follow": 0.55, "shut": 1.35, "hold": 2.8, "dark": 9.0, "dark_missed": 3.5, "iron": 0.3, "open": 1.15},
+  "tyranny": {"at": 0.45, "most": 4, "most_mobile": 3, "health": 150, "every": 6.5},
+  "settled": {"maelis": ["Maelis Caldor has the west", "The crowned tree is back on Valcourt."], "odran": ["Lord Odran keeps the west", "And the Law keeps Lord Odran."], "council": ["Nobody wears the crown", "Four towns have sat down at one table."]},
+  "gossip": {
+   "word": [["The Muster's empty. I rode past. Not one of them left.", "I always waved to them. Is that stupid? I always waved."]],
+   "maelis": [["She came through on foot. On foot! With the bird.", "She asked me my name. And today she still knew it."], ["The tax is down by a tenth.", "I've counted it three times. I keep looking for the trick."]],
+   "odran": [["He fined himself for a late bridge. I saw the paper.", "That's either very good news or very bad."], ["You can walk to Swanmere at night now.", "You can. I still don't like how quiet it is."]],
+   "council": [["Four hours, they talked about one bridge.", "We're getting the bridge, though."], ["So who's in charge now?", "Nobody. Widow Tansley. It depends on the day."]]},
+  "council": [
+   {"name": "Widow Tansley", "outfit": {"model": "female", "kit": "peasant", "jacket": [0.44, 0.24, 0.18], "pants": [0.30, 0.25, 0.20], "boots": [0.20, 0.15, 0.10], "hair": [0.62, 0.60, 0.58], "skin": 1, "hair_style": "buns", "accessories": ["headscarf"], "hood_color": [0.55, 0.20, 0.14]}, "lines": ["I speak for Brickton. I came about three hens, and they gave me a chair.", "We've been on the same page since Tuesday. It's a good page. It's about hens."]},
+   {"name": "Steward Aumery", "outfit": {"model": "male", "kit": "coat", "jacket": [0.12, 0.20, 0.38], "pants": [0.12, 0.12, 0.14], "boots": [0.10, 0.08, 0.07], "hair": [0.30, 0.22, 0.14], "skin": 2, "accessories": ["beard"]}, "lines": ["Swanmere will pay its share of the road. Its share. I've brought a ruler.", "Nobody has thrown anything yet today. I'm writing it down."]},
+   {"name": "Dame Iselin", "outfit": {"model": "female", "kit": "ranger", "jacket": [0.62, 0.64, 0.68], "pants": [0.22, 0.24, 0.28], "boots": [0.16, 0.13, 0.11], "hair": [0.78, 0.74, 0.66], "skin": 0, "accessories": []}, "lines": ["Whitecrest agreed to come if nobody wore anything on their head. So here we are.", "The fourth chair is the cook's. She votes from the kitchen. She shouts."]}]},
+ "_comment_with_elara": "Where she turns up even if you have sent her home: [quest, steps, place].",
+ "with_elara": [["the_mark", ["ring", "lesson", "after"], "ring"], ["the_falconer", ["register"], "library"], ["the_falconer", ["falcon", "riders", "perrin", "freed", "maelis"], "mews"], ["word_from_the_crown", ["night", "roll", "maelis"], "muster"], ["house_of_valcourt", ["plan"], "muster"], ["the_iron_crown", ["gate", "fight", "stone"], "valcourt"], ["who_wears_it", ["hear", "nell"], "valcourt"]],
+ "library": [-296.6, 164.4],
+ "_comment_gone": "Those of his guard who did not live through their oath.",
+ "gone": ["Dunstan", "Little Osbert", "Marian Fell", "Hal Brook"],
+ "_comment_mews": "The Old Mews (scripts/old_mews.gd): where its hut stands and how high its floor lies; marks: the falconers' old marks on the way up, [piece, x, z, turn], which her falcon flies between; lane: the path to the door; block, pear: spots in the yard [x, z from the middle of the hut].",
+ "mews": {"at": [-630, -706], "floor": 12.1, "stream": 150.0, "block": [2.9, 4.1], "pear": [-8.2, 3.6],
+  "marks": [["MewsPole", -516, -606, 0.9], ["MewsBlock", -548, -640, 0.0], ["MewsBlock", -582, -668, 0.0], ["MewsBlock", -612, -684, 0.0]],
+  "lane": [[-606, -678], [-612, -686], [-620, -693], [-628, -698.5]]},
+ "posts": [
+  {"quest": "the_mark", "steps": ["bram", "aldric"], "at": {"scholar": [-257.4, -9.2, 40, "Staff_Idle"]}},
+  {"quest": "the_mark", "steps": ["ring"], "at": {"scholar": [-771.5, -313.0, -72, "Staff_Idle"]}},
+  {"quest": "the_mark", "steps": ["lesson", "after"], "at": {"scholar": [-783.0, -314.5, -125, "Staff_Idle"]}},
+  {"quest": "the_falconer", "steps": ["falcon", "riders", "perrin", "freed", "maelis"], "at": {"maelis": "mews"}},
+  {"quest": "the_falconer", "steps": ["riders", "perrin", "freed"], "at": {"perrin": "perrin"}},
+  {"quest": "word_from_the_crown", "steps": ["night", "roll", "maelis"], "at": {"maelis": "muster"}},
+  {"quest": "house_of_valcourt", "steps": ["plan", "ways"], "at": {"maelis": "camp"}},
+  {"quest": "house_of_valcourt", "steps": ["ways"], "at": {"marr": "road_post"}},
+  {"quest": "the_iron_crown", "steps": ["gate"], "at": {"maelis": [-699, -106.5, 100, "Arms_Folded"], "odran": "steps"}},
+  {"quest": "the_iron_crown", "steps": ["gate", "fight"], "if": "marr_turned", "at": {"marr": "court_marr"}},
+  {"quest": "the_iron_crown", "steps": ["fight"], "at": {"maelis": "court_maelis", "odran": "steps"}},
+  {"quest": "the_iron_crown", "steps": ["stone"], "at": {"maelis": "court_maelis", "marr": "court_marr", "odran": "court_odran"}},
+  {"quest": "who_wears_it", "steps": ["hear", "nell"], "at": {"maelis": "court_maelis", "marr": "court_marr", "odran": "court_odran"}},
+  {"after": "who_wears_it", "is": ["crown", "maelis"], "at": {"maelis": "throne", "marr": "court_marr", "odran": "drain"}},
+  {"after": "who_wears_it", "is": ["crown", "odran"], "at": {"odran": "throne", "marr": "court_marr", "maelis": "mews"}},
+  {"after": "who_wears_it", "is": ["crown", "council"], "at": {"maelis": "throne_left", "marr": "court_marr", "odran": "drain"}},
+  {"after": "the_falconer", "is": ["perrin", "home"], "at": {"perrin": [-286.5, 6.5, 200, "Idle"]}}
+ ],
+ "scenes": {
+  "hart_turns": [
+   "@- The Hart lifts its head. It looks at you for a long moment. Then it looks past you, at Aldric.",
+   "@- It gets up, slowly, all four legs of it. It turns round. And it lies down again with its back to him.",
+   "@elara It let you put your hands on it. It won't even look at him.",
+   "@scholar Animals of that age have opinions. I've been a disappointment to a good many of them.",
+   "@scholar Never mind. Stand there, where the five of them stood. I'd like to show you what that mark is for."
+  ],
+  "lesson_start": [
+   "@scholar It isn't a weapon, whatever it did to that shard. It's a promise. It does one thing: it holds.",
+   "@scholar So you have to give it something to hold. Raise the arm, and say what you will not let happen.",
+   "@scholar These stones remember being angry. I'm going to wake one. It won't hurt you much.",
+   "@scholar Wait for the light to reach you. It isn't a wall. It's a word. Say it when it's needed."
+  ],
+  "lesson_early": ["@scholar Too soon. You were afraid of missing it. Let it come."],
+  "lesson_late": ["@scholar You were thinking about your arm. Think about whoever is standing behind you.", "@scholar Again. Nobody does it the first time. I certainly didn't."],
+  "lesson_one": ["@scholar There! Did you feel it? It was never yours. You only said it out loud."],
+  "lesson_two": ["@scholar Good. Now two of them, one behind the other. One word is enough for both."],
+  "lesson_done": [
+   "@elara I was standing behind you. It went round me as well.",
+   "@elara It was like standing in a doorway in summer."
+  ],
+  "elara_comes": ["@elara There you are. I lasted an hour at home.", "@elara I know what you said. I came anyway.", "@elara Don't turn round so fast. It's only me."],
+  "falcon_seen": ["@elara There! That's no wild one. Listen: it's wearing bells."],
+  "falcon_waits": ["@elara It's waiting for us. Look. It knows exactly where it's going."],
+  "mews": [
+   "@maelis That's close enough. She doesn't like strangers. I don't either, but she bites.",
+   "@elara We're looking for the king's falconer.",
+   "@maelis He died three winters ago. He's under the pear tree. I look after the birds. So you've come a long way for nothing.",
+   "@elara Are you Maelis?",
+   "@maelis ...Who's asking?",
+   "@- Hooves, and a horn, on the path below. The falcon opens her wings.",
+   "@maelis Were you followed? No. Don't tell me. Of course you were."
+  ],
+  "riders_call": ["Sergeant", "In Lord Odran's name! The woman comes with us!"],
+  "gauntlet": [
+   "@- Nothing clicks. Nothing turns. The iron fingers open one after another, like a hand waking up.",
+   "@- The sword falls in the grass."
+  ],
+  "muster_day": ["@maelis They're only armour in daylight. I tried. I felt like somebody shouting at a cupboard.", "@maelis We'll wait for dark. There's a pot, if you know what to put in it."],
+  "muster_begin": [
+   "@maelis Forty names. Somebody has written next to them what they did before. 'Baker. Baker. Ploughman. Sings.'",
+   "@maelis I thought it would have to be a speech. It's only a list.",
+   "@elara Read slowly. We'll keep them off you.",
+   "@maelis What if it doesn't work?",
+   "@elara Then read faster."
+  ],
+  "muster_again": ["@maelis You came back. ...Where was I? I'll start a little higher up."],
+  "muster_last": [
+   "@- One is still standing. He has not moved all night. Next to his name there are eleven years of ticks.",
+   "@maelis He wrote himself last. 'Aldous Wyke, captain. Will stay until the others are let go.'",
+   "@maelis They're all let go, Captain. You can stop now. ...Thank you. You can stop."
+  ],
+  "nell_day": ["Not in daylight! Come when the lamps are out. The kitchen door sticks. Push low."],
+  "nell_night": [
+   "You're the ones. The egg woman's sister told me. Come in, quick, and take your boots off.",
+   "There are three of them walking about up there with lanterns. They can't help it. If they see you they have to take you.",
+   "Up the big stairs, and right along to the end. It's the last door. He sleeps badly, so don't run.",
+   "@elara I'll wait here with her. I'm many things, but I'm not quiet."
+  ],
+  "caught": ["@- A lantern swings round. 'You there. Come along, please.' He is very polite, and he does not let go of your arm."],
+  "caught_day": ["@- Two men at the head of the stairs. 'His lordship receives on the first day of the week. This way, please.'", "@- They walk you all the way back to the gate, one on each side, and wish you a pleasant afternoon."],
+  "caught_book": ["@- A lantern swings round. 'You there. Come along, please.' He walks you to the gate.", "@- He doesn't ask what you have under your coat. Nobody has told him to."],
+  "post_guards": ["Don't mind me. I'm fine. I had it off for a whole hour last week.", "The captain's at the table. She's counting us again. She does it when she's worried."],
+  "book": [
+   "@- A heavy book with a red cover. Two hundred and eleven names, each in its owner's own hand.",
+   "@- Under every name is the same line, in the same black ink. 'Until I say otherwise. O.V.'",
+   "@- The last pages are in big round letters. That is the kitchen. Some of them drew a flower."
+  ],
+  "wagon_call": ["Sergeant", "Make way for his lordship's wagon! Off the road, or under it!"],
+  "wagon_chest": ["@- Little bags of coins, each with a label. 'Hollow Farm.' 'The mill.' 'Widow Tansley, three hens.'"],
+  "pay_farms": ["@elara Three hens. They took three hens' worth. I'll walk every one of these back myself, if I have to."],
+  "pay_guard": ["@elara Read them the labels when you hand it out. Then they'll know whose it was. Then let them choose."],
+  "marr_start": [
+   "@marr You're the farmhand. I was told you'd be taller.",
+   "@marr I've orders to bring you in. I've also got nine people on this road, and a cold supper. So say what you came to say."
+  ],
+  "marr_taller": ["@marr Then you'd be the first today who told me anything new. Go on."],
+  "marr_count": [
+   "@marr ...How many what?",
+   "@elara How many of them can still take their gloves off at night.",
+   "@marr Fifty-two in the spring. Thirty at harvest. Yesterday it was nine.",
+   "@marr Dunstan was a big man. He ate for two. This morning I said his name and the helmet turned round. There was nobody in it."
+  ],
+  "marr_sworn": ["@marr I swore before any of them. I held the book for him. So yes. I know what my hand does. It's here, on the end of my arm."],
+  "marr_fight": ["@marr I'd win. And then I'd have you on my list as well. No. Try again."],
+  "marr_say": [
+   "@elara Say it. Say what's happening to them.",
+   "@marr They're going out. One at a time, like lamps. And every morning I've been writing 'present'.",
+   "@marr What do you want from me? I can't raise a hand against him. I've tried. It just doesn't go up."
+  ],
+  "marr_yes": [
+   "@marr Not raising it. That I could do. I could be told to clear a courtyard and find that I'm very slow.",
+   "@marr Dusk's a good time. He takes his supper at dusk. My people are always tired at dusk.",
+   "@marr Go on, then. I haven't seen you. I'll write that down: nobody came."
+  ],
+  "dusk_now": ["@maelis Straight up the middle. Don't run. Guests don't run."],
+  "court_again": ["@odran You came back. That is more than most people do."],
+  "dusk_late": ["@maelis They've locked up for the night. He sees people at dusk. So we'll be here at dusk."],
+  "dusk_wait": ["@maelis It's too early. He'd have us shown in, and given tea. Dusk."],
+  "court": [
+   "@odran A farmhand. A herbalist. And a girl who died when she was four.",
+   "@maelis I got better.",
+   "@odran I buried your grandfather. Four hundred people stood in that hall, with plague on the door, and asked me who was king.",
+   "@odran I said: somebody will come. I said it for nineteen years. Nobody came. And the roof still had to be mended.",
+   "@maelis You're using them up. Your own people. There's nothing left in some of those helmets.",
+   "@odran There has not been a theft in this house for a year. Not a blow struck. Not one promise broken.",
+   "@odran Do you know what that is worth?",
+   "@elara Then why does nobody laugh in it?",
+   "@odran ...That, I can't tell you. I have asked them to."
+  ],
+  "court_book": ["@maelis We have the book. I've read them their names, over the wall, all afternoon. Some of them have gone home, my lord."],
+  "court_marr": ["@odran Captain. Clear the court.", "@marr No, my lord.", "@odran ...No?", "@marr I've counted, my lord. It's no."],
+  "court_order": ["@odran Captain. Clear the court."],
+  "court_down": ["@odran Then I shall have to do it myself. It is always the same. One has to do everything oneself."],
+  "crown_calls": ["@odran You think they left me? Nobody has ever left me. They are only tired. Get up. All of you. Get up."],
+  "kneel": ["@odran Kneel.", "@- The iron ring closes round your feet, and opens again. Nothing holds. You have sworn him nothing.", "@odran ...It doesn't work on you.", "@odran No. Of course it doesn't. You never asked me for anything."],
+  "odran_sits": [
+   "@- He takes the crown off. He sits down on his own steps, like a man who has come to the end of a long flight of them.",
+   "@odran He had a kind voice. He came with a lantern, in the middle of the day. He told me where it lay, and how to open it.",
+   "@odran He asked me for nothing. I should have asked him why.",
+   "@elara What was his name?",
+   "@odran I did ask him that. He said it wouldn't be useful to me."
+  ],
+  "law": [
+   "@- The stone comes out of the gauntlet as if it had been waiting for you to ask. It is heavier than it looks.",
+   "@- For a moment five people stand where you stand, and one of them says the word again, and you understand it.",
+   "@- It does not mean 'obey'. It means 'I will'."
+  ],
+  "crown_choose": ["@- It is only iron. Somebody hammered it out in a hurry, and never found the time to do it again properly."],
+  "crown_maelis_asked": [
+   "@- You hold it out to her. You don't put it on her. You ask.",
+   "@maelis ...You remembered. I didn't think you would. People don't.",
+   "@maelis Yes. Not for the blood. Because I would like the next name I read out loud to answer me.",
+   "@maelis But not that thing. That goes in the fire. I'll wear a hat."
+  ],
+  "crown_maelis_asked_anyway": [
+   "@- You hold it out to her. You don't put it on her. You ask.",
+   "@maelis ...You wouldn't promise me this. And now you've done it. I think I like it better in that order.",
+   "@maelis Yes. Not for the blood. Because I would like the next name I read out loud to answer me.",
+   "@maelis But not that thing. That goes in the fire. I'll wear a hat."
+  ],
+  "crown_maelis_plain": [
+   "@- You put it in her hands. Everybody on the lawn is watching.",
+   "@maelis You didn't ask me. You know that you didn't ask me.",
+   "@maelis I won't drop it, with all of them looking. So. Yes. But I shall remember that I wasn't asked."
+  ],
+  "crown_maelis_broken": [
+   "@- You put it on her head. It is too big. Everybody on the lawn goes down on one knee.",
+   "@maelis You gave me your word. On a bench, with a bird between us. 'Unless you say so.'",
+   "@maelis Get up, all of you, please. ...I'll do it. I'll do it well. And you and I will not be friends."
+  ],
+  "crown_odran": [
+   "@- He lays his bare hand on the stone, in front of all of them, and says it slowly.",
+   "@odran I will keep the law, and the law will keep me. No one shall swear to me again. If I break this, let it break me.",
+   "@- The stone rings once, very low. You feel it in your teeth. It has heard him.",
+   "@maelis That's very neat. ...I hope you're right. I'm going to go and feed the birds."
+  ],
+  "crown_council": [
+   "@- You put the crown under your arm. Nobody has it. For a while nobody knows where to look.",
+   "@marr Four chairs, then. Brickton, Swanmere, Whitecrest, and one from here who can cook.",
+   "@maelis I'll bring the birds. If it gets loud, they'll tell us when to stop.",
+   "@odran They will argue about everything. ...The north drain. Somebody must tell them about the north drain."
+  ]
+ },
+ "barks": {
+  "riders": ["@maelis He's only a boy, that one! Look at his boots!", "@elara They're people! They're not armour, there are people in there!"],
+  "murdered": ["@elara He'd put it down! He was on his knees!", "@elara Why? He was finished. Why did you do that?"],
+  "yielded": ["@elara He's had enough. Leave him! Leave him be!", "@elara Let him go. Look at him."],
+  "reading": ["@maelis Get it away from me!", "@maelis I can't read with that thing breathing at me!", "@maelis Keep them off! I've lost my place!"],
+  "decree": ["@elara They're not giving in! Wait until his voice goes out of them!", "@maelis It's him. Every time he shouts, they stop being tired."],
+  "soldier_named": ["%s! Open your hand!", "%s! That's enough. Go home.", "%s. Yes, you. Put it down."],
+  "order": ["@elara Your feet! Look at your feet!", "@maelis He's closing it! Say yours first!", "@elara The mark! Now!"],
+  "dark": ["@maelis It's gone out! Now!", "@elara The stone's dark! Go!"],
+  "ghosts": ["@maelis Those aren't his guard. Those are what's left of them. ...Keep them off me. I'll find their names."],
+  "ghost_named": ["%s. You ate for two. She told me. Go home.", "%s. It's done. It was done a long time ago.", "%s. I'm sorry. Nobody should have asked you for that.", "%s. You can let go of it now."],
+  "names_called": ["@maelis %s! Go home!", "@maelis %s! That's enough now. Go home.", "@maelis I know you. %s. Put it down."]
+ },
+ "roll": ["Hob Fenner, baker", "Hal Fenner, baker", "Wat Tiller, ploughman", "Osmund Pike, sings", "Edric Moss", "Colm Hart, shepherd", "Jory Vane", "Ned Barrow, mason", "Piers Hollis", "Tam Reddy, has a dog",
+  "Gil Underhill", "Rafe Carter, carter", "Simon Lark, can read", "Bren Aske", "Old Tom Aske", "Young Tom Aske", "Martin Dell, fisher", "Hugh Sallow", "Adam Croft", "Luke Croft, his brother",
+  "Will Thatcher, thatcher", "Peter Rook", "Davy Birch, very tall", "Corin Ash", "Joss Wheeler", "Mark Ferrer, smith", "Alun Reed", "Robin Gale, tells jokes", "Nat Greaves", "Stephen Low",
+  "Kit Marrow, a drummer", "Owen Thrale", "Jack Sedge", "Ralf Bower, weaver", "Dickon Hale", "Walter Stone", "Giles Merrow", "Philip Oakes, afraid of the dark", "Benet Shaw, the youngest"],
+ "women": ["Agnes Rook", "Hanne"],
+ "soldiers": ["Wilfred", "Dunny Hale", "Agnes Rook", "Big Peter", "Little Peter", "Hanne", "Oswin", "Matty Croft", "Jonas", "Tib"]
+}

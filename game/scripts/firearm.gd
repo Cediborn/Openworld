@@ -99,6 +99,16 @@ func set_drawn(on: bool) -> void:
 	ammo_changed.emit()
 
 
+## The pose the body holds while it is drawn.
+func pose() -> String:
+	return "Pistol_Aim" if aiming else "Pistol_Idle"
+
+
+## The moment of that pose to hold.
+func pose_time() -> float:
+	return 0.0
+
+
 ## Called every physics frame by the player while on foot.
 func update(delta: float, want_fire: bool, want_aim: bool, want_reload: bool) -> void:
 	cooldown -= delta
@@ -266,8 +276,8 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 func _creature_on_segment(a: Vector3, b: Vector3) -> Dictionary:
 	var best := {}
 	var best_d := INF
-	for c in player.get_tree().get_nodes_in_group("creatures"):
-		if not c.visible or not c.alive():
+	for c: Node3D in player.get_tree().get_nodes_in_group("creatures") + player.get_tree().get_nodes_in_group("foes"):
+		if not c.visible or not c.alive() or c.get("ally") == true:
 			continue
 		var ax: Array = c.body_axis()
 		var pts := Geometry3D.get_closest_points_between_segments(a, b, ax[0], ax[1])
@@ -319,11 +329,11 @@ func _build_effects() -> void:
 	_flash_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flash_mesh.visible = false
 	add_child(_flash_mesh)
-	_smoke = _puff(Color(0.78, 0.76, 0.72, 0.55), 26, 1.6, 0.9, 0.25)
+	_smoke = _puff(Color(0.72, 0.70, 0.67, 0.17), 16, 1.5, 1.5, 0.42, _wisp_texture())
 	_impact = _puff(Color(0.55, 0.48, 0.4, 0.8), 18, 0.7, 2.6, 0.12)
 
 
-func _puff(col: Color, amount: int, life: float, vel: float, size: float) -> CPUParticles3D:
+func _puff(col: Color, amount: int, life: float, vel: float, size: float, tex: Texture2D = null) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.emitting = false
 	p.one_shot = true
@@ -353,7 +363,9 @@ func _puff(col: Color, amount: int, life: float, vel: float, size: float) -> CPU
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = _flash_texture()
+	m.albedo_texture = tex if tex else _flash_texture()
+	if tex:
+		p.angle_max = 360.0
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2.ONE
 	mesh.material = m
@@ -375,6 +387,25 @@ func _effects(muzzle: Vector3, dir: Vector3, at: Vector3, hit_world: bool) -> vo
 		_impact.global_position = at - dir * 0.05
 		_impact.global_basis = Basis.looking_at(-dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT)
 		_impact.restart()
+
+
+static var _wisp: Texture2D
+## A torn scrap of smoke: soft at its edge, uneven inside.
+static func _wisp_texture() -> Texture2D:
+	if _wisp == null:
+		var n := FastNoiseLite.new()
+		n.seed = 5
+		n.frequency = 0.055
+		n.fractal_octaves = 4
+		var im := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				var r := Vector2(x - 31.5, y - 31.5).length() / 31.5
+				var k := n.get_noise_2d(x, y) * 0.5 + 0.5
+				im.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - r - (1.0 - k) * 0.75) * 2.4, 0.0, 1.0)))
+		im.generate_mipmaps()
+		_wisp = ImageTexture.create_from_image(im)
+	return _wisp
 
 
 static var _flash_tex: Texture2D

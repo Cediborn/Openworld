@@ -92,8 +92,9 @@ func _init() -> void:
 	t.player = Node3D.new()
 	root.add_child(t.player)
 	t.player.global_position = t.to_global(Vector3(0, t.base, -10))
-	t._check_t = 0.0
-	t._process(0.1)
+	for i in 60:      # (one house at a time)
+		t._check_t = 0.0
+		t._process(0.1)
 	var near := t.buildings.filter(func(e: Dictionary) -> bool: return e.interior != null)
 	check(near.size() >= 4 and near.size() < 25, "buildings nearby are furnished, far ones wait (%d)" % near.size())
 	for e in near:

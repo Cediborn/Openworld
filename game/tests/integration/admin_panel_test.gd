@@ -2,7 +2,7 @@ extends SceneTree
 ## Admin panel (run: godot --headless --path game -s res://tests/integration/admin_panel_test.gd).
 ## Boots the real world and checks every tab's actions: opening pauses the
 ## game and closing resumes it; teleport puts the player on the ground at the
-## place; a creature and a boss spawn in front of the player; a world event can
+## place; the story can be put at any chapter; a creature and a boss spawn in front of the player; a world event can
 ## be started; time and weather change; god mode keeps health full; levels,
 ## coins and items are given.
 
@@ -47,6 +47,27 @@ func _init() -> void:
 	check(absf(p.global_position.y - ground) < 1.0, "and puts them on the ground (%.1f vs %.1f)" % [p.global_position.y, ground])
 	a.teleport(0, 40)
 	await process_frame
+
+	# Story: every chapter, there and back again.
+	var act := ActOne.instance
+	var q: Quests = world.quests
+	for k in [4, 1, 5, 0, 2, 3]:
+		var id: String = StoryJump.CHAPTERS[k][0]
+		check(a.story_to(id), "to %s" % id)
+		var n: int = StoryJump.ROAD.find(id)
+		await create_timer(0.5).timeout
+		await world.streamer.load_around(p.global_position)
+		await create_timer(1.5).timeout
+		check(q.is_active(id) and q.tracked == id and StoryJump.ROAD.slice(0, n).all(func(e: String) -> bool: return act.done(e)) and StoryJump.ROAD.slice(n + 1).all(func(e: String) -> bool: return not q.q.has(e)), "it has begun, with what goes before it done and nothing after it")
+		check(world.state.level >= int(StoryJump.CHAPTERS[k][3]) and Companion.with_you() and not p.dead, "you are level %d, and Elara is with you" % world.state.level)
+		var who: String = {"the_mark": "scholar", "word_from_the_crown": "maelis", "house_of_valcourt": "maelis", "the_iron_crown": "odran", "who_wears_it": "odran"}.get(id, "")
+		if who != "":
+			var t := Time.get_ticks_msec()
+			while not (act.cast.has(who) and act.who(who).global_position.distance_to(p.global_position) < 70.0) and Time.get_ticks_msec() - t < 12000:
+				await process_frame
+			check(act.cast.has(who) and act.who(who).global_position.distance_to(p.global_position) < 70.0, "%s is there" % who)
+	a.teleport(0, 40)
+	await create_timer(0.5).timeout
 
 	# Spawn.
 	var f: WorldFeatures = world.features

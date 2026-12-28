@@ -149,7 +149,9 @@ func _town_checks() -> void:
 			if absf(local.x) < h.w * 0.5 + 0.2 and absf(local.y) < h.d * 0.5 + 0.2:
 				if absf(local.x) > h.w * 0.5 - Village.WALL - 0.25 or absf(local.y) > h.d * 0.5 - Village.WALL - 0.25:
 					in_wall.append(v.id)
-				if absf(v.global_position.y - d.height(v.global_position.x, v.global_position.z)) > 0.05:
+				# (the floor under their feet: in the palace of Kesargarh there are floors over floors)
+				var at: Vector3 = v.global_position
+				if absf(at.y - d.height_under(at.x, at.z, at.y + 1.0)) > 0.05:
 					off_floor.append(v.id)
 	check(in_wall.is_empty(), "no villager stands inside a wall %s" % [in_wall])
 	check(off_floor.is_empty(), "villagers inside buildings stand on the floor %s" % [off_floor])
@@ -352,7 +354,7 @@ func _obtain(item: String) -> void:
 				await _use(stones[int(o)])
 		"switches":
 			for it in world.get_tree().get_nodes_in_group("interactables"):
-				if it.label == "Pull the hidden lever" and it.enabled and it.global_position.distance_to(world.features.named_nodes["caldor"].global_position) < 40.0:
+				if is_instance_valid(it) and it.label == "Pull the hidden lever" and it.enabled and it.global_position.distance_to(world.features.named_nodes["caldor"].global_position) < 40.0:
 					await _use(it)
 		"guardian", "guardian_creature":
 			for n in trial:

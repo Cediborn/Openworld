@@ -40,7 +40,7 @@ var _wave_t := 0.0
 ## dark laced leather bodice, charcoal trousers and tall boots.
 const OUTFIT := {"model": "female", "kit": "peasant", "hair_style": "long", "jacket": [0.5, 0.2, 0.06], "pants": [0.12, 0.11, 0.11],
 	"boots": [0.3, 0.19, 0.11], "hair": [0.92, 0.78, 0.47], "braid_tie": [0.75, 0.12, 0.08], "skin": 1, "face": 3,
-	"accessories": ["braid"]}
+	"photo_face": "mira", "accessories": ["braid"]}
 
 
 func setup(w: Node) -> void:
@@ -668,6 +668,10 @@ class KissScene:
 			mira.hud.fade(true, 0.7)
 		if t > 3.6:
 			_end(p)
+
+	## You are gone (Player.let_go).
+	func give_up() -> void:
+		_end(mira.player)
 
 	func _end(p: Player) -> void:
 		p.controller = null
