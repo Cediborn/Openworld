@@ -34,6 +34,7 @@ PEOPLE={
 "kwaeso_woman2":dict(base="kessa",like=[("asare",0.85)],skin=DEEP,hair=BLACK,iris=NIGHT),
 "kwaeso_woman3":dict(base="villager_woman",like=[("osei",0.75)],skin=DARK,iris=NIGHT),
 "kwaeso_oldman":dict(base="brannoc",like=[("asare",0.70)],skin=DEEP,iris=NIGHT),
+"nana_asare":dict(base="boadu",toward=[("asare",0.62),("brannoc",0.12)],skin=(0.44,0.30,0.235)),
 "kwaeso_oldwoman":dict(base="isolde",like=[("asare",0.75)],skin=DEEP,knot=0.033,iris=NIGHT),
 "kesar_man":dict(base="noble",toward=[("iron_lotus",0.25)],like=[("osei",0.25)],skin=BROWN,hair=BLACK,iris=NIGHT),
 "kesar_woman":dict(base="mei_lin",like=[("osei",0.35)],toward=[("elara",0.35)],skin=BROWN,hair=BLACK,iris=NIGHT),

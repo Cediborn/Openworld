@@ -79,7 +79,7 @@ const HAIR_FILES := {
 const SKIN_TONES := [Color(1.0, 0.97, 0.95), Color(0.93, 0.85, 0.78), Color(0.82, 0.68, 0.56),
 	Color(0.66, 0.5, 0.39), Color(0.5, 0.36, 0.27), Color(0.38, 0.27, 0.2)]
 ## Head coverings that would clip through long or full hair.
-const HATS := ["helmet", "hat", "cap", "chef_hat", "coif", "headscarf", "hood", "turban", "safa", "veil"]
+const HATS := ["helmet", "hat", "cap", "chef_hat", "coif", "headscarf", "hood", "turban", "safa", "veil", "headwrap", "headwrap_white"]
 ## Mesh parts per kit, by the part's name suffix, and which outfit colour dyes them.
 const PART_COLOUR := {"Body": "jacket", "Arms": "jacket", "Legs": "pants", "Feet": "boots", "Boots": "boots", "Hood": "hood_color"}
 ## Shared head meshes (cut from the full base body once per model) and materials.
@@ -948,7 +948,8 @@ func _add_own_head(id: String, hair: bool) -> void:
 ## outfit.without names those to leave out.
 const COSTUMES_DIR := "res://assets/character/costumes/"
 ## Clothes with fire in their cracks, and how bright it is.
-const EMBERS := {"soneri_gold": 3.5}
+const EMBERS := {"soneri_gold": 3.5, "uninvited": 2.2}
+const EMBER_COLORS := {"uninvited": Vector3(0.30, 0.08, 1.0)}
 ## Pieces of the grey townsfolk's clothes that only those who have them among their accessories put on.
 const WORN_IF_ASKED := ["apron", "kasa", "satchel", "veil", "waistcoat", "shawl"]
 
@@ -960,8 +961,8 @@ static func has_costume(id: String) -> bool:
 func _add_costume(id: String, tone: Color, covered: Array) -> void:
 	_worn(COSTUMES_DIR + id + ".glb")
 	var off: Array = outfit.get("without", [])
-	var grey := id.begins_with("kimono") or id.begins_with("folk") or id.begins_with("kesar")
-	var skin: Vector3 = Wardrobe.skin_tint(id, outfit) if id.begins_with("folk") or id.begins_with("kesar") else Vector3.ONE
+	var grey := id.begins_with("kimono") or id.begins_with("folk") or id.begins_with("kesar") or id.begins_with("kwaeso")
+	var skin: Vector3 = Wardrobe.skin_tint(id, outfit) if id.begins_with("folk") or id.begins_with("kesar") or id.begins_with("kwaeso") else Vector3.ONE
 	var worn: Array = (outfit.get("accessories", []) as Array).duplicate()
 	if "shoulder_bag" in worn:
 		worn.append("satchel")
@@ -978,7 +979,7 @@ func _add_costume(id: String, tone: Color, covered: Array) -> void:
 		mi.skeleton = NodePath("..")
 		mi.name = nm
 		mi.lod_bias = 2.0
-		mi.material_override = _costume_material(id, _dyes(id), skin)
+		mi.material_override = _costume_material(id, _dyes(id), skin, 0.0 if nm.ends_with("_shawl") else float(outfit.get("turn", 0.0)))
 		_outfit_nodes.append(mi)
 
 
@@ -1002,8 +1003,9 @@ func _dyes(id: String) -> Array:
 	return [j, outfit.get("apron_color", b) if "female" == outfit.get("model", "male") else b, outfit.get("sash", j.darkened(0.45))]
 
 
-static func _costume_material(id: String, dyes: Array = [], skin := Vector3.ONE) -> Material:
-	var key := "c:%s|%s%s" % [id, dyes if dyes else "", skin if skin != Vector3.ONE else ""]
+## turn: the same weave in other colours (how far round, in radians).
+static func _costume_material(id: String, dyes: Array = [], skin := Vector3.ONE, turn := 0.0) -> Material:
+	var key := "c:%s|%s%s%s" % [id, dyes if dyes else "", skin if skin != Vector3.ONE else "", "t%.2f" % turn if turn else ""]
 	if not _mat_cache.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/spatial_costume.gdshader")
@@ -1012,6 +1014,11 @@ static func _costume_material(id: String, dyes: Array = [], skin := Vector3.ONE)
 		m.set_shader_parameter("bumps", load(sheet + "_normal.png"))
 		m.set_shader_parameter("stuff", load(sheet + "_mask.png"))
 		m.set_shader_parameter("embers", EMBERS.get(id, 0.0))
+		m.set_shader_parameter("turn", turn)
+		if EMBER_COLORS.has(id):
+			m.set_shader_parameter("ember_color", EMBER_COLORS[id])
+		if skin != Vector3.ONE:
+			m.set_shader_parameter("skin", skin)
 		if dyes:
 			m.set_shader_parameter("dyed", 1.0)
 			m.set_shader_parameter("skin", skin)
@@ -2655,19 +2662,26 @@ class HeadTurn:
 ## Hats (tools/blender/hats.py): which piece of hats.glb, which outfit colour dyes it, and its own.
 const HAT_PIECES := {"hat": ["Felt", "hat_color", Color(0.3, 0.22, 0.15)], "cap": ["Cap", "cap_color", Color(0.3, 0.2, 0.15)],
 	"chef_hat": ["Chef", "hat_color", Color(0.80, 0.78, 0.72)], "coif": ["Coif", "coif_color", Color(0.80, 0.77, 0.70)],
-	"turban": ["Turban", "turban_color", Color(0.62, 0.24, 0.10)], "safa": ["Safa", "turban_color", Color(0.62, 0.24, 0.10)]}
+	"turban": ["Turban", "turban_color", Color(0.62, 0.24, 0.10)], "safa": ["Safa", "turban_color", Color(0.62, 0.24, 0.10)],
+	"headwrap": ["Headwrap", "headwrap_color", Color(0.9, 0.9, 0.9)], "headwrap_white": ["HeadwrapWhite", "headwrap_color", Color(0.62, 0.61, 0.58)]}
 const HATS_FILE := "res://assets/character/hats"
 ## (Turbans have a file of their own, tools/creatures/refmodel/costumes/kesar.py.)
 const TURBANS_FILE := "res://assets/character/turban"
 const TURBANS := ["Turban", "Safa"]
+## (And so have the headcloths of Kwaeso, kwaeso.py beside it; those keep the colours they were woven in.)
+const HEADWRAPS := {"Headwrap": "res://assets/character/headwrap", "HeadwrapWhite": "res://assets/character/headwrap_white"}
 static var _hats := {}
+
+
+static func _hat_file(piece: String) -> String:
+	return HEADWRAPS.get(piece, TURBANS_FILE if piece in TURBANS else HATS_FILE)
 
 
 static func hat_mesh(piece: String) -> Mesh:
 	if not _hats.has(piece):
-		var scene := (load((TURBANS_FILE if piece in TURBANS else HATS_FILE) + ".glb") as PackedScene).instantiate()
+		var scene := (load(_hat_file(piece) + ".glb") as PackedScene).instantiate()
 		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-			_hats[String(mi.name)] = mi.mesh
+			_hats[piece if piece in HEADWRAPS else String(mi.name)] = mi.mesh
 		scene.free()
 	return _hats.get(piece)
 
@@ -2675,8 +2689,19 @@ static func hat_mesh(piece: String) -> Mesh:
 func _add_hat(piece: String, col: Color) -> void:
 	var head := _attach("Head")
 	_outfit_nodes.append(head)
-	var file := TURBANS_FILE if piece in TURBANS else HATS_FILE
-	var key := "hat:%s%s" % ["t" if file == TURBANS_FILE else "", _key(col)]
+	var file := _hat_file(piece)
+	var turn := float(outfit.get("turn", 0.0)) if piece == "Headwrap" else 0.0
+	var key := "hat:%s%s%.2f" % [file.get_file(), _key(col), turn]
+	if not _mat_cache.has(key) and piece in HEADWRAPS:
+		var w := ShaderMaterial.new()          # (the same weave as her dress, so the same shader)
+		w.shader = preload("res://shaders/spatial_costume.gdshader")
+		w.set_shader_parameter("look", load(file + "_albedo.png"))
+		w.set_shader_parameter("bumps", load(file + "_normal.png"))
+		w.set_shader_parameter("stuff", load(file + "_mask.png"))
+		w.set_shader_parameter("tint", col)
+		w.set_shader_parameter("threads", 420.0)
+		w.set_shader_parameter("turn", turn)
+		_mat_cache[key] = w
 	if not _mat_cache.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = load(file + "_albedo.png")

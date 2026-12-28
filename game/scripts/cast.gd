@@ -131,6 +131,27 @@ const BOADU := {
 	"accessories": [],
 }
 
+## His wife Serwaa, who died in the rains and knows it: a white headcloth and pale blue.
+const SERWAA := {
+	"model": "female", "costume": "serwaa", "kit": "peasant", "hair_style": "buns", "skin": 3, "face": 0, "photo_face": "kwaeso_oldwoman",
+	"jacket": Color(0.70, 0.78, 0.85), "pants": Color(0.70, 0.78, 0.85), "boots": Color(0.30, 0.22, 0.15), "hair": Color(0.60, 0.58, 0.55),
+	"accessories": ["headwrap_white"], "stance": "Stand_Clasp",
+}
+
+## Nana Asare, the twins' grandfather, the best hunter Kwaeso ever had: a brown smock full of charms.
+const NANA_ASARE := {
+	"model": "male", "costume": "nana_asare", "kit": "peasant", "hair_style": "buzzed", "skin": 3, "face": 0, "photo_face": "nana_asare",
+	"jacket": Color(0.36, 0.25, 0.15), "pants": Color(0.32, 0.24, 0.16), "boots": Color(0.32, 0.18, 0.10), "hair": Color(0.55, 0.53, 0.50),
+	"accessories": [],
+}
+
+## One nobody called: grey burial cloth and a cracked mask with no eyes.
+const UNINVITED := {
+	"model": "female", "costume": "uninvited", "kit": "peasant", "hair_style": "bald", "skin": 3, "face": 0, "headless": true,
+	"jacket": Color(0.36, 0.34, 0.31), "pants": Color(0.36, 0.34, 0.31), "boots": Color(0.40, 0.34, 0.31), "hair": Color(0.2, 0.2, 0.2),
+	"accessories": [],
+}
+
 ## A boy of eight in a velvet coat, barefoot. Whoever puts him in a scene makes him 0.68 as tall as a man ("scale").
 const BOY := {
 	"model": "male", "costume": "vaelith_child", "kit": "peasant", "hair_style": "parted", "skin": 0, "face": 0, "photo_face": "vaelith_child", "big_head": 1.27,
@@ -145,4 +166,4 @@ const MAN := {
 	"accessories": [],
 }
 
-const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD, "osei": OSEI, "osei_scar": OSEI_SCAR, "asare": ASARE, "boy": BOY, "man": MAN, "boadu": BOADU}
+const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD, "osei": OSEI, "osei_scar": OSEI_SCAR, "asare": ASARE, "boy": BOY, "man": MAN, "boadu": BOADU, "serwaa": SERWAA, "nana_asare": NANA_ASARE, "uninvited": UNINVITED}

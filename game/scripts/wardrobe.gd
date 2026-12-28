@@ -26,7 +26,7 @@ const LINEN := [Color(0.66, 0.60, 0.49), Color(0.60, 0.57, 0.51), Color(0.70, 0.
 const SCARVES := [Color(0.42, 0.17, 0.13), Color(0.36, 0.33, 0.22), Color(0.20, 0.27, 0.34), Color(0.50, 0.40, 0.24), Color(0.30, 0.28, 0.26)]
 ## The skin in the pictures of the clothes (sRGB), so that hands can be brought to the colour of a face.
 const CLOTH_SKIN := {"folk_m": Color(0.65, 0.46, 0.34), "folk_w": Color(0.65, 0.46, 0.34), "folk_f": Color(0.81, 0.61, 0.52),
-	"kesar_m": Color(0.56, 0.37, 0.30), "kesar_w": Color(0.56, 0.37, 0.30)}
+	"kesar_m": Color(0.56, 0.37, 0.30), "kesar_w": Color(0.56, 0.37, 0.30), "kwaeso_m": Color(0.45, 0.30, 0.24), "kwaeso_w": Color(0.53, 0.35, 0.28)}
 ## The headscarf in the picture (as light).
 const SCARF := [0.46, 0.41, 0.34]
 ## Lighter and darker people with the same head (as light).
@@ -151,6 +151,9 @@ static func _clothes(out: Dictionary, o: Dictionary, g: String, acc: Array, n: i
 	if o.get("from", "") == "desert" and not guard:
 		_desert(out, o, g, acc, n)
 		return
+	if o.get("from", "") == "south" and not guard:
+		_south(out, o, g, acc, n)
+		return
 	if g == "male":
 		costume = "folk_coat" if kit == "coat" else ("folk_guard" if guard else "folk_m")
 	elif guard or kit == "coat" and "sword" in acc:
@@ -215,6 +218,29 @@ static func _desert(out: Dictionary, o: Dictionary, g: String, acc: Array, n: in
 			acc.append("veil")
 		out["stance"] = "Stand_Clasp" if n % 2 == 0 else ""
 	for a in ["vest", "bodice", "skirt", "belt", "armor", "scarf", "headscarf"]:
+		acc.erase(a)
+
+
+## What they wear in Kwaeso: a smock of striped cotton with a cloth over the shoulder, or a top and a long skirt of kente and a
+## headcloth of the same. Everybody's weaver has colours of his own (turn, in radians round the wheel).
+const WEAVES := [0.0, 0.0, 0.35, -0.45, 2.6, -1.0]
+const STRIPES := [0.0, 0.0, 2.75, -1.35, 0.5, 1.9]
+
+
+static func _south(out: Dictionary, o: Dictionary, g: String, acc: Array, n: int) -> void:
+	out["costume"] = "kwaeso_m" if g == "male" else "kwaeso_w"
+	if g == "male":
+		out["turn"] = o.get("turn", STRIPES[(n / 13) % STRIPES.size()])
+		if (n / 5) % 3 < 2 and not o.get("child", false):
+			acc.append("shawl")
+	else:
+		out["turn"] = o.get("turn", WEAVES[(n / 13) % WEAVES.size()])
+		if (n / 7) % 4 < 3 and not o.get("child", false) and not acc.any(func(a): return a in ExplorerBody.HATS):
+			acc.append("headwrap")
+			var tint := Color.from_hsv(0.08, 0.0, 0.9)
+			out["headwrap_color"] = tint
+		out["stance"] = "Stand_Clasp" if n % 2 == 0 else ""
+	for a in ["vest", "bodice", "skirt", "belt", "armor", "scarf", "headscarf", "apron"]:
 		acc.erase(a)
 
 

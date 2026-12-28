@@ -48,7 +48,7 @@ def look_up(p,c,P,N,photo,lam=0.22):
     for v in views:
         a,b=(X0 if v in("front","back") else Z0); t=np.clip((P[:,0 if v in("front","back") else 2]-a)/np.maximum(b-a,1e-4),0,1); t=0.5+0.5*((1-lam)*(2*t-1)+lam*np.arcsin(np.clip(2*t-1,-1,1))*2/np.pi)
         pa,pb=p.ext(c.region,v,L) if not src else p.ext(src[0],v,p.y(np.interp(p.row(L),src[1],src[2]))); ins=getattr(c,"inset",1.6); lo,hi=np.minimum(pa,pb)+ins,np.maximum(pa,pb)-ins; x=np.clip(pa+t*(pb-pa),lo,np.maximum(hi,lo))
-        if getattr(c,"plain",False): x=p.cx[v]+(P[:,0] if v in("front","back") else P[:,2])*(1 if v in("front","right") else -1)/p.s
+        if getattr(c,"plain",False): x=p.cx[v]+(P[:,0] if v in("front","back") else P[:,2]-getattr(c,"dz",0.0))*(1 if v in("front","right") else -1)/p.s
         dy=p.m.get("dy",{}).get(v,0); r=row+dy; hem=reg.get("hem_"+v)
         if hem is not None: h=np.array(hem,float); r=np.minimum(r,np.interp(x,h[:,0],h[:,1])-2.5)
         if getattr(c,"shift",None) is not None and v in("left","right"):      # the top of a boot: never above its own outline

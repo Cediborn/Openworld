@@ -120,3 +120,34 @@ def thrown(p,name,inner,outer,hem,over,region="fall",at=(222,292),top=((0,0.15,0
     r_,c_=P.shape[:2]; ii=np.arange(r_*c_).reshape(r_,c_); e=np.concatenate([ii[0],ii[1:,-1],ii[-1,::-1][1:],ii[::-1,0][1:]]); E=np.stack([c.P[e],c.P[e]*0.5+inn.P[e]*0.5+(N[e]*0),inn.P[e]]); g=grid(p,name+"_edge",E,region,W=np.concatenate([W[e]]*3),facing=(1,0,0),shine=0.04); g.plain=True
     T=g.P[g.F]; n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); ctr=np.repeat(c.P[ii[r_//2,c_//2]][None],1,0); want=[]
     k0=np.arange(len(e)); mid=P.mean(1)[np.clip(e//c_,0,r_-1)]; side_=(c.P[e]-mid); side_=np.concatenate([side_]*3)[g.F].mean(1); fl=(n*side_).sum(1)<0; g.F=np.where(fl[:,None],g.F[:,::-1],g.F); return c
+def necklace(p,front,back,r,n,pal,over,seed=3,name="beads",cx=None,slot="cloth"):
+    """beads on a string round the neck: front = places in the front photograph from her left to her right; back: its row behind"""
+    s=p.s; cx=cx or p.cx["front"]; T=bust(p); U=tree(p,over); at=lambda x,y,o: (lambda h: (h[0].z if h[0] is not None else 0.0)+o)(U.ray_cast(Vector((x,y,0.8)),Vector((0,0,-1)),1.6))
+    L=[((x_-cx)*s,float(p.y(y_)),max(at((x_-cx)*s,float(p.y(y_)),r+0.002),0.0)) for x_,y_ in front][::-1]; q0,q1=np.array(L[0]),np.array(L[-1]); c_=np.array([0,0,p.J["neck_01"][2]]); mid=[]
+    for t in np.linspace(0,1,9)[1:-1]:
+        a0,a1=math.atan2(q1[0],q1[2]-c_[2]),math.atan2(q0[0],q0[2]-c_[2])+2*math.pi; a=a0+(a1-a0)*t; y=float(p.y(back))*math.sin(math.pi*t)+q0[1]*(1-math.sin(math.pi*t)); d=Vector((math.sin(a),0,math.cos(a))); o=Vector((0,y,c_[2])); h=[u.ray_cast(o+d*0.25,-d,0.25) for u in(T,U)]; rr=max([0.25-u[3] for u in h if u[0] is not None] or [0.07])+r; e=q0 if t>0.5 else q1; w=math.exp(-((1-abs(2*t-1))/0.42)**2); rr=max(rr,rr*(1-w)+math.hypot(e[0],e[2]-c_[2])*w); mid.append(tuple(o+d*rr))
+    return chain(p,name,L+mid+[L[0]],r,n,slot,pal,seed,bones={"spine_03":1.0})
+def bracelet(p,sd,row,out,r,n,pal,seed=1,slot="cloth"):          # row: metres above the wrist
+    m=p.arm[1 if sd>0 else -1]>0.6; Y=p.J["hand_l" if sd>0 else "hand_r"][1]+0.012+row; V=p.Q[m&(np.abs(p.Q[:,1]-Y)<0.012)]; c_=np.array([(V[:,0].max()+V[:,0].min())/2,Y,(V[:,2].max()+V[:,2].min())/2]); h=np.array([(V[:,0].max()-V[:,0].min())/2+out,0,(V[:,2].max()-V[:,2].min())/2+out]); a=np.linspace(0,2*np.pi,25)
+    return chain(p,"bracelet%d%d"%(sd,seed),[c_+np.array([math.sin(t)*h[0],0.003*math.sin(t*2+seed),math.cos(t)*h[2]]) for t in a],r,n,slot,pal,seed,bones={"lowerarm_l" if sd>0 else "lowerarm_r":1.0})
+def mirror_rows(cx,t): return [(y,cx-a,cx+a) for y,a in t]
+def tidy(p,P,rows0,gap=0.008,times=2):
+    """a skirt that hangs clear of the legs without showing them"""
+    T=skin_tree(p,(p.arm[1]+p.arm[-1]<0.3)); n,c=P.shape[:2]; k=np.repeat(np.arange(n)>=rows0,c)
+    for i in range(times):
+        P=off(P,T,gap,1,k); P[:,-1]=P[:,0]; S=ndimage.gaussian_filter(P,(0.9,1.6,0),mode=("nearest","wrap","nearest")); P[rows0:]=S[rows0:]*[1,0,1]+P[rows0:]*[0,1,0]; P[:,-1]=P[:,0]
+    P=off(P,T,gap*0.6,1,k); P[:,-1]=P[:,0]; return P
+def hips(p,rows):
+    """where the body's own middle is, back or forward, at these rows"""
+    k=(p.arm[1]+p.arm[-1]<0.3); Y=p.Q[k]; o=[]
+    for y in p.y(np.asarray(rows,float)): v=Y[np.abs(Y[:,1]-y)<0.015]; o.append((v[:,2].max()+v[:,2].min())/2)
+    return np.array(o)
+def solid(p,regions,rows):
+    """white cloth before a pale wall: the figure is what the outlines say, not what the colours do"""
+    for reg in regions:
+        for v in VIEWS:
+            t=np.array(p.m[reg][v],float); r=np.arange(rows[0],rows[1]); a,b=np.interp(r,t[:,0],t[:,1]),np.interp(r,t[:,0],t[:,2])
+            for y,x0,x1 in zip(r,a,b): p.cut[y,int(x0)+1:int(x1)]=True
+def skinned(q,P,N):
+    """the game's body has something dark on under it: painted over with skin"""
+    l=q.mean(1); m=np.median(q[l>np.percentile(l,35)],0); k=step(0.62,0.42,l/max(m.mean(),1e-3))*step(1.12,1.18,P[:,1]); k=k[:,None]; return q*(1-k)+m*k*(0.90+0.12*np.clip(N[:,2:3],-1,1))

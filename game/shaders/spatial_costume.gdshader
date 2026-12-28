@@ -18,6 +18,8 @@ uniform vec3 dye_b = vec3(0.21);
 uniform vec3 dye_c = vec3(0.21);
 uniform vec3 skin = vec3(1.0);     // whose skin it is, against the skin in the picture
 uniform float embers = 0.0;        // fire in the cracks of it: where the sheet says all shine and no metal
+uniform vec3 ember_color = vec3(1.0, 0.27, 0.035);
+uniform float turn = 0.0;          // the same weave in other colours: how far round, in radians (skin stays skin)
 uniform vec3 glow = vec3(0.0);    // light of its own, in the picture's colours (the stone of the Law)
 
 void fragment() {
@@ -28,8 +30,12 @@ void fragment() {
 		vec3 d = s.b > 0.875 ? dye_a : (s.b > 0.625 ? dye_b : dye_c);
 		c *= 4.6 * mix(vec3(dot(d, vec3(0.30, 0.55, 0.15))), d, 0.78);   // 4.6: the grey is 0.5 as painted, 0.22 as light; plant dyes are never pure
 	}
-	if (dyed > 0.5 && s.b > 0.07 && s.b < 0.18) {
+	if (s.b > 0.07 && s.b < 0.18) {
 		c *= skin;
+	}
+	if (turn != 0.0 && s.b > 0.18) {
+		vec3 k = vec3(0.57735);
+		c = max(c * cos(turn) + cross(k, c) * sin(turn) + k * dot(k, c) * (1.0 - cos(turn)), vec3(0.0));
 	}
 	vec2 t = UV * threads;
 	vec2 w = fwidth(t);
@@ -55,6 +61,6 @@ void fragment() {
 	EMISSION = c * c * glow;
 	if (embers > 0.0) {
 		float e = smoothstep(0.74, 0.96, s.r) * (1.0 - smoothstep(0.08, 0.40, s.g));
-		EMISSION += vec3(1.0, 0.27, 0.035) * e * embers * (0.78 + 0.22 * sin(TIME * 2.3 + UV.x * 37.0 + UV.y * 23.0));
+		EMISSION += ember_color * e * embers * (0.78 + 0.22 * sin(TIME * 2.3 + UV.x * 37.0 + UV.y * 23.0));
 	}
 }
