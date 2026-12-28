@@ -139,7 +139,8 @@ func embody() -> void:
 	if cfg.has("glow_map"):      # gold and violet light painted on the model (tools/creatures/crowns)
 		mat.set_shader_parameter("glow_tex", load(cfg.glow_map))
 		for k: String in cfg.get("shine", {}):
-			mat.set_shader_parameter(k, cfg.shine[k])
+			var val = cfg.shine[k]
+			mat.set_shader_parameter(k, Color(val[0], val[1], val[2]) if val is Array else val)
 	mat.set_shader_parameter("fur_noise", Props.noise())
 	mat.set_shader_parameter("tint", _tint)
 	var gc: Array = cfg.get("glow_color", [1.0, 0.5, 0.1])
@@ -1015,10 +1016,27 @@ func _pose() -> void:
 			_pose_float(moving)
 		_:
 			_pose_legs(moving)
+	if bone.has("Wing_L"):
+		_wings(moving)
 	var bob: float = cfg.bob * moving * 2.0 * run_mix * absf(sin(phase * TAU * 2.0))
 	skeleton.set_bone_pose_position(bone["Hips"], hips_rest)
 	stride_drop = _lowest_foot() * moving * (1.0 - 0.5 * run_mix)   # (a gallop leaves the ground)
 	skeleton.set_bone_pose_position(bone["Hips"], hips_rest + Vector3(0, bob - stride_drop, 0) + atk_hips)
+
+
+## Wings that are folded round it like a cloak (the sasabonsam): thrown open when it strikes, howls or drops on somebody.
+var wings_open := 0.0
+## 1 holds them open from outside.
+var wings_want := 0.0
+
+
+func _wings(moving: float) -> void:
+	var want := maxf(wings_want, 1.0 if state == State.ROAR else (0.8 if state == State.ATTACK else 0.10 * moving + 0.16 * run_mix * moving))
+	wings_open = lerpf(wings_open, want, 0.16)
+	var beat := 0.05 * sin(t * 2.1) + 0.12 * wings_open * sin(t * 9.0)
+	for s: String in ["L", "R"]:
+		var sg := -1.0 if s == "L" else 1.0
+		skeleton.set_bone_pose_rotation(bone["Wing_" + s], Quaternion.from_euler(Vector3(0.10 * wings_open, -sg * (1.55 * wings_open + beat * 0.6), sg * (0.42 * wings_open + beat * 0.4))))
 
 
 ## How far the pose lifts the lowest foot off the ground: bent and swung legs are

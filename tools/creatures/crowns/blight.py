@@ -9,7 +9,9 @@ and grows violet crystal through it.
 The body, bones and movement stay the animal's own. Crystals are rooted in the hide where it
 is, ride on the bones under them, and use a strip of the texture kept free for them.
 
-Run (Blender's Python module):  python blight.py [BlightedWolf ThornbackBoar BlightedMonkey]
+  BlightedHyena   the spotted hyena: a mane of crystal down the slope of its back.
+
+Run (Blender's Python module):  python blight.py [BlightedWolf ThornbackBoar BlightedMonkey BlightedHyena]
 Writes game/assets/creatures/<Name>.glb and <Name>_glow.png. Author: Claude (NAMAROTH).
 """
 import io
@@ -47,6 +49,12 @@ MONKEY = dict(
     + [(0.505, sg * 0.098, 0.074, 0.0095, 0.9, sg * 0.9) for sg in (1, -1)] + [(0.478, sg * 0.108, 0.052, 0.0075, 0.6, sg * 1.1) for sg in (1, -1)]
     + [(0.655 - 0.022 * i, sg * 0.020, 0.036, 0.0062, 0.8, sg * 0.35) for i in range(2) for sg in (1, -1)],
     shards=[])
+
+
+HYENA = dict(
+    source="SpottedHyena", dark=0.78, tint=(0.96, 0.88, 1.02), reach=0.36, eye=(0.799, -0.419, 0.012), runs=28,
+    shards=[(-0.22 + 0.055 * i, 0.012 * (-1) ** i, 0.10 + 0.13 * np.exp(-((i - 3.0) / 2.4) ** 2), 0.017 + 0.009 * np.exp(-((i - 3.0) / 2.6) ** 2), 0.55 + 0.04 * i, 0.12 * (-1) ** i) for i in range(11)]
+    + [(-0.04 + 0.09 * i, sg * 0.075, 0.12 - 0.02 * i, 0.015, 0.6, sg * 0.8) for i in range(4) for sg in (1, -1)])
 
 
 def whole(path):
@@ -219,6 +227,6 @@ def grown(name, sp):
 
 if __name__ == "__main__":
     want = [a for a in sys.argv[1:] if not a.startswith("-")]
-    for nm, spec in (("BlightedWolf", WOLF), ("ThornbackBoar", BOAR), ("BlightedMonkey", MONKEY)):
+    for nm, spec in (("BlightedWolf", WOLF), ("ThornbackBoar", BOAR), ("BlightedMonkey", MONKEY), ("BlightedHyena", HYENA)):
         if not want or nm in want:
             grown(nm, spec)

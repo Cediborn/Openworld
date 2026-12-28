@@ -308,7 +308,17 @@ def paint(md, v, f, uv, nrm, rgb, mask, bx, size):
         return extend(rgb, m), m
     py = sp["ground"] - P[:, 1] / s          # the height, in the side photo's px
     side_im, side_m = view(SIDE)
-    acc = sample(side_im, P[:, 2] / s + md.x_mid, py) * 1.0
+    row, col = py, P[:, 2] / s + md.x_mid
+    if sp.get("coat"):       # a marked coat: over the back the side photo is unrolled from the spine down, not stretched across
+        ridge = np.where(side_m.any(0), side_m.argmax(0), sp["ground"]).astype(float)
+        for t in sp.get("top", ()):         # (without the ears)
+            c = np.arange(int(t[0][0]), int(t[-1][0]) + 1)
+            ridge[c] = np.maximum(ridge[c], np.interp(c, *zip(*t)))
+        ridge = ndimage.gaussian_filter1d(ndimage.median_filter(ridge, 15), 3)
+        k = np.clip((N[:, 1] - 0.35) / 0.4, 0, 1)
+        k = k * k * (3 - 2 * k) * ((col > sp["coat"][0]) & (col < sp["coat"][1]))
+        row = py * (1 - k) + (np.interp(col, np.arange(len(ridge)), ridge) + (3 if sp["height"] < 2 else 9) + np.abs(P[:, 0]) / s * 1.05) * k
+    acc = sample(side_im, col, row) * 1.0
     w0 = np.abs(N[:, 0]) ** 3 + 0.06
     acc *= w0[:, None]
     wsum = w0
