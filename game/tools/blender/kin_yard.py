@@ -325,6 +325,16 @@ def drums(S):
             S.tube("dye_cord", (r0 * math.cos(a), r0 * math.sin(a), z0), (r1 * math.cos(a + 0.2), r1 * math.sin(a + 0.2), z1), 0.0026, 4)
 
 
+def lamp_pole(S):
+    """A bowl of oil on a forked pole, as they put them out at night in the old town (the yard's own are in round_about)."""
+    S.chunk("LampPole")
+    S.tube("OldWood", (0, 0, -0.3), (0.03, 0, 1.76), 0.038, 7)
+    for s in (-1, 0, 1):
+        a = 2.094 * s + 0.4
+        S.tube("OldWood", (0.03, 0, 1.62), (0.03 + 0.13 * math.cos(a), 0.13 * math.sin(a), 1.85), 0.016, 5)
+    S.lathe("Clay", [(0.0, 1.80), (0.07, 1.80), (0.15, 1.86), (0.155, 1.91), (0.135, 1.91), (0.07, 1.845), (0.0, 1.84)], (0.03, 0, 0), segs=14)
+
+
 def net_poles(S):
     """Kwesi's net, hung up to be finished in the morning."""
     S.chunk("NetPoles")
@@ -447,7 +457,7 @@ def main():
     small = "--things" in sys.argv
     if small:
         S = Z.Bazaar("kin_things")
-        for f in (pipe, comb, net, snare, hat, ladle, stick, goat, kin_stone, drums, net_poles, grave, supper_mat, shell):
+        for f in (pipe, comb, net, snare, hat, ladle, stick, goat, kin_stone, drums, lamp_pole, net_poles, grave, supper_mat, shell):
             f(S)
         smooth_pots(S)
         obs = K.export(S, os.path.join(GAME, "assets", "sites", "kin_things.glb"), "/tmp/kin_things.json", {}, weld=True, after=lambda o: (O.paint(o)))

@@ -292,11 +292,37 @@ func _keep_grey() -> void:
 
 # ---------- Every frame ----------
 
+var _in_thick := false
+
+## In the thick of it nobody has time to talk.
+func _no_chat() -> void:
+	var now: bool = scene == "" and (supper.on or fight.on or hunt.on())
+	if not now and not _in_thick or scene != "":
+		return
+	_in_thick = now
+	for id: String in cast:
+		if is_instance_valid(cast[id].v):
+			cast[id].v.deaf = now
+	for id: String in Companion.all:
+		var c := Companion.of(id)
+		if c and is_instance_valid(c.v):
+			c.v.deaf = now
+
+
+## Bowls of oil round the open ground before the stool house, on the nights when somebody is out there.
+func _keep_fires() -> void:
+	var t := town()
+	if t:
+		t.light_fires(world.sky.night > 0.1 and (at_step("left_behind", ["supper"]) or at_step("stool_house", ["fight"]) or at_step("when_they_go", ["decide"])))
+		t.set_night(world.sky.night)
+
+
 func _run(delta: float) -> void:
 	hunt.tick(delta)
 	supper.tick(delta)
 	fight.tick(delta)
 	_keep_ties(delta)
+	_no_chat()
 	if is_instance_valid(_drums):
 		_drum_t -= delta
 		if _drum_t <= 0.0:
@@ -326,6 +352,7 @@ func _beat() -> void:
 	_keep_drums()
 	_keep_left()
 	_keep_stools()
+	_keep_fires()
 	_keep_living()
 	_keep_grey()
 	_keep_forest()
@@ -703,24 +730,13 @@ func lines(name_: String) -> Array:
 	return (cfg.scenes[name_] as Array).map(func(l: Variant) -> Variant: return (l as String).replace("{farm}", f) if l is String else l)
 
 
-static var _beam: StandardMaterial3D
+static var _beam: ShaderMaterial
 
 ## A pale light standing over a stool that may be laid down.
-static func beam_mat() -> StandardMaterial3D:
+static func beam_mat() -> ShaderMaterial:
 	if _beam == null:
-		_beam = StandardMaterial3D.new()
-		_beam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_beam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_beam.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_beam.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_beam.no_depth_test = false
-		var g := GradientTexture2D.new()
-		g.gradient = Gradient.new()
-		g.gradient.set_color(0, Color(0.55, 0.9, 0.65, 0.0))
-		g.gradient.set_color(1, Color(0.55, 0.9, 0.65, 0.5))
-		g.fill_from = Vector2(0, 0)
-		g.fill_to = Vector2(0, 1)
-		_beam.albedo_texture = g
+		_beam = ShaderMaterial.new()
+		_beam.shader = load("res://shaders/spatial_kin_beam.gdshader")
 	return _beam
 
 
@@ -1349,8 +1365,19 @@ func _the_dreams(t: int) -> bool:
 	if not await wait(t, 0.5):
 		return false
 	supper.let_out()
-	if not await wait(t, 1.8):
+	if not await wait(t, 0.7):
 		return false
+	# One after the other: you know all three.
+	var from := player.global_position + Vector3.UP * 1.5
+	for b: BadDream in supper.dreams.duplicate():
+		if not is_instance_valid(b):
+			continue
+		var d := ((from - b.global_position) * Vector3(1, 0, 1)).normalized()
+		var tall := b.body.scale.y
+		cam.shot(b.global_position + d * 3.2 * tall + d.cross(Vector3.UP) * 0.7 + Vector3.UP * 0.8, b.global_position + Vector3.UP * 1.3 * tall, 0.0, 46.0, -d * 0.25)
+		if not await wait(t, 1.15):
+			return false
+	cam.shot(on_plan("yard", 2.6, -8.0) + Vector3.UP * 2.6, on_plan("yard", -0.2, -1.8) + Vector3.UP * 0.9, 0.0, 56.0, Vector3(0, 0.04, 0))
 	if not await talk(t, lines("shades"), {"no_camera": true}):
 		return false
 	cam.done(0.5)
@@ -1850,11 +1877,12 @@ func _the_shell(t: int) -> void:
 	player.in_conversation = true
 	var s := KinYard.thing("Shell")
 	add_child(s)
-	s.global_position = on_plan("yard", KinYard.TABLE.x - 0.05, KinYard.TABLE.y - 0.12) + Vector3.UP * 0.70
-	s.rotation = Vector3(0.1, facing("yard", 40.0), 0.0)
+	s.global_position = on_plan("yard", KinYard.TABLE.x - 0.30, KinYard.TABLE.y - 0.40) + Vector3.UP * 0.70
+	s.rotation = Vector3(0.1, facing("yard", 118.0), 0.0)
+	s.scale = Vector3.ONE * 1.35
 	var l := lines("shell")
 	var from := on_plan("yard", KinYard.TABLE.x - 0.7, KinYard.TABLE.y - 1.25)
-	cam.shot(from + Vector3.UP * 1.25, s.global_position + Vector3.UP * 0.03, 0.9, 34.0, Vector3(0, -0.02, 0))
+	cam.shot(from + Vector3.UP * 1.2, s.global_position + Vector3.UP * -0.02, 0.9, 27.0, Vector3(0, -0.02, 0))
 	if not await talk(t, l.slice(0, 2), {"no_camera": true}):
 		s.queue_free()
 		return

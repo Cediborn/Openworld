@@ -297,7 +297,7 @@ func _cull_villagers() -> void:
 		if awake and v.process_mode == Node.PROCESS_MODE_DISABLED:
 			v.catch_up()   # back in range: where their day has taken them meanwhile
 		v.process_mode = Node.PROCESS_MODE_INHERIT if awake else Node.PROCESS_MODE_DISABLED
-		v.set_marker(mark if (on or beacon) and player.brawl.is_empty() else "")
+		v.set_marker(mark if (on or beacon) and player.brawl.is_empty() and not v.deaf else "")
 		var cam := get_viewport().get_camera_3d()
 		Villager.fit_marker(v.marker, v.marker.global_position.distance_to(cam.global_position) if cam else d)
 		v.lod = 0 if d < 35.0 else 1

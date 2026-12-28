@@ -147,10 +147,15 @@ func _process(delta: float) -> void:
 	global_transform = _from.interpolate_with(goal, e)
 	_step_aside()
 	fov = lerpf(_from_fov, goal_fov, e)
-	_light.light_energy = move_toward(_light.light_energy, 0.32 if not _off else 0.0, delta * 1.2)
+	_light.light_energy = move_toward(_light.light_energy, lerpf(0.32, 0.85, _dark()) if not _off else 0.0, delta * 1.2)
 	if _off and _k >= 1.0:
 		_step_aside()
 		if current:      # (a scene may be looking at something of its own by now)
 			player.camera.current = true
 		who = null
 		set_process(false)
+
+
+## 0 by day, 1 at night: a face needs more light then.
+static func _dark() -> float:
+	return clampf((absf(Villager.hour - 12.0) - 5.6) / 1.2, 0.0, 1.0)

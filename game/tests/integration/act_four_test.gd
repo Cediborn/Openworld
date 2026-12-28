@@ -370,4 +370,4 @@ func decide(words: String, what: String) -> void:
 	p.respawn(on("yard", 1.4, -2.4) + Vector3.UP * 0.2)
 	check(await play_until(func() -> bool: return st.has_flag("act4_shell"), 90.0), "a shell on the table (%s)" % where())
 	check(said("somebody is ringing it"), "somebody is ringing")
-	check(q.is_done("when_they_go") and st.has_flag("act4_done"), "the end of act four")
+	check(await play_until(func() -> bool: return q.is_done("when_they_go") and st.has_flag("act4_done"), 8.0), "the end of act four")

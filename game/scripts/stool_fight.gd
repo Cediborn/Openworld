@@ -173,9 +173,9 @@ func _open_stool(id: String) -> void:
 	_lay[id] = it
 	var m := MeshInstance3D.new()
 	var c := CylinderMesh.new()
-	c.top_radius = 0.42
-	c.bottom_radius = 0.42
-	c.height = 5.0
+	c.top_radius = 0.40
+	c.bottom_radius = 0.46
+	c.height = 3.4
 	c.cap_top = false
 	c.cap_bottom = false
 	c.radial_segments = 20
@@ -183,7 +183,7 @@ func _open_stool(id: String) -> void:
 	m.material_override = ActFour.beam_mat()
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
-	m.global_position = t.stools[i].global_position + Vector3.UP * 2.5
+	m.global_position = t.stools[i].global_position + Vector3.UP * 1.7
 	_marks[id] = m
 
 

@@ -6,6 +6,9 @@ extends Oathless
 
 const SHADOW := preload("res://shaders/spatial_shadow_body.gdshader")
 
+## The colour each of them had, round the edge of the dark: Odran's red, Kage's blue, Soneri's gold.
+const RIM := {"odran": Vector3(0.85, 0.12, 0.08), "kage": Vector3(0.22, 0.42, 1.05), "soneri": Vector3(1.10, 0.68, 0.14)}
+
 static var _mats := {}
 
 var which := "odran"
@@ -39,6 +42,7 @@ func _ready() -> void:
 	if not _mats.has(which):
 		var m := ShaderMaterial.new()
 		m.shader = SHADOW
+		m.set_shader_parameter("rim", RIM[which])
 		_mats[which] = m
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = _mats[which]

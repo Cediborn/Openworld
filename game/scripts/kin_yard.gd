@@ -60,7 +60,7 @@ func _build(few: bool) -> void:
 	_light = Structures.flame_light(self, Vector3(HEARTH.x, 1.2, -HEARTH.y), Color(1.0, 0.62, 0.28), 2.0, 11.0)
 	for q: Vector2 in LAMPS:
 		Structures.flame(self, Vector3(q.x + 0.03, 1.94, -q.y), 0.24)
-	_lamp = Structures.flame_light(self, Vector3(TABLE.x + 0.2, 2.5, -TABLE.y + 0.5), Color(1.0, 0.70, 0.38), 1.6, 8.5)
+	_lamp = Structures.flame_light(self, Vector3(TABLE.x + 0.2, 2.5, -TABLE.y + 0.5), Color(1.0, 0.70, 0.38), 2.6, 12.0)
 	for i in SEATS.size():
 		var s := KinYard.stool(i)
 		add_child(s)
@@ -89,7 +89,7 @@ static func stool(i: int) -> Node3D:
 
 
 ## One of the small things (kin_things.glb): "Pipe", "Comb", "Net", "Snare", "Hat", "Ladle", "Stick", "Goat", "Stone",
-## "DrumTall", "DrumPair", "DrumSmall", "NetPoles", "Grave", "SupperMat", "Shell".
+## "DrumTall", "DrumPair", "DrumSmall", "LampPole", "NetPoles", "Grave", "SupperMat", "Shell".
 static func thing(what: String) -> MeshInstance3D:
 	var scene: Node = (Preloader.fetch("res://assets/sites/kin_things.glb") as PackedScene).instantiate()
 	var mi := MeshInstance3D.new()

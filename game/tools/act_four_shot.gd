@@ -81,6 +81,8 @@ func _look() -> void:
 		if at != Vector3.INF:
 			turn_to(at)
 			p.yaw += 0.7 if str(AIM.get(name, "")) in ["dream", "lost", "boadu"] else 0.22
+		world.hud.notices.clear()
+		world.hud.notice_time = 0.0      # (what a new game begins with)
 		root.disable_3d = false
 		for i in 7:
 			await process_frame
@@ -88,6 +90,19 @@ func _look() -> void:
 		root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, name])
 		print("shot ", name)
 		root.disable_3d = true
+
+
+## What is shown without a word: each of the three in the yard, as it stands up.
+func _wordless() -> void:
+	if four.supper == null or four.supper.on or not four.cam.showing():
+		return
+	for i in four.supper.dreams.size():
+		var n := "67%s_dream" % ["a", "b", "c"][i]
+		if not _done.has(n) and (_only.is_empty() or n.get_slice("_", 0) in _only) and four.cam.global_position.distance_to(four.supper.dreams[i].global_position) < 4.4:
+			_done[n] = true
+			_due.append(n)
+			await create_timer(0.45).timeout
+			await _look()
 
 
 func wait(secs: float) -> void:
@@ -115,6 +130,7 @@ func play_until(cond: Callable, secs: float, picks: Array = []) -> bool:
 			return true
 		await process_frame
 		if not story.in_dialogue():
+			await _wordless()
 			continue
 		var text: String = world.hud.dlg_text.text
 		if heard.is_empty() or heard[-1] != text:

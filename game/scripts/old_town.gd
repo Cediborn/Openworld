@@ -229,6 +229,33 @@ func _lamp(at: Vector3, colour: Color, reach: float) -> OmniLight3D:
 	return l
 
 
+var _fires: Node3D
+var _fire := 0.0
+
+## Bowls of oil on poles, all round the open ground: for a night when people are out here (act 4). The light under the
+## tree is theirs then.
+func light_fires(on: bool) -> void:
+	_fire = move_toward(_fire, 1.0 if on else 0.0, 0.2)
+	if on and _fires == null:
+		_fires = Node3D.new()
+		add_child(_fires)
+		for i in 7:
+			var a := deg_to_rad(42.0 + 276.0 * i / 6.0)
+			var pole := KinYard.thing("LampPole")
+			_fires.add_child(pole)
+			var at := place(-sin(a) * FIRES, -8.0 + cos(a) * FIRES)
+			at.y = data.height(at.x, at.z)
+			pole.global_position = at
+			pole.rotation.y = i * 1.3
+			Structures.flame(pole, Vector3(0.03, 1.84, 0), 0.34)
+	elif not on and _fires and _fire <= 0.0:
+		_fires.queue_free()
+		_fires = null
+
+
+## How far the bowls stand from the middle of the open ground, metres.
+const FIRES := 11.6
+
 ## 0 day .. 1 night.
 func set_night(amount: float) -> void:
 	if _web_mat:
@@ -237,5 +264,6 @@ func set_night(amount: float) -> void:
 		_beam_mat.set_shader_parameter("bright", 1.0 - amount)
 		beam.visible = amount < 0.95
 	if _lamps.size() == 2:
-		_lamps[0].light_energy = lerpf(1.9, 0.12, amount)
+		_lamps[0].light_energy = lerpf(1.9, 0.12 + 1.9 * _fire, amount)
+		_lamps[0].light_color = Color(1.0, 0.93, 0.74).lerp(Color(1.0, 0.66, 0.36), _fire * amount)
 		_lamps[1].light_energy = lerpf(1.8, 0.7, amount)

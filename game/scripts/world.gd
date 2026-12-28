@@ -921,7 +921,7 @@ func _process(delta: float) -> void:
 	if hud_zone.text != here:
 		hud_zone.text = here
 		zone_timer = 3.5
-	if hud.busy():   # the place's name waits for its turn
+	if hud.busy() or hud.boss_box.visible:   # the place's name waits for its turn
 		hud_zone.modulate.a = 0.0
 	else:
 		zone_timer -= delta
