@@ -2209,7 +2209,7 @@
     {
      "id": "prints",
      "type": "inspect",
-     "text": "Find the footprints north of the crossing, with the twins",
+     "text": "Find the footprints north of the crossing, all of you together",
      "place": "The ring road",
      "pos": [
       735,
@@ -2220,7 +2220,8 @@
      "range": 3.2,
      "pickup_anim": false,
      "on_start_lines": [
-      "@osei The treasurer isn't going anywhere, he's got an auction. The prints are getting old. This one's ours. Both of us."
+      "@osei The treasurer isn't going anywhere, he's got an auction. The prints are getting old. This one's ours. Asare and me.",
+      "@elara All of us. If it did that to a well, nobody is going there with two."
      ],
      "lines": [
       "Small bare feet, going along as if it were a beach. In each of them the ground has turned black.",

@@ -397,7 +397,8 @@ func _process(delta: float) -> void:
 		if left <= 0.0:
 			t.queue_free()
 	marker.queue_redraw()
-	var want := 1.0 if dialogue.visible else 0.0
+	var view := get_viewport().get_camera_3d() as SceneCamera      # (while the story shows you something, nothing else is on the screen)
+	var want := 1.0 if dialogue.visible or view != null and view.showing() else 0.0
 	_letterbox = want if UiTheme.reduced_motion else move_toward(_letterbox, want, delta * 3.0)
 	var bar_h := get_viewport().get_visible_rect().size.y * 0.07 * _letterbox
 	letterbox[0].offset_bottom = bar_h

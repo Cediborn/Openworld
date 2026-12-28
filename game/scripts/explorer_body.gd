@@ -632,6 +632,10 @@ func set_outfit(o: Dictionary) -> void:
 	outfit = o
 	if _model:
 		_build_outfit()
+		# (the long gun on his back is a part of the clothes: there is a new one)
+		if gun_hand != null and str(o.get("gun", "")) != "" and not is_instance_valid(gun_hip):
+			gun_hip = costume_part("rifle")
+			set_gun_drawn(gun_hand.visible)
 
 
 ## Armour worn over the clothes: [{"set", "slot", "level", "wear"}, ...] (see Armour).
@@ -880,6 +884,25 @@ static func _worn(path: String) -> void:
 				_mat_cache.erase(key)
 
 
+## The same two eyes with one of them marked in the vertex colours (the eye's shader makes that one white): "right" or
+## "left", their own.
+static func _one_blind(eyes: Mesh, side: String) -> Mesh:
+	var key := "blind:%s:%d" % [side, eyes.get_instance_id()]
+	if not _blind.has(key):
+		var a := eyes.surface_get_arrays(0)
+		var c := PackedColorArray()
+		for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+			c.append(Color.WHITE if (p.x < 0.0) == (side == "right") else Color.BLACK)
+		a[Mesh.ARRAY_COLOR] = c
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		_blind[key] = m
+	return _blind[key]
+
+
+static var _blind := {}
+
+
 func _add_own_head(id: String, hair: bool) -> void:
 	_worn(HEADS_DIR + id + ".glb")
 	var alive := []
@@ -906,6 +929,9 @@ func _add_own_head(id: String, hair: bool) -> void:
 		if what == "eyes":
 			mi.material_override = mi.material_override.duplicate()      # (everybody looks somewhere of their own)
 			eyes = mi.material_override
+			if outfit.has("blind"):
+				mi.mesh = _one_blind(mi.mesh, str(outfit.blind))
+				eyes.set_shader_parameter("blind", 1.0)
 		if mi.get_blend_shape_count() > 0:
 			alive.append(mi)
 		_outfit_nodes.append(mi)
@@ -2273,7 +2299,8 @@ func _add_rifle() -> void:
 func set_gun_drawn(drawn: bool) -> void:
 	if gun_hand:
 		gun_hand.visible = drawn
-		gun_hip.visible = not drawn
+		if is_instance_valid(gun_hip):
+			gun_hip.visible = not drawn
 
 
 ## World position of the muzzle (shots and the flash start here).

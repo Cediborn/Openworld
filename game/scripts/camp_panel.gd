@@ -15,9 +15,11 @@ var _cards := {}
 var _go: Button
 var _done: Callable
 var _most := 2
+var _scar := false            # Osei has been to the well (act 3)
 
 
-func open(_camp: Camp, who: Array, now: Array, done: Callable) -> void:
+func open(camp: Camp, who: Array, now: Array, done: Callable) -> void:
+	_scar = camp.state.has_flag("boy_met")
 	layer = 20
 	_done = done
 	_most = Companion.MOST
@@ -70,7 +72,7 @@ func _card(id: String) -> Button:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
 	var face := TextureRect.new()
-	face.texture = load("res://assets/ui/party/%s.jpg" % id)
+	face.texture = load("res://assets/ui/party/%s.jpg" % ("osei_scar" if id == "osei" and _scar else id))
 	face.custom_minimum_size = Vector2(0, 318)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

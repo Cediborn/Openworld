@@ -145,6 +145,10 @@ func folk() -> Array:
 func choose(first := "", usual: Array = []) -> void:
 	if panel or player.dead:
 		return
+	if ActThree.instance and ActThree.instance.all_go():
+		take(folk())
+		world.hud.toast("Everybody goes to Jharna together.", "quest")
+		return
 	panel = CampPanel.new()
 	add_child(panel)
 	var now: Array = Companion.party().map(func(c: Companion) -> String: return c.who_id())

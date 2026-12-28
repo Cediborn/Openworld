@@ -36,6 +36,7 @@ MODEL["vaelith_child"]="male"; MODEL["soneri"]="male"
 SIDE.update({"osei":((296,267),(317,344),(276,294),(317,310),(420,288),(444,387),222),
 "asare":((289,273),(316,367),(267,310),(313,323),(443,294),(472,416),184),
 "vaelith_child":((260,287),(286,384),(231,326),(288,341),(407,306),(426,414),268)})
+SIDE["vaelith_man"]=((285,224),(309,312),(265,252),(312,266),(421,255),(428,347),158)
 SIDE["soneri"]=((299, 313), (316, 387), (275, 339), (332, 342), (439, 296), (468, 410), 190)          # (a turban: the row above which the outline is cloth)
 # how many degrees the "side" view is turned towards us (0: a true profile)
 TURN={"kage":21,"isolde":11,"hisato":17}

@@ -111,7 +111,7 @@ const OSEI := {
 }
 ## And from the well at Jharna on (act 3).
 const OSEI_SCAR := {
-	"marked": "osei_scar",
+	"marked": "osei_scar", "blind": "right",
 	"model": "male", "costume": "osei", "kit": "ranger", "hair_style": "buzzed", "skin": 3, "face": 0, "photo_face": "osei",
 	"jacket": Color(0.42, 0.28, 0.20), "pants": Color(0.38, 0.30, 0.20), "boots": Color(0.24, 0.18, 0.14), "hair": Color(0.05, 0.04, 0.04),
 	"accessories": [], "gun": "oathpiercer",
@@ -131,4 +131,11 @@ const BOY := {
 	"accessories": [],
 }
 
-const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD, "osei": OSEI, "osei_scar": OSEI_SCAR, "asare": ASARE, "boy": BOY}
+## The man at the supper table (act 4): forty-odd, a black coat, and the boy's eyes.
+const MAN := {
+	"model": "male", "costume": "vaelith_man", "kit": "noble", "hair_style": "parted", "skin": 0, "face": 0, "photo_face": "vaelith_man",
+	"jacket": Color(0.10, 0.10, 0.11), "pants": Color(0.09, 0.09, 0.10), "boots": Color(0.10, 0.09, 0.08), "hair": Color(0.13, 0.12, 0.12),
+	"accessories": [],
+}
+
+const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD, "osei": OSEI, "osei_scar": OSEI_SCAR, "asare": ASARE, "boy": BOY, "man": MAN}

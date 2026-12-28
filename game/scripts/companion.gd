@@ -51,6 +51,7 @@ var _still := 0.0
 var _stuck := 0.0
 var _nearest := INF
 var _last := Vector3.ZERO
+var _far_t := 0.0
 var _busy := 0.0              # a gesture is playing: she stands
 var _then: Callable
 var _then_t := 0.0
@@ -376,6 +377,7 @@ func _notice() -> void:
 func _physics_process(delta: float) -> void:
 	if not on or player == null:
 		return
+	_from_far(delta)
 	# Your footsteps, for her to walk in.
 	if player.horse == null and player.is_on_floor() and player.swim_state == "dry":
 		if _crumbs.is_empty() or _crumbs[-1].distance_to(player.global_position) > 0.8:
@@ -405,6 +407,23 @@ func _process(delta: float) -> void:
 		if not fighting:
 			_notice()
 	_look_after(delta)
+
+
+## Called from the far side of the world (a quest that wants them along): somebody that far off has no body, and nobody
+## calls their driver. So they turn up near you before they have one.
+func _from_far(delta: float) -> void:
+	_far_t -= delta
+	if _far_t > 0.0 or not is_instance_valid(v) or v.body == null:
+		return
+	_far_t = 0.5
+	if (v.body.is_asleep() or v.process_mode == Node.PROCESS_MODE_DISABLED) and v.global_position.distance_to(player.global_position) > 42.0 \
+			and player.swim_state == "dry" and not player.climbing and player.controller == null:
+		_appear()
+
+
+## The third and the fourth of you walk further back: how many are before this one.
+func _rank() -> int:
+	return maxi(0, party().find(self) - 1)
 
 
 ## What a gesture comes to, at its moment (_gesture).
@@ -633,7 +652,7 @@ func _follow(delta: float) -> void:
 	var to := (p - v.global_position) * Vector3(1, 0, 1)
 	var d := to.length()
 	var pace := Vector2(player.velocity.x, player.velocity.z).length()
-	var gap := float(cfg.gap)
+	var gap := float(cfg.gap) + 1.3 * _rank()
 	if pace < 0.4 and d < gap + 0.7 and absf(p.y - v.global_position.y) < 1.4:
 		_rest(delta)
 		_crumbs.clear()

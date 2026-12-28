@@ -68,6 +68,11 @@ func shot(eye: Vector3, at: Vector3, secs := 1.4, angle := 48.0, drift := Vector
 	set_process(true)
 
 
+## Is this what is on the screen, and not on its way home?
+func showing() -> bool:
+	return _on and current and not _home
+
+
 ## Back to your own view.
 func done(secs := 0.8) -> void:
 	if _lamp:

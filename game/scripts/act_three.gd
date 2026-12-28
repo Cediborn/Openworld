@@ -263,7 +263,7 @@ func _beat() -> void:
 	_keep_caravan()
 	_keep_tracks()
 	_keep_bearer()
-	_twins_for_jharna()
+	_all_for_jharna()
 	_courtiers()
 	_keep_men()
 	_guests_words()
@@ -302,9 +302,9 @@ func _cues() -> void:
 		play("court", _the_court)
 	elif at_step("dont_mention", ["tea"]) and _is_at("soneri", "tea_soneri") and near(on_plan("fort", -40.6, 35.0), 5.0):
 		play("tea", _the_tea)
-	elif at_step("barefoot_boy", ["rim"]) and near(on_plan("jharna", -21.5, -1.0), 5.5) and _both_twins():
+	elif at_step("barefoot_boy", ["rim"]) and near(on_plan("jharna", -21.5, -1.0), 5.5) and _everybody():
 		play("rim", _the_rim)
-	elif at_step("barefoot_boy", ["boy"]) and _is_at("boy", "last_step") and near(on_plan("jharna", -1.5, 0.0), 6.0) and _both_twins():
+	elif at_step("barefoot_boy", ["boy"]) and _is_at("boy", "last_step") and near(on_plan("jharna", -1.5, 0.0), 6.0) and _everybody():
 		play("boy", _the_boy)
 	elif at_step("barefoot_boy", ["camp"]) and near(on_plan("camp", 0, 0), 9.0):
 		play("scar", _the_scar)
@@ -839,24 +839,59 @@ func _flies(from: Vector3) -> void:
 
 # ---------- 3. The Barefoot Boy ----------
 
-func _both_twins() -> bool:
-	return Companion.of("osei") != null and Companion.of("osei").on and Companion.of("asare") != null and Companion.of("asare").on
+## This one is for all of them: nobody stays by the fire until it is over.
+func all_go() -> bool:
+	return at_step("barefoot_boy", ["prints", "rim", "boy"])
 
 
-## This one is theirs: the two of them come, whoever was with you.
-func _twins_for_jharna() -> void:
-	if not at_step("barefoot_boy", ["prints", "rim", "boy"]) or scene != "" or story.in_dialogue() or player.dead or _both_twins():
+func _everybody() -> bool:
+	return Camp.instance.folk().all(func(id: String) -> bool: return Companion.of(id).on and is_instance_valid(Companion.of(id).v))
+
+
+func _all_for_jharna() -> void:
+	if not all_go() or scene != "" or story.in_dialogue() or player.dead or _everybody():
 		return
-	var first := not state.has_flag("twins_come")
-	if first or _named_place("jharna_road") != Vector3.INF or near(on_plan("jharna", -1.5, 0.0), 14.0):
-		state.set_flag("twins_come")
-		Camp.instance.take(["osei", "asare"])
+	state.set_flag("twins_come")
+	Camp.instance.take(Camp.instance.folk())
+
+
+## Everybody who is with you, here and on their feet: a scene that needs them doesn't wait for who is still on the road.
+func _gather(places: Dictionary, look: Vector3) -> void:
+	for id: String in places:
+		var c := Companion.of(id)
+		if c == null or not c.on or not is_instance_valid(c.v):
+			continue
+		var to: Vector3 = places[id]
+		stage(id, to, yaw_to(to, look), "Idle")
+		c.v.process_mode = Node.PROCESS_MODE_INHERIT
+		c.v.visible = true
+		c.v.body.wake()
+		c.v.body.visible = true
+		if c.v.global_position.distance_to(to) > 5.0:
+			c.v.global_position = to
+			c.v.rotation.y = yaw_to(to, look)
 
 
 func _the_rim(t: int) -> void:
 	player.in_conversation = true
 	player.body.set_sword_drawn(false)
 	var boy := on_plan("jharna", -6.2, 0.0)
+	var by := {}
+	for e: Array in [["osei", 1.6, 1.2], ["asare", 1.4, -1.5], ["elara", -0.9, -1.9], ["kaizen", -1.0, 1.9]]:
+		var from := player.global_position
+		var ahead := ((boy - from) * Vector3(1, 0, 1)).normalized()
+		var q := level(from + ahead * float(e[1]) * 0.4 + ahead.cross(Vector3.UP) * float(e[2]))
+		by[e[0]] = q if absf(q.y - from.y) < 1.0 else from - ahead * 1.2
+	_gather(by, boy)
+	# (he sits there, even if you have been looking into the well all along and nobody could walk in unseen)
+	var sits := _spot_named("last_step")
+	if not cast.has("boy"):
+		_bring("boy", sits)
+	move_person("boy", sits)
+	cast.boy.v.process_mode = Node.PROCESS_MODE_INHERIT
+	cast.boy.v.visible = true
+	cast.boy.v.body.wake()
+	cast.boy.v.body.visible = true
 	var rim := on_plan("jharna", -21.5, -1.0).y
 	var over := func(x: float, y: float, h: float) -> Vector3:
 		var q := on_plan("jharna", x, y)
@@ -913,52 +948,71 @@ func _the_boy(t: int) -> void:
 	var a_at := at + out * 3.5 - side * 1.7
 	o_at = ground(o_at.x, o_at.z)
 	a_at = ground(a_at.x, a_at.z)
-	stage("osei", o_at, yaw_to(o_at, at), "Idle")
-	stage("asare", a_at, yaw_to(a_at, at), "Idle")
+	var e_at := at + out * 5.7 - side * 2.6
+	var k_at := at + out * 6.8 + side * 3.3
+	_gather({"osei": o_at, "asare": a_at, "elara": ground(e_at.x, e_at.z), "kaizen": ground(k_at.x, k_at.z)}, at)
 	cast.boy.stage = {"at": at, "yaw": b.rotation.y, "anim": "Sit_Steps_Up", "floor": true}
 	# (he is small, and he looks up at you: the camera goes down to him)
+	var up := ground((at + out * 0.95).x, (at + out * 0.95).z)
 	for l: String in lines("boy"):
 		player.in_conversation = true
+		if "under here" in l:          # he hops down from his step to show you
+			move_person("boy", {"at": up, "yaw": last.yaw, "anim": "Idle", "floor": true})
+			stage("boy", up, atan2(out.x, out.z), "Idle")
 		if l.begins_with("@boy"):
-			cam.shot(at + out * 1.75 + side * 0.42 + Vector3.UP * 0.62, at + Vector3.UP * 0.46, 0.5, 40.0)
+			if b.global_position.distance_to(up) < 0.5:
+				cam.shot(up + out * 1.75 + side * 0.42 + Vector3.UP * 1.05, up + Vector3.UP * 0.92, 0.0, 40.0)
+			else:
+				cam.shot(at + out * 1.75 + side * 0.42 + Vector3.UP * 0.62, at + Vector3.UP * 0.46, 0.5, 40.0)
 		else:
 			cam.done(0.5)
 		if not await talk(t, [l], {"no_camera": l.begins_with("@boy")}):
 			return
-	# He fires. You see the barrel, and the walls of the well; not what it does.
+	# He fires, and you see it hit. (The owner's wish, 28 Dec: the view stays on it. One small wound; no more than that.)
 	player.in_conversation = true
 	var osei := Companion.of("osei")
 	osei.v.body.set_gun_drawn(true)
-	stage("osei", o_at, yaw_to(o_at, at), "Pistol_Aim")
-	cam.shot(o_at + (at - o_at).normalized() * 1.9 + Vector3.UP * 1.55 + side * 0.55, o_at + Vector3.UP * 1.45, 0.25, 34.0)
-	if not await wait(t, 0.8):
+	stage("osei", o_at, yaw_to(o_at, up), "Pistol_Aim")
+	cam.shot(o_at + (up - o_at).normalized() * 1.9 + Vector3.UP * 1.55 + side * 0.55, o_at + Vector3.UP * 1.45, 0.25, 34.0)
+	if not await wait(t, 1.0):
 		osei.v.body.set_gun_drawn(false)
 		return
 	osei.v.body.play_once("Pistol_Shoot", 0.04)
-	(osei as Osei)._flash_at(osei.v.body.muzzle_position(), Osei.SOUL)
+	var muzzle: Vector3 = osei.v.body.muzzle_position()
+	(osei as Osei)._flash_at(muzzle, Osei.SOUL)
 	sound("rifle_soul", o_at + Vector3.UP * 1.5, 6.0, 260.0)
-	if not await wait(t, 0.12):
+	if not await wait(t, 0.14):
 		return
-	cam.shot(on_plan("jharna", 2.0, 0.0) + Vector3.UP * 1.4, on_plan("jharna", -9.0, 5.0) + Vector3.UP * 19.0, 0.0, 60.0, Vector3(0, 0.25, 0))
-	hide_person("boy", true)       # (nobody sees what it does)
-	if not await wait(t, 2.4):
+	var brow := up + Vector3.UP * 1.12
+	cam.shot(up + out * 2.5 - side * 1.15 + Vector3.UP * 1.12, up + Vector3.UP * 0.80, 0.0, 40.0, (out - side * 0.3) * 0.06)
+	b.body.set_outfit(_shot())
+	b.body.play_once("Death01", 0.03, 1.1)
+	b.body._busy_left = 600.0          # (he stays down until he is somewhere else)
+	if player.fx:
+		player.fx.streak(muzzle, brow, Osei.SOUL)
+		player.fx.hit(brow, -out, "smoke", 0.25)
+	sound("body_fall", up, -2.0, 60.0, 1.25)
+	if not await wait(t, 2.8):
 		return
 	osei.v.body.set_gun_drawn(false)
-	stage("osei", o_at, yaw_to(o_at, at), "Idle")
-	cam.done(0.0)
+	stage("osei", o_at, yaw_to(o_at, up), "Idle")
+	cam.done(0.6)
 	if not await talk(t, lines("shot")):
 		return
 	# And he is behind you.
 	player.in_conversation = true
 	var back := at + out * 7.2 + side * 0.9
 	back = ground(back.x, back.z)
+	b.body.cancel_action()
 	move_person("boy", {"at": back, "yaw": atan2(-out.x, -out.z), "anim": "Hands_Behind", "floor": true})
 	stage("boy", back, atan2(-out.x, -out.z), "Hands_Behind")
-	hide_person("boy", false)
 	cam.shot(at + out * 2.3 + Vector3.UP * 1.45, back + Vector3.UP * 1.02, 0.0, 30.0)
 	sound("name_gone", back, 0.0, 60.0, 1.8)
 	if not await wait(t, 0.9):
 		return
+	# Closer: the hole in his forehead, and what has run down from it.
+	cam.shot(back - out * 0.98 - side * 0.30 + Vector3.UP * 1.12, back + Vector3.UP * 1.06, 0.0, 30.0, out * 0.03)
+	cam.light_on(back - out * 0.9 - side * 0.5 + Vector3.UP * 1.45, 0.8)
 	if not await talk(t, lines("behind"), {"no_camera": true}):
 		return
 	player.in_conversation = true
@@ -967,6 +1021,9 @@ func _the_boy(t: int) -> void:
 	stage("osei", o_at, yaw_to(o_at, back), "Idle")
 	a_at = ground((at + out * 5.0 - side * 1.5).x, (at + out * 5.0 - side * 1.5).z)
 	stage("asare", a_at, yaw_to(a_at, back), "Idle", 1.8)
+	for id in ["elara", "kaizen"]:
+		if Companion.of(id):
+			stage(id, Companion.of(id).v.global_position, yaw_to(Companion.of(id).v.global_position, back), "Idle")
 	cam.done(0.8)
 	if not await talk(t, lines("bullet")):
 		return
@@ -984,7 +1041,8 @@ func _the_boy(t: int) -> void:
 	osei.v.body.cancel_action()
 	stage("osei", o_at, yaw_to(o_at, back), "Yield")
 	hud.fade(false, 0.5)
-	cam.shot(o_at + (back - o_at).normalized() * 2.6 + side * 1.6 + Vector3.UP * 0.9, o_at + Vector3.UP * 0.75, 0.0, 40.0)
+	cam.shot(o_at + (back - o_at).normalized() * 1.7 + side * 1.0 + Vector3.UP * 1.0, o_at + Vector3.UP * 0.95, 0.0, 38.0)
+	cam.light_on(o_at + (back - o_at).normalized() * 1.2 + side * 1.0 + Vector3.UP * 1.6, 0.8)
 	if not await wait(t, 0.9):
 		return
 	cam.done(0.5)
@@ -1010,6 +1068,13 @@ func _the_boy(t: int) -> void:
 		return
 	let_go_of("boy")
 	state.set_flag("boy_met")
+
+
+## The boy with Osei's bullet in his forehead: it doesn't seem to trouble him.
+static func _shot() -> Dictionary:
+	var o: Dictionary = Cast.BOY.duplicate(true)
+	o["marked"] = "vaelith_child_shot"
+	return o
 
 
 static func _scarred() -> Dictionary:
@@ -1048,6 +1113,7 @@ func _the_scar(t: int) -> void:
 	if not await talk(t, lines("scar")):
 		return
 	state.set_flag("scar_told")
+	_who_comes = 1.4             # (all of them came with you: now it is two again)
 
 
 # ---------- 4. The Driver's Seat ----------
@@ -1066,7 +1132,7 @@ func _keep_bearer() -> void:
 		b.rest_after = INF if rests else 25.0
 	if paid(state) != "" and not b.kneel and not near_far(b.global_position, 90.0):
 		b.kneel = true               # it has nothing left to look for
-	_keep_slab(at_step("barefoot_boy", ["rim", "boy"]) and near_far(on_plan("jharna", 0, 0), 120.0))
+	_keep_slab(at_step("barefoot_boy", ["prints", "rim", "boy"]) and near_far(on_plan("jharna", 0, 0), 120.0))
 	if not at_step("drivers_seat", ["climb", "seat"]):
 		return
 	var up: bool = b._aboard and player.global_position.y > b.spot("terrace").y - 0.7

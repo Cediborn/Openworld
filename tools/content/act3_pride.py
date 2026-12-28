@@ -100,8 +100,8 @@ Q["barefoot_boy"] = {
     "title": "The Barefoot Boy", "type": "main", "chapter": 3, "region": "Jharna", "auto": True, "requires": ["dont_mention"],
     "description": "The twins have followed a child's bare footprints for three weeks. Nothing grows in them. North of the bazaar they leave the ring road and turn off towards Jharna, where the well went dry in one night.",
     "steps": [
-        {"id": "prints", "type": "inspect", "text": "Find the footprints north of the crossing, with the twins", "place": "The ring road", "pos": PRINTS, "model": "", "label": "Look at the prints", "range": 3.2, "pickup_anim": False,
-         "on_start_lines": ["@osei The treasurer isn't going anywhere, he's got an auction. The prints are getting old. This one's ours. Both of us."],
+        {"id": "prints", "type": "inspect", "text": "Find the footprints north of the crossing, all of you together", "place": "The ring road", "pos": PRINTS, "model": "", "label": "Look at the prints", "range": 3.2, "pickup_anim": False,
+         "on_start_lines": ["@osei The treasurer isn't going anywhere, he's got an auction. The prints are getting old. This one's ours. Asare and me.", "@elara All of us. If it did that to a well, nobody is going there with two."],
          "lines": ["Small bare feet, going along as if it were a beach. In each of them the ground has turned black.",
                    "@asare They're a child's. But look how deep. That's not what a child weighs.",
                    "@osei He skipped here. Look. He was *skipping*."]},
