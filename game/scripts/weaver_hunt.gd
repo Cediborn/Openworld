@@ -83,8 +83,8 @@ func _make(golden: bool) -> Weaver:
 	if not golden:
 		_lamp = OmniLight3D.new()
 		_lamp.light_color = GOLD
-		_lamp.omni_range = 9.0
-		_lamp.light_energy = 0.9
+		_lamp.omni_range = 12.0
+		_lamp.light_energy = 2.6
 		_lamp.shadow_enabled = false
 		_lamp.position = Vector3(0, 3.4, 1.4)
 		w.add_child(_lamp)

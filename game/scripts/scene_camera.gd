@@ -32,15 +32,16 @@ static func make(under: Node, hero: Player) -> SceneCamera:
 var _lamp: OmniLight3D
 
 ## A soft light on a face in the dark, for as long as this shot lasts (0: none).
-func light_on(at: Vector3, energy := 0.9, color := Color(1.0, 0.80, 0.56)) -> void:
+## reach: how far it carries, for something bigger than a face.
+func light_on(at: Vector3, energy := 0.9, color := Color(1.0, 0.80, 0.56), reach := 4.5) -> void:
 	if _lamp == null:
 		_lamp = OmniLight3D.new()
 		_lamp.top_level = true
-		_lamp.omni_range = 4.5
 		_lamp.shadow_enabled = false
 		add_child(_lamp)
 	_lamp.visible = energy > 0.0
 	_lamp.light_energy = energy
+	_lamp.omni_range = reach
 	_lamp.light_color = color
 	_lamp.global_position = at
 

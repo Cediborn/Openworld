@@ -1058,7 +1058,7 @@ func _the_thread(t: int) -> void:
 	hunt.begin()
 	var reed := hunt._trail_pts[0]
 	var to := hunt._trail_pts[1]
-	cam.shot(reed.lerp(to, 0.5) + (player.global_position - to).normalized() * 1.7 + Vector3.UP * 0.6, to, 1.0, 44.0, Vector3(0.05, 0, 0))
+	cam.shot(reed.lerp(to, 0.3) + (to - reed).cross(Vector3.UP).normalized() * 1.5 + Vector3.UP * 0.25, to.lerp(hunt._trail_pts[2], 0.3), 1.0, 44.0, Vector3(0.05, 0, 0))
 	sound("thread_hum", to, 2.0, 40.0)
 	if not await wait(t, 1.4):
 		return
@@ -1073,8 +1073,8 @@ func _the_thread(t: int) -> void:
 	var out := ((player.global_position - w.global_position) * Vector3(1, 0, 1)).normalized()
 	w.rotation.y = atan2(-out.x, -out.z)
 	player.body.rotation.y = atan2(-out.x, -out.z)
-	cam.shot(w.global_position + out * 7.4 + Vector3.UP * 1.5 + out.cross(Vector3.UP) * 1.4, w.global_position + Vector3.UP * 2.4, 0.9, 50.0, Vector3(0, 0.05, 0))
-	cam.light_on(w.global_position + out * 3.2 + Vector3.UP * 3.0, 1.6, Color(1.0, 0.80, 0.45))
+	cam.shot(w.global_position + out * 6.0 + Vector3.UP * 1.5 + out.cross(Vector3.UP) * 1.2, w.global_position + Vector3.UP * 1.75, 0.9, 50.0, Vector3(0, 0.05, 0))
+	cam.light_on(w.global_position + out * 3.4 + Vector3.UP * 3.4 + out.cross(Vector3.UP) * 1.2, 4.5, Color(1.0, 0.80, 0.50), 10.0)
 	sound("weaver_laugh", w.global_position + Vector3.UP * 2.0, 4.0, 60.0)
 	var tw := create_tween()
 	tw.tween_property(w, "rear", 1.0, 0.6)
@@ -1123,8 +1123,8 @@ func caught(t: int) -> void:
 	var side := out.cross(Vector3.UP)
 	sound("weaver_glad", w.global_position + Vector3.UP * 2.0, 4.0, 60.0)
 	create_tween().tween_property(w, "rear", 1.0, 0.8)
-	cam.shot(bough + out * 2.6 + side * 1.7 + Vector3.UP * 2.6, w.global_position + Vector3.UP * 2.1, 1.2, 58.0, side * -0.06)
-	cam.light_on(w.global_position + out * 3.0 + Vector3.UP * 3.4, 1.5, Color(1.0, 0.80, 0.45))
+	cam.shot(w.global_position + out * 6.4 + side * 1.5 + Vector3.UP * 1.5, w.global_position + Vector3.UP * 1.5, 1.2, 52.0, side * -0.06)
+	cam.light_on(w.global_position + out * 3.0 + Vector3.UP * 3.4, 4.5, Color(1.0, 0.80, 0.50), 10.0)
 	if not await wait(t, 2.0):
 		return
 	if not await talk(t, lines("caught"), {"no_camera": true}):

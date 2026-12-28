@@ -22,8 +22,8 @@ void vertex() {
 	float d = length(look);
 	vec3 side = normalize(cross(way, look / max(d, 0.01)) + vec3(1e-5));
 	float px = d * 0.0011;
-	float w = max(thick, px);
-	faint = thick / w;
+	float w = clamp(thick, px, d * 0.0042);      // (right before your eye it isn't a rope)
+	faint = min(thick / w, 1.0) * smoothstep(0.2, 0.9, d);
 	at += side * (UV.x - 0.5) * 2.0 * w;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
 	run = UV.y;
