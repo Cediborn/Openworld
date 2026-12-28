@@ -34,8 +34,9 @@ A line may be written for several people (`{"osei": ..., "elara": ...}`): the fi
    you answer (shoot first, ask first, or: who paid for the dog?). Their camp.
 2. **Don't Mention the King.** He slept very well. Tea in the west gallery: two copper the cup. Somebody has got hold of your sleeve. A golden sparrow in
    Zeenat's furnace cracks, and flies.
-3. **The Barefoot Boy.** The twins come for this one, whoever was with you. Prints with nothing alive in them. Jharna. Osei fires; you see the barrel, and the
-   walls of the well, and not what it does. "That was rude." The mark on his face doesn't bleed and doesn't close.
+3. **The Barefoot Boy.** All four go, whoever was with you. Prints with nothing alive in them. Jharna. Osei fires, and you see it hit; the boy falls. "That was rude."
+   He has the hole in his forehead, and it doesn't trouble him. (The owner's wish, 28 Dec 2026. One small wound and a thin line of blood, no more.)
+   He leaves Osei two scars down over the right eye, and that eye is white and blind from then on (the owner's wish). Afterwards, by the fire, it is two at a time again.
 4. **The Driver's Seat.** Everybody who climbs up there sits down on the gold one. Then Soneri's men.
 5. **The Auction.** He prices the guests, and comes to Aldric: "You've *been* sold. A long time ago. I can't read the date." Then the fight.
 6. **Who Pays?** The choice. The king. A letter from Kwaeso: "Your grandfather came back last night." "We buried him in the rains."

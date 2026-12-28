@@ -191,9 +191,14 @@ func _barefoot_boy() -> void:
 	Companion.of("asare").settle(true)
 	Companion.of("elara").join(true)
 	check(await until(func() -> bool: return step("barefoot_boy") == "prints", 6.0), "footprints")
-	check(await until(func() -> bool: return Companion.of("osei").on and Companion.of("asare").on, 6.0), "the twins come for this one")
-	check(Companion.party().size() == 2, "and nobody else (%d)" % Companion.party().size())
+	# As it was played on 28 Dec: Elara and Asare chosen, Osei left asleep by the fire, far away.
+	Camp.instance.take(["elara", "asare"])
 	await go(ground(735.0, -118.0), 10.0)
+	var four := ["elara", "kaizen", "osei", "asare"]
+	check(await until(func() -> bool: return four.all(func(id: String) -> bool: return Companion.of(id).on), 6.0), "all of them come for this one")
+	check(await until(func() -> bool: return four.all(func(id: String) -> bool: return Companion.of(id).v.global_position.distance_to(p.global_position) < 20.0 and not Companion.of(id).v.body.is_asleep()), 15.0), "and they are here, on their feet %s" % [four.map(func(id: String) -> int: return int(Companion.of(id).v.global_position.distance_to(p.global_position)))])
+	Camp.instance.choose()
+	check(Camp.instance.panel == null and Companion.party().size() == 4, "nobody can be left behind")
 	check(await until(func() -> bool: return three._tracks != null, 5.0), "bare feet, in dead sand")
 	var g: Dictionary = q.goals_of(q.current_step("barefoot_boy"))[0]
 	print("   ", g)
@@ -205,15 +210,35 @@ func _barefoot_boy() -> void:
 	await play_until(func() -> bool: return step("barefoot_boy") == "rim", 20.0)
 	check(step("barefoot_boy") == "rim", "Asare knows them")
 	await go(on("jharna", -22.5, -1.2))
+	check(await play_until(func() -> bool: return said("on the last step, sits"), 40.0), "the rim")
+	var boy: Villager = three.who("boy")
+	check(boy != null and boy.body.is_visible_in_tree() and not boy.body.is_asleep() and boy.global_position.distance_to(three._spot_named("last_step").at) < 1.0, "there he sits (%s)" % str([boy.body.is_visible_in_tree(), boy.body.is_asleep(), boy.global_position - three._spot_named("last_step").at, boy.hiding, boy.process_mode] if boy else ["nobody"]))
 	check(await play_until(func() -> bool: return st.has_flag("rim_seen"), 50.0), "somebody is sitting at the bottom of the well (%s)" % where())
 	await go(on("jharna", -1.0, 0.5))
+	check(await play_until(func() -> bool: return three.scene == "boy", 25.0), "down there")
+	await wait(0.3)
+	check(four.all(func(id: String) -> bool: return Companion.of(id).v.global_position.distance_to(p.global_position) < 6.0 and Companion.of(id).v.body.is_visible_in_tree()), "everybody is there for it")
+	check(await play_until(func() -> bool: return three.who("boy") != null and three.who("boy").body.outfit.get("marked", "") == "vaelith_child_shot", 90.0), "the shot hits him")
+	check(three.who("boy") != null and three.who("boy").body.is_visible_in_tree(), "and you see it")
+	check(await play_until(func() -> bool: return said("That was rude"), 40.0) and three.who("boy").body.outfit.get("marked", "") == "vaelith_child_shot", "he is behind you, with the hole in his forehead")
 	check(await play_until(func() -> bool: return st.has_flag("boy_met"), 120.0), "the boy (%s)" % where())
 	check(said("light") or said("standing"), "he says what he says")
 	check(three.who("boy") == null, "and he is gone")
 	check(str(Companion.of("osei").v.body.outfit.get("marked", "")) == "osei_scar", "Osei has it across the face")
+	var gunner: ExplorerBody = Companion.of("osei").v.body
+	gunner.set_gun_drawn(true)
+	check(is_instance_valid(gunner.gun_hip) and gunner.gun_hand.visible and not gunner.gun_hip.visible, "and one gun: in his hands, not on his back as well")
+	gunner.set_gun_drawn(false)
+	check(gunner.gun_hip.visible and not gunner.gun_hand.visible, "and slung again")
 	await go(on("camp", 0.4, -5.0))
 	check(await play_until(func() -> bool: return st.has_flag("scar_told"), 60.0), "by the fire, Aldric has opinions (%s)" % where())
 	check(await until(func() -> bool: return three.done("barefoot_boy"), 3.0), "The Barefoot Boy is done")
+	check(await play_until(func() -> bool: return Camp.instance.panel != null, 12.0), "and now it is two again: who comes along?")
+	if Camp.instance.panel:
+		Camp.instance.panel.chosen = ["osei", "asare"]
+		Camp.instance.panel._finish()
+	await wait(0.4)
+	check(Companion.party().size() == 2 and not p.in_conversation, "off you go")
 
 
 # ---------- 4 ----------

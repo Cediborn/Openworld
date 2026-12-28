@@ -111,7 +111,7 @@ const OSEI := {
 }
 ## And from the well at Jharna on (act 3).
 const OSEI_SCAR := {
-	"marked": "osei_scar",
+	"marked": "osei_scar", "blind": "right",
 	"model": "male", "costume": "osei", "kit": "ranger", "hair_style": "buzzed", "skin": 3, "face": 0, "photo_face": "osei",
 	"jacket": Color(0.42, 0.28, 0.20), "pants": Color(0.38, 0.30, 0.20), "boots": Color(0.24, 0.18, 0.14), "hair": Color(0.05, 0.04, 0.04),
 	"accessories": [], "gun": "oathpiercer",

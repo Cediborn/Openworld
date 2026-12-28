@@ -207,6 +207,8 @@ func _sheathe() -> void:
 
 ## On the side where Elara isn't.
 func _side_spot() -> Vector3:
+	if _rank() > 0:                  # (both sides are taken)
+		return Vector3.INF
 	var other: Companion = null      # (whoever else is with you: she has her side, or the first of two men has his)
 	for c in party():
 		if c != self and (c is not Ronin or c.get_index() < get_index()):

@@ -590,6 +590,7 @@
   {
    "quest": "barefoot_boy",
    "steps": [
+    "prints",
     "rim",
     "boy"
    ],
@@ -1053,12 +1054,15 @@
   "shot": [
    "@asare ...What have you done.",
    "@osei I... You saw its feet. You saw the...",
-   "@asare He was a child. Osei. He was *sitting down*."
+   "@asare He was a child. Osei. He was *showing* us something.",
+   "@elara Let me through. Let me... No. No, there's nothing I can do for that."
   ],
   "behind": [
    "@boy That was rude."
   ],
   "bullet": [
+   "@elara His forehead. There's a hole in his... He's *talking*.",
+   "@kaizen I was watching him. I didn't see him move.",
    "@boy No, it was! I was going to show you a stone.",
    "@boy Oh, but *look* at this. It isn't even lead. You put a bit of yourself in it. Does everybody do that now?",
    "@boy It almost hurt! Do you know how long it's been since anything almost hurt?",
@@ -1076,15 +1080,17 @@
    "@osei ...I can't see. Asare. Is it deep?",
    "@asare It's long. It isn't deep. Hold still. ...It isn't bleeding. Why isn't it bleeding?",
    "@osei I shot a child.",
-   "@asare No. I don't know what you shot. Come on. Up. Lean on me."
+   "@elara Don't touch it. Any of you. I want a fire, and water that isn't from here.",
+   "@asare You heard her. And I don't know what you shot, but it wasn't a child. Come on. Up. Lean on me."
   ],
   "scar": [
    "@elara Let me see. Sit. No, look at the fire, not at me.",
    "@elara I've washed it, I've sung at it, and I've used words my grandmother didn't teach me. It just stays there. Like ink.",
    "@osei How bad is it?",
-   "@elara You're still the good-looking one. Don't tell your brother.",
-   "@osei We're *twins*.",
-   "@elara Not any more. Anybody can tell you apart now.",
+   "@elara ...Bad. They won't close. And the eye is gone, Osei. It's white. I can't bring that back.",
+   "@osei It's all right. You only need one to shoot.",
+   "@asare Osei.",
+   "@osei ...I know. Let me say it anyway.",
    "@scholar I came as fast as my knees would let me. A boy, you say. Down there, quite alone. How very... I'm astonished.",
    "@asare You haven't asked what he was.",
    "@scholar Haven't I? ...What was he?",

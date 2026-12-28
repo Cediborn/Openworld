@@ -122,8 +122,9 @@ sheets: the man in his brocade coat, and the same man turned to gold, in armour 
 **Osei and Asare**, twin hunters from Kwaeso, and **a barefoot boy** in a dark blue coat are the others you meet in act 3.
 **A man in a black coat** (`Cast.MAN`), with the same eyes as the boy, is ready for act 4 and not in the world yet.
 Osei wears locs, beads and a long gun on his back; Asare a patchwork cloth, a cord of teeth and no shoes. The boy stands
-1.2 m high with a child's bigger head (`Cast.OSEI`, `Cast.ASARE`, `Cast.BOY`; `costumes/osei.py`, `asare.py`, `vaelith.py`). From the well at Jharna on Osei has a
-scar across his face (`tools/creatures/refmodel/heads/scar.py`).
+1.2 m high with a child's bigger head (`Cast.OSEI`, `Cast.ASARE`, `Cast.BOY`; `costumes/osei.py`, `asare.py`, `vaelith.py`). From the well at Jharna on Osei has
+two furrows down over his right eye, and the eye is white and blind (`Cast` "blind"; `spatial_char_eye.gdshader`), and until he goes the boy has the hole of Osei's bullet in his forehead (both painted by
+`tools/creatures/refmodel/heads/scar.py`).
 
 **Behind Hanakawa** (the country there is called the Eastern Isles) a path leaves the ring road into a bamboo forest and
 climbs, in long bends, through the outer mountains. No map shows it. Over the saddle lies **Tsukimi's valley**: a still,
@@ -230,7 +231,7 @@ puddles that dry; snow settles and melts. Roofs keep it off you, and indoors it 
   badly hurt, *Purification* (she takes blight out of a wound), and *Last Breath* (once in a while the blow that would
   kill you doesn't). She finds yarrow by the way and brews a draught from it when you rest, and says what she thinks of
   where you are. Stop and turn to her to talk, or to send her home. (`scripts/companion.gd`, `data/companion.json`)
-- <a id="who-comes-along"></a>**Who comes along**: four people can travel with you by the end of act 3, two at a time. The others wait at the
+- <a id="who-comes-along"></a>**Who comes along**: four people can travel with you by the end of act 3, two at a time (all four go to the well at Jharna: nobody can be left behind for that). The others wait at the
   camp by the dry river, each in their own place by the fire; you choose there, or ask one of them to come. (Before the camp is
   known, Elara goes home and Kaizen to the tea house.) By the fire you can also rest until morning, noon or evening.
   (`scripts/camp.gd`, `scripts/camp_panel.gd`)
@@ -1012,6 +1013,7 @@ memory step by step while the world loads.
 | 26 Dec, early | **The Weighing Court, the treasury and the foundry** (act 3). Behind the palace there is now a court with scales as high as a house, and a treasury cut into the mountain; the king's treasurer keeps people in it, turned to gold, with a paper tag on each. Across from the bazaar, the foundry of the woman who casts the kingdom's bells. Also gold itself: a second skin that climbs up anybody and leaves every fold of their clothes to be seen, and three loaded camels in it. (The story comes next.) |
 | 26 Dec, morning | **Act 3, "Pride", from start to finish.** Its six quests from the golden caravan to who pays, with three endings. The camp by the dry river, where you choose who comes along: Osei with his long gun and Asare the wolf are companions now, like Elara and Kaizen, two at a time. Soneri's men, half gold; the fight with him among the fires at noon; the powers of Pride (Golden Touch, Avarice, King's Dominion), each with its button. Shops in Hanakawa and Kesargarh, so that what you chose shows in their prices. Eighteen new sounds. And three old faults: people inside buildings with floors over floors no longer turn up on the roof, somebody a scene has hidden can't be talked to, and closed menus stop listening for buttons (each one opened made the game a little slower). |
 | 26 Dec, later | **The man in the black coat** (act 4, not in the world yet), from the owner's sheet: his face and grey temples, a long wool coat with embroidered lapels, high collar and cuffs, a figured waistcoat, a silk cravat, gloves and tall boots. Coats can have tailored shoulders now (`padded` in `costumes/vaelith_man.py`): a lowered arm no longer pulls the shoulder in. |
+| 28 Dec | **The well at Jharna, after the owner's playtest of act 3.** All four companions go there with you and are there for the scene; before, Osei could be asleep at the camp while the story took him along. Anybody called from far away now really turns up. The view stays on the shot: you see it hit, the boy falls, and he comes back with the wound and a little blood. Osei has two bad scars through his right eye now, and the eye is white and blind, also on his picture at the camp; his gun is no longer on his back and in his hands at once afterwards. The boy is on his step from the first look into the well. While the story shows you something, the health bar and the quest list leave the screen. |
 
 ## Keeping this README current
 
