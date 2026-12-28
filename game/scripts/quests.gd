@@ -39,6 +39,9 @@ signal quest_changed
 ## Something a quest does to the world ("mend_fence", "choose:spare"...): the
 ## place it happens to listens (BricktonFarm, OldBarrow).
 signal quest_event(what: String)
+## Something is being looked at closely ("look" of an inspect goal: how far off, how high, how high the thing is), and no more.
+signal looking(at: Vector3, how: Vector3)
+signal looked()
 
 var cfg: Dictionary = {}
 var defs: Dictionary = {}          # id -> quest definition
@@ -753,7 +756,17 @@ func _use_inspect(id: String, gi: int, g: Dictionary, node: Interactable) -> voi
 	if lines.is_empty():
 		finish.call()
 	else:
+		if g.has("look"):      # (the camera goes to it while the words are read; act_four.gd)
+			looking.emit(node.global_position, _v(g.look))
+			var was := finish
+			finish = func() -> void:
+				looked.emit()
+				was.call()
 		story.open({"speaker": g.get("speaker", ""), "lines": lines, "on_end": finish})
+
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
 
 
 func _build_model(it: Interactable, model: String, g: Dictionary) -> void:

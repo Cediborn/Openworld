@@ -109,7 +109,26 @@ static func thing(what: String) -> MeshInstance3D:
 		m.emission = Color(0.10, 0.75, 0.35)
 		m.emission_energy_multiplier = 0.5
 		mi.set_surface_override_material(0, m)
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.42, 1.0, 0.60)
+		l.omni_range = 1.5
+		l.shadow_enabled = false
+		l.position = Vector3(0, 0.12, 0)
+		mi.add_child(l)
+		mi.ready.connect(func() -> void: _beat(mi, m, l), CONNECT_ONE_SHOT)
 	return mi
+
+
+## It beats like a heart, twice and a rest.
+static func _beat(on: Node, m: StandardMaterial3D, l: OmniLight3D) -> void:
+	var glow := func(v: float) -> void:
+		m.emission_energy_multiplier = 0.45 + 1.1 * v
+		l.light_energy = 0.55 + 0.9 * v
+	glow.call(0.0)
+	var t := on.create_tween().set_loops()
+	for b: Array in [[0.0, 1.0, 0.09], [1.0, 0.25, 0.20], [0.25, 0.75, 0.09], [0.75, 0.0, 0.42]]:
+		t.tween_method(glow, b[0], b[1], b[2])
+	t.tween_interval(0.35)
 
 
 ## The ground (or floor) of a place in the yard, in the world.

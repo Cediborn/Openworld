@@ -58,6 +58,8 @@ func _exit_tree() -> void:
 
 func setup(w: Node) -> void:
 	begin(w, "res://data/act_four.json")
+	quests.looking.connect(_look_at_it)
+	quests.looked.connect(func() -> void: cam.done(0.7))
 	hunt = WeaverHunt.new()
 	add_child(hunt)
 	hunt.setup(self)
@@ -108,6 +110,13 @@ func facing(plan: String, degrees: float, x := 0.0) -> float:
 		"kw":
 			return kwaeso().rotation.y + deg_to_rad(x + degrees) + PI
 	return OLD_TURN + PI + deg_to_rad(degrees)
+
+
+## Closer to the thing by the river, and to the hat on the grave: past the hero's shoulder.
+func _look_at_it(at: Vector3, how: Vector3) -> void:
+	var to := (player.global_position - at) * Vector3(1, 0, 1)
+	to = to.normalized() if to.length() > 0.2 else Vector3.BACK
+	cam.shot(at + to.rotated(Vector3.UP, 0.75) * how.x + Vector3.UP * how.y, at + Vector3.UP * how.z, 1.0, 42.0)
 
 
 func _place_of(e: Variant) -> Dictionary:
@@ -251,7 +260,7 @@ static func gossip(at: Vector3) -> Array:
 func age_of(id: String) -> Vector3:
 	var w := said(state)
 	if id == "afia":
-		return Vector3(0.62, 1.0, 0.0) if w == "" and state.has_flag("act3_letter") else (Vector3(0.0, 0.9, 0.0) if w == "dawn" else Vector3.ZERO)
+		return Vector3(0.88, 1.0, 0.0) if w == "" and state.has_flag("act3_letter") else (Vector3(0.0, 0.9, 0.0) if w == "dawn" else Vector3.ZERO)
 	match w:
 		"dawn":
 			return Vector3(0.10, 0.95, 0.0)
@@ -412,10 +421,12 @@ func _small_talk(id: String) -> Dictionary:
 	return {}
 
 
+var _shows := false      # (he has the stone in his hand, at supper)
+
 func _dress(id: String, b: ExplorerBody) -> void:
 	match id:
 		"boadu":
-			b.hold("stone" if at_step("stool_house", ["fight"]) else "")
+			b.hold("stone" if _shows and scene != "" or at_step("stool_house", ["fight"]) else "")
 		"nana_asare":
 			if state.has_flag("pierce_given") and b.outfit.get("costume", "") == "nana_asare":
 				pass
@@ -949,6 +960,8 @@ func _boadus_supper(t: int) -> void:
 	_mat_.rotation.y = OLD_TURN
 	var m := KinYard.thing("SupperMat")
 	_mat_.add_child(m)
+	# A bowl of oil hung over them, or nobody sees what he's eating.
+	Structures.flame_light(_mat_, Vector3(0.0, 1.95, 0.0), Color(1.0, 0.72, 0.42), 2.1, 7.5)
 	var seats: Array[Node3D] = []
 	for i in 5:
 		var a := TAU * i / 5.0 + 0.35
@@ -988,17 +1001,21 @@ func _boadus_supper(t: int) -> void:
 		return
 	player.in_conversation = true
 	var b := who("boadu")
-	b.body.hold("stone")
+	var sits: Dictionary = cast.boadu.stage
+	sits.anim = "Sit_Give"
+	_shows = true
 	sound("kin_beat", b.global_position + Vector3.UP, 2.0, 30.0)
+	if not await wait(t, 0.5):
+		return
 	var hand := _left_hand(b.body)
 	var face := (player.global_position - b.global_position).normalized()
-	cam.shot(hand + face * 0.75 + Vector3.UP * 0.38, hand, 0.7, 34.0)
-	cam.light_on(hand + Vector3.UP * 0.25 + face * 0.2, 0.7, Color(0.45, 1.0, 0.62))
+	cam.shot(hand + face * 0.72 + Vector3.UP * 0.36, hand + Vector3.UP * -0.05, 0.7, 36.0)
 	if not await wait(t, 1.2):
 		return
 	if not await talk(t, lines("stone").slice(0, 1), {"no_camera": true}):
 		return
-	b.body.hold("")
+	_shows = false
+	sits.anim = "Sit_Rest"
 	cam.done(0.7)
 	if not await talk(t, lines("stone").slice(1)):
 		return

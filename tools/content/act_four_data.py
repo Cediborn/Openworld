@@ -21,7 +21,7 @@ def south(g, seed, jacket=None, hair=(0.05, 0.045, 0.045), skin=3, dead=False, *
 WHITE = (0.80, 0.80, 0.78)
 d["people"] = {
     "kw_yaa": {"name": "Auntie Yaa", "walk_speed": 1.3, "seed": 7501, "lines": ["You're too thin. You were too thin when you came, and you've been here for a day.", "Sit. Not there, that's Nana's."], "outfit": south("female", 7501, [0.62, 0.20, 0.10], (0.22, 0.21, 0.20), 4, acc=["headwrap"])},
-    "afia": {"name": "Afia", "walk_speed": 1.3, "seed": 7502, "scale": 0.68, "lines": ["I can count to forty-one. That's all the knots.", "Ato, *wait*."], "outfit": south("female", 7502, [0.80, 0.55, 0.12], child=True, big_head=1.22, age=[0.62, 1.0, 0.0])},
+    "afia": {"name": "Afia", "walk_speed": 1.3, "seed": 7502, "scale": 0.68, "lines": ["I can count to forty-one. That's all the knots.", "Ato, *wait*."], "outfit": south("female", 7502, [0.80, 0.55, 0.12], child=True, big_head=1.22, age=[0.88, 1.0, 0.0])},
     "nana_asare": {"name": "Nana Asare", "cast": "NANA_ASARE", "wan": 0.62, "walk_speed": 1.2, "seed": 7503, "lines": ["Did I tell you about the bush pig? I didn't? Sit down. It's a long pig.", "Elbow *down*."]},
     "serwaa": {"name": "Serwaa", "cast": "SERWAA", "wan": 0.62, "walk_speed": 1.0, "seed": 7504, "lines": ["He's outside. He's always outside. He'll be a moment."]},
     "boadu": {"name": "Opanyin Boadu", "cast": "BOADU", "walk_speed": 0.9, "seed": 7416, "lines": ["Mind the threshold, it's older than both of us."]},

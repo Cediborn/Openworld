@@ -17,7 +17,7 @@
  "forest": {"_": "Beyond the river, up to the mountains.", "from": 41, "to": 71},
  "tree": {"at": [518.2, 715.0], "_": "the great silk-cotton tree of the old town"},
  "level": [{"at": [511, 703], "r": 31, "out": 16, "y": 7.0, "_": "the old town"}],
- "yards": [{"at": [507.2, 696.6], "r": 11.5, "_": "the open ground before the stool house"}, {"at": [446.9, 445.6], "r": 9.0, "_": "Auntie Yaa's yard at Kwaeso (kin_yard.gd)"}],
+ "yards": [{"at": [507.2, 696.6], "r": 11.5, "_": "the open ground before the stool house"}, {"at": [446.9, 445.6], "r": 9.0, "_": "Auntie Yaa's yard at Kwaeso (kin_yard.gd)"}, {"at": [556.0, 455.0], "r": 4.6, "_": "the stranger's grave, kept clean"}, {"at": [541.5, 599.5], "r": 3.0, "_": "under the half-mended net"}],
  "ways": [
   {"line": [[455, 581], [468, 597], [487, 616], [503, 635], [512, 652], [503, 668], [500, 682], [505, 693]], "wide": 3.0},
   {"line": [[560, 502], [588, 521], [610, 544], [617, 563]], "wide": 2.4}

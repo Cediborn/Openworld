@@ -511,6 +511,9 @@ func _rest_specs() -> Array:
 	var chair := _seated(0.41, 0.45)
 	specs.append({"name": "Sit_Rest", "loop": true, "keys": [
 		_k(0.0, "smooth", chair), _k(2.2, "smooth", chair, {"chest": [0, 0, 0], "head": [6, 4, 0]}), _k(4.4, "smooth", chair)]})
+	# The same, and the left hand held out flat, palm up, with something on it.
+	var give := _merge(chair, {"easy": [0.30, 0.6], "thumbs": [[1.0, 0.12, 0.0], [0.95, 0.1, 0.1]], "spine": [7, 0, 0], "head": [12, 6, 0], "l_upper": [0.04, -0.70, 0.71], "l_fore": [-0.24, 0.14, 0.96]})
+	specs.append({"name": "Sit_Give", "loop": true, "keys": [_k(0.0, "smooth", give), _k(1.8, "smooth", give, {"chest": [1, 0, 0], "l_fore": [-0.24, 0.16, 0.96]}), _k(3.6, "smooth", give)]})
 	# On the edge of a bed (mattress ~0.62 m): higher, feet closer in.
 	var edge := _seated(0.235, 0.33)
 	specs.append({"name": "Sit_Bed", "loop": true, "keys": [_k(0.0, "smooth", edge), _k(2.0, "smooth", edge, {"chest": [0, 0, 0]}), _k(4.0, "smooth", edge)]})

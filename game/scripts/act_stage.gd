@@ -642,7 +642,7 @@ func _drive(delta: float, id: String) -> void:
 
 
 ## How somebody stands while they talk, by how they stood before.
-const TALKING := {"Staff_Idle": "Staff_Idle", "Falcon_Fist": "Falcon_Fist", "Yield": "Yield_Up", "Hands_Behind": "Hands_Behind", "Arms_Folded": "Arms_Folded", "Read_Roll": "Read_Roll", "Sit_Steps": "Sit_Steps_Up", "Sit_Steps_Up": "Sit_Steps_Up", "Kneel_Pray": "Kneel_Pray", "Interact": "Interact"}
+const TALKING := {"Staff_Idle": "Staff_Idle", "Falcon_Fist": "Falcon_Fist", "Yield": "Yield_Up", "Hands_Behind": "Hands_Behind", "Arms_Folded": "Arms_Folded", "Read_Roll": "Read_Roll", "Sit_Steps": "Sit_Steps_Up", "Sit_Rest": "Sit_Rest", "Sit_Give": "Sit_Give", "Sit_Steps_Up": "Sit_Steps_Up", "Kneel_Pray": "Kneel_Pray", "Interact": "Interact"}
 
 
 func _step(p: Person, goal: Vector3, pace: float, delta: float) -> void:
