@@ -10,6 +10,7 @@ import os
 import act1_law
 import act2_honour
 import act3_pride
+import act4_kinship
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "game", "data", "quests.json")
 
@@ -238,6 +239,9 @@ Q.update(act2_honour.QUESTS)
 # act 3 (tools/content/act3_pride.py).
 assert not act3_pride.check(), act3_pride.check()
 Q.update(act3_pride.QUESTS)
+# act 4 (tools/content/act4_kinship.py).
+assert not act4_kinship.check(), act4_kinship.check()
+Q.update(act4_kinship.QUESTS)
 
 
 Q["strange_silence"] = {

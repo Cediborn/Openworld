@@ -162,7 +162,7 @@ func _named_place(_what: String) -> Vector3:
 
 ## Is anything being played, in any act?
 static func playing() -> bool:
-	return ActOne.instance != null and ActOne.instance.scene != "" or ActTwo.instance != null and ActTwo.instance.scene != "" or ActThree.instance != null and ActThree.instance.scene != ""
+	return ActOne.instance != null and ActOne.instance.scene != "" or ActTwo.instance != null and ActTwo.instance.scene != "" or ActThree.instance != null and ActThree.instance.scene != "" or ActFour.instance != null and ActFour.instance.scene != ""
 
 
 # ---------- Small things the scenes use ----------
@@ -451,6 +451,10 @@ func _bring(id: String, at: Dictionary) -> void:
 	var look: Dictionary = (_looks[d.cast] as Dictionary).duplicate(true) if d.has("cast") else (d.outfit as Dictionary).duplicate(true)
 	if d.has("skin"):
 		look["skin"] = int(d.skin)
+	if d.has("wan"):
+		look["wan"] = float(d.wan)
+	if look.get("age") is Array:
+		look["age"] = Vector3(look.age[0], look.age[1], look.age[2])
 	if d.get("staff", false) or d.get("sword", "") != "":
 		look["accessories"] = ["sword"]
 	var c := {"id": id, "name": d.name, "home": [at.at.x, at.at.z], "role": "story", "mode": "story", "keep": true, "outfit": look, "lines": {"default": d.lines}, "walk_speed": d.walk_speed, "talk_anim": at.anim}

@@ -1,5 +1,5 @@
 {
- "_comment": "Asare on the road with you (scripts/asare.gd). gap = metres he keeps; sight = how far off he minds somebody who is after you; bite, leap = k: times your own blow, every: seconds between two; howl = everybody within reach loses their footing, wait: seconds after a fight begins. barks and thoughts: as in companion.json.",
+ "_comment": "Asare on the road with you (scripts/asare.gd). gap = metres he keeps; sight = how far off he minds somebody who is after you; bite, leap = k: times your own blow, every: seconds between two; howl = everybody within reach loses their footing, wait: seconds after a fight begins. barks and thoughts: as in companion.json. stalk: the leopard (act 4, on foot): he is gone for a moment, and then behind somebody.",
  "gap": 2.5,
  "sight": 20.0,
  "bark_gap": 28.0,
@@ -165,5 +165,12 @@
     "I was six when the storm took me. When they found me I'd forgotten how to use a spoon. Osei taught me. He was six as well."
    ]
   }
- ]
+ ],
+ "stalk": {
+  "every": 9.0,
+  "wait": 2.5,
+  "k": 2.3,
+  "behind": 2.4,
+  "gone": 0.55
+ }
 }

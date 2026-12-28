@@ -5,8 +5,10 @@ extends Node3D
 ## ground and holds what it reaches), and the Edict of the First King (a field where foes are
 ## slow and weak and wounds close). Honour has its own: Phantom Step (gone from here, and there),
 ## Perfect Counter (their blow doesn't land, and yours does) and Heaven's Judgement (lightning on
-## everybody you have marked). Numbers: data/skills.json, "powers". The player makes the move
-## (Player.use_oath); this node is what comes of it.
+## everybody you have marked). Pride: Golden Touch, Avarice, King's Dominion. Kinship: Spirit
+## Companion (KinSpirit), Life Drain (KinTie), Ancestral Awakening (KinRow). Numbers:
+## data/skills.json, "powers". The player makes the move (Player.use_oath); this node is what
+## comes of it.
 
 signal used(id: String)
 ## The dome stopped a blow; something that was holding you let go.
@@ -134,6 +136,12 @@ func at(f: float) -> void:
 			greed_t = float(Skills.power(id).time)
 			greed = 0
 			player.fx.ring(player.global_position + Vector3.UP * 1.0, 1.7, Color(COIN, 0.9))
+		"spirit_companion":
+			_call_spirit()
+		"life_drain":
+			_tie()
+		"ancestral_awakening":
+			_wake_the_row()
 		"kings_dominion":
 			_crown_t = 0.0
 			_crowned.clear()
@@ -517,6 +525,96 @@ func _keep_pride(delta: float) -> void:
 			_crown_t = -1.0
 
 
+# ---------- Kinship: whoever is yours comes ----------
+
+var spirit: KinSpirit
+var drain_t := 0.0            # the threads hold
+var _ties: Array = []         # [foe, its thread]
+var _row: KinRow
+
+const ASH := Color(0.70, 0.74, 0.70)
+
+
+## He was never far away.
+func _call_spirit() -> void:
+	if is_instance_valid(spirit):
+		spirit.go()
+	var p := Skills.power("spirit_companion")
+	var r := player.body.rotation.y
+	var at := player.global_position - Vector3(sin(r), 0, cos(r)) * 1.0 - Vector3(cos(r), 0, -sin(r)) * 1.2
+	spirit = KinSpirit.come(player, self, _under(at), r)
+	spirit.secs = float(p.time) * player.perk("kin")
+	spirit.blow = player.combat.get("sword_damage", 34.0) * player.damage_mult * float(p.blow) * (1.25 if player.perk("kin") > 1.0 else 1.0)
+	spirit.every = p.every
+	spirit.reach = float(p.reach)
+	player.fx.ring(spirit.global_position + Vector3.UP * 0.9, 1.6, Color(KinSpirit.GREEN, 0.9))
+
+
+## A grey thread from your hand to each of the nearest.
+func _tie() -> void:
+	var p := Skills.power("life_drain")
+	_untie()
+	drain_t = float(p.time)
+	var near := player._foes().filter(func(cr: Node3D) -> bool: return cr.global_position.distance_to(player.global_position) - cr.hit_radius() < float(p.reach))
+	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(player.global_position) < b.global_position.distance_to(player.global_position))
+	for cr in near.slice(0, int(p.most)):
+		var tie := KinTie.new()
+		add_child(tie)
+		_ties.append([cr, tie])
+	player.fx.ring(player.global_position + Vector3.UP * 1.1, 1.3, Color(ASH, 0.9))
+
+
+func _untie() -> void:
+	for t: Array in _ties:
+		if is_instance_valid(t[1]):
+			t[1].let_go()
+	_ties.clear()
+
+
+func _drain(delta: float) -> void:
+	var p := Skills.power("life_drain")
+	drain_t -= delta
+	if drain_t <= 0.0 or player.dead or _ties.is_empty():
+		drain_t = 0.0
+		_untie()
+		return
+	var hand := player.global_position + Vector3.UP * 1.25 + Vector3(sin(player.body.rotation.y), 0, cos(player.body.rotation.y)) * 0.35
+	for t: Array in _ties.duplicate():
+		var cr = t[0]
+		if not is_instance_valid(cr) or not cr.alive() or cr.global_position.distance_to(player.global_position) - cr.hit_radius() > float(p.reach) * 1.35:
+			if is_instance_valid(t[1]):
+				t[1].let_go()
+			_ties.erase(t)
+			continue
+		t[1].between(cr.global_position + Vector3.UP * 1.05, hand)
+		t[1].beat -= delta
+		if t[1].beat <= 0.0:         # (they pay it out twice a second)
+			t[1].beat = 0.5
+			var big: bool = cr is Boss or cr is StoneHart or cr.has_meta("big")
+			var much: float = player.combat.get("sword_damage", 34.0) * player.damage_mult * float(p.damage_big if big else p.damage) * 0.5
+			cr.take_hit(much, player.global_position)
+			player._mend(much * float(p.heal))
+
+
+## A hand on the ground: they get up behind you.
+func _wake_the_row() -> void:
+	var p := Skills.power("ancestral_awakening")
+	var r := player.body.rotation.y
+	_row = KinRow.rise(player, self, _under(player.global_position), Vector3(sin(r), 0, cos(r)), p, DisplayServer.is_touchscreen_available())
+	player.shake = maxf(player.shake, 0.35)
+	player.fx.wave(_under(player.global_position) + Vector3.UP * 0.1, 4.0, 0.6, Color(KinSpirit.GREEN, 0.9))
+	_row.met.connect(func(f: Node3D) -> void:
+		var big: bool = f is Boss or f is StoneHart or f.has_meta("big")
+		if "guard_t" in f:
+			f.guard_t = 0.0
+		player.fx.hit(f.global_position + Vector3.UP * 1.1, _row.way, ImpactFx.made_of(f), 0.8)
+		f.take_hit(player.combat.get("sword_damage", 34.0) * player.damage_mult * float(p.damage_big if big else p.damage), f.global_position - _row.way)
+		if is_instance_valid(f) and f.alive():
+			if f.has_method("stagger"):
+				f.stagger()
+			_push(f, _row.way, float(p.shove)))
+
+
 # ---------- Marks ----------
 
 var _marks := {}               # foe -> [seconds left, the sign over it]
@@ -686,6 +784,8 @@ func _physics_process(delta: float) -> void:
 	step_t = maxf(0.0, step_t - delta)
 	counter_t = maxf(0.0, counter_t - delta)
 	_keep_pride(delta)
+	if drain_t > 0.0:
+		_drain(delta)
 	if not _marks.is_empty():
 		_keep_marks(delta)
 	if not _judged.is_empty():
@@ -709,6 +809,13 @@ func clear() -> void:
 	step_t = 0.0
 	counter_t = 0.0
 	_judged.clear()
+	drain_t = 0.0
+	_untie()
+	if is_instance_valid(spirit):
+		spirit.queue_free()
+	spirit = null
+	if is_instance_valid(_row):
+		_row.queue_free()
 	touch_t = 0.0
 	greed_t = 0.0
 	greed = 0

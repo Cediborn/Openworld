@@ -289,6 +289,8 @@ func _talk() -> Dictionary:
 
 ## Spoken to by the fire: whoever is asked along comes, if there is room; if not, you choose who stays (CampPanel).
 func _camp_talk() -> Dictionary:
+	if ActFour.stays_home(state, who_id()):
+		return {"lines": ["Not today. Go on without me.", "I had something to tell him. I'd just like to sit here until I know what it was."]}
 	return {"lines": thought(), "choices": ["Come with me.", "Stay by the fire."],
 		"on_choice": func(i: int) -> Dictionary:
 			if i == 0:

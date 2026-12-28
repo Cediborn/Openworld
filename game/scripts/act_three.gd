@@ -1430,5 +1430,3 @@ func _the_letter(t: int) -> void:
 	state.set_flag("act3_letter")
 	await get_tree().create_timer(1.6, false).timeout
 	hud.show_banner("The end of Act Three", "Kwaeso. The house with one place too many.")
-	await get_tree().create_timer(6.0, false).timeout
-	hud.toast("The story goes on in a later version. Until then the desert is yours to wander.", "quest")

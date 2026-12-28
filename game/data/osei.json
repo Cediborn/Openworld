@@ -1,5 +1,5 @@
 {
- "_comment": "Osei on the road with you (scripts/osei.gd). gap = metres he keeps; sight = how far off he minds somebody who is after you; near, far = from how far he shoots; shot, big (Oathpiercer), butt = k: times your own blow, every: seconds between two, wait: seconds after a fight begins, charge: seconds it takes. barks and thoughts: as in companion.json.",
+ "_comment": "Osei on the road with you (scripts/osei.gd). gap = metres he keeps; sight = how far off he minds somebody who is after you; near, far = from how far he shoots; shot, big (Oathpiercer), butt = k: times your own blow, every: seconds between two, wait: seconds after a fight begins, charge: seconds it takes. barks and thoughts: as in companion.json. big.pierce: the same with Oathpiercer in his hands (act 4).",
  "gap": 2.8,
  "sight": 26.0,
  "bark_gap": 22.0,
@@ -18,7 +18,14 @@
   "every": 17.0,
   "wait": 5.0,
   "charge": 1.1,
-  "reach": 22.0
+  "reach": 22.0,
+  "pierce": {
+   "k": 2.7,
+   "every": 11.0,
+   "wait": 3.0,
+   "charge": 0.85,
+   "reach": 30.0
+  }
  },
  "butt": {
   "k": 0.4

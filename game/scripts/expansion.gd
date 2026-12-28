@@ -37,6 +37,7 @@ var muster: LastMuster
 var act_one: ActOne
 var act_two: ActTwo
 var act_three: ActThree
+var act_four: ActFour
 var interiors: Interiors
 var house_index := -1
 var weapon_hud: CanvasLayer
@@ -372,6 +373,9 @@ func wire(w: Node) -> void:
 			act_three = ActThree.new()
 			add_child(act_three)
 			act_three.setup(w)
+			act_four = ActFour.new()
+			add_child(act_four)
+			act_four.setup(w)
 	fishing.rep = rep
 	if w.services:
 		w.services.rep = rep

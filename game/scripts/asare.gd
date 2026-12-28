@@ -2,7 +2,9 @@ class_name Asare
 extends Ronin
 ## Asare on the road with you: the twin who asks first. When somebody is after you, or when you ride, he is a dark wolf
 ## with amber eyes; when it is over he is himself again, and looks at his hands. The wolf runs beside your horse, bites,
-## leaps, and sometimes howls, and those who hear it forget what they were about to do. Numbers and words: data/asare.json.
+## leaps, and sometimes howls, and those who hear it forget what they were about to do. From act 4 on (flag "asare_leopard")
+## he has a second skin for a fight on foot: a leopard, who isn't there, and then is behind you. Numbers and words:
+## data/asare.json.
 
 const HIM := "asare"
 const AMBER := Color(1.0, 0.62, 0.20)
@@ -16,6 +18,11 @@ var _leap_t := 3.0
 var _howl_t := 9.0
 var _still_t := 0.0
 var _leap := {}
+## His skins, and which one he has on: "wolf" or "leopard".
+var skins := {}
+var skin := "wolf"
+var _stalk_t := 2.5
+var _gone_t := -1.0
 
 
 ## The wolf he turns into: an animal's body (Creature) that thinks nothing of its own; Asare moves it.
@@ -83,15 +90,23 @@ func shift(to_wolf: bool, quiet := false) -> void:
 		return
 	shifted = to_wolf
 	_shift_t = 0.9
-	if to_wolf and wolf == null:
+	_gone_t = -1.0
+	if to_wolf:
+		skin = "leopard" if state.has_flag("asare_leopard") and player.horse == null else "wolf"
+		if wolf:
+			wolf.visible = false
+		wolf = skins.get(skin)
+	if to_wolf and (wolf == null or not is_instance_valid(wolf) or wolf.get_parent() != v):
 		wolf = WolfSkin.new()
-		var c: Dictionary = (world.features.species.wolf as Dictionary).duplicate(true)
-		c["scale"] = [1.22, 1.22]
+		var c: Dictionary = (world.features.species[skin] as Dictionary).duplicate(true)
+		c["scale"] = [1.22, 1.22] if skin == "wolf" else [1.10, 1.10]
 		wolf.setup(c, 5)
 		wolf.remove_from_group("creatures")
-		wolf.mat.set_shader_parameter("tint", 0.42)
+		if skin == "wolf":
+			wolf.mat.set_shader_parameter("tint", 0.42)
 		v.add_child(wolf)
 		wolf.rotation.y = PI          # (animals look along -z, people along +z)
+		skins[skin] = wolf
 	if wolf:
 		wolf.visible = to_wolf
 	v.body.visible = not to_wolf
@@ -127,6 +142,8 @@ func _process(delta: float) -> void:
 	if shifted:
 		v.body.visible = false
 		wolf.speed = _speed
+		if skin == "leopard" and riding and _shift_t <= 0.0:      # (nobody rides with a leopard beside the horse)
+			shift(false, true)
 
 
 func _out_of_the_way(delta: float) -> void:
@@ -157,6 +174,8 @@ func _in_a_fight(delta: float) -> void:
 	if not shifted:
 		_follow(delta)
 		return
+	if skin == "leopard" and _stalking(delta):
+		return
 	_bite_t -= delta
 	_leap_t -= delta
 	_howl_t -= delta
@@ -169,7 +188,7 @@ func _in_a_fight(delta: float) -> void:
 	var at := _foe.global_position
 	var to := (at - v.global_position) * Vector3(1, 0, 1)
 	var d: float = to.length() - _foe.hit_radius()
-	if _howl_t <= 0.0 and d < 7.0:
+	if _howl_t <= 0.0 and d < 7.0 and skin == "wolf":
 		_howl()
 		return
 	if _leap_t <= 0.0 and d > float(cfg.leap.from) and d < float(cfg.leap.to) and _clear_to(at):
@@ -211,6 +230,43 @@ func _in_a_fight(delta: float) -> void:
 	_crumbs.clear()
 
 
+## The leopard: he is gone, and then he is behind them. True while that is so.
+func _stalking(delta: float) -> bool:
+	if _calm > 0.5:
+		_stalk_t = maxf(_stalk_t, float(cfg.stalk.wait))
+	_stalk_t -= delta
+	if _gone_t >= 0.0:
+		_calm = 0.0
+		_gone_t -= delta
+		if _gone_t > 0.0:
+			return true
+		_gone_t = -1.0
+		wolf.visible = true
+		if not is_instance_valid(_foe) or not _foe.alive():
+			return false
+		var back := Vector3(-sin(_foe.rotation.y), 0, -cos(_foe.rotation.y)) if not _foe is Creature else Vector3(sin(_foe.rotation.y), 0, cos(_foe.rotation.y))
+		var spot: Vector3 = _foe.global_position + back * (float(cfg.stalk.behind) + _foe.hit_radius())
+		spot.y = _floor(spot)
+		if absf(spot.y - _foe.global_position.y) < 1.6 and not v._deep_at(spot):
+			v.global_position = spot
+			_last = spot
+		_face(_foe.global_position)
+		if player.fx:
+			player.fx.hit(v.global_position + Vector3.UP * 0.6, Vector3.UP, "smoke", 0.3)
+		wolf.strike("pounce")
+		_leap = {"t": 0.12, "from": v.global_position, "foe": _foe, "hit": false, "k": float(cfg.stalk.k)}
+		return false
+	if _stalk_t <= 0.0 and _leap.is_empty() and _busy <= 0.0 and is_instance_valid(_foe) and _foe.global_position.distance_to(v.global_position) < 11.0:
+		_stalk_t = float(cfg.stalk.every)
+		_gone_t = float(cfg.stalk.gone)
+		if player.fx:
+			for h: float in [0.3, 0.7]:
+				player.fx.hit(v.global_position + Vector3.UP * h, Vector3.UP, "smoke", 0.35)
+		wolf.visible = false
+		return true
+	return false
+
+
 func _leaping(delta: float) -> void:
 	_leap.t += delta
 	var foe = _leap.foe
@@ -227,7 +283,7 @@ func _leaping(delta: float) -> void:
 	if k > 0.85 and not _leap.hit:
 		_leap.hit = true
 		if foe.alive():
-			_strike(foe, float(cfg.leap.k), 0.8)
+			_strike(foe, float(_leap.get("k", cfg.leap.k)), 0.8)
 			_swish("wolf_bite", 0.0, 0.85)
 			if is_instance_valid(foe) and foe.alive() and foe.has_method("stagger"):
 				foe.stagger()

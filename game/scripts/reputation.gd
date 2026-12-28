@@ -13,7 +13,7 @@ extends Node
 
 signal changed(faction: String, value: int)
 
-const NAMES := {"keep": "Vermilion Keep", "brickton": "Brickton", "bay": "Lantern Bay", "pit": "The Pit", "hanakawa": "Hanakawa", "kesargarh": "Kesargarh"}
+const NAMES := {"keep": "Vermilion Keep", "brickton": "Brickton", "bay": "Lantern Bay", "pit": "The Pit", "hanakawa": "Hanakawa", "kesargarh": "Kesargarh", "kwaeso": "Kwaeso"}
 
 static var instance: Reputation
 
@@ -105,7 +105,7 @@ func gain(key: String) -> float:
 ## The journal's page: each group, your standing and what it has opened up.
 func report() -> String:
 	var out := ""
-	for f in ["keep", "brickton", "bay", "pit", "hanakawa", "kesargarh"]:
+	for f in ["keep", "brickton", "bay", "pit", "hanakawa", "kesargarh", "kwaeso"]:
 		var v := value(f)
 		out += "[b]%s[/b]: %s (%d)\n" % [NAMES[f], tier(f), v]
 		var keys: Array = (cfg.factions[f].unlocks as Dictionary).keys()

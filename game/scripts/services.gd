@@ -258,7 +258,7 @@ func discount() -> float:
 		return 0.0
 	if shop_kind == "quartermaster" and rep.has("keep", 25):
 		return 0.15
-	if _town() in ["hanakawa", "kesargarh"]:
+	if _town() in ["hanakawa", "kesargarh", "kwaeso"]:
 		return 0.1 if rep.has(_town(), 15) else 0.0
 	if shop_kind in ["merchant", "tavern"] and rep.has("brickton", 50):
 		return 0.1
@@ -267,7 +267,7 @@ func discount() -> float:
 
 func buy_price(id: String) -> int:
 	var f := Economy.instance.shop_factor(shop_kind, id, shop_traits) if Economy.instance else 1.0
-	return maxi(1, int(round(state.price(id) * f * (1.0 - discount()) * IronCrown.price(state, _town()) * ActTwo.price(state, _town()) * ActThree.price(state, _town()))))
+	return maxi(1, int(round(state.price(id) * f * (1.0 - discount()) * IronCrown.price(state, _town()) * ActTwo.price(state, _town()) * ActThree.price(state, _town()) * ActFour.price(state, _town()))))
 
 
 ## The town this shop belongs to ("" for a pedlar's).

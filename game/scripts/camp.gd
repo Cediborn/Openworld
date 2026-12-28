@@ -82,6 +82,8 @@ func _build(there: bool) -> void:
 
 
 func spot(id: String) -> Dictionary:
+	if ActFour.instance and ActFour.instance.at_home() and ActFour.HOME.has(id):      # (act 4: they wait in the twins' yard)
+		return ActFour.instance.home_spot(id)
 	var e: Array = SPOTS[id]
 	var at := to_global(Vector3(e[0], 0.0, -float(e[1])))
 	at.y = world.data.height(at.x, at.z)
@@ -137,6 +139,8 @@ func rest(hour: float, word: String) -> void:
 ## Whoever could come: they have joined you at some time.
 func folk() -> Array:
 	return ["elara", "kaizen", "osei", "asare"].filter(func(id: String) -> bool:
+		if ActFour.stays_home(state, id):
+			return false
 		var c := Companion.of(id)
 		return c != null and (c.on or c.at_camp or id == "elara" and state.has_flag("companion_ready") or str(state.flags.get(c.flag_name(), "")) != ""))
 
@@ -148,6 +152,10 @@ func choose(first := "", usual: Array = []) -> void:
 	if ActThree.instance and ActThree.instance.all_go():
 		take(folk())
 		world.hud.toast("Everybody goes to Jharna together.", "quest")
+		return
+	if ActFour.instance and ActFour.instance.all_go():
+		take(folk())
+		world.hud.toast("This one is for all of you.", "quest")
 		return
 	panel = CampPanel.new()
 	add_child(panel)

@@ -450,35 +450,13 @@
    }
   },
   "bid_south": {
-   "name": "Opanyin Badu",
+   "name": "Opanyin Boadu",
+   "cast": "BOADU",
    "walk_speed": 0.9,
    "seed": 7416,
    "lines": [
     "It's a long road, and I walked it."
-   ],
-   "outfit": {
-    "model": "male",
-    "from": "south",
-    "costume": "folk_m",
-    "jacket": [
-     0.4,
-     0.22,
-     0.1
-    ],
-    "pants": [
-     0.22,
-     0.17,
-     0.12
-    ],
-    "hair": [
-     0.7,
-     0.69,
-     0.67
-    ],
-    "skin": 3,
-    "beard": true,
-    "accessories": []
-   }
+   ]
   },
   "kg_son": {
    "name": "Farid",

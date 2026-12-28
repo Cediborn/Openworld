@@ -158,6 +158,22 @@ func stand_stool(i: int, at: Vector2, a: float) -> void:
 	stools[i].rotation = Vector3(0, -a, 0)
 
 
+## Lays stool i on its side (how far: 0 stands, 1 lies), the way you do when you get up. It goes over its own edge.
+func lay_stool(i: int, how_far: float) -> void:
+	var wood: Node3D = stools[i].get_node("Wood")
+	var edge := Vector3(0, 0, 0.164)
+	wood.transform = Transform3D(Basis(), edge) * Transform3D(Basis(Vector3.RIGHT, how_far * PI * 0.5), Vector3.ZERO) * Transform3D(Basis(), -edge)
+
+
+## The way every one of them stands in the house: in their ring, upright or on their sides.
+func stools_home(lying: float, out: Array = []) -> void:
+	for i in STOOLS:
+		var a := deg_to_rad(34.0 + 292.0 * i / (STOOLS - 1))
+		stand_stool(i, Vector2(RING.x - sin(a) * RING_R, RING.y - cos(a) * RING_R), a)
+		lay_stool(i, lying)
+		stools[i].visible = not i in out
+
+
 ## How high the ground is there, in the site.
 func _floor(at: Vector2) -> float:
 	var g := place(at.x, at.y)

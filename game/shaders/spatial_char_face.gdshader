@@ -8,16 +8,24 @@ uniform float rough : hint_range(0.0, 1.0) = 0.6;
 uniform float bump : hint_range(0.0, 2.0) = 1.0;
 uniform vec3 tint = vec3(1.0);      // (as light)
 uniform vec3 dye = vec3(1.0);       // for what is hair
+uniform float aged = 0.0;           // 1: COLOR.g says where this hair has gone white (ExplorerBody._aged)
+uniform float wan = 0.0;            // somebody who has died and come back: less colour, and a little light of his own
 
+varying float white;
 varying float hairy;     // the edge of the painted hair is skin yet: COLOR.r says how much of it is hair
 
 void vertex() {
 	hairy = hair * COLOR.r;
+	white = aged * hair * COLOR.r * (1.0 - COLOR.g);
 }
 
 void fragment() {
 	vec3 c = texture(look, UV).rgb * tint * mix(vec3(1.0), dye, smoothstep(0.45, 0.85, hairy));
+	float l = dot(c, vec3(0.30, 0.55, 0.15));
+	c = mix(c, vec3(0.30, 0.295, 0.285) + l * 1.5, white);
+	c = mix(c, vec3(l * 0.86 + 0.012) * vec3(0.95, 1.0, 1.06), wan * 0.62);
 	ALBEDO = c;
+	EMISSION = vec3(0.20, 0.26, 0.30) * wan * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * 0.35;
 	NORMAL_MAP = texture(bumps, UV).rgb;
 	NORMAL_MAP_DEPTH = bump;
 	ROUGHNESS = mix(0.62, rough, hairy);

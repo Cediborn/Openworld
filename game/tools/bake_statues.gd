@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tools/bake_statues.gd        (editor binary: it simplifies meshes)
 ##   ~/bpyenv/bin/python tools/creatures/statues_far.py                 (then the light ones, out of what this leaves in /tmp)
 ## Writes assets/statues/paid_<n>.res; the second step paid_far.glb.   Author: Claude (NAMAROTH).
+## With "-- kin" instead: assets/statues/kin_<n>.res, the row that gets up behind you (Ancestral Awakening).
 
 const DIR := "res://assets/statues/"
 const NEAR_TRIS := 9000
@@ -17,9 +18,20 @@ var WHO := [
 	[{"model": "female", "from": "desert", "seed": 36}, "Idle", 1.3, 0.70], [{"model": "male", "from": "desert", "seed": 41}, "Hit_Chest", 0.35, 1.0],
 ]
 
+const KIN := [
+	[{"model": "male", "from": "south", "seed": 7506, "skin": 4, "hair": Color(0.8, 0.8, 0.78)}, "Walk", 0.15, 1.0], [{"model": "female", "from": "south", "seed": 7514, "skin": 3}, "Walk", 0.55, 1.0],
+	[{"model": "male", "from": "south", "seed": 7517, "skin": 3}, "Command", 0.45, 1.0], [{"model": "female", "from": "south", "seed": 7512, "skin": 3, "hair": Color(0.8, 0.8, 0.78)}, "Walk", 0.85, 1.0],
+	[{"model": "male", "from": "south", "seed": 7508, "skin": 3}, "Walk", 0.40, 1.0]]
+
 
 func _init() -> void:
 	await process_frame
+	var name_ := "paid"
+	var most := NEAR_TRIS
+	if "kin" in OS.get_cmdline_user_args():
+		WHO = KIN
+		name_ = "kin"
+		most = 4200
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	for i in WHO.size():
 		var b := ExplorerBody.new()
@@ -39,16 +51,16 @@ func _init() -> void:
 			await process_frame
 		var whole := _still(b, float(WHO[i][3]))
 		b.queue_free()
-		var near := _simpler(whole, NEAR_TRIS)
-		var f := FileAccess.open("/tmp/statue_%d.bin" % i, FileAccess.WRITE)
+		var near := _simpler(whole, most)
+		var f := FileAccess.open("/tmp/statue_%s%d.bin" % ["" if name_ == "paid" else name_, i], FileAccess.WRITE)
 		f.store_32(whole[Mesh.ARRAY_VERTEX].size())
 		f.store_32(whole[Mesh.ARRAY_INDEX].size())
 		f.store_buffer((whole[Mesh.ARRAY_VERTEX] as PackedVector3Array).to_byte_array())
 		f.store_buffer((whole[Mesh.ARRAY_COLOR] as PackedColorArray).to_byte_array())
 		f.store_buffer((whole[Mesh.ARRAY_INDEX] as PackedInt32Array).to_byte_array())
 		f.close()
-		ResourceSaver.save(near, DIR + "paid_%d.res" % i, ResourceSaver.FLAG_COMPRESS)
-		print("paid_%d: %d -> %d triangles" % [i, whole[Mesh.ARRAY_INDEX].size() / 3, _tris(near)])
+		ResourceSaver.save(near, DIR + "%s_%d.res" % [name_, i], ResourceSaver.FLAG_COMPRESS)
+		print("%s_%d: %d -> %d triangles" % [name_, i, whole[Mesh.ARRAY_INDEX].size() / 3, _tris(near)])
 	quit()
 
 

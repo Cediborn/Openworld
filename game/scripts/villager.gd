@@ -1199,6 +1199,7 @@ func _chat_lines(v: Villager) -> Array:
 	topics.append_array(IronCrown.gossip(global_position))
 	topics.append_array(ActTwo.gossip(global_position))
 	topics.append_array(ActThree.gossip(global_position))
+	topics.append_array(ActFour.gossip(global_position))
 	topics.append(["Morning. Or is it afternoon already?", "Feels like evening to my feet."])
 	return topics[absi(hash(id + v.id + str(int(hour)))) % topics.size()]
 

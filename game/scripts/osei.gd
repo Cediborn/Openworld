@@ -44,6 +44,27 @@ func _looks() -> Dictionary:
 	return {"name": "Osei", "cast": ActThree.osei_now(state), "sword": "", "lines": ["What?"], "seed": 7310, "walk": 1.6}
 
 
+## Oathpiercer (act 4, flag "pierce_given"): there is light in the lines of the lock and along the barrel.
+static func pierce_look(b: ExplorerBody, on_: bool) -> void:
+	if b == null:
+		return
+	var parts: Array = [b.costume_part("rifle")] + (b.gun_hand.find_children("*", "MeshInstance3D", true, false) if b.gun_hand else [])
+	for mi: Variant in parts:
+		var m: ShaderMaterial = (mi as MeshInstance3D).material_override as ShaderMaterial if mi else null
+		if m and m.shader.resource_path.ends_with("spatial_costume.gdshader") and (float(m.get_shader_parameter("shine") if m.get_shader_parameter("shine") != null else 0.0) > 0.5) != on_:
+			(mi as MeshInstance3D).material_override = ExplorerBody._with(m, "shine", 1.0 if on_ else 0.0)
+
+
+func pierce() -> bool:
+	return state != null and state.has_flag("pierce_given")
+
+
+## A number of his big shot, better with the gun his grandfather buried.
+func _big(what: String) -> float:
+	var better: Dictionary = cfg.big.get("pierce", {}) if pierce() else {}
+	return float(better.get(what, cfg.big[what]))
+
+
 ## The gun is off his back only while there is something to use it on.
 func _sheathe() -> void:
 	if v.body == null or v.body.is_asleep():
@@ -59,8 +80,15 @@ func _sheathe() -> void:
 			world.audio.play_at("shotgun_pump", v.global_position + Vector3.UP, -10.0, 0.8, 25.0)
 
 
+var _look_t := 0.0
+
 func _process(delta: float) -> void:
 	super(delta)
+	_look_t -= delta
+	if _look_t <= 0.0 and v and is_instance_valid(v) and v.body and not v.body.is_asleep():
+		_look_t = 2.0
+		if pierce():
+			pierce_look(v.body, true)
 	if _light and _light_t > 0.0:
 		_light_t -= delta
 		_light.visible = _light_t > 0.0
@@ -75,7 +103,7 @@ func _in_a_fight(delta: float) -> void:
 	var to := (at - v.global_position) * Vector3(1, 0, 1)
 	var d: float = to.length() - _foe.hit_radius()
 	if _calm > 0.5:
-		_big_t = maxf(_big_t, float(cfg.big.wait))
+		_big_t = maxf(_big_t, _big("wait"))
 	_calm = 0.0
 	var b := v.body
 	b.aim_pitch = lerpf(b.aim_pitch, atan2(at.y + 0.9 - (v.global_position.y + 1.4), maxf(d, 1.0)), 1.0 - exp(-8.0 * delta))
@@ -100,7 +128,7 @@ func _in_a_fight(delta: float) -> void:
 		_speed = 0.0
 		if player.fx and fmod(_charge, 0.16) < delta:
 			player.fx._glow(b.muzzle_position(), SOUL, 0.8 + _charge)
-		if _charge > float(cfg.big.charge):
+		if _charge > _big("charge"):
 			_charge = 0.0
 			_fire(true)
 		return
@@ -112,7 +140,7 @@ func _in_a_fight(delta: float) -> void:
 		_aim += delta
 		b.play("Pistol_Aim" if _shot_t < 1.0 else "Pistol_Idle", 0.2)
 		if _aim > 0.55 and _big_t <= 0.0:
-			_big_t = float(cfg.big.every)
+			_big_t = _big("every")
 			_charge = 0.01
 			bark("draw")
 			if world.audio:
@@ -154,17 +182,17 @@ func _fire(big: bool) -> void:
 		world.audio.play_at("rifle_soul" if big else "rifle_shot", from, 3.0 if big else 0.0, rng.randf_range(0.96, 1.04), 120.0)
 	var end := aim
 	if big:
-		end = from + way * float(cfg.big.reach)
+		end = from + way * _big("reach")
 		var met := []
 		for f in player._foes():
 			if not f.alive():
 				continue
 			var p: Vector3 = f.global_position + Vector3.UP * 0.95
-			var along := clampf((p - from).dot(way), 0.0, float(cfg.big.reach))
+			var along := clampf((p - from).dot(way), 0.0, _big("reach"))
 			if p.distance_to(from + way * along) < 0.7 + f.hit_radius():
 				met.append(f)
 		for f in met:
-			_strike(f, float(cfg.big.k), 0.9)
+			_strike(f, _big("k"), 0.9)
 	elif is_instance_valid(foe) and foe.alive():
 		_strike(foe, float(cfg.shot.k), 0.5)
 	if player.fx:

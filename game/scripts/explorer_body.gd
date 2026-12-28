@@ -468,6 +468,14 @@ func hold(kind: String) -> void:
 			mug.bottom_radius = 0.04
 			mug.height = 0.12
 			_piece(held, mug, _fabric(Color(0.55, 0.38, 0.2), 0.7), Vector3.ZERO, Vector3(PI * 0.5, 0, 0))
+		"pipe", "comb", "net", "snare", "hat", "ladle", "stick", "goat", "stone":      # (what the dead left behind, act 4)
+			_attach("LeftHand").add_child(held)
+			held.position = Vector3(0.0, 0.085, 0.035)
+			held.rotation = Vector3(-0.35, 0.2, 0.1)
+			var what := KinYard.thing(kind.capitalize())
+			held.add_child(what)
+			what.rotation = {"pipe": Vector3(0, 1.2, 0), "hat": Vector3(0.5, 0, 0), "ladle": Vector3(0.9, 0, 0), "goat": Vector3(0, 1.57, 0)}.get(kind, Vector3.ZERO)
+			what.scale = Vector3.ONE * {"stone": 1.5, "pipe": 1.15, "goat": 1.15}.get(kind, 1.0)
 		"broom":      # (the clip Sweep holds both hands to it: tools/bake_anims.gd)
 			_attach("RightHand").add_child(held)
 			held.position = Vector3(0.0, 0.075, 0.025)
@@ -774,6 +782,8 @@ func _dress() -> void:
 		_outfit_nodes.append(mi)
 	look = {"kit": kit, "face": face_i, "skin": skin_i, "hair": style, "beard": beard, "photo_face": photo.get("id", "")}
 	_add_villager_props(acc)
+	if outfit.has("wan"):
+		_make_wan(float(outfit.wan))
 
 
 func _add_hair(style: String, col: Color) -> void:
@@ -903,6 +913,55 @@ static func _one_blind(eyes: Mesh, side: String) -> Mesh:
 static var _blind := {}
 
 
+## Hair that has gone grey, as a copy of its mesh. age: x all of it, y at the temples, z one white streak (0..1 each).
+## Painted hair keeps it in COLOR.g (1 = as painted; spatial_char_face), strands have their colour in the mesh.
+static func _aged(hair: Mesh, what: String, age: Vector3) -> Mesh:
+	var key := "aged:%s:%s:%d" % [what, age, hair.get_instance_id()]
+	if _blind.has(key):
+		return _blind[key]
+	var m := ArrayMesh.new()
+	for s in hair.get_surface_count():
+		var a := hair.surface_get_arrays(s)
+		var was: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		var c := PackedColorArray()
+		var i := 0
+		for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+			# (a head stands with its eyes at 1.70, looking along +z)
+			var temple := smoothstep(0.046, 0.066, absf(p.x)) * (1.0 - smoothstep(1.755, 1.785, p.y)) * smoothstep(-0.075, -0.02, p.z)
+			var streak := (1.0 - smoothstep(0.010, 0.017, absf(p.x - 0.036 - 0.10 * maxf(0.0, 0.05 - p.z)))) * smoothstep(-0.07, 0.0, p.z) * smoothstep(1.70, 1.74, p.y)
+			var g := clampf(maxf(age.x, maxf(age.y * temple, age.z * streak)), 0.0, 1.0)
+			var w := was[i] if i < was.size() else Color.WHITE
+			if what == "strands":
+				var l := w.r * 0.30 + w.g * 0.55 + w.b * 0.15
+				c.append(Color(lerpf(w.r, 0.40 + l, g), lerpf(w.g, 0.39 + l, g), lerpf(w.b, 0.375 + l, g), w.a))
+			else:
+				c.append(Color(w.r, 1.0 - g, w.b, w.a))
+			i += 1
+		a[Mesh.ARRAY_COLOR] = c
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_blind[key] = m
+	return m
+
+
+## Somebody who has died and come back (outfit "wan", 0..1): the colour goes out of skin and cloth.
+func _make_wan(amount: float) -> void:
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var m: ShaderMaterial = (n as MeshInstance3D).material_override as ShaderMaterial
+		if m == null or not m.shader.resource_path.get_file() in ["spatial_char_face.gdshader", "spatial_costume.gdshader"]:
+			continue
+		(n as MeshInstance3D).material_override = _with(m, "wan", amount)
+
+
+## A material that many share, with one thing about it changed.
+static func _with(m: ShaderMaterial, what: String, value: float) -> ShaderMaterial:
+	var key := "%s:%.2f:%d" % [what, value, m.get_instance_id()]
+	if not _mat_cache.has(key):
+		var w: ShaderMaterial = m.duplicate()
+		w.set_shader_parameter(what, value)
+		_mat_cache[key] = w
+	return _mat_cache[key]
+
+
 func _add_own_head(id: String, hair: bool) -> void:
 	_worn(HEADS_DIR + id + ".glb")
 	var alive := []
@@ -918,6 +977,10 @@ func _add_own_head(id: String, hair: bool) -> void:
 		skeleton.add_child(mi)
 		mi.skeleton = NodePath("..")
 		mi.material_override = _own_material(id, what, outfit.get("shade", Vector3.ONE), outfit.get("hair_tint", Vector3.ONE))
+		if outfit.has("age") and what in ["hair", "strands"]:
+			mi.mesh = _aged(part.mesh, what, outfit.age)
+			if what == "hair":
+				mi.material_override = _with(mi.material_override, "aged", 1.0)
 		if what == "head" and outfit.has("marked"):
 			mi.material_override = _marked_material(mi.material_override, str(outfit.marked))
 		if NEAR_ONLY.has(what):

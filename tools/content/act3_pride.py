@@ -146,10 +146,10 @@ Q["the_auction"] = {
                        "It's under forty fathoms of water. I did mention that. He wrote it down as 'sea view'."]},
             {"type": "talk", "optional": True, "text": "The old man from Kwaeso", "npc": "bid_south",
              "lines": ["Good day, my child. Forgive me if I don't get up. It's a long road, and I walked it.",
-                       "Badu. I carve. I've brought everything I have. The house, the tools, my name-stool. It's in that cloth.",
+                       "Boadu. I keep the stools at Kwaeso. I've brought all I have. The house, the tools, my own stool. It's in that cloth.",
                        "I don't want the stone for long. One evening. She was cooking, and I said I'd be a moment. I was more than a moment.",
-                       {"osei": "Opanyin Badu? You carved my cradle! What are you... Go home. Please. This isn't a good place.", "asare": "Opanyin Badu. You carved our cradle. It isn't for sale, what you want. You know that.", "elara": "I'm so sorry. What was her name?", "kaizen": "...One evening."},
-                       "@bid_south Adwoa. ...You're kind to ask. But I've come all this way. I'd like to hear him say the price."]},
+                       {"osei": "Opanyin Boadu? What are you doing in a... Go home. Please. This isn't a good place.", "asare": "Opanyin Boadu. You taught us everybody's name. It isn't for sale, what you want. You know that.", "elara": "I'm so sorry. What was her name?", "kaizen": "...One evening."},
+                       "@bid_south Serwaa. ...You're kind to ask. But I've come all this way. I'd like to hear him say the price."]},
             {"type": "flag", "flag": "auction_begun", "text": "Take your place at noon", "pos": SCALES}]},
         {"id": "fight", "type": "flag", "flag": "soneri_beaten", "text": "Stop Soneri", "pos": SCALES}],
     "rewards": {"coins": 380, "xp": 1700, "rep": 10, "rep_with": "kesargarh", "items": {"oath_gold": 3, "elixir": 2}}}

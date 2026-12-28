@@ -40,7 +40,7 @@ d["people"] = {
     "bid_west": {"name": "The guest from the west", "walk_speed": 1.2, "seed": 7413, "lines": ["I was told there would be shade."], "outfit": {"model": "female", "costume": "folk_f", "jacket": [0.13, 0.22, 0.14], "pants": [0.2, 0.17, 0.13], "hair": [0.36, 0.26, 0.17], "skin": 0, "accessories": []}},
     "bid_east": {"name": "The guest from the isles", "walk_speed": 1.2, "seed": 7414, "lines": ["..."], "outfit": {"model": "male", "costume": "kimono_m", "from": "east", "jacket": [0.12, 0.15, 0.25], "pants": [0.12, 0.12, 0.14], "sash": [0.5, 0.45, 0.35], "hair": [0.06, 0.05, 0.05], "skin": 1, "accessories": []}},
     "bid_sea": {"name": "The sea captain", "walk_speed": 1.2, "seed": 7415, "lines": ["Sea view. Ha."], "outfit": {"model": "female", "costume": "folk_coat", "jacket": [0.07, 0.13, 0.18], "pants": [0.12, 0.10, 0.09], "hair": [0.42, 0.40, 0.38], "skin": 1, "accessories": ["hat"], "hat_color": [0.09, 0.08, 0.08]}},
-    "bid_south": {"name": "Opanyin Badu", "walk_speed": 0.9, "seed": 7416, "lines": ["It's a long road, and I walked it."], "outfit": {"model": "male", "from": "south", "costume": "folk_m", "jacket": [0.40, 0.22, 0.10], "pants": [0.22, 0.17, 0.12], "hair": [0.70, 0.69, 0.67], "skin": 3, "beard": True, "accessories": []}},
+    "bid_south": {"name": "Opanyin Boadu", "cast": "BOADU", "walk_speed": 0.9, "seed": 7416, "lines": ["It's a long road, and I walked it."]},
     "kg_son": {"name": "Farid", "walk_speed": 1.4, "seed": 7417, "lines": ["It was like being very sure of something."], "outfit": desert("male", 7417, [0.55, 0.45, 0.30], None, None, None, [], bareheaded=True, hair=[0.06, 0.05, 0.05])},
 }
 

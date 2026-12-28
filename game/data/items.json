@@ -889,6 +889,9 @@
   },
   "jharna_orange": {"name": "Orange from Jharna", "kind": "food", "heal": 18, "price": 5, "value": 1, "desc": "One of the last. The trees need the water."},
   "bazaar_bread": {"name": "Flat Bread", "kind": "food", "heal": 28, "price": 7, "value": 2, "desc": "Still blistered from the oven wall. Tear it, don't cut it."},
+  "groundnut_soup": {"name": "Groundnut Soup", "kind": "food", "heal": 40, "price": 10, "value": 3, "desc": "Auntie Yaa's, or as near as anybody else gets. It sits in you like a warm stone."},
+  "kelewele": {"name": "Kelewele", "kind": "food", "heal": 24, "price": 6, "value": 2, "desc": "Plantain, ginger and a great deal of pepper. The first piece is a warning. Nobody has ever stopped there."},
+  "palm_wine": {"name": "Palm Wine", "kind": "food", "heal": 16, "price": 4, "value": 1, "desc": "This morning's. Tomorrow it will be stronger, and so will the stories."},
   "kesar_tea": {"name": "Saffron Tea", "kind": "food", "heal": 22, "price": 6, "value": 2, "desc": "Sweet enough to stand a spoon in. You are not asked whether you want sugar."},
   "hot_noodles": {"name": "Genta's Noodles", "kind": "food", "heal": 34, "price": 9, "value": 3, "desc": "The broth has been on since before dawn."},
   "rice_ball": {"name": "Rice Ball", "kind": "food", "heal": 20, "price": 5, "value": 1, "desc": "Salted, with a plum in the middle. Travels well."},
@@ -1130,7 +1133,9 @@
   "hanakawa_noodles": ["hot_noodles", "rice_ball", "festival_dumplings"],
   "hanakawa_tea": ["herbal_tea", "sweet_moon_bun", "rice_ball", "potion"],
   "kesargarh_fruit": ["jharna_orange", "bazaar_bread", "kesar_tea"],
-  "kesargarh_spice": ["potion", "elixir", "kesar_tea", "bazaar_bread"]
+  "kesargarh_spice": ["potion", "elixir", "kesar_tea", "bazaar_bread"],
+  "kwaeso_spice": ["groundnut_soup", "kelewele", "palm_wine", "wild_herbs"],
+  "kwaeso_smith": ["arrow", "potion", "elixir"]
  },
  "forge": [
   {

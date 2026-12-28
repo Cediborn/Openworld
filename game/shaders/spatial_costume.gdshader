@@ -20,6 +20,8 @@ uniform vec3 skin = vec3(1.0);     // whose skin it is, against the skin in the 
 uniform float embers = 0.0;        // fire in the cracks of it: where the sheet says all shine and no metal
 uniform vec3 ember_color = vec3(1.0, 0.27, 0.035);
 uniform float turn = 0.0;          // the same weave in other colours: how far round, in radians (skin stays skin)
+uniform float shine = 0.0;         // light in whatever is metal on it (Oathpiercer)
+uniform float wan = 0.0;           // worn by somebody who has died and come back: the colour has gone out of it
 uniform vec3 glow = vec3(0.0);    // light of its own, in the picture's colours (the stone of the Law)
 
 void fragment() {
@@ -52,13 +54,20 @@ void fragment() {
 	if (!FRONT_FACING) {
 		c *= 0.45;
 	}
+	if (wan > 0.0) {
+		c = mix(c, vec3(dot(c, vec3(0.30, 0.55, 0.15)) * 0.95 + 0.02) * vec3(0.96, 1.0, 1.05), wan * 0.72);
+	}
 	ALBEDO = c;
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = 1.0;
 	METALLIC = s.g * 0.72;
 	ROUGHNESS = clamp(0.97 - 0.72 * s.r, 0.2, 1.0);
 	SPECULAR = 0.25 + 0.3 * s.r;
-	EMISSION = c * c * glow;
+	EMISSION = c * c * glow + vec3(0.20, 0.26, 0.30) * wan * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * 0.35;
+	if (shine > 0.0) {
+		float l = pow(0.5 + 0.5 * sin(UV.x * 210.0 + UV.y * 160.0 - TIME * 1.6), 3.0);
+		EMISSION += vec3(1.0, 0.66, 0.22) * shine * s.g * (0.10 + 0.55 * l);
+	}
 	if (embers > 0.0) {
 		float e = smoothstep(0.74, 0.96, s.r) * (1.0 - smoothstep(0.08, 0.40, s.g));
 		EMISSION += ember_color * e * embers * (0.78 + 0.22 * sin(TIME * 2.3 + UV.x * 37.0 + UV.y * 23.0));

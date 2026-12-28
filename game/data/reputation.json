@@ -175,6 +175,34 @@
    "unlocks": {
     "15": "Kesargarh's shops 10% off"
    }
+  },
+  "kwaeso": {
+   "name": "Kwaeso",
+   "tiers": [
+    [
+     0,
+     "A guest, and guests eat first"
+    ],
+    [
+     4,
+     "The one who asks about stools"
+    ],
+    [
+     15,
+     "Somebody with a place at the table"
+    ],
+    [
+     25,
+     "A name Efua has a story for"
+    ],
+    [
+     60,
+     "Auntie Yaa counts you"
+    ]
+   ],
+   "unlocks": {
+    "15": "Kwaeso's shops 10% off"
+   }
   }
  },
  "gains": {
