@@ -8,6 +8,8 @@ step=bh.step; sample=bh.sample; SIZE=1024
 # hair whose colour the painted strands take too warm: (how much of its colour is kept, how much lighter)
 HUSH={"isolde":(0.30,1.12),"brannoc":(0.35,1.05)}
 # a turban is no hair. Whole figure's sheet: the middle of the head seen from behind, the row of the eyes, metres to a pixel
+# short curls have no way they are combed: more of what the side photograph shows of them (a piece of it, in its pixels)
+CURLS={"boadu":(672+214,128,672+308,212)}
 CLOTH={"soneri":("soneri",846.5,241.0,0.00125)}
 def cloth(n,P,M,sq,ch,col,seen,ey):
     """Behind, the turban as the picture of his back has it; where nobody looks, the colour next to it in long folds."""
@@ -98,6 +100,9 @@ def bake(n):
     def far_(q,m):
         mu=np.median(m,0); Ci=np.cov((m-mu).T)+np.diag([40,8,8]); e_=q-mu; return np.einsum('ij,jk,ik->i',e_,np.linalg.inv(Ci),e_)+np.log(np.linalg.det(Ci))
     ql=lab_(col); flesh=1/(1+np.exp(np.clip(0.5*(far_(ql,B_)-far_(ql,A_))+0.4,-30,30))); m_=np.zeros((SIZE,SIZE),np.float32); m_[has]=flesh; k_=cv2.GaussianBlur(has.astype(np.float32),(0,0),1.6); flesh=(cv2.GaussianBlur(m_,(0,0),1.6)/np.maximum(k_,1e-3))[has]; sq=sq*(1-step(0.30,0.62,flesh)*(prof.SAME.get(n,n)!="villager_woman"))
+    if n in CURLS:
+        x0,y0,x1,y1=CURLS[n]; q=np.asarray(Image.open(paths.SHEETS+n+"_head.jpg").convert("RGB")).astype(np.float32)[y0:y1,x0:x1]/255; q=np.clip(q-cv2.GaussianBlur(q,(0,0),14)+q.mean((0,1)),0,1); q=np.hstack([q,q[:,::-1]]); q=np.vstack([q,q[::-1]])
+        R_=2*np.sin(np.clip(dist,0,np.pi)/2)*0.105/s; cx_,cy_=np.mod(np.cos(turn)*R_+4000,q.shape[1]-1),np.mod(np.sin(turn)*R_+4000,q.shape[0]-1); many=len(cx_); wide=4096; pad=lambda a: np.pad(a,(0,-many%wide)).reshape(-1,wide).astype(np.float32); ch=cv2.remap(q,pad(cx_),pad(cy_),cv2.INTER_LINEAR).reshape(-1,3)[:many]; sq=sq*step(0.62,0.80,sq)
     if n in CLOTH: sq,ch=cloth(n,P,M,sq,ch,col,seen,ey)
     # hair: the photographs where they see it squarely, the fold elsewhere
     hcol=col*sq[:,None]+ch*(1-sq)[:,None]

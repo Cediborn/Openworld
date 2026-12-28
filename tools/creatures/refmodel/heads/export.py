@@ -14,7 +14,7 @@ def skinweights(model):
 # the colours of their eyes, by eye: the photographs are too small to tell
 IRIS={"elara":(0.36,0.40,0.26),"maelis_caldor":(0.38,0.45,0.36),"odran_valcourt":(0.36,0.45,0.55),"aldric":(0.36,0.26,0.18),"rowan":(0.38,0.29,0.17),
 "hero":(0.34,0.36,0.30),"male_lead":(0.36,0.40,0.38),"female_lead":(0.36,0.42,0.42),"villager_man":(0.38,0.42,0.40),"villager_woman":(0.34,0.36,0.30),"noble":(0.32,0.24,0.15),"red_guard":(0.34,0.34,0.26),"brannoc":(0.38,0.44,0.48),"haldor":(0.36,0.44,0.50),"rook":(0.32,0.24,0.15),"varo":(0.34,0.34,0.27),"iron_lotus":(0.20,0.13,0.09),"osei":(0.17,0.10,0.07),"asare":(0.17,0.10,0.07),"vaelith_child":(0.36,0.40,0.42),"kessa":(0.34,0.44,0.30),"mei_lin":(0.20,0.13,0.09),
-"osei":(0.19,0.115,0.075),"asare":(0.17,0.105,0.07),"vaelith_child":(0.40,0.47,0.38),"vaelith_man":(0.54,0.60,0.45),"soneri":(0.24,0.15,0.09),"kaizen":(0.20,0.13,0.09),"kage":(0.19,0.125,0.09),"hisato":(0.21,0.14,0.10),"isolde":(0.42,0.50,0.46),"shiori":(0.19,0.125,0.095)}
+"osei":(0.19,0.115,0.075),"asare":(0.17,0.105,0.07),"vaelith_child":(0.40,0.47,0.38),"vaelith_man":(0.54,0.60,0.45),"boadu":(0.20,0.13,0.09),"soneri":(0.24,0.15,0.09),"kaizen":(0.20,0.13,0.09),"kage":(0.19,0.125,0.09),"hisato":(0.21,0.14,0.10),"isolde":(0.42,0.50,0.46),"shiori":(0.19,0.125,0.095)}
 def eye_picture(n,iris_uv):
     """an eye ball's sheet: the iris in the colour it has in the photograph, veins, the shade of the lid"""
     w=fh.solve(n,False); f=w["front"].astype(np.float32)/255; L=w["L"]; cols=[]
@@ -71,7 +71,7 @@ def write(n):
     Euv=Euv.copy(); k_=P[:,0]<0; Euv[k_,0]=2*0.496-Euv[k_,0]      # (the base model's right eye wears its picture mirrored: it would turn the other way)
     M[n+"_eyes"]=(P,En,Euv,Ef,[{"Head":1.0}]*len(P))
     # lashes and hair in strands: both off the one sheet (strands.png)
-    dark=np.array([0.012,0.009,0.008]) if fh.prof.SAME.get(n,n) not in ("isolde","hisato","aldric","brannoc") else np.array([0.10,0.09,0.08]); w["blink_k"]=None; lp,lu,lf,lb=life.lashes(w,model); a,b=strands.LASH_UP,strands.LASH_LOW; upper=lu[:,0]<=1.0; bx=np.where(upper[:,None],[a],[b]).astype(float); luv=np.stack([(bx[:,0]+(lu[:,0]%1.0001)*bx[:,2])/strands.W,(bx[:,1]+(1-lu[:,1])*(bx[:,3]-2)+1)/strands.H],1); ln=np.tile([0,0.2,0.98],(len(lp),1))
+    dark=np.array([0.012,0.009,0.008]) if fh.prof.SAME.get(n,n) not in ("isolde","hisato","aldric","brannoc","boadu") else np.array([0.10,0.09,0.08]); w["blink_k"]=None; lp,lu,lf,lb=life.lashes(w,model); a,b=strands.LASH_UP,strands.LASH_LOW; upper=lu[:,0]<=1.0; bx=np.where(upper[:,None],[a],[b]).astype(float); luv=np.stack([(bx[:,0]+(lu[:,0]%1.0001)*bx[:,2])/strands.W,(bx[:,1]+(1-lu[:,1])*(bx[:,3]-2)+1)/strands.H],1); ln=np.tile([0,0.2,0.98],(len(lp),1))
     M[n+"_lashes"]=(lp,ln,luv,lf,[{"Head":1.0}]*len(lp),{"color":np.tile([*dark,0.0],(len(lp),1)),"morphs":{"blink":(lb,np.zeros_like(lb))}})
     tp,tc,tf,tj=life.teeth(w); tn=np.stack([tp[:,0]*18,np.zeros(len(tp)),np.ones(len(tp))],1); tn/=np.linalg.norm(tn,axis=1,keepdims=True); M[n+"_teeth"]=(tp,tn,np.zeros((len(tp),2)),tf,[{"Head":1.0}]*len(tp),{"color":tc,"morphs":{"open":(tj,np.zeros_like(tj))}})
     if n not in strands.NONE: sp,sn,su,sf,sc,sw=strands.grow(n,r,W); M[n+"_strands"]=(sp,sn,su,sf,sw,{"color":sc})

@@ -124,6 +124,13 @@ const ASARE := {
 	"accessories": [],
 }
 
+## Boadu, keeper of the Golden Stool at Kwaeso (act 4): the big mourning cloth, one shoulder bare.
+const BOADU := {
+	"model": "male", "costume": "boadu", "kit": "peasant", "hair_style": "buzzed", "skin": 3, "face": 0, "photo_face": "boadu",
+	"jacket": Color(0.36, 0.12, 0.10), "pants": Color(0.36, 0.12, 0.10), "boots": Color(0.30, 0.22, 0.15), "hair": Color(0.55, 0.53, 0.50),
+	"accessories": [],
+}
+
 ## A boy of eight in a velvet coat, barefoot. Whoever puts him in a scene makes him 0.68 as tall as a man ("scale").
 const BOY := {
 	"model": "male", "costume": "vaelith_child", "kit": "peasant", "hair_style": "parted", "skin": 0, "face": 0, "photo_face": "vaelith_child", "big_head": 1.27,
@@ -138,4 +145,4 @@ const MAN := {
 	"accessories": [],
 }
 
-const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD, "osei": OSEI, "osei_scar": OSEI_SCAR, "asare": ASARE, "boy": BOY, "man": MAN}
+const ALL := {"rowan": ROWAN, "elara": ELARA, "aldric": ALDRIC, "maelis_caldor": MAELIS, "odran_valcourt": ODRAN, "kaizen": KAIZEN, "kage": KAGE, "hisato": HISATO, "isolde": ISOLDE, "shiori": SHIORI, "crow": CROW, "soneri": SONERI, "soneri_gold": SONERI_GOLD, "osei": OSEI, "osei_scar": OSEI_SCAR, "asare": ASARE, "boy": BOY, "man": MAN, "boadu": BOADU}

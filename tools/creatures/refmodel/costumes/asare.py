@@ -29,9 +29,9 @@ def chain(p,name,line,r,n,slot,colours,seed=1,bones=None,W=None):
     c.paint=lambda P_,N_,uv: pal[kind[np.clip((uv[:,1]*m/3).astype(int),0,n)]]*(0.80+0.28*np.clip(N_[:,1],-1,1))[:,None]*np.where(np.abs((uv[:,1]*m/3)%1-0.5)<0.40,1.0,0.35)[:,None]; return c
 def _out(c,P):
     import tailor; return tailor._outward(c.P,c.F,P)
-def bare(p,rects,cut,marks=None):
+def bare(p,rects,cut,marks=None,want=None):
     """arms and feet as they are: the body's own skin"""
-    c=hands(p,cut,rects,shine=0.33,weave=0.0,room=1.35)
+    c=hands(p,cut,rects,shine=0.33,weave=0.0,room=1.35,want=want)
     if marks: c.tone=marks
     return c
 def make():

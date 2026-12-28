@@ -24,6 +24,7 @@ OFF.update(iron_lotus=[(0,0,183,186),(0,186,100,225)],kessa=[(0,190,108,480),(0,
 HAND["villager_woman"]=[(374,142),(376,160),(372,184),(352,176),(330,184),(312,205),(296,236),(280,266),(258,296),(238,316),(231,290),(224,270),(208,280),(192,295),(182,312),(178,340),(166,364),(150,380),(134,362),(112,345),(82,320),(52,300),(42,260),(44,230),(72,190),(102,145),(132,115),(167,95),(207,87),(262,92),(312,105),(347,122)]
 NAPE["vaelith_man"]=360; POLE["vaelith_man"]=("from",62)
 # Jagat Soneri wears a turban: cloth, as far as its edge
+NAPE["boadu"]=338; POLE["boadu"]=("from",66)
 NAPE["soneri"]=365; POLE["soneri"]=("from",40); HAND["soneri"]=[(487, 201), (493, 157), (485, 112), (465, 70), (429, 56), (371, 59), (309, 63), (262, 78), (215, 112), (184, 151), (165, 193), (154, 219), (138, 245), (134, 277), (143, 313), (165, 342), (194, 360), (215, 360), (262, 339), (304, 316), (351, 292), (392, 274), (434, 243), (465, 219)]
 OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
 BROW=[70,63,105,66,107,9,336,296,334,293,300]
@@ -37,7 +38,7 @@ def masks(w,n):
     # the side of the head, over the ear, too
     S=fh.SIDE[n]; ex,ey=S[0]; side=Lp[int(ey-0.45*d):int(ey-0.12*d), int(ex-0.3*d):int(ex+0.25*d)].reshape(-1,3)
     hair=np.vstack([band,side]); sk=[]
-    for i in (9,50,280,205,425,6,151 if n in prof.FOLK_IDS or prof.SAME.get(n,n) in ("osei","asare") or prof.SAME.get(n,n) in ("elara","maelis_caldor","aldric","odran_valcourt","kage","isolde","hisato","shiori") else 9): 
+    for i in (9,50,280,205,425,6,151 if n in prof.FOLK_IDS or prof.SAME.get(n,n) in ("osei","asare","boadu") or prof.SAME.get(n,n) in ("elara","maelis_caldor","aldric","odran_valcourt","kage","isolde","hisato","shiori") else 9): 
         x,y=L[i,:2].astype(int); sk.append(Lf[y-5:y+6,x-5:x+6].reshape(-1,3))
     skin=np.vstack(sk)
     def model(s): 

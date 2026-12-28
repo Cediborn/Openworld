@@ -6,7 +6,7 @@ import scipy.sparse.csgraph
 from scipy.spatial import cKDTree
 import fithead as fh, bakehead as bh, hairshell as hs
 step=bh.step
-SHORN={"osei","asare"}         # short all round: behind, everything above the nape is hair
+SHORN={"osei","asare","boadu"}         # short all round: behind, everything above the nape is hair
 def earish(P0,ey,model):
     """1 on the ears (base head's own measures)"""
     c={"male":(-0.0125,-0.016),"female":(-0.027,-0.016)}[model]; q=((P0[:,2]-c[0])/0.0225)**2+((P0[:,1]-ey-c[1])/0.0375)**2
