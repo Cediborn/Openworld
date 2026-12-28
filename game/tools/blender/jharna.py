@@ -713,7 +713,7 @@ class Shaded(K.Site):
         super().face(material, pts, hint, smooth, uvs)
 
 
-def shade(obs, low=0.50, tint=(1.0, 0.94, 0.83)):
+def shade(obs, low=0.50, tint=(1.0, 0.94, 0.83), soft=False):
     """Paints into every corner how much sky it sees: phones have no other way to know that a gallery is dim."""
     from mathutils.bvhtree import BVHTree
     V, F = [], []
@@ -748,6 +748,9 @@ def shade(obs, low=0.50, tint=(1.0, 0.94, 0.83)):
             q = n.to_track_quat("Z", "X")
             for li in p.loop_indices:
                 v = me.vertices[me.loops[li].vertex_index].co
+                if soft and p.use_smooth:       # (a round thing is lit by which way its corner faces, not each of its faces)
+                    n = me.vertices[me.loops[li].vertex_index].normal
+                    q = n.to_track_quat("Z", "X")
                 key = (round(v.x, 2), round(v.y, 2), round(v.z, 2), round(n.x, 1), round(n.y, 1), round(n.z, 1))
                 if key not in done:
                     at = v + (mid - v) * 0.06 + n * 0.02

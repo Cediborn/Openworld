@@ -23,7 +23,7 @@ func on_floor(floors: Array, x: float, z: float, y: float) -> bool:
 
 
 ## The least number of solid pieces in each of the smaller places (they have no rooms with names either).
-const SMALL := {"bazaar": 300, "weighing_court": 100, "foundry": 20}
+const SMALL := {"bazaar": 300, "weighing_court": 100, "foundry": 20, "old_town": 80}
 
 
 func _init() -> void:
@@ -45,15 +45,15 @@ func _init() -> void:
 			if not on_floor(site.floors, r.c[0], r.c[2], r.c[1]):
 				loose.append(r.name)
 		check((site.rooms.size() > 30 or SMALL.has(e.id)) and loose.is_empty(), "%s: all %d rooms stand on a floor %s" % [e.name, site.rooms.size(), loose])
-		if e.has("ground"):          # (its land is made with the desert's: desert_test)
+		if e.has("ground"):          # (its land is made with the desert's or the savanna's: desert_test, savanna_test)
 			var made := {}
-			for q: Dictionary in Desert.config().level:
+			for q: Dictionary in Desert.config().level + Savanna.config().level:
 				var off := (Vector2(e.x, e.z) - Vector2(q.at[0], q.at[1])).rotated(float(q.get("rot", 0.0)))
 				if q.has("y") and (Vector2(e.x, e.z).distance_to(Vector2(q.at[0], q.at[1])) < 1.0 or q.has("half") and absf(off.x) < q.half[0] and absf(off.y) < q.half[1]):
 					made = q
-			check(not made.is_empty() and absf(float(made.y) - float(e.ground)) < 0.01, "%s: the desert is level for it at %.1f m" % [e.name, float(e.ground)])
+			check(not made.is_empty() and absf(float(made.y) - float(e.ground)) < 0.01, "%s: the ground is level for it at %.1f m" % [e.name, float(e.ground)])
 			if SMALL.has(e.id):
-				check(absf(sin(float(made.rot) - float(e.rot))) < 0.001, "%s: turned like its ground" % e.name)
+				check(made.has("r") or absf(sin(float(made.rot) - float(e.rot))) < 0.001, "%s: turned like its ground" % e.name)
 				continue
 			check(absf(float(Desert.config().well.rot) - float(e.rot)) < 0.001, "%s: the hole for its well is turned like it" % e.name)
 			var met := false
@@ -77,6 +77,6 @@ func _init() -> void:
 		for d: Dictionary in feats.discoveries:
 			found = found or Vector2(d.pos[0], d.pos[1]).distance_to(Vector2(e.x, e.z)) < 1.0
 		check(found, "%s: it can be discovered" % e.name)
-	check(n == 6, "six Blender-built sites (Kesargarh, its bazaar, its Weighing Court and foundry, Whitecrest Castle, Jharna)")
+	check(n == 7, "seven Blender-built sites (Kesargarh, its bazaar, its Weighing Court and foundry, Whitecrest Castle, Jharna, the first Kwaeso)")
 	print("%d failure(s)" % fails)
 	quit(1 if fails > 0 else 0)

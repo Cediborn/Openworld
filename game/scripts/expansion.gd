@@ -18,6 +18,7 @@ var chateau: Chateau
 var palace: Palace
 var hanakawa: Hanakawa
 var kwaeso: Kwaeso
+var old_town: OldTown
 var tsukimi: Tsukimi
 var terraces: Terraces
 var bearer: Bearer
@@ -176,6 +177,10 @@ func build_landmarks(w: Node) -> void:
 					bearer = Bearer.new()
 					add_child(bearer)
 					bearer.setup(data, w.get("lite") == true)
+				elif str(e.get("id", "")) == "old_town":
+					old_town = OldTown.new()
+					add_child(old_town)
+					old_town.setup(data, s, w.get("lite") == true)
 	# Nothing may still be loading in the background past this point.
 	await Preloader.finish(get_tree())
 	if FileAccess.file_exists("res://data/horse_race.json"):
@@ -461,6 +466,8 @@ func set_night(amount: float) -> void:
 		hanakawa.set_night(amount)
 	if kwaeso:
 		kwaeso.set_night(amount)
+	if old_town:
+		old_town.set_night(amount)
 	if tsukimi:
 		tsukimi.set_night(amount)
 	for s in sites:

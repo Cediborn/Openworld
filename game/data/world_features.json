@@ -902,6 +902,48 @@
    ]
   },
   {
+   "id": "d_old_town",
+   "name": "The First Kwaeso",
+   "pos": [
+    511.0,
+    703.0
+   ],
+   "radius": 30,
+   "xp": 60,
+   "coins": 20,
+   "lines": [
+    "Walls of red earth, with ferns on them where roofs used to be. In the middle stands a tree so big that the house between its roots looks like something it dropped. Somebody sweeps the ground here. Somebody lights the fires. High up in the branches the light catches on something golden."
+   ]
+  },
+  {
+   "id": "d_old_mother_ford",
+   "name": "The Old Mother River",
+   "pos": [
+    503.5,
+    635.0
+   ],
+   "radius": 26,
+   "xp": 40,
+   "coins": 10,
+   "lines": [
+    "Slow brown water with palms leaning over it. It is deep, but here you can see the stones, and a path goes in on this side and comes out on the other. Beyond it the trees begin, all at once, like a wall."
+   ]
+  },
+  {
+   "id": "d_reed_lake",
+   "name": "The Reed Lake",
+   "pos": [
+    214.0,
+    802.0
+   ],
+   "radius": 52,
+   "xp": 40,
+   "coins": 10,
+   "lines": [
+    "The river goes no further than this. The water lies flat and brown under the mountains, and nobody has ever found out where it gets out again."
+   ]
+  },
+  {
    "id": "d_weighing_court",
    "name": "The Weighing Court",
    "pos": [

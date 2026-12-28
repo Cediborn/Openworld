@@ -321,6 +321,17 @@ def kapok(name, lite):
 
 # ---------- What grows under them ----------
 
+def upright(m, at, face, up, size, cell, rnd, light, normals, sway):
+    """A picture that grows from its lower edge, standing up: `at` is where it comes out of the ground."""
+    up, face = unit(up), unit(face)
+    a = unit(np.cross(up, face))
+    if np.cross(face, a) @ up > 0:
+        a = -a
+    u0, v0 = 0.5 * (cell % 2) + 0.004, 0.5 * (cell // 2) + 0.004
+    u = (u0, v0, u0 + 0.492, v0 + 0.492) if rnd.random() < 0.5 else (u0 + 0.492, v0, u0, v0 + 0.492)
+    sheet(m, at + up * size * 0.47, face, a, size, size, u, light, rnd.random(), normals, lambda _s, t: sway * (1 - t))
+
+
 BROADS = {       # height, half its width, heads, which leaves
     "BroadA": dict(seed=1211, h=1.9, wide=1.3, n=9, cells=(0, 1, 0)),
     "BroadB": dict(seed=1229, h=1.2, wide=1.2, n=8, cells=(2, 2, 2)),
@@ -355,10 +366,7 @@ def broad(name, lite):
             b = a + j * math.pi / (2 if lite else 3) + rnd.uniform(-0.25, 0.25)
             along = unit(UP + d * 0.30 * q + np.array((rnd.uniform(-0.2, 0.2), 0, rnd.uniform(-0.2, 0.2))))
             face = unit(np.cross(along, np.array((math.cos(b), 0, math.sin(b)))))
-            c = rnd.choice(k["cells"])
-            u0, v0 = 0.5 * (c % 2) + 0.004, 0.5 * (c // 2) + 0.004
-            u = (u0, v0, u0 + 0.492, v0 + 0.492) if rnd.random() < 0.5 else (u0 + 0.492, v0, u0, v0 + 0.492)
-            sheet(m, head + along * size * 0.40, face, along, size, size, u, min(1.0, 0.34 + 0.66 * sky(head + UP * 0.3, ball, 0.5)), rnd.random(), normals, lambda s, _t: 0.15 + 0.5 * s)
+            upright(m, head, face, along, size, rnd.choice(k["cells"]), rnd, min(1.0, 0.34 + 0.66 * sky(head + UP * 0.3, ball, 0.5)), normals, 0.6)
     return m
 
 

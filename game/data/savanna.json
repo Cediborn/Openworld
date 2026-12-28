@@ -15,8 +15,9 @@
  "ford": {"at": [503.5, 635.0], "r": 9, "deep": 0.32},
  "sandbanks": [{"at": [548, 595], "size": [23, 7.5], "turn": 0.62}, {"at": [404, 698], "size": [20, 7], "turn": 0.9}, {"at": [322, 740], "size": [20, 6], "turn": 0.2}],
  "forest": {"_": "Beyond the river, up to the mountains.", "from": 41, "to": 71},
- "tree": {"at": [520, 717], "_": "the great silk-cotton tree of the old town"},
+ "tree": {"at": [518.2, 715.0], "_": "the great silk-cotton tree of the old town"},
  "level": [{"at": [511, 703], "r": 31, "out": 16, "y": 7.0, "_": "the old town"}],
+ "yards": [{"at": [507.2, 696.6], "r": 11.5, "_": "the open ground before the stool house"}],
  "ways": [
   {"line": [[455, 581], [468, 597], [487, 616], [503, 635], [512, 652], [503, 668], [500, 682], [505, 693]], "wide": 3.0},
   {"line": [[560, 502], [588, 521], [610, 544], [617, 563]], "wide": 2.4}

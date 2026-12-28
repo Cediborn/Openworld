@@ -134,6 +134,9 @@ def main():
         m0[..., 0] = np.maximum(m0[..., 0], (t * 255 * (out > 0)).astype(np.uint8))
         f = (1 - smooth(2, 10, dw)) * (out > 4)
         new = new * (1 - f) + ndimage.gaussian_filter(new, 3) * f
+    for yard in CFG["yards"]:
+        t = 1 - smooth(yard["r"] - 3.0, yard["r"] + 1.0, np.hypot(x - yard["at"][0], z - yard["at"][1]) + 2.2 * noise(x, z, 7, 175))
+        m0[..., 0] = np.maximum(m0[..., 0], (t * 205).astype(np.uint8))
     # Level ground for what is built.
     for p in CFG["level"]:
         q = np.hypot(x - p["at"][0], z - p["at"][1]) - p["r"]
@@ -227,6 +230,9 @@ def plant(x, z, h, dry, deep, wood, beyond, road, pad, d, half, dl, water, sand)
     strew("thorn", 210, smooth(3, 5.5, tracks) * open_ * (1 - smooth(0.6, 0.8, tilt)) * smooth(3, 7, wet) * (0.25 + smooth(0.40, 0.72, groves) + 0.8 * bank), 4.5, (0.6, 1.2))
     under = smooth(2.2, 4.0, tracks) * smooth(0.12, 0.5, wood) * (1 - smooth(0.7, 0.95, tilt)) * smooth(1.0, 3.5, wet) * smooth(town["r"] - 13, town["r"] - 3, old)
     strew("broad", 1150, under * (0.35 + 1.0 * np.exp(-((path - 6) / 6.0) ** 2) + 0.7 * smooth(0.45, 0.7, 0.5 + 0.5 * fbm(x, z, 22, 185, 2)) + 0.8 * bank), 2.5, (0.7, 1.35), "under")
+    tx, tz = CFG["tree"]["at"]
+    for r in rows["kapok"]:          # none of them stands as high as the old one
+        r[3] = round(r[3] * (0.70 + 0.22 * float(smooth(35, 110, math.hypot(r[0] - tx, r[1] - tz)))), 2)
     with open(os.path.join(DATA, "planted_savanna.json"), "w") as f:
         f.write('{"_comment":"Written by tools/world_generation/savanna.py: x, z, turn, size of every tree, bush and termite hill round Kwaeso, in an order that lets phones leave out the last of them.","phones":0.8,"kinds":{\n')
         f.write(",\n".join('"%s":%s' % (k, json.dumps(v, separators=(",", ":"))) for k, v in rows.items()) + "}}\n")

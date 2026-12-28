@@ -45,14 +45,13 @@ class Bazaar(J.Shaded):
     pass
 
 
-def paint(obs):
+def paint(obs, low=0.55, tint=(1.0, 0.86, 0.76), soft=False):
     """The shade of jharna.py; then every dye goes into the corners of the one cloth."""
-    low, tint = 0.55, (1.0, 0.86, 0.76)
-    J.shade(obs, low, tint)
+    J.shade(obs, low, tint, soft)
     for o in obs:
         me = o.data
         names = [m.name for m in me.materials]
-        goods = [i for i, n in enumerate(names) if n in ("Brass", "Clay") or n.startswith("Carpet")]
+        goods = [i for i, n in enumerate(names) if n in ("Brass", "Clay", "Pot") or n.startswith("Carpet")]
         dyes = {i: DYE[n[4:]] for i, n in enumerate(names) if n.startswith("dye_")}
         col = me.color_attributes["Col"]
         for p in me.polygons:           # what is for sale stands in the light its cloth lets through

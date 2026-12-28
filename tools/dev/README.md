@@ -16,6 +16,7 @@ links this folder as `~/tools`. The scripts expect the repo at `/home/claude/ope
 | `eye_sheet.py`, `eye_opening.py <heads/*.glb>` | how the iris lies on each eyeball; where the lids open in front of it |
 | `imp.py <asset> <new asset> [key=value]` | the same import settings for a new file |
 | `kw.sh <label> <columns> <width> "name:x;h;z;look x;h;z;hour,..."` | pictures of any place in the world (`FLAGS=--sharp` for showing, `FLAGS=--mobile` as phones draw it), a sheet in `/tmp/<label>.jpg` |
+| `ot.py shot|stand ...` | places in the old town of Kwaeso as `kw.sh` and `place_shot.gd` want them |
 | `south.sh [leaves] b k u` | the baobabs, silk-cotton trees and undergrowth of Kwaeso in Blender's sun |
 | `sheet.py out.jpg columns width file...` | pictures side by side |
 

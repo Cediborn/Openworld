@@ -1,6 +1,7 @@
 class_name Sandstone
 extends RefCounted
-## The materials of Kesargarh's stone and cloth, by the names their Blender models use (howdah.py, jharna.py): the
+## The materials of Kesargarh's stone and cloth, and of the earth and straw of the first Kwaeso, by the names their
+## Blender models use (howdah.py, jharna.py, old_town.py): the
 ## model's own are only stand-ins. Pictures: assets/ground/sandstone*.jpg (tools/materials/desert_ground.py).
 
 const HERE := "res://assets/ground/"
@@ -20,6 +21,14 @@ const STONES := {
 	"Clay": ["sandstone_rough", Color(0.95, 0.72, 0.58), 1.0, 2.5, 0.85],
 	"Wood": ["sandstone_rough", Color(0.70, 0.58, 0.48), 1.2, 3.0, 0.95],
 	"Chain": ["sandstone_rough", Color(0.34, 0.28, 0.27), 1.5, 1.2, 0.75],
+	# The first Kwaeso (old_town.py; pictures: tools/materials/kwaeso_earth.py).
+	"Earth": ["clay_wall", Color(1.10, 1.13, 1.16), 3.0, 3.0, 0.97],
+	"EarthFloor": ["clay_wall", Color(0.88, 0.95, 1.02), 3.0, 4.2, 1.0],
+	"Relief": ["clay_relief", Color(1.10, 1.13, 1.16), 1.0, 1.0, 0.97],
+	"Thatch": ["thatch", Color(1.10, 1.05, 1.0), 1.0, 1.0, 1.0],
+	"Under": ["thatch", Color(1.05, 0.86, 0.66), 1.0, 1.0, 1.0],
+	"Cane": ["old_wood", Color(1.75, 1.55, 1.15), 1.0, 0.6, 0.8],
+	"OldWood": ["old_wood", Color(1.0, 0.98, 0.95), 1.0, 0.7, 0.62],
 }
 
 
@@ -56,6 +65,11 @@ static func material(name: String) -> Material:
 				m.roughness = 1.0
 				m.metallic_specular = 0.2
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			"Pot":
+				# (fired clay, dark where the smoke got at it)
+				m.albedo_color = Color(0.50, 0.27, 0.17)
+				m.vertex_color_use_as_albedo = true
+				m.roughness = 0.72
 			"Dark":
 				m.albedo_color = Color(0.045, 0.032, 0.028)
 				m.roughness = 1.0
@@ -101,7 +115,7 @@ static func material(name: String) -> Material:
 
 
 ## Names that are not here keep what the model brought (the bazaar's carpets).
-const OTHERS := ["Gold", "Brass", "Dyed", "Flame", "Breach", "Dark", "Carpet", "Cloth", "Coals", "Glow", "Iron"]
+const OTHERS := ["Pot", "Gold", "Brass", "Dyed", "Flame", "Breach", "Dark", "Carpet", "Cloth", "Coals", "Glow", "Iron"]
 
 
 ## Puts them on everything under a model just made from its file.

@@ -40,7 +40,7 @@ in place, Openworld included, and keeps your saves.
 |---|---|
 | World | 2 km across: the original island (five zones) inside a ring of outer lands |
 | Named places to discover | 42 |
-| Major buildings and sites | Brickton, the Church of the Mended Isle, the Vermilion Keep, Swanmere Castle, Valcourt Palace, Hanakawa, Kwaeso, Kesargarh, Whitecrest Castle, Tsukimi, Jharna, your own house |
+| Major buildings and sites | Brickton, the Church of the Mended Isle, the Vermilion Keep, Swanmere Castle, Valcourt Palace, Hanakawa, Kwaeso, Kesargarh, Whitecrest Castle, Tsukimi, Jharna, the first Kwaeso, your own house |
 | Your hero | name, man or woman, five home realms, four classes (Knight, Duelist, Hunter, Brawler), each with twelve skills and at least two techniques |
 | Gear | swords, sabres, maces, spears, staffs, fists, a bow and a shotgun; armour for head, chest, hands and legs in three sets; five levels for everything you wear or carry |
 | Quests | the opening quest, a six-chapter main story, the First Oath as far as its first guardian (Hollow Farm, the Old Barrow, the Empty Watch, the Stone Hart), a church storyline, the siege of the keep, side and special quests, repeatable contracts |
@@ -90,6 +90,12 @@ town stood. The village and the line of the ring road are where they always were
 `tools/world_generation/savanna.py` from `game/data/savanna.json`; the trees by `game/tools/blender/south_trees.py`, the
 termite hills by `game/tools/make_termite_hills.gd`). The desert and the savanna share one picture of what their ground is
 made of, `data/dry_ground.png`: after `desert.py` run `savanna.py` too.
+
+**The first Kwaeso** lies in that forest, long left to it: the stool house, red clay under a thatched roof, between the
+roots of a silk-cotton tree as old as the world, carved panels in its walls and eleven stools in a ring inside; broken
+earth walls with ferns on them all round; and golden webs in the boughs. One low bough is broad enough to walk on
+(`game/tools/blender/old_town.py`, `old_tree.py`, `game/scripts/old_town.gd`; its earth, straw and wood are drawn by
+`tools/materials/kwaeso_earth.py`; the golden thread is `game/scripts/golden_thread.gd`).
 
 **The Bearer** walks its round through that desert, 825 m, without ever lying down: an elephant of red sandstone, 22 m to
 the point of the little palace on its back. Every foot is set down on the ground and stays there until it is lifted; the
@@ -1027,6 +1033,7 @@ memory step by step while the world loads.
 | 28 Dec, morning | **The people of Kwaeso in their own clothes** (act 4), from the owner's sheets. The twelve who live there wear long skirts and tops of kente with a headcloth of the same, or striped smocks and a cloth over one shoulder, everybody in colours of their own; western shirts are gone from the village. Also made, not in the world yet: Serwaa in white and pale blue, the twins' grandfather Nana Asare with his charms, and the Uninvited, whose masks glow violet in the cracks. (`tools/creatures/refmodel/costumes/kwaeso.py` and `uninvited.py`; `Wardrobe._south` hands the clothes out.) |
 | 28 Dec, morning | **Act 4's animals**, from the owner's sheets (not in the world yet). The Weaver, a spider as big as a hut with a body beaded like kente, who sets down each of his eight feet himself (`scripts/weaver.gd`, `tools/creatures/weaver`), and his double made of gold thread. The leopard, with its bead collar; coats with a pattern no longer blur along the back. The sasabonsam with iron hooks for feet and burning eyes, whose wings hang round him like a cloak until he throws them open. And hyenas the Breach has got into. `tools/creatures/refmodel/sheet_order.py` takes the owner's newer sheets. |
 | 28 Dec, morning | **The country round Kwaeso** (act 4), from the owner's picture: golden grass as high as your knee on red earth, baobabs, termite hills, a slow brown river with palms on its banks, one ford and a waterfall where it leaves the mountains, a lake, and beyond the river a dark forest of silk-cotton trees with level ground for the old town. Kwaeso itself and the ring road have not moved. The crocodiles have moved to the river |
+| 28 Dec, morning | **The first Kwaeso and its stool house** (act 4), from the owner's two pictures: a silk-cotton tree 36 m high with roots like walls, the stool house between them with carved clay panels inside and out, a bamboo and straw roof and eleven carved stools, broken walls overgrown with ferns, and golden webs in the boughs. Three new places to discover |
 
 ## Keeping this README current
 
